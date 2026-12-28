@@ -1,0 +1,54 @@
+<div id="milkPanel" hidden>
+  <div id="milkHead">
+    <div>
+      <h3 id="milkName">MilkDrop presets</h3>
+      <div id="milkSummary"></div>
+    </div>
+    <div class="row">
+      <button id="milkExample">Try Afterglow</button>
+      <button id="milkOpen">Open .milk</button>
+      <button id="milkExport">Export .milk ↓</button>
+      <button id="milkSave">Save .mleko ↓</button>
+    </div>
+  </div>
+  <div id="milkWorkspace">
+    <div id="milkBrowser">
+      <div class="milkFilters">
+        <input type="search" id="milkSearch" aria-label="Search Milk properties" placeholder="Find a key, path or type" />
+        <select id="milkFilter" aria-label="Filter properties">
+          <option value="all">All fields</option>
+          <option value="used">In preset</option>
+          <option value="edited">Edited</option>
+        </select>
+      </div>
+      <div id="milkList" aria-label="Milk property catalogue" role="group"></div>
+    </div>
+    <div id="milkDetail">
+      <div id="milkTabs" class="row">
+        <button id="milkField">Property</button>
+        <button id="milkRaw">Source</button>
+        <button id="milkNotes">Notes</button>
+      </div>
+      <div id="milkInfo">
+        <div id="milkGroup" class="micro"></div>
+        <h3 id="milkPath"></h3>
+        <code id="milkType"></code>
+        <form id="milkForm">
+          <label for="milkValue" id="milkKey"></label>
+          <div class="row">
+            <input id="milkValue" type="text" autocomplete="off" spellcheck="false" maxlength="80"/>
+            <button id="milkSet">Set value</button>
+          </div>
+        </form>
+        <p id="milkRules"></p>
+        <p id="milkDescription"></p>
+        <div class="row">
+          <button id="milkLocate">Show in score</button>
+          <button id="milkReset">Revert field</button>
+        </div>
+      </div>
+      <pre id="milkText" tabindex="0" hidden></pre>
+    </div>
+  </div>
+  <div id="milkHint">Apply score to run MilkDrop programs in Blood / Wasm. Edit .mleko to change equations and shaders.</div>
+</div>

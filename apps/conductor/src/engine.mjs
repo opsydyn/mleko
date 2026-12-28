@@ -1,0 +1,696 @@
+// Fixed Wasm workspace. Views are refreshed if the compiler grows memory.
+// The visual front end adds typed geometry. Blood owns the audio and clock.
+import { readEntityScore } from './entity/score.mjs';
+import { detectStructure, arrangeSections } from './choreography/structure.mjs';
+import { milkCore } from './milk/core.mjs';
+import { createMilkRuntime } from './milk/runtime.mjs';
+export async function makeEngine(binary, data) {
+  const { instance, module } = await WebAssembly.instantiate(binary, {});
+  const wasm = instance.exports;
+  wasm.__wasm_call_ctors?.();
+  const maxBytes = 16384;
+  const maxPoints = 641 * 145;
+  const encoder = new TextEncoder();
+  const decoder = new TextDecoder();
+  const regions = [];
+  let heap;
+  function reserve(Type, size) {
+    const ptr = wasm.blood_alloc(size * Type.BYTES_PER_ELEMENT, 16) >>> 0;
+    if (!ptr) throw Error('Could not reserve Wasm memory');
+    const region = { ptr, size, Type, view: null };
+    regions.push(region);
+    if (heap === wasm.memory.buffer) region.view = new Type(heap, ptr, size);
+    else refreshViews();
+    return region;
+  }
+  const input = reserve(Uint8Array, maxBytes);
+  const output = reserve(Uint8Array, 512);
+  // Compile into a transaction buffer, never the active render slots.
+  const wire = reserve(Float64Array, 96);
+  const plan = reserve(Float64Array, 63);
+  const swarmState = reserve(Float64Array, 4);
+  const pose = reserve(Float64Array, 36);
+  const notes = reserve(Uint32Array, data.events.length * 6);
+  const kicks = reserve(Uint32Array, data.kicks.length * 2);
+  const taps = reserve(Float64Array, 7 * 6);
+  const state = reserve(Float64Array, 24);
+  const kernels = reserve(Float32Array, maxPoints * 9);
+  const scratch = reserve(Float64Array, 641 * 6);
+  const vertices = reserve(Float32Array, maxPoints * 2);
+  const pins = reserve(Float32Array, 9 * 2);
+  const listen = reserve(Float64Array, 328);
+  const cuts = reserve(Uint32Array, 9 * 6);
+  const pulse = reserve(Uint32Array, 2);
+  // A second listener shares only the short-lived input buffers. Its
+  // observations never write the performance clock, cuts or last kick.
+  const probe = {
+    listen: reserve(Float64Array, 328),
+    pulse: reserve(Uint32Array, 2),
+    plan: reserve(Float64Array, 17),
+  };
+  const left = reserve(Float32Array, 480);
+  const right = reserve(Float32Array, 480);
+  let liveFrames = 0;
+  function refreshViews() {
+    if (heap === wasm.memory.buffer) return;
+    heap = wasm.memory.buffer;
+    for (const r of regions) r.view = new r.Type(heap, r.ptr, r.size);
+  }
+  refreshViews();
+  notes.view.set(data.events.flat());
+  kicks.view.set(data.kicks.flat());
+  let prepareMilk;
+  let current,
+    layoutRows,
+    layoutColumns,
+    structure,
+    arrangement,
+    unlayeredEvents = [];
+  let beatStarts = [];
+  function setStructure(map) {
+    structure = map;
+    unlayeredEvents =
+      current?.conduct && !current.swarm?.timeline
+        ? (map?.events ?? []).filter((e) => e.confidence >= 0.6)
+        : [];
+    arrangement = arrangeSections(current?.swarm?.timeline, map);
+    const events = arrangement?.events ?? unlayeredEvents;
+    beatStarts = [];
+    for (const [i, e] of events.entries()) {
+      const prior = events[i - 1];
+      beatStarts.push(
+        (beatStarts[i - 1] ?? 0) +
+          ((e.time - (prior?.time ?? 0)) * (prior?.bpm || e.bpm || map?.tempo || 120)) / 60
+      );
+    }
+  }
+  const hex = (x) => '#' + x.toString(16).padStart(6, '0');
+  function readWeave(values, label, offset, source) {
+    if (values[0] !== 2) throw Error('Unsupported Weave ABI');
+    const materials = ['iridescent', 'ice', 'ember'];
+    const fields = ['sideEnergy', 'midEnergy', 'level'];
+    const modes = ['stereo', 'mono', 'side'];
+    return {
+      ok: true,
+      title: label,
+      threads: values[1],
+      material: materials[values[2]],
+      width: fields[values[3]],
+      fold: fields[values[4]],
+      length: values[5],
+      fade: values[6],
+      mode: modes[values[7]],
+      loop: values[8] === 1,
+      hold: modes[values[9]],
+      ramp: values[10],
+      positions: Array.from(values.subarray(11, 20), (value) => (value < 0 ? null : value)),
+      placementStart: offset(values[20]),
+      placementEnd: offset(values[21]),
+      memory: source.slice(offset(values[22]), offset(values[23])),
+      discovery:
+        values[24] < 0 ? null : { beats: values[24], transients: values[25], width: values[26] },
+      discoveryStart: offset(values[27]),
+      discoveryEnd: offset(values[28]),
+    };
+  }
+  function compile(source, { archiveOnly = false, images, preview = false } = {}) {
+    const skip = typeof source === 'string' && source.startsWith('\ufeff') ? 1 : 0;
+    const diagnostic = (message, at = 0) => {
+      const offset = skip + at;
+      const lines = (typeof source === 'string' ? source.slice(skip, offset) : '').split(
+        /\r\n|\n|\r/
+      );
+      return {
+        ok: false,
+        message,
+        offset,
+        line: lines.length,
+        column: [...lines.at(-1)].length + 1,
+      };
+    };
+    if (typeof source !== 'string') return diagnostic('Expected score text');
+    // Milk archives and scene templates retain their host source maps.
+    // Every lowered program goes through the same Blood compiler exactly once.
+    let doc, milkRuntime;
+    try {
+      doc = milkCore.readScore(source.slice(skip));
+    } catch (error) {
+      return diagnostic(error.message, error.offset ?? 0);
+    }
+    if (encoder.encode(doc.code).length > maxBytes)
+      return diagnostic('Native score exceeds 16 KiB');
+    const visual = readEntityScore(doc.code, doc.preset, milkCore.catalogue, doc.start);
+    if (visual.message) return diagnostic(visual.message, doc.address(visual.offset));
+    const bytes = encoder.encode(visual.code);
+    if (bytes.length > maxBytes) return diagnostic('Score exceeds 16 KiB');
+    const address = (at) =>
+      doc.address(visual.address(decoder.decode(bytes.subarray(0, at)).length));
+    refreshViews();
+    input.view.set(bytes);
+    const error = wasm.mleko_compile(
+      input.ptr,
+      bytes.length,
+      wire.ptr,
+      wire.size,
+      output.ptr,
+      output.size
+    );
+    refreshViews();
+    const text = decoder.decode(output.view.subarray(0, output.view.indexOf(0)));
+    if (error) {
+      const message =
+        text === 'Choose robot, butterfly or prism'
+          ? 'Choose robot, butterfly, prism or a previously declared entity'
+          : text;
+      return diagnostic(message, address(error - 1));
+    }
+
+    const [abi, flags, start, split] = wire.view;
+    if (abi !== 3 || start !== 4 || split !== 67 || ![1, 2, 3].includes(flags))
+      throw Error('Unsupported Blood score ABI');
+    const kind = ['', 'stage', 'weave', 'hybrid'][flags];
+    const record = { ok: true, kind, title: text };
+    if (flags & 2) {
+      const weave = readWeave(wire.view.subarray(split), text, (at) => skip + address(at), source);
+      Object.freeze(weave.positions);
+      if (weave.discovery) Object.freeze(weave.discovery);
+      record.weave = Object.freeze(weave);
+    }
+    if (!(flags & 1) && (doc.preset || visual.timeline || visual.conduct))
+      return diagnostic(
+        'Milk and choreography require a Surface and stage handlers',
+        doc.start ?? 0
+      );
+    if (flags & 1) {
+      const stage = wire.view.slice(start, split);
+      const [
+        version,
+        paper,
+        ground,
+        accent,
+        rows,
+        pressure,
+        tail,
+        interval,
+        repeats,
+        decay,
+        pan,
+        gain,
+        ripple,
+        sensitivity,
+        length,
+        object,
+        shatter,
+        cast,
+        feedback,
+        phrase,
+        formCount,
+        every,
+        scatter,
+      ] = stage;
+      const forms = Array.from({ length: formCount }, (_, i) => {
+        const [shape, actor, color, motion, count] = stage.subarray(23 + i * 5, 28 + i * 5);
+        const item = visual.sequence[i];
+        const form = { shape, actor, ink: hex(color), motion, count };
+        if ((actor === 3) !== Boolean(item?.model)) throw Error('Missing entity template');
+        if (item?.model) form.model = item.model;
+        if (item?.solo) {
+          form.solo = true;
+          form.count = 1;
+          form.shape = null;
+        }
+        return Object.freeze(form);
+      });
+      if (version !== 1) throw Error('Unsupported instrument ABI');
+      if (doc.preset && !archiveOnly) {
+        try {
+          prepareMilk ??= createMilkRuntime(wasm, reserve, milkCore.catalogue);
+          const runtime = prepareMilk(doc.preset, images, preview);
+          milkRuntime = preview
+            ? undefined
+            : !visual.conduct
+              ? runtime
+              : Object.freeze({
+                  ...runtime,
+                  controls: driveMilk,
+                  step(input = {}) {
+                    const drive = input.drive ?? driveMilk(input.time ?? 0, input).values;
+                    return runtime.step({ ...input, drive });
+                  },
+                });
+        } catch (error) {
+          return diagnostic(error.message, error.offset ?? doc.start);
+        }
+      }
+      Object.assign(record, {
+        ...(doc.preset ? { milk: doc.preset, milkRuntime } : {}),
+        ...(visual.conduct
+          ? {
+              conduct: visual.conduct,
+              milkLayer: visual.conduct.layer,
+              milkLayerOpacity: visual.conduct.opacity,
+              milkLayerScale: visual.conduct.scale,
+            }
+          : {}),
+        paper: hex(paper),
+        ground: hex(ground),
+        accent: hex(accent),
+        rows,
+        pressure,
+        tail,
+        interval,
+        repeats,
+        decay,
+        pan,
+        gain,
+        ripple,
+        sensitivity,
+        length,
+        object,
+        shatter,
+        cast,
+        feedback,
+        phrase,
+        swarm: formCount
+          ? Object.freeze({
+              forms: Object.freeze(forms),
+              every,
+              scatter,
+              ...(visual.timeline ? { timeline: visual.timeline } : {}),
+            })
+          : null,
+      });
+      if (!preview) plan.view.set(stage);
+    }
+    if (!preview && !(flags & 1)) plan.view.fill(0);
+    const result = Object.freeze(record);
+    if (!preview) {
+      current = result;
+      setStructure(structure);
+    }
+    return result;
+  }
+  // The host feeds only decoded frames that have passed the playhead.
+  // A new file resets every input state. A seek may retain the held slots.
+  function beginInput(frames, keep = false) {
+    refreshViews();
+    if (!Number.isInteger(frames) || frames < 0 || frames > 0xffffffff)
+      throw Error('Invalid audio length');
+    const same = keep && frames === liveFrames && frames > 0;
+    const count = same ? listen.view[4] : 0;
+    const latest = same ? listen.view[5] : 0;
+    liveFrames = frames;
+    listen.view.fill(0);
+    listen.view[4] = count;
+    listen.view[5] = latest;
+    if (!same) cuts.view.fill(0);
+    pulse.view.fill(0);
+  }
+  function analyse(l, r, at, hold = false) {
+    if (!current?.rows) throw Error('No active stage');
+    if (
+      l.length > 480 ||
+      l.length !== r.length ||
+      !Number.isInteger(at) ||
+      at < 0 ||
+      at + l.length > liveFrames
+    )
+      throw Error('Invalid audio hop');
+    return listenHop(l, r, at, liveFrames, hold, plan, listen, pulse);
+  }
+  function listenHop(l, r, at, frames, hold, settings, listener, hit) {
+    refreshViews();
+    left.view.set(l);
+    right.view.set(r);
+    if (
+      !wasm.mleko_analyse(
+        settings.ptr,
+        settings.size,
+        left.ptr,
+        l.length,
+        right.ptr,
+        r.length,
+        at,
+        frames,
+        Number(hold),
+        listener.ptr,
+        listener.size,
+        cuts.ptr,
+        cuts.size,
+        hit.ptr,
+        hit.size
+      )
+    )
+      throw Error('Audio analysis failed');
+    return listener.view;
+  }
+  let pass = 0;
+  async function scan(buffer, progress = () => true) {
+    refreshViews();
+    if (!buffer.length || buffer.sampleRate !== 48000) throw Error('Expected 48 kHz PCM');
+    const ticket = ++pass;
+    const l = buffer.getChannelData(0);
+    const r = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : l;
+    const n = Math.ceil(buffer.length / 480);
+    const power = new Float32Array(n),
+      low = new Float32Array(n),
+      air = new Float32Array(n),
+      bpm = new Float32Array(n),
+      hits = new Uint8Array(n);
+    // Hold disables writes to the pad bank. Fix the listening sensitivity so
+    // the map is independent of the score open at import time.
+    probe.plan.view[0] = 1;
+    probe.plan.view[13] = 1;
+    probe.listen.view.fill(0);
+    let deadline = performance.now() + 10;
+    for (let i = 0; i < n; i++) {
+      if (!(i % 128) && performance.now() > deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        if (ticket !== pass || !progress(i / n)) return null;
+        deadline = performance.now() + 10;
+      }
+      const at = i * 480;
+      const s = listenHop(
+        l.subarray(at, at + 480),
+        r.subarray(at, at + 480),
+        at,
+        buffer.length,
+        true,
+        probe.plan,
+        probe.listen,
+        probe.pulse
+      );
+      // engine/listen.blood stores RMS values before its live envelopes.
+      power[i] = s[16];
+      low[i] = s[17];
+      air[i] = s[18];
+      bpm[i] = s[0];
+      hits[i] = Number(s[10] === at + 1);
+    }
+    return detectStructure(power, low, air, bpm, hits);
+  }
+  function frame(sample) {
+    if (!current?.rows) throw Error('No active stage');
+    refreshViews();
+    const n = liveFrames ? cuts : notes;
+    const k = liveFrames ? pulse : kicks;
+    if (
+      !wasm.mleko_frame(
+        plan.ptr,
+        plan.size,
+        n.ptr,
+        n.size,
+        k.ptr,
+        k.size,
+        sample,
+        liveFrames || data.frames,
+        state.ptr,
+        state.size
+      )
+    )
+      throw Error('Invalid note timeline');
+    return state.view;
+  }
+  function mesh(columns) {
+    if (!current?.rows) throw Error('No active stage');
+    refreshViews();
+    const points = (current.rows + 1) * (columns + 1);
+    if (columns !== layoutColumns || current.rows !== layoutRows) {
+      if (
+        !Number.isInteger(columns) ||
+        columns < 2 ||
+        columns > 640 ||
+        wasm.mleko_layout(plan.ptr, plan.size, columns, kernels.ptr, kernels.size) !== points
+      )
+        throw Error('Invalid surface dimensions');
+      layoutColumns = columns;
+      layoutRows = current.rows;
+    }
+    const n = wasm.mleko_mesh(
+      plan.ptr,
+      plan.size,
+      columns,
+      kernels.ptr,
+      kernels.size,
+      state.ptr,
+      state.size,
+      scratch.ptr,
+      scratch.size,
+      vertices.ptr,
+      vertices.size,
+      pins.ptr,
+      pins.size
+    );
+    if (n !== points) throw Error('Invalid surface dimensions');
+    return vertices.view.subarray(0, points * 2);
+  }
+  function pluck(key, sample, dub = current?.decay) {
+    if (!current?.rows) return [];
+    refreshViews();
+    const n = liveFrames ? cuts : notes;
+    const count = wasm.mleko_pluck(
+      plan.ptr,
+      plan.size,
+      n.ptr,
+      n.size,
+      key,
+      sample,
+      liveFrames ? listen.view[0] || 120 : data.bpm,
+      dub,
+      taps.ptr,
+      taps.size
+    );
+    const rows = [];
+    for (let i = 0; i < count; i++) {
+      const [delay, gain, pan, energy, offset, size] = taps.view.subarray(i * 6, i * 6 + 6);
+      rows.push({ delay, gain, pan, energy, offset, size });
+    }
+    return rows;
+  }
+  // Resolve from absolute time on every draw. The audio map and cue table
+  // are shared with the entity layer, including after seeks and track swaps.
+  function musicClock(time) {
+    if (!Number.isFinite(time) || time < 0) throw Error('Invalid conduct time');
+    const events = arrangement?.events ?? unlayeredEvents;
+    let lo = 0,
+      hi = events.length;
+    while (lo < hi) {
+      const i = (lo + hi) >>> 1;
+      if (events[i].time <= time) lo = i + 1;
+      else hi = i;
+    }
+    const section = events[lo - 1];
+    const kind = section?.kind ?? 'intro';
+    const tempo = section?.bpm || events[0]?.bpm || structure?.tempo || 120;
+    const beat = (beatStarts[lo - 1] ?? 0) + ((time - (section?.time ?? 0)) * tempo) / 60;
+    return { events, lo, section, kind, tempo, beat };
+  }
+  function driveMilk(time, signals = {}) {
+    const { events, lo, section, kind, tempo, beat } = musicClock(time);
+    const elapsed = section ? time - section.time : 0;
+    const until = events[lo]?.time ?? structure?.duration ?? 0;
+    const sectionPhase = section ? Math.min(1, elapsed / Math.max(0.01, until - section.time)) : 0;
+    const music = {
+      time,
+      beat,
+      tempo,
+      kick: 0,
+      bass: 0,
+      air: 0,
+      touch: 0,
+      pan: 0,
+      sectionBeat: (elapsed * tempo) / 60,
+      sectionPhase,
+      strength: section?.confidence ?? 0,
+      buildup: Number(kind === 'buildup'),
+      drop: Number(kind === 'drop'),
+      breakdown: Number(kind === 'breakdown'),
+      abstract: 0,
+      morph: 0,
+      explode: 0,
+      reassemble: 0,
+      flight: 0,
+      cuePhase: 0,
+    };
+    for (const key of ['kick', 'bass', 'air', 'touch', 'pan']) {
+      if (Number.isFinite(signals?.[key])) music[key] = signals[key];
+    }
+    if (arrangement) {
+      const layout = cueAt(beat, arrangement, music);
+      const cue = layout.cue;
+      Object.assign(music, cue.controls, {
+        abstract: signals?.manualAbstract ?? cue.abstract,
+        morph: layout.phase,
+        flight: layout.flight,
+        explode: Number(cue.kind === 'explode'),
+        reassemble: Number(cue.kind === 'reassemble'),
+        cuePhase: cue.progress,
+      });
+    } else {
+      const frame = time * 10,
+        i = Math.floor(frame),
+        e = structure?.energy;
+      const a = e?.[i] ?? 0;
+      music.energy = a + ((e?.[i + 1] ?? a) - a) * (frame - i);
+      music.tension = section?.end
+        ? Math.max(
+            0,
+            Math.min(
+              1,
+              elapsed / Math.max(0.01, section.end - section.time),
+              1 - ((time - section.end) * tempo) / 60
+            )
+          )
+        : 0;
+    }
+    return { kind, music, values: current.conduct.values(music, kind) };
+  }
+  // Choose the cue by absolute transport position. Blood still clamps the
+  // transition and supplies the same continuous flight envelope as Swarm.
+  function cueAt(beat, track, signals) {
+    const { cues, length, loop, folds } = track;
+    const at = arrangement ? (signals.time ?? 0) : loop ? beat % length : Math.min(length, beat);
+    if (!Number.isFinite(at) || at < 0) throw Error('Invalid section clock');
+    let index = 0,
+      end = cues.length;
+    while (index + 1 < end) {
+      const mid = (index + end) >>> 1;
+      if (cues[mid].start <= at) index = mid;
+      else end = mid;
+    }
+    const cue = cues[index];
+    const { kind, from, to, over, flock, twist } = cue;
+    const t = Math.max(0, Math.min(1, (at - cue.start) / over));
+    const { forms } = current.swarm;
+    const flipped = kind === 'reassemble';
+    const base = flipped ? to : from;
+    if (wasm.mleko_swarm(plan.ptr, plan.size, 0, base, t, swarmState.ptr, swarmState.size) !== 4)
+      throw Error('Invalid choreography clock');
+    const [id, , progress, arc] = swarmState.view;
+    const q = progress * progress * (3 - 2 * progress);
+    const flight = flipped ? 1 - q : kind === 'explode' ? 1 - (1 - progress) ** 3 : flock ? 1 : 0;
+    const { section, rise } = cue;
+    const energy = arrangement?.energy;
+    const frame = at * 10,
+      i = Math.floor(frame);
+    const a = energy?.[i] ?? 0,
+      b = energy?.[i + 1] ?? a;
+    const controls = {
+      energy: a + (b - a) * (frame - i),
+      strength: section?.confidence ?? 0,
+      tension: rise
+        ? Math.max(
+            0,
+            Math.min(
+              (at - rise.time) / (rise.end - rise.time),
+              1,
+              1 - ((at - rise.end) * rise.bpm) / 60
+            )
+          )
+        : 0,
+    };
+    const input = {
+      time: 0,
+      kick: 0,
+      bass: 0,
+      air: 0,
+      touch: 0,
+      pan: 0,
+      ...signals,
+      ...controls,
+      beat,
+      flight,
+    };
+    const clamp = (x) => Math.min(1, Math.max(0, x));
+    const amount = (1 - q) * clamp(cue.before(input)) + q * clamp(cue.after(input));
+    return {
+      index: id,
+      next: to,
+      source: forms[id],
+      target: forms[to],
+      phase: kind === 'morph' ? q : 0,
+      flight,
+      cue: {
+        section,
+        controls,
+        index,
+        kind,
+        progress,
+        at,
+        over,
+        abstract: amount,
+        folds,
+        twist,
+        arc: kind === 'morph' ? arc : 0,
+        member: flock ? forms[flock.member] : null,
+        count: flock?.count ?? 0,
+        spread: flock?.spread ?? 1,
+      },
+    };
+  }
+  return {
+    module,
+    wasm,
+    compile,
+    check(source, options) {
+      return compile(source, { ...options, preview: true });
+    },
+    scan,
+    setStructure,
+    musicalBeat: (time) => musicClock(time).beat,
+    get sections() {
+      return arrangement?.events ?? unlayeredEvents;
+    },
+    swarm(beat, offset = 0, manual = -1, signals = {}) {
+      refreshViews();
+      if (!current?.swarm) return null;
+      if (current.swarm.timeline) {
+        if (!Number.isFinite(beat) || beat < 0 || beat > 1e7)
+          throw Error('Invalid choreography clock');
+        return cueAt(beat, arrangement ?? current.swarm.timeline, signals);
+      }
+      if (
+        wasm.mleko_swarm(
+          plan.ptr,
+          plan.size,
+          beat,
+          offset,
+          manual,
+          swarmState.ptr,
+          swarmState.size
+        ) !== 4
+      )
+        throw Error('Invalid swarm clock');
+      const [index, next, phase, flight] = swarmState.view;
+      const { forms } = current.swarm;
+      return { index, next, phase, flight, source: forms[index], target: forms[next] };
+    },
+    dance(beat, move, hit = 0, air = 0, touch = 0) {
+      refreshViews();
+      // As with frame(), the result is a view reused by the next call.
+      if (wasm.mleko_dance(beat, move, hit, air, touch, pose.ptr, pose.size) !== 36)
+        throw Error('Invalid pose');
+      return pose.view;
+    },
+    beginInput,
+    analyse,
+    get listening() {
+      refreshViews();
+      return listen.view.subarray(0, 12);
+    },
+    get slots() {
+      refreshViews();
+      return cuts.view;
+    },
+    frame,
+    mesh,
+    pluck,
+    get pins() {
+      refreshViews();
+      return pins.view;
+    },
+    get current() {
+      return current;
+    },
+  };
+}

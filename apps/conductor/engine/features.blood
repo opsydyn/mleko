@@ -1,0 +1,110 @@
+namespace mleko
+
+// Bilinear one-pole low-pass with prewarping at the requested corner.
+// The output and its complementary residual sum to the original sample.
+fn feature_coeff(hz: f64, rate: f64) -> f64 {
+    let pair = std.f64.sin_cos(3.141592653589793 * hz / rate)
+    pair.0 / (pair.0 + pair.1)
+}
+
+// The caller splits the recording only at whole hops. Carry the four
+// integrators between calls so a block boundary cannot create an onset.
+// Rows contain stereo, bass, mid-band, treble and side mean squares,
+// followed by the peak magnitude and its first sample index in the hop.
+@export("mleko_features")
+pub fn features(left: [f32], right: [f32], rate: u32, mut state: [f64], mut rows: [f64]) -> u32 {
+    if rate < 3000 || rate > 384000 || left.len() == 0 || left.len() != right.len() ||
+       state.len() < 4 { return 0 }
+    let hop = (rate.to_u64() + 100) / 200
+    let count = (left.len() + hop - 1) / hop
+    if rows.len() < count*7 { return 0 }
+    let fs = rate.to_f64()
+    let low = feature_coeff(160.0, fs)
+    let high = feature_coeff(std.num.min(3000.0, fs*0.4), fs)
+    let low_l = state[0]
+    let low_r = state[1]
+    let high_l = state[2]
+    let high_r = state[3]
+    for k in 0..count {
+        let start = k*hop
+        let end = std.num.min(start + hop, left.len())
+        let level = 0.0
+        let bass = 0.0
+        let mid = 0.0
+        let treble = 0.0
+        let side = 0.0
+        let peak = 0.0
+        let offset = 0u64
+        for i in start..end {
+            if !std.f32.is_finite(left[i]) || !std.f32.is_finite(right[i]) { return 0 }
+            let l = left[i].to_f64()
+            let r = right[i].to_f64()
+            let magnitude = std.num.max(std.f64.abs(l), std.f64.abs(r))
+            if magnitude > peak {
+                peak = magnitude
+                offset = i - start
+            }
+            let vl = (l - low_l) * low
+            let vr = (r - low_r) * low
+            let bl = low_l + vl
+            let br = low_r + vr
+            low_l = bl + vl
+            low_r = br + vr
+            let ul = (l - high_l) * high
+            let ur = (r - high_r) * high
+            let hl = high_l + ul
+            let hr = high_r + ur
+            high_l = hl + ul
+            high_r = hr + ur
+            let ml = hl - bl
+            let mr = hr - br
+            let tl = l - hl
+            let tr = r - hr
+            level += l*l + r*r
+            bass += bl*bl + br*br
+            mid += ml*ml + mr*mr
+            treble += tl*tl + tr*tr
+            side += (l-r)*(l-r)
+        }
+        let norm = 0.5 / (end-start).to_f64()
+        let j = 7*k
+        rows[j] = level*norm
+        rows[j+1] = bass*norm
+        rows[j+2] = mid*norm
+        rows[j+3] = treble*norm
+        rows[j+4] = side*norm*0.5
+        rows[j+5] = peak
+        rows[j+6] = offset.to_f64()
+
+        // Avoid subnormal arithmetic in long stretches of digital silence.
+        if std.f64.abs(low_l) < 1e-100 { low_l = 0.0 }
+        if std.f64.abs(low_r) < 1e-100 { low_r = 0.0 }
+        if std.f64.abs(high_l) < 1e-100 { high_l = 0.0 }
+        if std.f64.abs(high_r) < 1e-100 { high_r = 0.0 }
+    }
+    state[0] = low_l
+    state[1] = low_r
+    state[2] = high_l
+    state[3] = high_r
+    count.to_u32()
+}
+
+test "feature peaks and powers preserve a short opposed stereo hop" {
+    let state: [f64; 4] = [0.0; 4]
+    let rows: [f64; 7] = [0.0; 7]
+    let l: [f32; 4] = [0.0,0.5,1.0,-1.0]
+    let r: [f32; 4] = [0.0,-0.5,-1.0,1.0]
+    assert features(l,r,48000,mut state,mut rows) == 1
+    assert rows[0] == 0.5625 && rows[0] == rows[4]
+    assert rows[5] == 1.0 && rows[6] == 2.0
+    assert rows[1] > 0.0 && rows[2] > 0.0 && rows[3] > 0.0
+}
+
+test "feature blocks validate input and output extents" {
+    let state: [f64; 4] = [0.0; 4]
+    let rows: [f64; 7] = [0.0; 7]
+    let channel: [f32; 16] = [0.0; 16]
+    assert features(channel,channel,0,mut state,mut rows) == 0
+    assert features(channel,channel,3000,mut state,mut rows) == 0
+    assert features(channel,channel,3200,mut state,mut rows) == 1
+}

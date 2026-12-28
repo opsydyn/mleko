@@ -1,0 +1,54 @@
+# Rush 01  /  Night Current, bars 89–104
+score "Rush" {
+  source song : Track = local("Night Current")
+  # A dropped file replaces the demo. Capture its attacks in slots 1 to 9.
+  listen(song, sensitivity: 1.0, length: 0.55beat)
+  source arc  : Stem  = song.stem("Arc")
+  let notes : Event<Note> = song.part("Arc").notes
+  let kick  : Event<Hit>  = song.part("Kick").hits
+  let ring  : Surface = grooves(ink: cream, ground: black, lines: 108)
+
+  # Try replacing either actor with your own entity.
+  let dancer : Entity = robot(ink: orange, move: lock)
+  let crystal : Entity = prism(ink: ice, spin: 0.38)
+  let wings : Entity = butterfly(ink: rose, flutter: 1)
+
+  # Each event is optional. These rules use the same music differently.
+  choreograph(ring, start: dancer, sensitivity: 1.15, folds: 4) {
+    on buildup {
+      hold(3beat, abstract: 0.24 + 0.74 * tension)
+    }
+    on drop {
+      morph(crystal, over: 2beat, twist: -0.6, abstract: 0.04)
+    }
+    on breakdown {
+      explode(into: wings, count: 84, over: 2beat, spread: 0.86)
+      hold(1beat, abstract: 0.8)
+      reassemble(dancer, over: 4beat, abstract: 0.22 * energy)
+    }
+  }
+
+  on kick as k {
+    ring.press(k.velocity * 1.0)
+  }
+
+  # Each pitch keeps its most recent sound and mark together.
+  let dots : Memory<Pitch, Mark<Clip>> = remember(keys: 9, replace: oldest)
+  on notes as n {
+    let clip : Clip = arc.slice(n.onset, until: min(n.next, n.end + 52ms))
+    dots[n.pitch] = ring.pin(n.pitch, ink: orange, holding: clip)
+  }
+
+  # Each repeat drives an audible return and a visible ring.
+  on pluck(dots) as mark {
+    let taps : Event<Return> = echo(mark, every: 0.75beat,
+                                   repeats: 3, decay: 0.62, pan: alternate)
+    on taps as t {
+      send(t.clip, to: returnBus, gain: t.level, pan: t.pan)
+      ring.ripple(t.origin, energy: t.level, side: t.pan)
+    }
+  }
+
+  dance(ring, cast: 3, feedback: 0.78, phrase: 8beat)
+  show(ring, object: skull, shatter: 8beat)
+}

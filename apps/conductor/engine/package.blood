@@ -1,0 +1,5 @@
+Package {
+    name: "mleko"
+    version: "1.0.0"
+    ffi: Ffi { symbols: ["mleko_*"] }
+}

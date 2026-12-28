@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Mleko · Taffeta · Weave</title>
+<style>[[STYLE]]</style></head>
+<body>
+<main inert>
+<header>
+ <div class="brand">[[LOGO]]<span class="micro">Blood / WASM &nbsp; · &nbsp; Weave</span></div>
+ <div id="tools">
+  <button id="help" aria-label="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/></svg><span>How to play</span></button>
+  <button id="edit" aria-label="Edit score"><svg viewBox="0 0 24 24"><path d="M7 6l-6 6 6 6M17 6l6 6-6 6M14 3l-4 18"/></svg><span>Edit score</span></button>
+  <button id="choose"><svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg>Open audio</button>
+  <input type="file" id="file" accept="audio/*,.wav,.flac,.aif,.aiff,.aifc,.wave,.bw64,.rf64,.m4a,.mp3,.ogg,.opus,.aac,.webm,.caf" hidden>
+ </div>
+</header>
+<section class="stage">
+ <canvas id="cloth" aria-hidden="true"></canvas>
+ <div class="row">
+  <div class="intro"><h1 id="title">Taffeta</h1><div id="sub">Drop audio or play a pearl with 1–9.</div>
+   <button id="discover" aria-haspopup="dialog" aria-controls="finder" title="Explore the nine picks and change discovery settings">
+    <svg viewBox="0 0 24 24"><path d="M2 11v2 M6 7v10 M10 3v18 M14 8v8 M18 5v14 M22 11v2"/></svg>Discover<span id="focusName"></span><svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg>
+   </button></div>
+  <div id="monitor">
+   <div class="chooser" role="group" aria-label="Monitoring">
+    <button data-mode="stereo" aria-pressed="true"><svg viewBox="0 0 22 22"><circle cx="8" cy="11" r="6"/><circle cx="14" cy="11" r="6"/></svg>Stereo</button>
+    <button data-mode="mono" aria-pressed="false"><svg viewBox="0 0 22 22"><circle cx="11" cy="11" r="6"/></svg>Mono</button>
+    <button data-mode="side" aria-pressed="false"><svg viewBox="0 0 22 22"><path d="M9 5a6 6 0 0 0 0 12m4 0a6 6 0 0 0 0-12"/></svg>Side</button>
+   </div>
+   <div id="hint">Hold <kbd>M</kbd> to fold into mono</div>
+  </div>
+ </div>
+ <div id="pins" role="group" aria-label="Nine playable pearls"></div>
+ <div class="footnote">
+   <div id="scope" role="group" aria-label="Playback range">
+    <button id="pearl" aria-pressed="true">Pearl</button><button id="track" aria-pressed="false">Track</button>
+    <span id="guide"></span>
+   </div>
+   <div class="summary"><span id="reason"></span><button id="badge" title="Inspect source measurements and edit start sample"></button></div>
+  </div>
+</section>
+<section id="meters" role="button" tabindex="0" aria-label="Inspect source measurements" title="Inspect source measurements">
+ <div class="measure"><div class="micro">L/R correlation</div><output id="corr"></output><div class="line"><i></i></div></div>
+ <div class="measure"><div class="micro">Side energy</div><output id="side"></output><small>%</small><div class="line"><i></i></div></div>
+ <div class="measure"><div class="micro">Mono change</div><output id="fold"></output><small>dB</small><div class="line"><i></i></div></div>
+ <div class="measure"><div class="micro" id="peaklabel">Sample peak</div><output id="peak"></output><small>dBFS</small><div class="line"><i></i></div></div>
+</section>
+<footer>
+ <div id="player"><button id="play" aria-label="Play"></button><div><span id="name">Night Current</span><span id="detail" class="micro">Loading…</span></div></div>
+ <div id="lane"><canvas id="timeline" tabindex="0" role="slider" aria-label="Seek in the recording" aria-valuemin="0"></canvas></div>
+ <div id="clock"><b id="when"></b><span id="howlong"></span></div>
+</footer>
+</main>
+<dialog id="explain" aria-labelledby="how">
+ <div class="head"><h2 id="how">Play the weave</h2><button aria-label="Close dialog" data-close>×</button></div>
+ <p>Drop a recording or open one above. Everything stays on this device. Use <strong>Discover</strong> to audition the nine picks and focus on beats, transients or changes in stereo width. Choose Even for the original spacing.</p>
+ <p>Coral pearls mark a repeating beat. Peach marks a sharp attack, lilac marks a change in Side energy, and silver marks a manually pinned passage or a fallback. The selected pearl turns aqua.</p>
+ <p>Beats and transients include a short lead-in. Width changes sit near the middle of the passage. When there is too little evidence, Discover fills the remaining keys with unlabelled passages. Pin a favourite to keep it on its key while switching focus.</p>
+ <p><strong>1–9</strong> plays a pearl. Hold the key or the pearl for a second listening perspective. Release to return. <strong>Space</strong> plays or pauses and <strong>Escape</strong> stops. Use <strong>Track</strong> to listen straight through.</p>
+ <p>Click the waveform to move a pearl or seek in Track. <strong>Shift + 1–9</strong> pins the current playhead to that pearl. Open the meters to set a start sample or export your measurements. Save your positions in <strong>Edit score</strong>. Reopen the same audio alongside your score.</p>
+ <p>Hold <strong>M</strong> for mono (L + R)/2 or <strong>S</strong> for Side (L − R)/2. Both play centred, without loudness compensation. Switching leaves the source clock running.</p>
+ <p>The cool threads follow the mid signal. Rose threads spread with the side signal. The numbers always read the decoded source before audition fades or monitoring.</p>
+ <ul>
+  <li><strong>L/R correlation</strong> measures how closely the channels align. A silent channel makes it undefined.</li>
+  <li><strong>Side energy</strong> shows the share of total power in the difference signal.</li>
+  <li><strong>Mono change</strong> compares mono power with the average channel power. A hard pan alone can cause a 3 dB drop.</li>
+  <li><strong>Sample peak</strong> is the largest absolute sample in either channel. It excludes inter-sample peaks.</li>
+ </ul>
+ <p id="settings"></p>
+ <button class="action" id="demo">Reload Night Current</button>
+</dialog>
+<dialog id="editor" aria-labelledby="editTitle">
+ <div class="head"><h2 id="editTitle">Edit score</h2><button aria-label="Close dialog" data-close>×</button></div>
+ <p>Set the weave, pearl length and listening gestures. The score stores sample positions. Audio stays separate.</p>
+ <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Mleko score"></textarea>
+ <div id="diagnostic" role="status"></div>
+ <div class="actions">
+  <button class="action" id="openScore">Open .mleko</button>
+  <button class="action" id="reset">Reset</button>
+  <button class="action" id="save">Save .mleko</button>
+  <button class="action primary" id="apply" title="Ctrl or Command + Enter">Apply score</button>
+ </div>
+ <input type="file" id="scoreFile" accept=".mleko" hidden>
+</dialog>
+<dialog id="finder" aria-labelledby="finderTitle">
+ <div class="head"><h2 id="finderTitle">Discover</h2><button aria-label="Close dialog" data-close>×</button></div>
+ <p id="fileSummary"></p>
+ <div id="profiles" role="group" aria-label="Discovery focus"></div>
+ <div id="results" role="group" aria-label="Nine suggestions"></div>
+ <p id="feedback" role="status"></p>
+ <div class="actions"><button id="report" class="action">Export CSV</button><button id="storeScore" class="action">Save .mleko</button><button class="action primary" data-close>Done</button></div>
+</dialog>
+<dialog id="inspector" aria-labelledby="inspectTitle">
+ <div class="head"><h2 id="inspectTitle"></h2><button aria-label="Close dialog" data-close>×</button></div>
+ <p id="source"></p>
+ <p id="explanation" class="datum"></p>
+ <div class="setpoint"><label for="sample">Start sample</label><input id="sample" type="number" step="1" min="0" required><button class="action" id="move">Set</button></div>
+ <p class="datum" id="range"></p>
+ <table><thead><tr><th>Signal</th><th>RMS · dBFS</th><th>Peak · dBFS</th></tr></thead><tbody id="levels"></tbody></table>
+ <p class="datum" id="statistics"></p>
+ <p id="method"></p>
+ <div class="actions">
+   <button class="action" id="csv">All nine · CSV</button>
+   <button class="action primary" id="wave">Selection · WAV</button>
+ </div>
+</dialog>
+<div id="status" role="status">Loading Weave…</div>
+<script type="module">
+[[MODULE]]
+</script></body></html>

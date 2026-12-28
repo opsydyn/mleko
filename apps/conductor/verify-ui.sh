@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+mkdir -p evidence
+python3 -B tests/browser.py >evidence/browser.json
+python3 -B tests/weave/browser.py >evidence/handoff.json
+python3 -B tests/weave/transport.py >evidence/audio.json
+node tools/report.mjs
+cat evidence/browser.json evidence/handoff.json evidence/audio.json

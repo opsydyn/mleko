@@ -1,0 +1,194 @@
+import { createDiscovery } from '../weave/src/discovery.mjs';
+import { createFeatures } from '../weave/src/features.mjs';
+import { createAnalysis } from '../weave/src/analysis.mjs';
+import { createWeave } from '../weave/src/weave.mjs';
+import { createTransport } from '../weave/src/transport.mjs';
+import { createSurface } from '../weave/src/surface.mjs';
+import { createBank } from '../weave/src/bank.mjs';
+import { decodeAudio } from '../weave/src/decode.mjs';
+import { playTaffeta } from '../weave/src/app.mjs';
+
+import { milkNoiseVolume } from '../src/milk/volumes.mjs';
+import { createMilkNoise } from '../src/milk/noise.mjs';
+import { makeMilkGraph } from '../src/milk/graph.mjs';
+import { makeMilkWarpGL } from '../src/milk/warp-gl.mjs';
+import { makeStageAudit } from '../src/milk/audit.mjs';
+import { makeStageCadence } from '../src/milk/cadence.mjs';
+import { makeMilkScale } from '../src/milk/scale.mjs';
+import { compileMilkSIMD } from '../src/milk/simd.mjs';
+// Bundle local assets so the entire proof runs over file:// without a server.
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { readEntityScore } from '../src/entity/score.mjs';
+import { sampleSurface } from '../src/choreography/surface.mjs';
+import { makeEntityMesh } from '../src/entity/geometry.mjs';
+import { detectStructure, arrangeSections } from '../src/choreography/structure.mjs';
+import { createMilkCatalogue } from '../src/milk/catalogue.mjs';
+import { createMilkSource } from '../src/milk/source.mjs';
+import { createMilkCore, milkCore } from '../src/milk/core.mjs';
+import { createMilkRuntime } from '../src/milk/runtime.mjs';
+import { createMilkEquations } from '../src/milk/equations.mjs';
+import { createMilkShaders } from '../src/milk/shaders.mjs';
+import { makeEngine } from '../src/engine.mjs';
+process.chdir(fileURLToPath(new URL('../', import.meta.url)));
+const text = (path) => readFileSync(path, 'utf8');
+const encoded = (path) => readFileSync(path).toString('base64');
+const track = JSON.parse(text('assets/track.json'));
+const wasm = readFileSync('dist/mleko.wasm');
+const engine = await makeEngine(wasm, track);
+const scores = {};
+for (const name of [
+  'Lacquer',
+  'Ice',
+  'Swarm',
+  'Atlas',
+  'Iris',
+  'Seed',
+  'Veil',
+  'Flux',
+  'Surge',
+  'Ibiza',
+  'Midway',
+  'Taffeta',
+  'Duet',
+]) {
+  const score = text(name + '.mleko');
+  const result = engine.compile(score);
+  if (!result.ok) throw Error(name + ' line ' + result.line + ' · ' + result.message);
+  scores[name] = score;
+}
+const inline = (object) => JSON.stringify(object).replaceAll('<', '\\u003c');
+const replacements = {
+  CSS: text('src/style.css') + '\n' + text('src/milk/panel.css'),
+  MILK_PANEL: text('src/milk/panel.html'),
+  MILK_EDITOR:
+    'const milkExample = ' +
+    inline(text('examples/Afterglow.milk')) +
+    ';\n' +
+    text('src/milk/editor.js'),
+  NOTICES: [
+    text('LICENSE'),
+    text('licenses/blood/LICENSE'),
+    text('licenses/blood/UNICODE-LICENSE.txt'),
+  ].join('\n'),
+  // The library entry points are closed functions. Bundle their
+  // source directly so the offline module has no imports or path rewrites.
+  LIBRARY: [
+    createMilkCatalogue,
+    createMilkSource,
+    createMilkCore,
+    'const milkCore = createMilkCore();',
+    readEntityScore,
+    detectStructure,
+    arrangeSections,
+    createMilkEquations,
+    makeStageCadence,
+    makeStageAudit,
+    makeMilkGraph,
+    makeMilkWarpGL,
+    makeMilkScale,
+    compileMilkSIMD,
+    milkNoiseVolume,
+    createMilkNoise,
+    createMilkShaders,
+    createMilkRuntime,
+    makeEngine,
+  ].join('\n'),
+  ENGINE:
+    'const {milkCore,createMilkEquations,createMilkRuntime,makeStageCadence,makeStageAudit,makeMilkGraph,makeMilkWarpGL,makeMilkScale}=window.parent.mleko.lib;',
+  INPUT: text('src/input.js'),
+  PCM: text('src/pcm.js'),
+  STAGE:
+    text('src/milk/clock.js') +
+    '\n' +
+    text('src/milk/paint.js') +
+    '\n' +
+    text('src/milk/feedback.js') +
+    '\n' +
+    text('src/milk/parallel.js') +
+    '\n' +
+    text('src/milk/renderer.js') +
+    '\n' +
+    text('src/stage.js'),
+  MODELS: encoded('assets/objects.bin'),
+  SCULPTURE: text('src/sculpture.js'),
+  SWARM: [
+    makeEntityMesh,
+    sampleSurface,
+    text('src/choreography/renderer.js'),
+    text('src/swarm/geometry.js'),
+    text('src/swarm/renderer.js'),
+  ].join('\n'),
+  MACHINE: text('src/dance/machine.js'),
+  THEATRE: text('src/dance/renderer.js'),
+  CONCERT: text('src/dance/concert.js'),
+  SHADERS: inline({
+    vertex: text('src/dance/robot.vert'),
+    robot: text('src/dance/robot.frag'),
+    field: text('src/dance/field.frag'),
+    lens: text('src/dance/lens.frag'),
+    flowVertex: text('src/choreography/flow.vert'),
+    flow: text('src/choreography/flow.frag'),
+    assemblyVertex: text('src/swarm/assembly.vert'),
+    assembly: text('src/swarm/assembly.frag'),
+  }),
+  PLAYER: text('src/player.js'),
+  EDITOR: text('src/editor.js'),
+  LOGO: text('assets/wordmark.svg'),
+  DATA: 'window.parent.mleko.track',
+  SCORES: 'window.parent.mleko.scores',
+  NOTES: encoded('assets/notes.pcm'),
+};
+const stage = text('src/index.html').replace(/\{\{([A-Z_]+)\}\}/g, (_, name) => {
+  if (!(name in replacements)) throw Error('Missing input ' + name);
+  return replacements[name];
+});
+
+const components = [
+  createFeatures,
+  createDiscovery,
+  createAnalysis,
+  createWeave,
+  createBank,
+  createTransport,
+  createSurface,
+  decodeAudio,
+];
+
+const body = [
+  ...components,
+  playTaffeta,
+  'const host = window.parent.mleko;',
+  'playTaffeta({engine:host.engine, original:host.scores.Taffeta, example:host.music, ' +
+    components.map((c) => c.name).join(',') +
+    '}).then(view=>host.ready(view,"weave")).catch(host.fail);',
+].join('\n');
+const weave = text('weave/src/index.html')
+  .replace('[[STYLE]]', () => text('weave/src/style.css'))
+  .replace('[[LOGO]]', () => replacements.LOGO)
+  .replace('[[MODULE]]', () => body);
+const inputs = {
+  LIBRARY: replacements.LIBRARY,
+  APP: text('src/unified.js'),
+  CSS: text('src/unified.css'),
+  SCORES: inline(scores),
+  STAGE: inline(stage),
+  WEAVE: inline(weave),
+  WASM: inline(wasm.toString('base64')),
+  TRACK: inline(track),
+  SONG: inline(encoded('assets/loop.mp3')),
+  LICENSES: text('licenses/blood/THIRD-PARTY-NOTICES.md').replaceAll('--', '- -'),
+};
+const html = text('src/unified.html').replace(/\{\{([A-Z_]+)\}\}/g, (_, name) => {
+  if (!(name in inputs)) throw Error('Missing input ' + name);
+  return inputs[name];
+});
+mkdirSync('dist', { recursive: true });
+writeFileSync('dist/Mleko.html', html);
+console.log(
+  'Packed',
+  Object.keys(scores).length,
+  'scores and one',
+  wasm.length,
+  'byte Blood/WASM module.'
+);

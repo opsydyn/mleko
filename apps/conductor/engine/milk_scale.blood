@@ -1,0 +1,68 @@
+namespace mleko
+
+// Centre-aligned, clamp-to-edge RGBA8 upsampling. Use eight fractional
+// bits per axis so weighted red and blue fit side by side in one word.
+fn milk_position(i: u64, size: u64, output: u64) -> u32 {
+    let p = ((2*i+1)*size*128 + output/2)/output
+    (std.num.min(std.num.max(p,128)-128,(size-1)*256)).to_u32()
+}
+
+fn milk_blend(a: u32, b: u32, t: u32) -> u32 {
+    let rb = ((a & 0x00ff00ff)*(256-t) + (b & 0x00ff00ff)*t + 0x00800080) >> 8
+    let g = ((a & 0x0000ff00)*(256-t) + (b & 0x0000ff00)*t + 0x00008000) >> 8
+    0xff000000u32 | (rb & 0x00ff00ff) | (g & 0x0000ff00)
+}
+
+@export("mleko_milk_scale")
+pub fn milk_scale(w: u32, h: u32, ow: u32, oh: u32, src: [u8], mut dst: [u8], mut temp: [u8]) -> u32 {
+    let width = w.to_u64()
+    let height = h.to_u64()
+    let cols = ow.to_u64()
+    let rows = oh.to_u64()
+    if w == 0 || h == 0 || ow < w || oh < h || width*height > 335000 || cols*rows > 2097152 ||
+        src.len() < 4*width*height || dst.len() < 4*cols*rows || temp.len() < 4*cols*height { return 0 }
+
+    // Borrow the unused first destination row for the horizontal lookup.
+    for x in 0..cols {
+        std.bytes.store_u32_le_slice(mut dst,4*x,milk_position(x,width,cols))
+    }
+    for y in 0..height {
+        for x in 0..cols {
+            let at = std.bytes.load_u32_le(dst,4*x)
+            let i = (at >> 8).to_u64()
+            let a = std.bytes.load_u32_le(src,4*(y*width+i))
+            let b = std.bytes.load_u32_le(src,4*(y*width+std.num.min(i+1,width-1)))
+            std.bytes.store_u32_le_slice(mut temp,4*(y*cols+x),milk_blend(a,b,at&255))
+        }
+    }
+
+    // Vertical pass processes four pixels at a time, then a short tail.
+    let rb = std.simd.u32x4.splat(0x00ff00ff)
+    let g = std.simd.u32x4.splat(0x0000ff00)
+    for y in 0..rows {
+        let at = milk_position(y,height,rows)
+        let i = (at >> 8).to_u64()
+        let top = i*cols
+        let bottom = std.num.min(i+1,height-1)*cols
+        let t = at & 255
+        let f = std.simd.u32x4.splat(256-t)
+        let s = std.simd.u32x4.splat(t)
+        let x = 0u64
+        while x+4 <= cols {
+            let a = std.simd.u32x4.load(temp,4*(top+x))
+            let b = std.simd.u32x4.load(temp,4*(bottom+x))
+            let r = ((a & rb)*f + (b & rb)*s + std.simd.u32x4.splat(0x00800080)) >> 8
+            let v = ((a & g)*f + (b & g)*s + std.simd.u32x4.splat(0x00008000)) >> 8
+            let color = std.simd.u32x4.splat(0xff000000) | (r & rb) | (v & g)
+            std.simd.u32x4.store(color,mut dst,4*(y*cols+x))
+            x += 4
+        }
+        while x < cols {
+            let a = std.bytes.load_u32_le(temp,4*(top+x))
+            let b = std.bytes.load_u32_le(temp,4*(bottom+x))
+            std.bytes.store_u32_le_slice(mut dst,4*(y*cols+x),milk_blend(a,b,t))
+            x += 1
+        }
+    }
+    1
+}

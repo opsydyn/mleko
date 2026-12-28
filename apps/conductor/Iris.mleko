@@ -1,0 +1,81 @@
+# Iris 01  /  Night Current, bars 89–104
+score "Iris" {
+  source song : Track = local("Night Current")
+  # A dropped file replaces the demo. Capture its attacks in slots 1 to 9.
+  listen(song, sensitivity: 1.0, length: 0.55beat)
+  source arc  : Stem  = song.stem("Arc")
+  let notes : Event<Note> = song.part("Arc").notes
+  let kick  : Event<Hit>  = song.part("Kick").hits
+  let ring  : Surface = grooves(ink: cream, ground: black, lines: 108)
+
+  # A pointed solid drawn from five vertices. Face indices start at zero.
+  entity Thorn {
+    mesh(vertices: [[0,0.28,0],[-0.06,0,0],[0,0,0.048],[0.06,0,0],[0,0,-0.048]],
+         faces: [[0,1,2],[0,2,3],[0,3,4],[0,4,1],[1,4,2],[4,3,2]],
+         color: gold, finish: metal, glow: 0.34 + 0.42 * bass)
+  }
+
+  entity Corolla(rate: Number) {
+    repeat 12 as i {
+      group(turn: [0,0,i * 30 + rate * time]) {
+        let open : Number = 15 + 24 * sin(beat * 45 + i * 30) + 32 * touch
+        group(at: [0,0.126,0], turn: [open,0,0]) {
+          petal(at: [0,0.401,0], size: [0.414,0.86,0.93], color: ink, finish: pearl)
+          petal(at: [0,0.39,0.045], size: [0.065,0.76,0.87], color: "#ffc860", finish: metal, glow: 0.2)
+          sphere(at: [0,0.792,0.163], scale: 0.035 + 0.024 * kick, color: cream, finish: neon)
+        }
+      }
+    }
+  }
+
+  entity Iris {
+    group(turn: [18 * sin(time * 44),24 * cos(time * 29) + pan * 36,beat * 8]) {
+      use(Corolla, rate: 24)
+      use(Corolla, rate: -33, turn: [0,0,15], scale: 0.76, at: [0,0,0.08])
+      use(Corolla, rate: 52, scale: 0.48, at: [0,0,0.16])
+      group(turn: [0,0,0 - time * 13]) {
+        repeat 36 as i {
+          group(turn: [0,0,10 * i]) {
+            use(Thorn, at: [0,0.695,-0.21], scale: 1 + 0.28 * sin(i * 60 + time * 100))
+            sphere(at: [0,1.012,-0.21], scale: 0.038, finish: neon, color: rose)
+          }
+        }
+      }
+      sphere(at: [0,0,0.212], scale: 0.379, color: gold, finish: metal)
+      ring(at: [0,0,0.32], size: [0.34,0.34,0.6], color: gold, finish: neon)
+      sphere(at: [0,0,0.345], scale: 0.26 + 0.035 * kick, color: ice, finish: pearl)
+      sphere(at: [0,0,0.45], scale: 0.105 + 0.06 * touch, color: "#120530", finish: enamel)
+    }
+  }
+
+  let flower : Entity = Iris(ink: rose)
+  let frost : Entity = Iris(ink: ice)
+  let bloom : Composite = solo(flower)
+  let necklace : Composite = assemble(heart, from: frost, count: 146)
+  let blue : Composite = solo(frost)
+  swarm(ring, forms: [bloom, necklace, blue], every: 8beat, scatter: 2beat)
+
+  on kick as k {
+    ring.press(k.velocity * 1.0)
+  }
+
+  # Each pitch keeps its most recent sound and mark together.
+  let dots : Memory<Pitch, Mark<Clip>> = remember(keys: 9, replace: oldest)
+  on notes as n {
+    let clip : Clip = arc.slice(n.onset, until: min(n.next, n.end + 52ms))
+    dots[n.pitch] = ring.pin(n.pitch, ink: orange, holding: clip)
+  }
+
+  # Each repeat drives an audible return and a visible ring.
+  on pluck(dots) as mark {
+    let taps : Event<Return> = echo(mark, every: 0.75beat,
+                                   repeats: 3, decay: 0.62, pan: alternate)
+    on taps as t {
+      send(t.clip, to: returnBus, gain: t.level, pan: t.pan)
+      ring.ripple(t.origin, energy: t.level, side: t.pan)
+    }
+  }
+
+  dance(ring, cast: 3, feedback: 0.78, phrase: 8beat)
+  show(ring, object: skull, shatter: 8beat)
+}

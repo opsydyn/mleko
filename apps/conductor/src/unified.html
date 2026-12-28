@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mleko · Instruments</title>
+  <style>{{CSS}}</style>
+</head>
+<body>
+  <header>
+    <nav aria-label="Instrument scores" inert>
+      <span class="label">Scores</span>
+      <button data-score="Ice">Ice</button>
+      <button data-score="Lacquer">Lacquer</button>
+      <button data-score="Midway">Phantom Midway</button>
+      <button data-score="Taffeta">Taffeta</button>
+      <button data-score="Duet" title="Play one score in Stage and Weave">Duet</button>
+      <div id="view" role="group" aria-label="Duet view" hidden>
+        <button data-view="stage">Stage</button>
+        <button data-view="weave">Weave</button>
+      </div>
+      <button id="open" title="Open a .mleko score" aria-label="Open score">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 19V5h7l2 3h7v3M3 19h16l3-8H6z"/></svg>
+        <span>Open score</span>
+      </button>
+      <input id="file" type="file" accept=".mleko" hidden>
+    </nav>
+  </header>
+  <main>
+    <iframe id="stage" title="Stage instrument" allow="fullscreen" inert></iframe>
+    <iframe id="weave" title="Weave instrument" inert></iframe>
+  </main>
+  <div id="notice" role="status">Loading instruments…</div>
+  <script type="module">
+    {{LIBRARY}}
+    const pages = { stage: {{STAGE}}, weave: {{WEAVE}} };
+    const track = {{TRACK}}, music = {{SONG}}, binary = {{WASM}};
+    const scores = Object.freeze({{SCORES}});
+    {{APP}}
+  </script>
+  <!-- {{LICENSES}} -->
+</body>
+</html>

@@ -1,0 +1,190 @@
+namespace mleko
+
+// Per-score state for the stereo analyser, fabric and passage memory.
+struct Weave {
+    threads: f64 = 0.0
+    material: f64 = 0.0
+    width: f64 = -1.0
+    fold: f64 = -1.0
+    length: f64 = 0.0
+    fade: f64 = 0.0
+    mode: f64 = -1.0
+    repeat: f64 = 0.0
+    hold: f64 = -1.0
+    ramp: f64 = 0.0
+    beats: f64 = -1.0
+    transients: f64 = -1.0
+    stereo_width: f64 = -1.0
+    discovery_at: u64 = 0
+    discovery_end: u64 = 0
+    positions: Vec<f64> = []
+    placements_at: u64 = 0
+    placements_end: u64 = 0
+    bank_at: u64 = 0
+    bank_end: u64 = 0
+}
+
+fn Parser.material(mut p: Parser) -> f64 fails { Problem } {
+    if p.take("iridescent")? { return 0.0 }
+    if p.take("ice")? { return 1.0 }
+    if p.take("ember")? { return 2.0 }
+    fail Problem { at: p.at, message: "Choose iridescent, ice or ember" }
+}
+
+fn Parser.mode(mut p: Parser) -> f64 fails { Problem } {
+    if p.take("stereo")? { return 0.0 }
+    if p.take("mono")? { return 1.0 }
+    if p.take("side")? { return 2.0 }
+    fail Problem { at: p.at, message: "Choose stereo, mono or side" }
+}
+
+fn Parser.motion(mut p: Parser, mut score: Weave) fails { Problem } {
+    p.ref_name(.Fabric)?
+    p.expect(".")?
+    let at = p.at
+    let width = p.take("width")?
+    if !width && !p.take("fold")? {
+        fail Problem { at, message: "Choose Fabric.width or Fabric.fold" }
+    }
+    if (width && score.width >= 0.0) || (!width && score.fold >= 0.0) {
+        fail Problem { at, message: "This Fabric property is already bound" }
+    }
+    p.expect("<")?
+    p.expect("-")?
+    p.ref_name(.StereoField)?
+    p.expect(".")?
+    let field: f64 = 0.0
+    if p.take("sideEnergy")? { field = 0.0 }
+    else if p.take("midEnergy")? { field = 1.0 }
+    else if p.take("level")? { field = 2.0 }
+    else { fail Problem { at: p.at, message: "Choose sideEnergy, midEnergy or level" } }
+    if width { score.width = field } else { score.fold = field }
+}
+
+// All three weights are dimensionless. A missing directive leaves even
+// spacing in place so scores written before discovery play as before.
+fn Parser.discovery(mut p: Parser, mut score: Weave) fails { Problem } {
+    if score.beats >= 0.0 {
+        fail Problem { at: p.at, message: "Duplicate discover directive" }
+    }
+    if score.discovery_at != 0 {
+        fail Problem { at: p.at, message: "Use discover before place and on handlers" }
+    }
+    score.discovery_at = p.at
+    p.expect("discover")?
+    p.expect("(")?
+    p.ref_name(.PassageBank)?
+    p.expect(",")?
+    p.argument("beats")?
+    score.beats = p.number(0.0, 4.0, false)?
+    p.expect(",")?
+    p.argument("transients")?
+    score.transients = p.number(0.0, 4.0, false)?
+    p.expect(",")?
+    p.argument("width")?
+    score.stereo_width = p.number(0.0, 4.0, false)?
+    score.discovery_end = p.end
+    p.expect(")")?
+}
+
+// Keep all placement directives contiguous so the editor can replace just
+// these statements when exporting a score after repositioning a pearl.
+fn Parser.placements(mut p: Parser, mut score: Weave) fails { Problem } {
+    if score.placements_at != 0 {
+        fail Problem { at: p.at, message: "Group placements before on pluck" }
+    }
+    score.placements_at = p.at
+    while p.take("place")? {
+        p.expect("(")?
+        p.ref_name(.PassageBank)?
+        p.expect(",")?
+        p.argument("key")?
+        let at = p.at
+        let key = p.number(1.0, 9.0, true)?.to_u64() - 1
+        if score.positions[key] >= 0.0 {
+            fail Problem { at, message: "This pearl already has a placement" }
+        }
+        p.expect(",")?
+        p.argument("at")?
+        score.positions[key] = p.samples()?
+        score.placements_end = p.end
+        p.expect(")")?
+    }
+}
+
+fn Weave.insertion(mut score: Weave, start: u64) {
+    if score.discovery_at == 0 {
+        score.discovery_at = start
+        score.discovery_end = start
+    }
+}
+
+fn Parser.action(mut p: Parser, mut score: Weave, pluck: bool, start: u64) fails { Problem } {
+    score.insertion(start)
+    if pluck && score.placements_at == 0 {
+        score.placements_at = start
+        score.placements_end = start
+    }
+    if (pluck && score.mode >= 0.0) || (!pluck && score.hold >= 0.0) {
+        fail Problem { at: start, message: "Duplicate event handler" }
+    }
+    for t in ["{", "monitor", "("] { p.expect(t)? }
+    p.ref_name(.PassageBank)?
+    p.expect(",")?
+    p.argument("mode")?
+    let mode = p.mode()?
+    p.expect(",")?
+    if pluck {
+        score.mode = mode
+        p.argument("loop")?
+        if p.take("true")? { score.repeat = 1.0 }
+        else if !p.take("false")? { fail Problem { at: p.at, message: "Expected true or false" } }
+    } else {
+        score.hold = mode
+        p.argument("ramp")?
+        score.ramp = p.duration(1.0, 100.0)?
+    }
+    p.expect(")")?
+    p.expect("}")?
+}
+
+test "accept time in seconds and milliseconds" {
+    let p = Parser { code: "0.5s 12ms" }
+    p.next()?
+    assert p.duration(1.0, 1000.0)? == 500.0
+    assert p.duration(1.0, 1000.0)? == 12.0
+}
+
+test "reject incompatible units" {
+    let p = Parser { code: "2beat" }
+    p.next()?
+    let bad = try p.duration(1.0, 1000.0)
+    assert bad.is_err()
+}
+
+test "reject monitor on a track" {
+    let bad = try parse(b"score \"x\" { source a : Track = local() on pluck(a) {} }")
+    assert bad.is_err()
+}
+
+test "discovery weights preserve zero and decimals and use the exact call span" {
+    let code = "discover(bank, beats: 0, transients: 0.25, width: 4) # end"
+    let p = Parser { code }
+    let score = Weave {}
+    p.next()?
+    p.bind("bank", .PassageBank, 0)?
+    p.discovery(mut score)?
+    assert score.beats == 0.0
+    assert score.transients == 0.25
+    assert score.stereo_width == 4.0
+    assert score.discovery_end == p.code.len() - 6
+}
+
+test "discovery requires a passage bank" {
+    let p = Parser { code: "discover(field, beats: 1, transients: 1, width: 1)" }
+    let score = Weave {}
+    p.next()?
+    p.bind("field", .StereoField, 0)?
+    let result = try p.discovery(mut score)
+    assert result.is_err()
+}

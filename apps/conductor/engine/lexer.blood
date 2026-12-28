@@ -1,0 +1,108 @@
+namespace mleko
+
+// Offsets are UTF-8 bytes throughout the compiler and its exported ABI.
+struct Problem { at: u64, message: str }
+struct Binding { name: str, kind: Kind, form: Form = Form {} }
+struct Parser { code: str, at: u64 = 0, end: u64 = 0, names: Vec<Binding> = [] }
+
+fn digit(b: u8) -> bool { b >= '0' && b <= '9' }
+fn letter(b: u8) -> bool {
+    (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || b == '_'
+}
+
+fn Parser.next(mut p: Parser) fails { Problem } {
+    let len = p.code.len()
+    let i = p.end
+    while i < len {
+        let c = p.code.byte(i)
+        if c == '#' {
+            while i < len && p.code.byte(i) != '\n' && p.code.byte(i) != '\r' { i += 1 }
+        } else if c == ' ' || c == '\t' || c == '\n' || c == '\r' {
+            i += 1
+        } else { break }
+    }
+    p.at = i
+    if i == len { p.end = i; return }
+    let ch = p.code.byte(i)
+    i += 1
+    if letter(ch) {
+        while i < len && (letter(p.code.byte(i)) || digit(p.code.byte(i))) { i += 1 }
+    } else if digit(ch) {
+        while i < len && digit(p.code.byte(i)) { i += 1 }
+        if i < len && p.code.byte(i) == '.' {
+            i += 1
+            if i == len || !digit(p.code.byte(i)) {
+                fail Problem { at: i, message: "Expected a digit after the decimal point" }
+            }
+            while i < len && digit(p.code.byte(i)) { i += 1 }
+        }
+    } else if ch == '"' {
+        while i < len && p.code.byte(i) != '"' && p.code.byte(i) >= 32 { i += 1 }
+        if i == len || p.code.byte(i) != '"' {
+            fail Problem { at: p.at, message: "Unclosed string" }
+        }
+        i += 1
+    } else if ch < 32 || ch >= 127 {
+        fail Problem { at: p.at, message: "Use ASCII outside of names in quotes and comments" }
+    }
+    if i - p.at > 80 { fail Problem { at: p.at, message: "Token exceeds 80 bytes" } }
+    p.end = i
+}
+
+fn Parser.word(p: Parser) -> str { p.code[p.at..p.end].clone() }
+
+fn Parser.take(mut p: Parser, s: str) -> bool fails { Problem } {
+    if p.code[p.at..p.end] != s { return false }
+    p.next()?
+    true
+}
+
+fn Parser.expect(mut p: Parser, s: str) fails { Problem } {
+    if !p.take(s)? {
+        fail Problem { at: p.at, message: "Expected `$s`" }
+    }
+}
+
+fn Parser.identifier(mut p: Parser) -> str fails { Problem } {
+    if p.at == p.end || !letter(p.code.byte(p.at)) {
+        fail Problem { at: p.at, message: "Expected an identifier" }
+    }
+    let name = p.word()
+    p.next()?
+    name
+}
+
+fn Parser.number(mut p: Parser, low: f64, high: f64, whole: bool) -> f64 fails { Problem } {
+    if p.at == p.end || !digit(p.code.byte(p.at)) || p.end - p.at > 10 {
+        fail Problem { at: p.at, message: "Expected a non-negative number of at most 10 characters" }
+    }
+    let v: f64 = 0.0
+    let divisor: f64 = 1.0
+    let fraction = false
+    for i in p.at..p.end {
+        let c = p.code.byte(i)
+        if c == '.' {
+            if whole { fail Problem { at: p.at, message: "Expected a whole number" } }
+            fraction = true
+        } else {
+            v = v * 10.0 + (c - '0').to_f64()
+            if fraction { divisor *= 10.0 }
+        }
+    }
+    v /= divisor
+    if v < low || v > high {
+        fail Problem { at: p.at, message: "Value must be between $low and $high" }
+    }
+    p.next()?
+    v
+}
+
+test "lex numbers with units, skip comments and preserve byte offsets" {
+    let p = Parser { code: "# 🎧\nplucks 0.75beat" }
+    p.next()?
+    assert p.at == 7
+    p.expect("plucks")?
+    assert p.number(0.125, 2.0, false)? == 0.75
+    p.expect("beat")?
+    assert p.at == p.code.len()
+}

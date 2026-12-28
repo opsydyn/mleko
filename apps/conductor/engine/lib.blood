@@ -1,0 +1,102 @@
+namespace mleko
+
+// Wire format 3. Slices cross the Wasm boundary as (address, element count).
+// Return zero on success or the one-based UTF-8 offset of the error.
+fn copy_text(s: str, mut dst: [u8]) {
+    if dst.len() == 0 { return }
+    let n = std.num.min(s.len(), dst.len() - 1)
+    for i in 0..n { dst[i] = s.byte(i) }
+    dst[n] = 0
+}
+
+@export("mleko_compile")
+pub fn compile(source: [u8], mut plan: [f64], mut text: [u8]) -> u32 {
+    if plan.len() < 96 || text.len() < 81 {
+        copy_text("Score buffers too small", mut text)
+        return 1
+    }
+    let patch = parse(source) catch {
+        Problem { at, message } => {
+            copy_text(message, mut text)
+            return at.to_u32() + 1
+        }
+    }
+    // Commit one tagged record only after the entire program is valid.
+    // Header: version, capabilities (1=stage, 2=weave), two section offsets.
+    copy_text(patch.title, mut text)
+    for i in 0..96 { plan[i] = 0.0 }
+    plan[0] = 3.0
+    plan[1] = if patch.stage { 1.0 } else { 0.0 }
+    plan[2] = 4.0
+    plan[3] = 67.0
+    if patch.stage { write_stage(patch, mut plan, 4) }
+    if patch.fabric {
+        plan[1] += 2.0
+        write_weave(patch.weave, mut plan, 67)
+    }
+    0
+}
+
+fn write_stage(patch: Patch, mut plan: [f64], base: u64) {
+    plan[base + 0] = 1.0
+    plan[base + 1] = patch.paper.to_f64()
+    plan[base + 2] = patch.ground.to_f64()
+    plan[base + 3] = patch.accent.to_f64()
+    plan[base + 4] = patch.lines
+    plan[base + 5] = patch.pressure
+    plan[base + 6] = patch.tail
+    plan[base + 7] = patch.interval
+    plan[base + 8] = patch.repeats
+    plan[base + 9] = patch.decay
+    plan[base + 10] = patch.stereo
+    plan[base + 11] = patch.gain
+    plan[base + 12] = patch.ripple
+    plan[base + 13] = patch.sensitivity
+    plan[base + 14] = patch.length
+    plan[base + 15] = patch.object
+    plan[base + 16] = patch.shatter
+    plan[base + 17] = patch.cast
+    plan[base + 18] = patch.feedback
+    plan[base + 19] = patch.phrase
+    plan[base + 20] = patch.forms.len().to_f64()
+    plan[base + 21] = patch.every
+    plan[base + 22] = patch.scatter
+    let i = 23u64
+    for f in patch.forms {
+        plan[base + i] = f.shape
+        plan[base + i+1] = f.actor
+        plan[base + i+2] = f.ink.to_f64()
+        plan[base + i+3] = f.motion
+        plan[base + i+4] = f.count
+        i += 5
+    }
+}
+
+fn write_weave(score: Weave, mut plan: [f64], base: u64) {
+    plan[base + 0] = 2.0
+    plan[base + 1] = score.threads
+    plan[base + 2] = score.material
+    plan[base + 3] = score.width
+    plan[base + 4] = score.fold
+    plan[base + 5] = score.length
+    plan[base + 6] = score.fade
+    plan[base + 7] = score.mode
+    plan[base + 8] = score.repeat
+    plan[base + 9] = score.hold
+    plan[base + 10] = score.ramp
+    for i in 0..9 { plan[base + 11+i] = score.positions[i] }
+    plan[base + 20] = score.placements_at.to_f64()
+    plan[base + 21] = score.placements_end.to_f64()
+    plan[base + 22] = score.bank_at.to_f64()
+    plan[base + 23] = score.bank_end.to_f64()
+    plan[base + 24] = score.beats
+    plan[base + 25] = score.transients
+    plan[base + 26] = score.stereo_width
+    plan[base + 27] = score.discovery_at.to_f64()
+    plan[base + 28] = score.discovery_end.to_f64()
+} 
+
+test "wrong event type is refused" {
+    let bad = try parse(b"score \"x\" { let r : Surface = grooves(ink: cream, ground: black) on r as m {} }")
+    assert bad.is_err()
+}

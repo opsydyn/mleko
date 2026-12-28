@@ -1,0 +1,34 @@
+// Afterglow • Milk core example
+MILKDROP_PRESET_VERSION=201
+PSVERSION_WARP=0
+PSVERSION_COMP=0
+[preset00]
+fRating=4
+fDecay=0.974000  // retained light per frame
+fGammaAdj=1.500
+bTexWrap=1
+zoom=1.003
+rot=-0.002
+warp=0.15
+fWarpScale=1
+fWarpAnimSpeed=0.72
+nWaveMode=7
+fWaveAlpha=0.9
+fWaveSmoothing=0.7
+wave_r=1.0
+wave_g=0.38
+wave_b=0.12
+bMotionVectorsOn=0
+shapecode_0_enabled=1
+shapecode_0_sides=6
+shapecode_0_a=0.32
+shapecode_0_rad=0.21
+shapecode_0_thickOutline=1
+wavecode_0_enabled=1
+wavecode_0_samples=256
+wavecode_0_bAdditive=1
+per_frame_init_1=q1=0;
+per_frame_1=q1=q1+0.001*bass_att;
+per_pixel_1=rot=rot+0.007*sin(rad*8+time);
+shape_0_per_frame1=ang=q1;
+wave_0_per_point1=x=sample;y=0.5+value1*0.2;

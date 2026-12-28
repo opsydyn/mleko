@@ -1,0 +1,107 @@
+namespace mleko
+
+// Each playable dot sits above a vertex. Alternating the radii makes a second
+// row of notes. The low and high notes are spread a little further apart.
+fn anchor(k: u64, rows: u64, columns: u64) -> (f64, f64, u64) {
+    let radii: [f64; 9] = [0.84, 0.58, 0.82, 0.61, 0.88, 0.63, 0.81, 0.64, 0.84]
+    let turn = k.to_f64() / 9.0 + 0.0556 + if k == 0 { 0.016 } else if k == 8 { -0.017 } else { 0.0 }
+    let col = (turn * columns.to_f64()).round()
+    let row = ((radii[k] - 0.238) / 0.762 * rows.to_f64()).round()
+    let r = 0.238 + 0.762 * row / rows.to_f64()
+    let pair = std.f64.sin_cos(6.283185307179586 * col / columns.to_f64())
+    (r * pair.1, r * pair.0, row.to_u64() * (columns + 1) + col.to_u64())
+}
+
+// Spatial falloff is constant for a given resolution. Compute it once, outside
+// the audio and animation loops, and reuse it across edits to the same grid.
+@export("mleko_layout")
+pub fn layout(plan: [f64], columns: u32, mut kernels: [f32]) -> u32 {
+    if plan.len() < 13 || plan[0] != 1.0 || !(plan[4] >= 24.0 && plan[4] <= 144.0) ||
+        columns < 2 || columns > 640 { return 0 }
+    let rows = plan[4].to_u64()
+    let width = columns.to_u64() + 1
+    let size = (rows + 1) * width
+    if kernels.len() < size * 9 { return 0 }
+    for k in 0..9u64 {
+        let pin = anchor(k, rows, columns.to_u64())
+        for i in 0..width {
+            let a = 6.283185307179586 * i.to_f64() / columns.to_f64()
+            let pair = std.f64.sin_cos(a)
+            for j in 0..=rows {
+                let r = 0.238 + 0.762 * j.to_f64() / rows.to_f64()
+                let x = r * pair.1 - pin.0
+                let z = r * pair.0 - pin.1
+                let d2 = x * x + z * z
+                let wave = std.f64.exp(-11.0 * d2) * std.f64.cos(14.0 * std.f64.sqrt(d2))
+                kernels[(j * width + i) * 9 + k] = wave.to_f32()
+            }
+        }
+    }
+    size.to_u32()
+}
+
+// Project an annular membrane by combining the pins' impulses with travelling
+// waves and standing modes. Angles are common to every row of the mesh.
+@export("mleko_mesh")
+pub fn mesh(plan: [f64], columns: u32, kernels: [f32], motion: [f64],
+            mut angles: [f64], mut xy: [f32], mut pins: [f32]) -> u32 {
+    if plan.len() < 13 || plan[0] != 1.0 || !(plan[4] >= 24.0 && plan[4] <= 144.0) ||
+        columns < 2 || columns > 640 || motion.len() < 24 { return 0 }
+    let rows = plan[4].to_u64()
+    let width = columns.to_u64() + 1
+    let size = (rows + 1) * width
+    if angles.len() < width * 6 || kernels.len() < size * 9 || xy.len() < size * 2 ||
+        pins.len() < 18 { return 0 }
+    let clock = motion[20]
+    let aspect = motion[21]
+    let air = motion[22]
+    let pressure = 0.080 + motion[23] * 0.054
+    for i in 0..width {
+        let a = 6.283185307179586 * i.to_f64() / columns.to_f64()
+        let j = i * 6
+        let circle = std.f64.sin_cos(a)
+        let primary = std.f64.sin_cos(3.0 * a + clock * 3.0)
+        let fifth = std.f64.sin_cos(5.0 * a - clock * 4.0 + 0.4)
+        let eighth = std.f64.sin_cos(8.0 * a + clock * 5.0)
+        angles[j] = circle.1
+        angles[j + 1] = circle.0
+        angles[j + 2] = primary.1
+        angles[j + 3] = primary.0
+        angles[j + 4] = fifth.1 + 0.43 * eighth.0
+        angles[j + 5] = fifth.0 + 0.55 * eighth.1
+    }
+    for j in 0..=rows {
+        let q = j.to_f64() / rows.to_f64()
+        let r = 0.238 + 0.762 * q
+        let amp = (0.42 + 0.59 * r) * std.num.min(1.0, q * 5.0)
+        let phi = r * 4.0 + 0.38 * std.f64.sin(r * 6.28 + clock * 4.0)
+        let phi2 = 6.0 * r + std.f64.sin(7.5 * r + clock * 2.0) * 0.47
+        let sa = pressure * std.f64.cos(phi) * amp
+        let sb = pressure * std.f64.sin(phi) * amp
+        let sc = 0.064 * std.f64.sin(phi2) * amp
+        let sd = 0.064 * std.f64.cos(phi2) * amp
+        let rise = motion[18] * 0.071 * std.f64.sin(14.0 * r - 2.1) * amp
+            + 0.012 * air * std.f64.sin(43.0 * r + clock * 24.0) * amp
+        for i in 0..width {
+            let at = j * width + i
+            let ix = i * 6
+            let force: f64 = 0.0
+            for k in 0..9u64 {
+                force += kernels[at * 9 + k].to_f64() * motion[9 + k]
+            }
+            let y = sa * angles[ix + 2] + sb * angles[ix + 3] + sc * angles[ix + 4]
+                + sd * angles[ix + 5] + rise + force * amp
+            xy[2 * at] = (r * angles[ix] + 0.035 * y).to_f32()
+            xy[2 * at + 1] = (r * angles[ix + 1] * aspect - y).to_f32()
+        }
+    }
+    // Let each mark follow a fraction of its own vertex's motion, so a note
+    // stays easy to hit while the surface rises underneath it.
+    for k in 0..9u64 {
+        let pin = anchor(k, rows, columns.to_u64())
+        let up = 0.18 * (pin.1 * aspect - xy[2 * pin.2 + 1].to_f64())
+        pins[2 * k] = (pin.0 + 0.035 * up).to_f32()
+        pins[2 * k + 1] = (pin.1 * aspect - up).to_f32()
+    }
+    size.to_u32()
+}

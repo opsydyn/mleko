@@ -1,0 +1,444 @@
+namespace mleko
+
+// One Track can drive grooves, fabric, or both in the same lexical scope.
+// The browser receives a fixed-size plan only after the whole score type-checks.
+struct Patch {
+    title: str
+    stage: bool = false
+    fabric: bool = false
+    weave: Weave = Weave {}
+    paper: u32 = 0
+    ground: u32 = 0
+    accent: u32 = 0
+    lines: f64 = 108.0
+    pressure: f64 = 0.0
+    tail: f64 = 0.0
+    interval: f64 = 0.0
+    repeats: f64 = 0.0
+    decay: f64 = 0.0
+    stereo: f64 = 0.0
+    gain: f64 = 0.0
+    ripple: f64 = 0.0
+    pressed: bool = false
+    pinned: bool = false
+    played: bool = false
+    shown: bool = false
+    listens: bool = false
+    sensitivity: f64 = 1.0
+    length: f64 = 0.55
+    object: f64 = 0.0
+    shatter: f64 = 8.0
+    danced: bool = false
+    cast: f64 = 3.0
+    feedback: f64 = 0.78
+    phrase: f64 = 8.0
+    forms: Vec<Form> = []
+    every: f64 = 0.0
+    scatter: f64 = 0.0
+}
+
+fn Parser.argument(mut p: Parser, field: str) fails { Problem } {
+    p.expect(field)?
+    p.expect(":")?
+}
+
+fn Parser.ink(mut p: Parser) -> u32 fails { Problem } {
+    let at = p.at
+    let colour = p.identifier()?
+    if colour == "cream" { return 0xfaedda }
+    if colour == "orange" { return 0xff5500 }
+    if colour == "ice" { return 0x7adffc }
+    if colour == "rose" { return 0xff659c }
+    if colour == "lime" { return 0xc3ee69 }
+    if colour == "gold" { return 0xffc448 }
+    fail Problem { at, message: "Choose cream, orange, ice, rose, lime or gold" }
+}
+
+fn Parser.surface(mut p: Parser, mut patch: Patch) fails { Problem } {
+    p.expect("grooves")?
+    p.expect("(")?
+    p.argument("ink")?
+    patch.paper = p.ink()?
+    p.expect(",")?
+    p.argument("ground")?
+    if p.take("black")? { patch.ground = 0x090807 }
+    else if p.take("midnight")? { patch.ground = 0x070d1d }
+    else { fail Problem { at: p.at, message: "Choose black or midnight" } }
+    if p.take(",")? {
+        p.argument("lines")?
+        patch.lines = p.number(24.0, 144.0, true)?
+    }
+    p.expect(")")?
+}
+
+// Scene bodies and Milk archives are lowered on the host. Their bindings and
+// references still participate in the same scope as every audio declaration.
+// The host reserves @ for these internal records.
+fn Parser.extension(mut p: Parser, mut patch: Patch) fails { Problem } {
+    patch.stage = true
+    if p.take("conduct")? {
+        p.ref_name(.MilkPreset)?
+        return
+    }
+    let kind: Kind = if p.take("preset")? { .MilkPreset }
+        else { p.expect("template")?; .EntityTemplate }
+    let at = p.at
+    let name = p.identifier()?
+    p.bind(name, kind, at)?
+}
+
+fn Parser.declaration(mut p: Parser, mut patch: Patch) fails { Problem } {
+    let source = p.take("source")?
+    if !source { p.expect("let")? }
+    let name_at = p.at
+    let name = p.identifier()?
+    p.expect(":")?
+    let at = p.at
+    let kind = p.annotation()?
+    let needs_source = kind == .Track || kind == .Stem
+    if needs_source != source || kind == .Clip || kind == .ReturnStream {
+        fail Problem { at, message: "Unknown or misplaced type `${label(kind)}`" }
+    }
+    p.expect("=")?
+    let form = Form {}
+    if kind == .Track {
+        p.expect("local")?
+        p.expect("(")?
+        if p.word() != ")" { p.expect("\"Night Current\"")? }
+        p.expect(")")?
+    } else if kind == .StereoField {
+        p.expect("analyse")?
+        p.expect("(")?
+        p.ref_name(.Track)?
+        p.expect(")")?
+        patch.fabric = true
+    } else if kind == .Fabric {
+        p.expect("weave")?
+        p.expect("(")?
+        p.argument("threads")?
+        patch.weave.threads = p.number(24.0, 144.0, true)?
+        p.expect(",")?
+        p.argument("material")?
+        patch.weave.material = p.material()?
+        p.expect(")")?
+        patch.fabric = true
+    } else if kind == .PassageBank {
+        p.expect("remember")?
+        p.expect("(")?
+        p.ref_name(.Track)?
+        p.expect(",")?
+        p.argument("keys")?
+        if !p.take("9")? { fail Problem { at: p.at, message: "Passage memory needs exactly 9 pearls" } }
+        p.expect(",")?
+        p.argument("length")?
+        patch.weave.length = p.duration(50.0, 10000.0)? / 1000.0
+        p.expect(",")?
+        p.argument("fade")?
+        patch.weave.fade = p.duration(0.0, 50.0)?
+        p.expect(")")?
+        patch.weave.bank_at = name_at
+        patch.weave.bank_end = name_at + name.len()
+        patch.fabric = true
+    } else {
+        patch.stage = true
+        if kind == .Stem {
+            p.property(.Track, "stem")?
+            p.expect("(")?
+            p.expect("\"Arc\"")?
+            p.expect(")")?
+        } else if kind == .NoteStream || kind == .HitStream {
+            p.property(.Track, "part")?
+            p.expect("(")?
+            if kind == .NoteStream { p.expect("\"Arc\"")? }
+            else { p.expect("\"Kick\"")? }
+            p.expect(")")?
+            p.expect(".")?
+            if kind == .NoteStream { p.expect("notes")? }
+            else { p.expect("hits")? }
+        } else if kind == .Surface {
+            p.surface(mut patch)?
+        } else if kind == .Entity {
+            form = p.entity()?
+        } else if kind == .Composite {
+            form = p.assemble()?
+        } else if kind == .PitchBank {
+            p.expect("remember")?
+            p.expect("(")?
+            p.argument("keys")?
+            p.expect("9")?
+            p.expect(",")?
+            p.argument("replace")?
+            p.expect("oldest")?
+            p.expect(")")?
+        } else {
+            fail Problem { at, message: "Expected a stage declaration" }
+        }
+    }
+    // A name becomes visible only after its initializer type checks.
+    p.bind(name, kind, name_at)?
+    let i = p.names.len()-1
+    p.names[i].form = form
+}
+
+fn Parser.scale(mut p: Parser, limit: f64) -> f64 fails { Problem } {
+    if p.take("*")? { return p.number(0.0, limit, false)? }
+    1.0
+}
+
+fn Parser.press(mut p: Parser, mut patch: Patch) fails { Problem } {
+    p.property(.Surface, "press")?
+    p.expect("(")?
+    p.property(.Hit, "velocity")?
+    patch.pressure = p.scale(1.5)?
+    p.expect(")")?
+    patch.pressed = true
+}
+
+fn Parser.pin(mut p: Parser, mut patch: Patch) fails { Problem } {
+    p.expect("let")?
+    let clip_at = p.at
+    let clip = p.identifier()?
+    p.local_type(.Clip)?
+    p.property(.Stem, "slice")?
+    p.expect("(")?
+    p.property(.Note, "onset")?
+    p.expect(",")?
+    p.argument("until")?
+    p.expect("min")?
+    p.expect("(")?
+    p.property(.Note, "next")?
+    p.expect(",")?
+    p.property(.Note, "end")?
+    p.expect("+")?
+    patch.tail = p.duration(0.0, 52.0)?
+    p.expect(")")?
+    p.expect(")")?
+    p.bind(clip, .Clip, clip_at)?
+    p.ref_name(.PitchBank)?
+    p.expect("[")?
+    p.property(.Note, "pitch")?
+    p.expect("]")?
+    p.expect("=")?
+    p.property(.Surface, "pin")?
+    p.expect("(")?
+    p.property(.Note, "pitch")?
+    p.expect(",")?
+    p.argument("ink")?
+    patch.accent = p.ink()?
+    p.expect(",")?
+    p.argument("holding")?
+    p.ref_name(.Clip)?
+    p.expect(")")?
+    patch.pinned = true
+}
+
+fn Parser.echo(mut p: Parser, mut patch: Patch) fails { Problem } {
+    p.expect("let")?
+    let taps_at = p.at
+    let taps = p.identifier()?
+    p.local_type(.ReturnStream)?
+    p.expect("echo")?
+    p.expect("(")?
+    p.ref_name(.Mark)?
+    p.expect(",")?
+    p.argument("every")?
+    patch.interval = p.beats(0.125, 2.0, false)?
+    p.expect(",")?
+    p.argument("repeats")?
+    patch.repeats = p.number(0.0, 6.0, true)?
+    p.expect(",")?
+    p.argument("decay")?
+    patch.decay = p.number(0.0, 0.82, false)?
+    p.expect(",")?
+    p.argument("pan")?
+    if p.take("alternate")? { patch.stereo = -0.88 }
+    else if p.take("reverse")? { patch.stereo = 0.88 }
+    else if p.take("center")? { patch.stereo = 0.0 }
+    else { fail Problem { at: p.at, message: "Choose alternate, reverse or center" } }
+    p.expect(")")?
+    p.bind(taps, .ReturnStream, taps_at)?
+    p.expect("on")?
+    p.ref_name(.ReturnStream)?
+    p.expect("as")?
+    let tap_at = p.at
+    let tap = p.identifier()?
+    p.bind(tap, .Return, tap_at)?
+    p.expect("{")?
+    let audio = p.take("send")?
+    if audio {
+        p.expect("(")?
+        p.property(.Return, "clip")?
+        p.expect(",")?
+        p.argument("to")?
+        p.expect("returnBus")?
+        p.expect(",")?
+        p.argument("gain")?
+        p.property(.Return, "level")?
+        patch.gain = p.scale(1.0)?
+        p.expect(",")?
+        p.argument("pan")?
+        p.property(.Return, "pan")?
+        p.expect(")")?
+    }
+    if !audio || p.word() != "}" {
+        p.property(.Surface, "ripple")?
+        p.expect("(")?
+        p.property(.Return, "origin")?
+        p.expect(",")?
+        p.argument("energy")?
+        p.property(.Return, "level")?
+        patch.ripple = p.scale(1.0)?
+        p.expect(",")?
+        p.argument("side")?
+        p.property(.Return, "pan")?
+        p.expect(")")?
+    }
+    p.expect("}")?
+    patch.played = true
+}
+
+// The bank type determines the payload and legal body of an on pluck handler.
+// An event alias and all values created inside it expire at the closing brace.
+fn Parser.handler(mut p: Parser, mut patch: Patch, start: u64) fails { Problem } {
+    let saved = p.names.len()
+    let at = p.at
+    let pluck = p.take("pluck")?
+    let kind: Kind = if pluck || p.take("hold")? {
+        p.expect("(")?
+        let bank = p.lookup()?
+        if bank == .PassageBank {
+            p.next()?
+            p.expect(")")?
+            p.action(mut patch.weave, pluck, start)?
+            return
+        }
+        if !pluck {
+            fail Problem { at: p.at, message: "Expected Memory<Passage>, found ${label(bank)}" }
+        }
+        p.ref_name(.PitchBank)?
+        p.expect(")")?
+        .Mark
+    } else {
+        let topic = p.lookup()?
+        p.next()?
+        if topic == .NoteStream { .Note }
+        else if topic == .HitStream { .Hit }
+        else { fail Problem { at, message: "Expected an event stream, found ${label(topic)}" } }
+    }
+    if (kind == .Mark && patch.played) || (kind == .Note && patch.pinned) ||
+       (kind == .Hit && patch.pressed) {
+        fail Problem { at, message: "Duplicate handler for ${label(kind)}" }
+    }
+    p.expect("as")?
+    let name_at = p.at
+    let name = p.identifier()?
+    p.bind(name, kind, name_at)?
+    p.expect("{")?
+    if kind == .Mark { p.echo(mut patch)? }
+    else if kind == .Note { p.pin(mut patch)? }
+    else { p.press(mut patch)? }
+    p.expect("}")?
+    while p.names.len() > saved {
+        let _ = p.names.pop() catch { NotFound => { break } }
+    }
+}
+
+fn parse(source: [u8]) -> Patch fails { Problem } {
+    if source.len() > 16384 {
+        fail Problem { at: 0, message: "Score exceeds 16 KiB" }
+    }
+    let code = std.text.from_utf8_slice(source) catch {
+        std.Malformed { at } => { fail Problem { at, message: "Invalid UTF-8" } }
+    }
+    let p = Parser { code }
+    p.next()?
+    p.expect("score")?
+    let title = p.word()
+    if !title.starts_with("\"") || title.len() < 3 {
+        fail Problem { at: p.at, message: "Give the score a quoted title" }
+    }
+    let patch = Patch { title: title[1..title.len()-1].clone() }
+    for i in 0..9 { patch.weave.positions.push(-1.0) }
+    p.next()?
+    p.expect("{")?
+    while !p.take("}")? {
+        let start = p.at
+        if p.take("@")? {
+            p.extension(mut patch)?
+        } else if p.take("bind")? {
+            p.motion(mut patch.weave)?
+        } else if p.word() == "discover" {
+            p.discovery(mut patch.weave)?
+        } else if p.word() == "place" {
+            patch.weave.insertion(start)
+            p.placements(mut patch.weave)?
+        } else if p.take("on")? {
+            p.handler(mut patch, start)?
+        } else if p.take("listen")? {
+            if patch.listens { fail Problem { at: p.at, message: "Duplicate listen" } }
+            p.expect("(")?
+            p.ref_name(.Track)?
+            p.expect(",")?
+            p.argument("sensitivity")?
+            patch.sensitivity = p.number(0.35, 2.0, false)?
+            p.expect(",")?
+            p.argument("length")?
+            patch.length = p.beats(0.125, 1.0, false)?
+            p.expect(")")?
+            patch.listens = true
+            patch.stage = true
+        } else if p.take("swarm")? {
+            p.swarm(mut patch)?
+        } else if p.take("dance")? {
+            if patch.danced { fail Problem { at: p.at, message: "Duplicate dance" } }
+            p.expect("(")?
+            p.ref_name(.Surface)?
+            p.expect(",")?
+            p.argument("cast")?
+            if p.take("1")? { patch.cast = 1.0 }
+            else if p.take("3")? { patch.cast = 3.0 }
+            else { fail Problem { at: p.at, message: "Choose 1 or 3 dancers" } }
+            p.expect(",")?
+            p.argument("feedback")?
+            patch.feedback = p.number(0.0, 0.98, false)?
+            p.expect(",")?
+            p.argument("phrase")?
+            patch.phrase = p.beats(4.0, 32.0, true)?
+            p.expect(")")?
+            patch.danced = true
+        } else if p.take("show")? {
+            if patch.shown { fail Problem { at: p.at, message: "Duplicate show" } }
+            p.expect("(")?
+            p.ref_name(.Surface)?
+            if p.take(",")? {
+                p.argument("object")?
+                if p.take("skull")? { patch.object = 0.0 }
+                else if p.take("mirrorball")? { patch.object = 1.0 }
+                else if p.take("heart")? { patch.object = 2.0 }
+                else { fail Problem { at: p.at, message: "Choose skull, mirrorball or heart" } }
+                p.expect(",")?
+                p.argument("shatter")?
+                patch.shatter = p.beats(0.0, 64.0, true)?
+            }
+            p.expect(")")?
+            patch.shown = true
+        } else if p.word() == "source" || p.word() == "let" {
+            p.declaration(mut patch)?
+        } else {
+            fail Problem { at: p.at, message: "Expected source, let, listen, bind, discover, place, on, dance, swarm, show or closing brace" }
+        }
+    }
+    if p.at != p.code.len() { fail Problem { at: p.at, message: "Unexpected text after score" } }
+    if patch.fabric {
+        if patch.weave.width < 0.0 || patch.weave.fold < 0.0 {
+            fail Problem { at: p.at, message: "Bind both width and fold to a StereoField" }
+        }
+        if patch.weave.mode < 0.0 || patch.weave.hold < 0.0 {
+            fail Problem { at: p.at, message: "A fabric needs both pluck and hold handlers" }
+        }
+    }
+    if (patch.stage || !patch.fabric) && (!patch.pinned || !patch.played || !patch.shown) {
+        fail Problem { at: p.at, message: "A score needs note and pluck handlers and show(surface)" }
+    }
+    patch
+}

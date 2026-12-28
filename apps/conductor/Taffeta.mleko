@@ -1,0 +1,22 @@
+score "Taffeta" {
+  source song : Track = local()
+  let field : StereoField = analyse(song)
+
+  # Thread count and light on the fabric
+  let silk : Fabric = weave(threads: 92, material: iridescent)
+  bind silk.width <- field.sideEnergy
+  bind silk.fold <- field.midEnergy
+
+  # Nine independent windows into the decoded recording
+  let pearls : Memory<Passage> = remember(song, keys: 9, length: 2s, fade: 5ms)
+
+  # Weights 0–4. Set all three to 0 for even spacing.
+  discover(pearls, beats: 1, transients: 1, width: 1)
+
+  on pluck(pearls) {
+    monitor(pearls, mode: stereo, loop: true)
+  }
+  on hold(pearls) {
+    monitor(pearls, mode: mono, ramp: 12ms)
+  }
+}

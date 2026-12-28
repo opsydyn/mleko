@@ -1,0 +1,150 @@
+namespace mleko
+
+// An Entity is a recipe for one moving member. A Composite adds a target
+// surface and a population. These values live on typed lexical bindings,
+// so a score can reuse an actor under several names and in several forms.
+@derive(Copy)
+struct Form {
+    actor: f64 = 0.0
+    ink: u32 = 0
+    motion: f64 = 0.0
+    shape: f64 = 0.0
+    count: f64 = 0.0
+}
+
+fn Parser.form_ref(mut p: Parser, kind: Kind) -> Form fails { Problem } {
+    let name = p.word()
+    p.ref_name(kind)?
+    for b in p.names {
+        if b.name == name { return b.form }
+    }
+    fail Problem { at: p.at, message: "Missing composite binding" }
+}
+
+fn Parser.entity(mut p: Parser) -> Form fails { Problem } {
+    let f = Form {}
+    if p.take("@")? {
+        p.expect("actor")?
+        p.expect("(")?
+        p.ref_name(.EntityTemplate)?
+        p.expect(",")?
+        p.argument("ink")?
+        f.ink = p.ink()?
+        p.expect(")")?
+        f.actor = 3.0
+        return f
+    }
+    if p.take("robot")? { f.actor = 0.0 }
+    else if p.take("butterfly")? { f.actor = 1.0 }
+    else if p.take("prism")? { f.actor = 2.0 }
+    else { fail Problem { at: p.at, message: "Choose robot, butterfly or prism" } }
+    p.expect("(")?
+    p.argument("ink")?
+    f.ink = p.ink()?
+    p.expect(",")?
+    if f.actor == 0.0 {
+        p.argument("move")?
+        if p.take("lock")? { f.motion = 0.0 }
+        else if p.take("wave")? { f.motion = 1.0 }
+        else if p.take("stomp")? { f.motion = 2.0 }
+        else if p.take("reach")? { f.motion = 3.0 }
+        else { fail Problem { at: p.at, message: "Choose lock, wave, stomp or reach" } }
+    } else if f.actor == 1.0 {
+        p.argument("flutter")?
+        f.motion = p.number(0.0, 4.0, false)?
+    } else {
+        p.argument("spin")?
+        f.motion = p.number(0.0, 4.0, false)?
+    }
+    p.expect(")")?
+    f
+}
+
+fn Parser.assemble(mut p: Parser) -> Form fails { Problem } {
+    p.expect("assemble")?
+    p.expect("(")?
+    let shape = if p.take("skull")? { 0.0 }
+        else if p.take("mirrorball")? { 1.0 }
+        else if p.take("heart")? { 2.0 }
+        else if p.take("torus")? { 3.0 }
+        else if p.take("helix")? { 4.0 }
+        else { fail Problem { at: p.at, message: "Choose skull, mirrorball, heart, torus or helix" } }
+    p.expect(",")?
+    p.argument("from")?
+    let f = p.form_ref(.Entity)?
+    f.shape = shape
+    p.expect(",")?
+    p.argument("count")?
+    f.count = p.number(48.0, 2048.0, true)?
+    p.expect(")")?
+    f
+}
+
+fn Parser.swarm(mut p: Parser, mut patch: Patch) fails { Problem } {
+    if patch.forms.len() > 0 { fail Problem { at: p.at, message: "Duplicate swarm" } }
+    p.expect("(")?
+    p.ref_name(.Surface)?
+    p.expect(",")?
+    p.argument("forms")?
+    p.expect("[")?
+    if p.word() == "]" { fail Problem { at: p.at, message: "Use at least one Composite" } }
+    loop {
+        if patch.forms.len() == 8 { fail Problem { at: p.at, message: "Use at most 8 forms" } }
+        let form = p.form_ref(.Composite)?
+        patch.forms.push(form)
+        if !p.take(",")? { break }
+    }
+    p.expect("]")?
+    p.expect(",")?
+    p.argument("every")?
+    patch.every = p.beats(0.0, 64.0, true)?
+    p.expect(",")?
+    p.argument("scatter")?
+    let at = p.at
+    patch.scatter = p.beats(0.25, 8.0, false)?
+    if patch.every > 0.0 && patch.scatter >= patch.every {
+        fail Problem { at, message: "Scatter must be shorter than the interval" }
+    }
+    p.expect(")")?
+}
+
+// Time is measured in beats. The last part of each interval is the release
+// and reassembly. Manual triggers can override the clock, even while paused.
+@export("mleko_swarm")
+pub fn swarm_frame(plan: [f64], time: f64, offset: u32, manual: f64, mut out: [f64]) -> u32 {
+    if plan.len() < 63 || out.len() < 4 || !(time >= 0.0 && time <= 10000000.0) { return 0 }
+    if !(plan[20] >= 1.0 && plan[20] <= 8.0) { return 0 }
+    let count = plan[20].to_u64()
+    let every = plan[21]
+    let scatter = plan[22]
+    let auto = every > 0.0 && manual < 0.0
+    let cycle = if auto { (time/every).floor().to_u64() } else { 0u64 }
+    let id = (cycle+offset.to_u64())%count
+    let phase = if auto {
+        std.num.max(0.0, 1.0 - (every - phase_at(time,every))/scatter)
+    } else { std.num.max(0.0,std.num.min(manual,1.0)) }
+    out[0] = id.to_f64()
+    out[1] = ((id+1)%count).to_f64()
+    out[2] = phase
+    out[3] = std.f64.sin(3.141592653589793*phase)
+    4
+}
+
+test "swarm lands on the named beat and can be cued during a pause" {
+    let plan: [f64;63] = [0.0;63]
+    plan[20] = 3.0
+    plan[21] = 8.0
+    plan[22] = 2.0
+    let frame: [f64;4] = [0.0;4]
+    assert swarm_frame(plan,7.0,0,-1.0,mut frame) == 4
+    assert frame[0] == 0.0 && frame[1] == 1.0 && frame[2] == 0.5
+    assert swarm_frame(plan,8.0,0,-1.0,mut frame) == 4
+    assert frame[0] == 1.0 && frame[2] == 0.0
+    assert swarm_frame(plan,8.0,2,0.75,mut frame) == 4
+    assert frame[0] == 2.0 && frame[1] == 0.0 && frame[2] == 0.75
+}
+
+test "butterfly motion requires flutter" {
+    let result = try parse(b"score \"x\" { let flock : Entity = butterfly(ink: ice, move: lock) }")
+    assert result.is_err()
+}

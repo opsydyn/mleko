@@ -1,0 +1,157 @@
+namespace mleko
+
+// Measurement memory contains one running block and 96 envelope bins.
+// [0..4] mean-square L,R,M,S, [4..8] unsigned sample peaks, [8] mean LR,
+// [9..13] correlation, fraction of side power, mono change and peak in dB.
+// Each five-word bin contains four RMS values and one temporary cross product.
+// [493..495] enforces sequential delivery with a consistent frame count.
+fn weave_finish(mut state: [f64], n: u64) {
+    // Backward traversal allows empty sub-sample bins to display the nearest
+    // following sample on clips shorter than 96 frames. The full measurement
+    // still counts each original frame exactly once.
+    let j = 96u64
+    while j > 0 {
+        j -= 1
+        let width = ((j + 1) * n) / 96 - (j * n) / 96
+        let i = 13 + 5*j
+        for c in 0..4u64 {
+            state[c] += state[i+c]
+            state[i+c] = if width > 0 { std.f64.sqrt(state[i+c] / width.to_f64()) }
+                         else { state[i+c+5] }
+        }
+        state[8] += state[i+4]
+    }
+    let count = n.to_f64()
+    for c in 0..4u64 { state[c] /= count }
+    state[8] /= count
+    let denom = std.f64.sqrt(state[0]*state[1])
+    if denom > 0.0 {
+        state[9] = std.num.max(-1.0, std.num.min(1.0, state[8] / denom))
+    }
+    // M = (L+R)/2, S = (L-R)/2. E[M²]+E[S²] is the mean stereo
+    // channel power. A left-only or right-only sample loses 3.0103 dB.
+    let energy = state[2] + state[3]
+    if energy > 0.0 {
+        state[10] = state[3] / energy
+        if state[2] > 0.0 { state[11] = 10.0 * std.f64.log10(state[2] / energy) }
+    }
+    let peak = std.num.max(state[4], state[5])
+    if peak > 0.0 { state[12] = 20.0 * std.f64.log10(peak) }
+    // The host maps undefined correlation and zero log arguments to IEEE
+    // NaN and -Infinity based on the exact power lanes, without an epsilon.
+}
+
+@export("mleko_weave_measure")
+pub fn weave_measure(left: [f32], right: [f32], offset: u32, frames: u32,
+                     mut state: [f64]) -> u32 {
+    let n = frames.to_u64()
+    let base = offset.to_u64()
+    let count = left.len()
+    if state.len() < 495 || count == 0 || count != right.len() ||
+       base >= n || count > n - base { return 0 }
+    if base == 0 {
+        for k in 0..495u64 { state[k] = 0.0 }
+        state[494] = n.to_f64()
+    } else if state[493] != base.to_f64() || state[494] != n.to_f64() { return 0 }
+
+    let start = 0u64
+    while start < count {
+        // Boundaries are floor(j * total / 96), independent of chunk size.
+        let bin = ((base + start + 1)*96 - 1) / n
+        let end = std.num.min(count, (bin+1)*n/96 - base)
+        let ll = 0.0
+        let rr = 0.0
+        let mm = 0.0
+        let ss = 0.0
+        let lr = 0.0
+        let pl = state[4]
+        let pr = state[5]
+        let pm = state[6]
+        let ps = state[7]
+        for j in start..end {
+            if !std.f32.is_finite(left[j]) || !std.f32.is_finite(right[j]) {
+                state[494] = 0.0
+                return 0
+            }
+            // Widen before either the sum or the difference. Preserve float
+            // values above full scale, including peaks above 0 dBFS.
+            let l = left[j].to_f64()
+            let r = right[j].to_f64()
+            let m = (l + r) * 0.5
+            let s = (l - r) * 0.5
+            ll += l*l
+            rr += r*r
+            mm += m*m
+            ss += s*s
+            lr += l*r
+            pl = std.num.max(pl,std.f64.abs(l))
+            pr = std.num.max(pr,std.f64.abs(r))
+            pm = std.num.max(pm,std.f64.abs(m))
+            ps = std.num.max(ps,std.f64.abs(s))
+        }
+        state[4] = pl
+        state[5] = pr
+        state[6] = pm
+        state[7] = ps
+        let i = 13 + 5*bin
+        state[i] += ll
+        state[i+1] += rr
+        state[i+2] += mm
+        state[i+3] += ss
+        state[i+4] += lr
+        start = end
+    }
+    state[493] = (base + count).to_f64()
+    if base + count == n { weave_finish(mut state,n) }
+    1
+}
+
+@export("mleko_weave_starts")
+pub fn weave_starts(frames: u32, rate: u32, seconds: f64, mut output: [f64]) -> u32 {
+    if output.len() < 9 || frames == 0 || rate == 0 ||
+        !std.f64.is_finite(seconds) || seconds <= 0.0 { return 0 }
+    let length = std.num.min(frames.to_f64(),std.num.max(1.0,rate.to_f64()*seconds)).round().to_u64()
+    let last = frames.to_u64() - length
+    for i in 0..9u64 { output[i] = ((last*i+4)/8).to_f64() }
+    1
+}
+
+// Row-major gains from L and R into each monitor channel.
+@export("mleko_weave_matrix")
+pub fn weave_matrix(mode: u32, mut output: [f64]) -> u32 {
+    if mode > 2 || output.len() < 4 { return 0 }
+    if mode == 0 {
+        output[0] = 1.0
+        output[1] = 0.0
+        output[2] = 0.0
+        output[3] = 1.0
+    } else {
+        output[0] = 0.5
+        output[1] = if mode == 1 { 0.5 } else { -0.5 }
+        output[2] = output[0]
+        output[3] = output[1]
+    }
+    1
+}
+
+test "Weave measures a single passage across chunks and preserves stereo cancellation" {
+    let state: [f64; 495] = [0.0; 495]
+    let l: [f32; 2] = [0.25, -0.5]
+    let r: [f32; 2] = [-0.25, 0.5]
+    assert weave_measure(l,r,0,4,mut state) == 1
+    assert weave_measure(l,r,1,4,mut state) == 0
+    assert weave_measure(l,r,2,4,mut state) == 1
+    assert state[0] == 0.15625 && state[1] == state[0]
+    assert state[2] == 0.0 && state[3] == state[0]
+    assert state[9] == -1.0 && state[10] == 1.0
+    assert std.f64.abs(state[12]+6.020599913279624) < 0.000000001
+}
+
+test "Weave spaces nine starts and monitors side in the centre" {
+    let output: [f64; 9] = [0.0; 9]
+    assert weave_starts(480000,48000,2.0,mut output) == 1
+    assert output[0] == 0.0 && output[4] == 192000.0 && output[8] == 384000.0
+    assert weave_matrix(2,mut output) == 1
+    assert output[0] == 0.5 && output[1] == -0.5
+    assert output[2] == output[0] && output[3] == output[1]
+}

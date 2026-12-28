@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+node --version
+node tools/check.mjs ./*.mleko examples/*.mleko
+node --test --test-isolation=none tests/*.test.mjs tests/stage/*.test.mjs tests/weave/*.test.mjs
+node tests/parity.mjs

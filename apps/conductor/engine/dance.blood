@@ -1,0 +1,130 @@
+namespace mleko
+
+// Wrist targets relative to the shoulder. X points outwards for either arm,
+// Y upwards, Z towards the audience. The fourth channel closes the fingers.
+// Every phrase has eight key poses. The two sides enter at different times.
+fn gesture(move_id: u32, key: u64) -> (f64,f64,f64,f64) {
+    if move_id == 0 {
+        // Lock, fold, throw, snap back.
+        if key == 0 { return (0.73, 0.53, 0.29, 0.80) }
+        if key == 1 { return (0.24, 0.31, 0.57, 0.16) }
+        if key == 2 { return (-0.52, -0.07, 0.56, 1.0) }
+        if key == 3 { return (0.16, -0.78, 0.19, 0.91) }
+        if key == 4 { return (0.47, -0.64, 0.45, 0.18) }
+        if key == 5 { return (-0.32, -0.34, 0.54, 0.7) }
+        if key == 6 { return (0.37, 0.26, 0.63, 0.94) }
+        return (0.99, 0.04, 0.10, 0.05)
+    }
+    if move_id == 1 {
+        // A rolling wave passed between the shoulders.
+        if key == 0 { return (0.98, 0.04, 0.15, 0.04) }
+        if key == 1 { return (0.71, 0.51, 0.19, 0.03) }
+        if key == 2 { return (0.08, 0.97, 0.23, 0.18) }
+        if key == 3 { return (-0.31, 0.52, 0.69, 0.12) }
+        if key == 4 { return (-0.54, -0.16, 0.59, 0.11) }
+        if key == 5 { return (-0.16, -0.64, 0.68, 0.08) }
+        if key == 6 { return (0.27, -0.71, 0.44, 0.06) }
+        return (0.73, -0.36, 0.26, 0.24)
+    }
+    if move_id == 2 {
+        // Stomps and cross-body punches.
+        if key == 0 { return (-0.27, 0.07, 0.94, 1.0) }
+        if key == 1 { return (-0.22, -0.04, 0.46, 1.0) }
+        if key == 2 { return (0.67, -0.14, 0.68, 1.0) }
+        if key == 3 { return (0.14, -0.13, 0.39, 1.0) }
+        if key == 4 { return (0.09, -0.51, 0.32, 0.9) }
+        if key == 5 { return (-0.3, -0.38, 0.46, 0.88) }
+        if key == 6 { return (-0.04, 0.56, 0.36, 0.87) }
+        return (0.16, -0.04, 0.69, 1.0)
+    }
+    // Point, sweep overhead, then drop into a wide stance.
+    if key == 0 { return (0.56, 0.82, 0.16, 0.61) }
+    if key == 1 { return (0.15, 0.34, 0.36, 0.8) }
+    if key == 2 { return (0.32, 0.93, 0.22, 0.51) }
+    if key == 3 { return (0.86, 0.42, 0.18, 0.10) }
+    if key == 4 { return (-0.02, -0.72, 0.36, 0.93) }
+    if key == 5 { return (-0.46, -0.26, 0.6, 0.18) }
+    if key == 6 { return (0.44, -0.76, 0.15, 0.01) }
+    return (0.13, 0.05, 0.49, 0.98)
+}
+
+fn phase_at(x: f64, length: f64) -> f64 {
+    x - (x/length).floor()*length
+}
+fn smooth_step(x: f64) -> f64 {
+    let v = std.num.max(0.0,std.num.min(x,1.0))
+    v*v*(3.0-2.0*v)
+}
+
+// Matrix assembly and two-link reach constraints live in the WebGL host.
+// Outputs 0..11 are pelvis, chest and neck. Each side occupies another 12.
+@export("mleko_dance")
+pub fn dance(time: f64, move_id: u32, hit: f64, air: f64, touch: f64,
+             mut out: [f64]) -> u32 {
+    if out.len() < 36 || !(time >= -10.0 && time <= 10000000.0) || move_id > 3 { return 0 }
+    let pi = 3.141592653589793
+    let b = phase_at(time, 8.0)
+    let pulse = phase_at(b,1.0)
+    let sway = std.f64.cos(pi*b*0.5)
+    let swing = std.f64.sin(pi*b*0.5)
+    let spring = std.f64.cos(pi*(pulse-0.09)*2.0)
+    let rock = std.f64.sin(pi*(b+0.07))
+    let stomp = if move_id == 2 { 1.0 } else { 0.0 }
+    let wave = if move_id == 1 { 1.0 } else { 0.0 }
+    let reach = if move_id == 3 { 1.0 } else { 0.0 }
+    let low = (1.0+spring)*0.5
+    let accent = 0.54*hit+0.46*touch
+    out[0] = -0.173*sway - 0.036*rock
+    out[1] = 1.59 - low*(0.113+0.082*stomp) - 0.056*accent - stomp*0.066 + 0.028*wave
+    out[2] = 0.07*rock
+    out[3] = 0.04 + 0.11*low
+    out[4] = -0.24*swing
+    out[5] = 0.09*sway
+    out[6] = 0.07 + 0.10*spring + 0.10*accent + 0.09*stomp
+    out[7] = 0.29*swing - 0.18*sway + 0.25*stomp*rock
+    out[8] = 0.18*sway - 0.12*rock + 0.13*reach*sway
+    out[9] = -0.045 + 0.16*std.f64.cos(pi*(pulse-0.16)*2.0) + 0.12*accent
+    out[10] = -0.38*swing + 0.26*std.f64.sin(pi*b*0.25) + 0.08*rock
+    out[11] = -0.18*sway + 0.12*rock
+    for j in 0..2u64 {
+        let side = if j == 0 { -1.0 } else { 1.0 }
+        let ptr = 12+j*12
+        // Foot travels only during the unloaded half-step. The opposite
+        // foot stays planted. Sine-squared eases in and out of contact.
+        let step = phase_at(b+2.0*(1.0-j.to_f64())+0.48,4.0)
+        let lift = if step < 1.0 { std.f64.sin(pi*step) } else { 0.0 }
+        let up = lift*lift
+        out[ptr] = side*(0.43+0.09*stomp+0.06*up-0.085*wave - 0.19*up*stomp)
+        out[ptr+1] = 0.188+up*(0.10+0.30*stomp+0.064*reach)
+        out[ptr+2] = side*0.075+up*(0.23+stomp*0.18)
+        out[ptr+3] = up*0.31
+        out[ptr+4] = side*(0.23+up*0.32)
+        // Each phrase changes on a whole beat, with a brief blend at entry
+        // handled by the player. A half-beat can have a sharp mechanical stop.
+        let offset = if move_id == 2 { 2.0 } else if move_id == 1 { 3.0 } else { 4.0 }
+        let pos = phase_at(b*2.0+offset*(1.0-j.to_f64())+0.16,8.0)
+        let key = pos.floor().to_u64()
+        let next = (key+1)%8
+        let f = pos - key.to_f64()
+        let z = smooth_step(if move_id == 1 { f } else { (f-0.17)*1.21 })
+        let a = gesture(move_id,key)
+        let c = gesture(move_id,next)
+        out[ptr+5] = side*(a.0+(c.0-a.0)*z + 0.058*touch)
+        out[ptr+6] = a.1+(c.1-a.1)*z - 0.055*spring + 0.12*touch
+        out[ptr+7] = a.2+(c.2-a.2)*z
+        out[ptr+8] = a.3+(c.3-a.3)*z
+        out[ptr+9] = side*(0.82+0.32*swing)
+        out[ptr+10] = -0.83+0.37*rock*side
+        out[ptr+11] = -0.37+0.12*air
+    }
+    36
+}
+
+test "poses repeat after eight beats and the planted foot stays down" {
+    let a: [f64;36] = [0.0;36]
+    let b: [f64;36] = [0.0;36]
+    assert dance(0.0,0,0.0,0.0,0.0,mut a) == 36
+    assert dance(8.0,0,0.0,0.0,0.0,mut b) == 36
+    for i in 0..36u64 { assert a[i] == b[i] }
+    assert a[25] > 0.188 && a[13] == 0.188
+}
