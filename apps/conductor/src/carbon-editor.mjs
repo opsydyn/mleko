@@ -1,43 +1,48 @@
 // Blood owns validation. Locate the editable values in a checked draft by
 // token boundaries, never by searching inside titles or comments.
 export function carbonSyntax(source) {
-  const parts=[], words=[], keys=[], routes=[], reactions=[], decks=[];
+  const parts=[], words=[], keys=[], routes=[], reactions=[], decks=[], pace=[];
   const lex=/#[^\r\n]*|"[^"\r\n]*"?|\s+|[A-Za-z_]\w*|\d+(?:\.\d+)?|./gu;
   for(const m of source.matchAll(lex)) {
     const text=m[0];
     let kind='';
     if(text[0]==='#')kind='comment';
-    else if(/^["\d]|^(auto|peach|ice|rose|gold|cream|lime|orange)$/.test(text))kind='value';
+    else if(/^["\d]|^(auto|preserve|true|false|peach|ice|rose|gold|cream|lime|orange)$/.test(text))kind='value';
     else if(/^(Deck|beat|ms|s|bpm)$/.test(text))kind='unit';
-    else if(/^(score|source|local|carbon|at|duck|echo|on)$/.test(text))kind='command';
+    else if(/^(score|source|local|carbon|at|duck|echo|on|pace|lock)$/.test(text))kind='command';
     else if(/^\w/.test(text))kind='field';
     const token={text,kind,start:m.index,end:m.index+text.length};
     parts.push(token);
     if(kind!=='comment' && !/^\s/.test(text))words.push(token);
   }
-  let header={};
+  let header={},lock;
   const word=i=>words[i]?.text;
   for(let i=0;i<words.length;i++){
     const cmd=word(i);
     const on=cmd==='on' && word(i+2)==='.' && word(i+4)==='{';
-    if(!on && (word(i+1)!=='(' || !['at','carbon','local','duck','echo'].includes(cmd)))continue;
+    if(!on && (word(i+1)!=='(' || !['at','carbon','local','duck','echo','lock','pace'].includes(cmd)))continue;
     const begin=i;
     const stmt={start:words[i].start,kind:cmd};
-    if(cmd==='at')stmt.beat=words[i+2];
+    if(cmd==='at'||cmd==='pace')stmt.beat=words[i+2];
+    if(cmd==='lock')stmt.follower=words[i+2];
     if(cmd==='duck'||cmd==='echo')stmt.target=word(i+2);
     if(on){stmt.deck=word(i+1);stmt.section=words[i+3];}
     for(;i<words.length && word(i)!==(on?'}':')');i++) {
       if(word(i)===':' && i>begin && words[i+1]){
         stmt[word(i-1)]=words[i+1];
         if(word(i-1)==='by')stmt.signal=words[i+3];
+        if(cmd==='local' && ['tempo','origin'].includes(word(i-1)) && word(i+1)!=='auto')
+          stmt[word(i-1)+'Unit']=words[i+2];
       }
     }
     if(i>=words.length)break;
     stmt.end=words[i].end;
     if(on)reactions.push(stmt);
     else if(cmd==='at')keys.push(stmt);
-    else if(cmd==='carbon')header=stmt;
+    else if(cmd==='carbon'){header=stmt;header.bodyAt=words[i+1]?.end;}
     else if(cmd==='local')decks.push(stmt);
+    else if(cmd==='lock')lock=stmt;
+    else if(cmd==='pace')pace.push(stmt);
     else routes.push(stmt);
   }
   function replace(changes) {
@@ -68,7 +73,41 @@ export function carbonSyntax(source) {
     }
     return left+right;
   }
-  return {parts,keys,routes,reactions,decks,header,replace,insert,remove};
+  // Edits are atomic. A switch of clock swaps the leader and follower
+  // references in the same draft, retaining local names and formatting.
+  function setMaster(leader,follower) {
+    const edits=[[header.master,leader]];
+    if(lock)edits.push([lock.to,leader],[lock.follower,follower]);
+    return replace(edits);
+  }
+  function setLock(enabled,follower) {
+    if(lock?.enabled)return replace([[lock.enabled,String(enabled)]]);
+    if(lock){
+      const at=lock.end-1;
+      return source.slice(0,at)+', enabled: '+enabled+source.slice(at);
+    }
+    if(!enabled)return source;
+    const at=header.bodyAt;
+    const indent=source.slice(source.lastIndexOf('\n',header.start-1)+1,header.start).match(/^[ \t]*/)[0];
+    const nl=source.includes('\r\n')?'\r\n':'\n';
+    return source.slice(0,at)+nl+indent+'  lock('+follower+', to: '+header.master.text+
+      ', pitch: preserve, offset: 0beat, enabled: true)'+nl+source.slice(at);
+  }
+  function setGrid(deck,field,value){
+    const d=decks[deck];
+    const unit=field==='tempo'?'bpm':'ms';
+    const text=value===''?'auto':value+unit;
+    if(!d.tempo){
+      const at=d.end-1;
+      return source.slice(0,at)+', tempo: '+(field==='tempo'?text:'auto')+
+        ', origin: '+(field==='origin'?text:'auto')+source.slice(at);
+    }
+    const changes=[[d[field],text]];
+    const oldUnit=d[field+'Unit'];
+    if(oldUnit)changes.push([oldUnit,'']);
+    return replace(changes);
+  }
+  return {parts,keys,routes,reactions,decks,header,lock,pace,replace,insert,remove,setMaster,setLock,setGrid};
 }
 
 export function installCarbonEditor(core,example,current,apply,getPhase) {
@@ -84,7 +123,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
   const pad=x=>String(x).padStart(2,'0');
   const round=x=>Math.round(x*1000)/1000;
   const label=(key)=>key[0].toUpperCase()+key.slice(1);
-  const filename=()=>((draft?.title??'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64)||'Carbon')+'.mleko';
+  const filename=()=>((draft?.title??'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64)||'Carbon')+(draft?.lock?'-Lock':'')+'.mleko';
   function panel(view){
     dialog.dataset.panel=view;
     views.forEach(el=>el.setAttribute('aria-pressed',el.dataset.view===view));
@@ -261,7 +300,10 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
   for(const id of ['beat',...fields]){
     $(id).onchange=e=>update(syntax.keys[index]?.[id],e.target.value);
   }
-  $('master').onchange=e=>update(syntax.header.master,draft.decks[+e.target.value].name);
+  $('master').onchange=e=>{
+    const leader=+e.target.value;
+    change(syntax.setMaster(draft.decks[leader].name,draft.decks[1-leader].name),{requireValid:true});
+  };
   $('cycle').onchange=e=>update(syntax.header.cycle,e.target.value);
 
   function routing(){
@@ -273,7 +315,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
       heading.textContent=title;
       const row=document.createElement('div');
       row.className='ce-fields';
-      for(const [caption,token,menu] of items) {
+      for(const [caption,token,menu,config] of items) {
         const box=document.createElement('label');
         const input=document.createElement(menu?'select':'input');
         input.id='ce-route-'+token.start;
@@ -281,6 +323,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
         else if(caption==='Delay · beats')
           Object.assign(input,{type:'number',min:.125,max:2,step:.125});
         else Object.assign(input,{type:'number',min:0,max:1,step:.01});
+        if(config)Object.assign(input,config);
         input.value=token.text;
         input.onchange=()=>update(token,input.value);
         box.append(caption,input);row.append(box);
@@ -290,6 +333,75 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
     const colours=['ice','peach','rose','cream','orange','lime','gold'];
     syntax.decks.forEach((d,i)=>group((i?'B':'A')+' · '+draft.decks[i].name,
       [['Ink',d.ink,colours],['Trim',d.trim]]));
+    const match=document.createElement('div');
+    match.className='ce-lock-bar';
+    const title=document.createElement('strong'),toggle=document.createElement('button');
+    const activeLock=draft.lock?.enabled===true;
+    const leader=draft.decks[draft.master].name,follower=draft.decks[1-draft.master].name;
+    title.textContent='Beat lock';
+    toggle.id='ce-lock-enabled';
+    toggle.type='button';
+    toggle.setAttribute('aria-pressed',activeLock);
+    toggle.textContent=activeLock?'On':'Off';
+    toggle.onclick=()=>change(syntax.setLock(!activeLock,follower),{requireValid:true});
+    match.append(title,toggle);fragment.append(match);
+    if(syntax.lock){
+      const readout=document.createElement('div');
+      readout.className='ce-clock-note';
+      readout.textContent=leader+' → '+follower+' · '+(activeLock?'Pitch preserved':'Lock bypassed');
+      fragment.append(readout);
+      group('Phase',[['Offset · beats',syntax.lock.offset,null,{id:'ce-lock-offset',step:.01}]]);
+      if(syntax.pace.length){
+        const preview=document.createElement('div');
+        preview.className='ce-pace';
+        const spark=document.createElementNS('http://www.w3.org/2000/svg','svg');
+        spark.setAttribute('viewBox','0 0 340 70');
+        spark.setAttribute('aria-label','Speed through one cycle. The centre line is original speed.');
+        spark.setAttribute('role','img');
+        const span=Math.max(.05,...draft.pace.map(d=>Math.abs(d.speed-1)));
+        const y=v=>35-(v-1)*27/span;
+        const line=(d,color,width)=>{
+          const el=document.createElementNS(spark.namespaceURI,'path');
+          el.setAttribute('d',d);el.setAttribute('fill','none');
+          el.setAttribute('stroke',color);el.setAttribute('stroke-width',width);
+          spark.append(el);
+        };
+        line('M5 35H335','#39495c',1);
+        line('M'+Array.from({length:161},(_,i)=>
+          (5+i*330/160)+' '+y(core.pace(draft.cycle*i/160,draft))).join('L'),'#7adffc',1.8);
+        for(const point of draft.pace){
+          const dot=document.createElementNS(spark.namespaceURI,'circle');
+          dot.setAttribute('cx',5+330*point.beat/draft.cycle);
+          dot.setAttribute('cy',y(point.speed));dot.setAttribute('r',3.4);
+          dot.setAttribute('fill','#ff976f');spark.append(dot);
+        }
+        const range=document.createElement('div');
+        const speeds=draft.pace.map(p=>p.speed);
+        range.textContent='Pace · '+Math.min(...speeds)+'× to '+Math.max(...speeds)+'× over '+draft.cycle+' beats';
+        preview.append(range,spark);
+        fragment.append(preview);
+        syntax.pace.forEach((p,i)=>group('Pace '+(i+1),[
+          ['Beat',p.beat,null,{id:'ce-pace-'+i+'-beat',min:0,max:draft.cycle,step:.25,disabled:!i}],
+          ['Speed ×',p.speed,null,{id:'ce-pace-'+i+'-speed',min:.75,max:1.25,step:.01}]
+        ]));
+      }
+    }
+    if(syntax.lock)draft.decks.forEach((deck,i)=>{
+      const title=document.createElement('h3'),row=document.createElement('div');
+      title.textContent=(i?'B':'A')+' · Source grid';
+      row.className='ce-fields';
+      for(const key of ['tempo','origin']){
+        const box=document.createElement('label'),input=document.createElement('input');
+        const tempo=key==='tempo';
+        Object.assign(input,{id:'ce-grid-'+i+'-'+key,type:'number',placeholder:'Auto',
+          title:'Clear for automatic detection',min:tempo?40:0,max:tempo?240:120000,step:'any'});
+        input.value=deck[key]==='auto'?'':tempo?deck[key]:Number((deck[key]*1000).toFixed(6));
+        input.onchange=()=>change(syntax.setGrid(i,key,input.value),{requireValid:true});
+        box.append(tempo?'Tempo · BPM':'First beat · ms',input);
+        row.append(box);
+      }
+      fragment.append(title,row);
+    });
     for(const r of syntax.routes){
       const items=[['Signal',r.signal,['energy','bass','air','hit']]];
       if(r.kind==='duck')items.push(['Depth',r.depth]);
@@ -303,7 +415,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
     fragment.append(help);
     routes.replaceChildren(fragment);
     routes.parentElement.scrollTop=oldTop;
-    if(active?.startsWith('ce-route-'))document.getElementById(active)?.focus({preventScroll:true});
+    if(/^ce-(route|lock|pace)-/.test(active))document.getElementById(active)?.focus({preventScroll:true});
   }
   function restore(from,to){
     if(!from.length)return;

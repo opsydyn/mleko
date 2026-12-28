@@ -122,3 +122,11 @@
 #studio:not([data-panel=source]):has(#ce-message.ce-warning) .ce-source{display:block;height:auto}
 #studio:not([data-panel=source]) :is(.ce-source-title,.ce-stack){display:none}
 }
+
+#studio .ce-lock-bar{display:flex;justify-content:space-between;align-items:center;margin:17px 0 7px;padding-top:13px;border-top:1px solid var(--ce-line)}
+#studio .ce-lock-bar strong{font:500 15px var(--ce-ui)}
+#studio #ce-lock-enabled{font:600 13px var(--ce-ui);min-width:60px;min-height:30px;border-color:#3b4c65}
+#studio #ce-lock-enabled[aria-pressed=true]{background:var(--ce-cyan);color:#07101a;border-color:var(--ce-cyan)}
+#studio .ce-clock-note{font:12px/1.5 var(--ce-mono);color:var(--ce-dim);overflow-wrap:anywhere}
+#studio .ce-pace{padding:11px 13px;margin-top:16px;border-radius:9px;border:1px solid var(--ce-line);background:#0a101d;color:var(--ce-dim);font:12px/1.5 var(--ce-mono)}
+#studio .ce-pace svg{width:100%;display:block;padding-top:6px}

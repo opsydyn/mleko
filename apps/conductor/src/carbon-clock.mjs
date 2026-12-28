@@ -1,0 +1,89 @@
+// Source-time planner shared by the sound, mix automation and display. A row
+// describes one instant on the output clock. The follower is solved against
+// the inverse musical grid on every step. No accumulation of rounded BPMs.
+export function createCarbonClock(core,plan,tracks) {
+  const leader=plan.master, follower=1-leader;
+  const [a,b]=tracks.map(d=>({...d}));
+  const decks=[a,b], m=decks[leader], f=decks[follower];
+  const enabled=!!plan.lock?.enabled;
+  const reliable=decks.every(d=>d.grid && d.grid.reliable!==false);
+  const limit=x=>Math.min(2,Math.max(.5,x));
+  const pace=t=>enabled && m.grid && m.grid.reliable!==false
+    ? core.pace(m.grid.beatAt(t),plan) : 1;
+  let shift=null;
+  function advance(d,dt) {
+    if(!d.playing)return false;
+    d.time+=dt;
+    if(d.time<d.duration)return false;
+    if(d.loop)d.time%=d.duration;
+    else {d.time=d.duration;d.playing=false;}
+    return true;
+  }
+  function next(dt=.01){
+    let reason=!enabled?'free':!reliable?'pulse':!a.playing||!b.playing?'armed':'locked';
+    const base=pace(m.time);
+    m.rate=limit(m.speed*base);
+    f.rate=f.speed;
+    if(reason==='locked'){
+      const clock=m.grid.beatAt(m.time);
+      let target;
+      if(shift===null){
+        // Keep the requested musical neighbourhood on seek or re-entry.
+        const aligned=core.align(clock,f.grid.beatAt(f.time),plan);
+        target=[aligned,aligned+1,aligned-1].map(beat=>({beat,time:f.grid.secondsAt(beat)}))
+          .find(p=>p.time>=-1e-9 && p.time<f.duration-1e-9);
+      }else{
+        const beat=clock+shift;
+        target={beat,time:f.grid.secondsAt(beat)};
+      }
+      if(!target)reason='short';
+      else{
+        const speed=m.rate*m.grid.tempoAt(m.time)/f.grid.tempoAt(target.time);
+        if(speed<.5 || speed>2)reason='range';
+        else{
+          f.time=Math.max(0,target.time);
+          f.rate=speed;
+          shift=target.beat-clock;
+        }
+      }
+    }
+    if(reason!=='locked')shift=null;
+    const row={timeA:a.time,timeB:b.time,rateA:a.rate,rateB:b.rate,
+      playA:a.playing,playB:b.playing,reason,pace:base,shift};
+    // Integrate the score's pace curve near the centre of this output
+    // interval. The other clock follows its beat phase even across a
+    // marker where one of the measured tempos changes.
+    const delta=dt*limit(m.speed*pace(m.time+.5*dt*m.rate));
+    const crossed=advance(m,delta);
+    if(shift===null||crossed){
+      advance(f,dt*f.rate);
+      shift=null;
+    }else{
+      const t=f.grid.secondsAt(m.grid.beatAt(m.time)+shift);
+      if(t>=f.duration){
+        if(f.loop)f.time=t%f.duration;
+        else {f.time=f.duration;f.playing=false;}
+        shift=null;
+      }else f.time=t;
+    }
+    return row;
+  }
+  function interpolate(p,q,u){
+    if(!q||u<=0)return p;
+    if(u>=1)return q;
+    if(p.reason!==q.reason)return p;
+    const lerp=(x,y)=>Math.abs(y-x)>.025?x:x+(y-x)*u;
+    const s={...p,timeA:lerp(p.timeA,q.timeA),timeB:lerp(p.timeB,q.timeB)};
+    if(s.reason==='locked'){
+      const x=leader?s.timeB:s.timeA;
+      const y=f.grid.secondsAt(m.grid.beatAt(x)+s.shift);
+      if(y>=0 && y<f.duration) {
+        const ratio=m.grid.tempoAt(x)/f.grid.tempoAt(y);
+        if(leader===0){s.timeB=y;s.rateB=s.rateA*ratio;}
+        else {s.timeA=y;s.rateA=s.rateB*ratio;}
+      }else return p; // Hold the last matched pair over a loop seam.
+    }
+    return s;
+  }
+  return {next,interpolate};
+}

@@ -1,0 +1,265 @@
+import {createCarbonOutput} from './carbon-transport.mjs';
+import {createCarbonClock} from './carbon-clock.mjs';
+
+// Web Audio always receives fixed-rate PCM. Blood stretches both recordings
+// against the same planned instants. Audio and UI sample the same rolling
+// table, independent of animation timing. The wet/dry graph spans all tiles.
+export function createLockedTransport(context,evaluate,onChange,engine){
+  const output=createCarbonOutput(context), sampleRate=48000, fps=100;
+  const fade=.008, lead=.045, tile=16, horizon=1.40;
+  const decks=Array.from({length:2},()=>({
+    grid:null,duration:0,stretch:null,playing:false,time:0,speed:1,loop:false,ticket:0
+  }));
+  const slots=i=>i===null?[0,1]:[i];
+  let run=null,timer=null,volume=.72,plan=engine.carbon.current;
+  let misses=0, rendered=0;
+  const current=()=>context.currentTime;
+  const active=row=>row.playA||row.playB;
+  function rowAt(at=current()){
+    if(!run){
+      const [a,b]=decks;
+      return {timeA:a.time,timeB:b.time,playA:false,playB:false,rateA:a.speed,rateB:b.speed,
+        pace:1,shift:null,reason:!plan.lock?.enabled?'free':decks.every(d=>d.grid?.reliable)?'armed':'pulse'};
+    }
+    const step=Math.max(0,(at-run.start)*fps-run.base);
+    const index=Math.min(run.rows.length-1,Math.floor(step));
+    return run.clock.interpolate(run.rows[index],run.rows[index+1],step-index);
+  }
+  function state(i,at=current()){
+    const row=rowAt(at),d=decks[i];
+    return {time:i?row.timeB:row.timeA,playing:i?row.playB:row.playA,
+      rate:i?row.rateB:row.rateA,loop:d.loop,speed:d.speed,duration:d.duration};
+  }
+  // Changing a DelayNode's delayTime on an audible signal bends the pitch.
+  // Feed two fixed taps in parallel. Move only the silent one, then fade.
+  function makeVoice(start){
+    const v=output.voice(start,fade);
+    const taps=[v.delay,context.createDelay(8)].map(delay=>{
+      const gain=context.createGain();
+      gain.gain.value=0;
+      delay.disconnect();
+      delay.connect(gain).connect(v.wet);
+      return {gain,delay};
+    });
+    return {...v,taps,active:0,seconds:null,until:start,sources:new Set(),retired:false};
+  }
+  function setTap(v,at,seconds){
+    if(v.seconds===null){
+      const tap=v.taps[0];
+      tap.delay.delayTime.setValueAtTime(seconds,at);
+      tap.gain.gain.setValueAtTime(1,at);
+    }else{
+      if(at<v.until || Math.abs(seconds-v.seconds)<.002)return;
+      const a=v.taps[v.active],b=v.taps[1-v.active];
+      b.delay.delayTime.setValueAtTime(seconds,at);
+      // Allow a rendering quantum for the silent tap to settle.
+      a.gain.gain.setValueAtTime(1,at+.005);
+      b.gain.gain.setValueAtTime(0,at+.005);
+      a.gain.gain.linearRampToValueAtTime(0,at+.025);
+      b.gain.gain.linearRampToValueAtTime(1,at+.025);
+      v.until=at+.04;
+      v.active=1-v.active;
+    }
+    v.seconds=seconds;
+  }
+  function automation(at,row,prime=false,refreshMix=false){
+    const f=evaluate(row.timeA,row.timeB,row.playA,row.playB,row.rateA,row.rateB);
+    for(let i=0;i<2;i++){
+      const v=run.voices[i];if(!v)continue;
+      const time=i?row.timeB:row.timeA, rate=i?row.rateB:row.rateA;
+      const play=i?row.playB:row.playA;
+      const end=play?(decks[i].loop?1:Math.max(0,Math.min(1,(decks[i].duration-time)/(.014*rate)))):0;
+      const method=prime?'setValueAtTime':'linearRampToValueAtTime';
+      v.dry.gain[method]((i?f.gainB:f.gainA)*end,at);
+      v.wet.gain[method]((i?f.wetB:f.wetA)*end,at);
+      const delay=(i?f.delayB:f.delayA)*60/(i?f.bpmB:f.bpmA);
+      if(!refreshMix)setTap(v,at,Math.max(0,Math.min(delay,8)));
+    }
+  }
+  function refresh(){
+    if(!run)return;
+    const now=current(),at=Math.max(now,run.start);
+    // Fader gestures replace queued automation, without losing any PCM.
+    for(const v of run.voices)if(v){
+      for(const param of [v.dry.gain,v.wet.gain])output.hold(param,now);
+    }
+    if(now<run.start)automation(at,run.rows[0],true,true);
+    for(let j=0;j<run.rows.length;j++){
+      const t=run.start+(run.base+j)/fps;
+      if(t>at+1e-8)automation(t,run.rows[j],false,true);
+    }
+  }
+  function submit(i,rows,at){
+    const v=run.voices[i];
+    if(!v||!(i?rows[0].playB:rows[0].playA))return;
+    const d=decks[i],positions=[];
+    for(let j=0;j<rows.length;j+=2)positions.push(i?rows[j].timeB:rows[j].timeA);
+    const [l,r]=d.stretch.render(positions);
+    const chunk=context.createBuffer(2,l.length,sampleRate);
+    chunk.copyToChannel(l,0);
+    chunk.copyToChannel(r,1);
+    const node=context.createBufferSource();
+    node.buffer=chunk;
+    node.connect(v.dry);
+    for(const tap of v.taps)node.connect(tap.delay);
+    node.onended=()=>{
+      v.sources.delete(node);node.disconnect();
+      if(v.retired && !v.sources.size)disconnect(v);
+    };
+    v.sources.add(node);
+    // Every tile is addressed from the original launch in integer output
+    // frames. A late timer can skip an expired prefix, never move a beat.
+    const skip=Math.max(0,current()-at);
+    if(skip<chunk.duration)node.start(at+skip,skip);
+    else {v.sources.delete(node);node.disconnect();}
+  }
+  function extend(){
+    const start=run.start+run.next/fps;
+    const rows=[];
+    for(let j=0;j<tile;j++){
+      const row=run.clock.next(1/fps);
+      rows.push(row);run.rows.push(row);
+      automation(start+j/fps,row,run.next===0 && j===0);
+    }
+    submit(0,rows,start);submit(1,rows,start);
+    run.next+=tile;rendered+=tile;
+    if(!active(rows.at(-1)))run.ended=true;
+  }
+  function disconnect(v){
+    for(const {gain,delay} of v.taps){gain.disconnect();delay.disconnect();}
+    for(const node of [v.dry,v.wet,v.output])node.disconnect();
+  }
+  function retire(at){
+    if(timer!==null)clearInterval(timer);
+    timer=null;
+    if(!run)return;
+    for(const v of run.voices)if(v){
+      v.retired=true;
+      output.hold(v.output.gain,at);
+      v.output.gain.linearRampToValueAtTime(0,at+fade);
+      for(const node of v.sources)node.stop(at+fade);
+      if(!v.sources.size)disconnect(v);
+    }
+    run=null;
+  }
+  function capture(at){
+    const row=rowAt(at);
+    decks[0].time=row.timeA;decks[0].playing=row.playA;
+    decks[1].time=row.timeB;decks[1].playing=row.playB;
+  }
+  function pump(){
+    if(!run)return;
+    const now=current();
+    let index=Math.floor((now-run.start)*fps);
+    if(!run.ended && index>=run.next){
+      // After tab suspension recover in phase, without allocating a backlog
+      // of expired audio. Both players resume at the last queued position.
+      misses++;capture(now);retire(now);launch(now+lead);return;
+    }
+    while(!run.ended && run.next<index+horizon*fps)extend();
+    const trim=Math.min(index-2-run.base,run.rows.length-2);
+    if(trim>0){run.rows.splice(0,trim);run.base+=trim;}
+    const point=rowAt(now);
+    const changed=point.playA!==decks[0].playing||point.playB!==decks[1].playing;
+    if(changed){
+      capture(now);
+      if(!active(point))retire(now);
+      onChange();
+    }
+  }
+  function launch(start){
+    if(!decks.some(d=>d.playing))return;
+    const clock=createCarbonClock(engine.carbon,plan,decks);
+    const voices=decks.map(d=>{
+      if(!d.playing)return null;
+      d.stretch.reset();
+      return makeVoice(start);
+    });
+    run={clock,voices,start,base:0,next:0,rows:[],ended:false};
+    extend();pump();
+    if(run && timer===null)timer=setInterval(pump,65);
+  }
+  function replace(edit){
+    // Schedule old and replacement buses to cross at the same instant.
+    const now=current(),at=now+lead;
+    capture(at);
+    edit();
+    const playing=decks.some(d=>d.playing);
+    retire(playing?at:now);
+    launch(at);
+    onChange();
+  }
+  function load(i,buffer,grid){
+    if(!(buffer?.duration>0 && grid?.beatAt))throw TypeError('Missing recording or grid');
+    const stretch=engine.stretchDeck(i,buffer);
+    if(stretch.hop!==sampleRate*2/fps)throw Error('Incompatible Carbon grain length');
+    const d=decks[i];
+    const set=()=>{
+      d.ticket++;
+      Object.assign(d,{grid,duration:buffer.duration,stretch,playing:false,loop:false,time:0,speed:1});
+    };
+    if(run)replace(set);
+    else {set();onChange();}
+  }
+  function configure(next,grids){
+    replace(()=>{
+      plan=next;
+      grids.forEach((g,i)=>{if(g)decks[i].grid=g;});
+    });
+  }
+  async function play(i=null){
+    const pending=slots(i).filter(k=>decks[k].stretch&&!state(k).playing)
+      .map(k=>[k,++decks[k].ticket]);
+    if(!pending.length)return false;
+    if(context.state!=='running')await context.resume();
+    const ready=pending.filter(([k,version])=>decks[k].ticket===version);
+    if(!ready.length)return false;
+    replace(()=>{
+      for(const [k] of ready){
+        const d=decks[k];
+        if(d.time>=d.duration)d.time=0;
+        d.playing=true;
+      }
+    });
+    return true;
+  }
+  function pause(i=null){
+    const selected=slots(i);
+    for(const k of selected)decks[k].ticket++;
+    if(!selected.some(k=>decks[k].playing))return;
+    const now=current();
+    if(!decks.some((d,k)=>d.playing&&!selected.includes(k))){
+      capture(now);retire(now);
+      selected.forEach(k=>{decks[k].playing=false;});
+      onChange();
+    }else replace(()=>{for(const k of selected)decks[k].playing=false;});
+  }
+  function seek(i,time){
+    const d=decks[i];
+    if(!d.stretch||!Number.isFinite(time))return;
+    replace(()=>{
+      d.ticket++;
+      d.time=Math.max(0,Math.min(d.duration,time));
+      if(d.time>=d.duration)d.playing=false;
+    });
+  }
+  function setLoop(i,value){
+    if(decks[i].stretch)replace(()=>{decks[i].loop=!!value;});
+  }
+  function trimDeck(i){
+    const row=rowAt();
+    return row.reason==='locked' || (row.reason==='armed' && !row.playA && !row.playB) ? plan.master : i;
+  }
+  function setRate(i,speed){
+    if(!Number.isFinite(speed))return;
+    const k=trimDeck(i);
+    replace(()=>{decks[k].speed=Math.min(1.5,Math.max(.7,speed));});
+  }
+  return {play,pause,seek,load,configure,setLoop,setRate,trimDeck,refresh,state,rowAt,pump,
+    get stats(){return {misses,rendered,queued:run?.rows.length||0};},
+    get volume(){return volume;},
+    set volume(x){
+      if(!Number.isFinite(x))return;
+      volume=Math.min(1,Math.max(0,x));output.master.gain.setTargetAtTime(volume,current(),.008);
+    }};
+}

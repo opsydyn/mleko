@@ -42,6 +42,14 @@
   <canvas id="carbon" aria-hidden="true"></canvas>
   <div id="intro"><h1 id="title">Carbon</h1><p>Drop a track on either side.</p></div>
   <div id="clock"><div class="tag" id="clockLabel">Clock A · 16 beats</div><div id="steps"></div></div>
+  <div id="link" hidden>
+   <button id="beatLock" aria-pressed="true" aria-keyshortcuts="L" title="Toggle beat lock (L) · Pitch stays fixed">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/></svg>
+    Beat lock <span class="switch"></span>
+   </button>
+   <div id="linkStatus" class="tag"></div>
+   <canvas id="phaseRail" width="384" height="48" hidden role="img" aria-label="Beat positions for decks A and B" title="The upper ticks follow A. The lower ticks follow B. Both cross the centre line on a matched beat."></canvas>
+  </div>
   <div id="routes"></div>
   <div id="notice" role="status"></div>
  </section>
@@ -58,7 +66,7 @@
 <template id="deckMarkup">
  <div class="meta">
   <span class="letter"></span>
-  <div class="track"><strong class="name">Listening…</strong><div class="tag"><span class="tempo"></span><span class="section"></span></div></div>
+  <div class="track"><strong class="name">Listening…</strong><div class="tag"><span class="original"></span><span class="tempo"></span><span class="section"></span></div></div>
   <button class="load" title="Open audio"><svg><use href="#i-open"/></svg>Load</button>
  </div>
  <div class="strip">

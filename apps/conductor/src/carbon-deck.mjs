@@ -1,9 +1,12 @@
 // Each recording keeps a grid and a compact, precomputed control envelope.
 // A or B can be replaced while the other continues to play and automate.
-export function createCarbonDeck(wasm,reserve,refreshViews,createStyleClock){
+export function createCarbonDeck(wasm,reserve,refreshViews,createStyleClock,refine){
   let scratch;
   const clock=createStyleClock(wasm,reserve,refreshViews,()=>[]);
-  return function analyse(map,power,low,air,hits,duration){
+  return function analyse(map,power,low,air,hits,duration,offsets){
+    // Track sustained drift against the original onsets before normalizing.
+    // Pinned tempos bypass the resulting changes inside the musical grid.
+    if(refine)map={...map,grid:refine(map.grid,power,low,air,hits,offsets)};
     const n=power.length;
     refreshViews();
     if(!scratch || scratch.size<4*n)
@@ -17,7 +20,10 @@ export function createCarbonDeck(wasm,reserve,refreshViews,createStyleClock){
       clock.reset(map);
       const grid={beats:4,bars:4,origin:config.origin};
       if(config.tempo!=='auto')grid.tempo=config.tempo;
-      return clock.resolve({grid}).timeline;
+      const timeline=clock.resolve({grid}).timeline;
+      return Object.freeze({...timeline,pinned:!!grid.tempo,
+        adaptive:!grid.tempo && map.grid.changes.length>0,
+        reliable:!!grid.tempo || timeline.confidence>=.20});
     }
     function signals(grid,time,playing,rate=1){
       const beat=grid.beatAt(time), base=grid.tempoAt(time);

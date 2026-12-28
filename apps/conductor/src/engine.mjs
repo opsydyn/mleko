@@ -1,6 +1,8 @@
 // Fixed Wasm workspace. Views are refreshed if the compiler grows memory.
 // The visual front end adds typed geometry. Blood owns the audio and clock.
 import { createCarbonCore } from './carbon-core.mjs';
+import { createCarbonDrift } from './carbon-drift.mjs';
+import { createCarbonStretch } from './carbon-stretch.mjs';
 import { createCarbonDeck } from './carbon-deck.mjs';
 import { createAbsence } from './absence.mjs';
 import { createChroma } from './chroma.mjs';
@@ -617,11 +619,16 @@ export async function makeEngine(binary, data, defaults = {}) {
       throw Error('Audio analysis failed');
     return listener.view;
   }
-  const deckProbes = [], deckAdapters = [];
+  const deckProbes = [], deckAdapters = [], stretchFactories=[];
+  function stretchDeck(i,buffer){
+    if(i!==0 && i!==1)throw RangeError('Choose deck A or B');
+    const make=stretchFactories[i] ??= createCarbonStretch(wasm,reserve,refreshViews);
+    return make(buffer);
+  }
   function scanDeck(i, buffer, progress = () => true) {
     if(i!==0 && i!==1) throw RangeError('Choose deck A or B');
     const listener = deckProbes[i] ??= makeProbe();
-    const adapter = deckAdapters[i] ??= createCarbonDeck(wasm,reserve,refreshViews,createStyleClock);
+    const adapter = deckAdapters[i] ??= createCarbonDeck(wasm,reserve,refreshViews,createStyleClock,createCarbonDrift(wasm,reserve,refreshViews));
     return scanHops(buffer,progress,listener,adapter);
   }
   function scan(buffer, progress = () => true) {
@@ -638,7 +645,8 @@ export async function makeEngine(binary, data, defaults = {}) {
       low = new Float32Array(n),
       air = new Float32Array(n),
       bpm = new Float32Array(n),
-      hits = new Uint8Array(n);
+      hits = new Uint8Array(n),
+      offsets = deck ? new Uint16Array(n) : null;
     // Hold disables writes to the pad bank. Fix the listening sensitivity so
     // the map is independent of the score open at import time.
     probe.plan.view[0] = 1;
@@ -668,6 +676,15 @@ export async function makeEngine(binary, data, defaults = {}) {
       air[i] = s[18];
       bpm[i] = s[0];
       hits[i] = Number(s[10] === at + 1);
+      if (deck && hits[i]) {
+        // The listener stores its latest onset with 144 frames of pre-roll.
+        // Refine only this hop, while both channels are still in Wasm.
+        const first = s[32] > 0 ? s[32] + 144 - at : 0;
+        const size = Math.min(480, buffer.length - at);
+        offsets[i] = wasm.mleko_carbon_attack(
+          left.ptr, size, right.ptr, size, power[i - 1] ?? 0, first
+        );
+      }
     }
     const map = detectStructure(power, low, air, bpm, hits, (start, end, first, next) => {
       refreshViews();
@@ -680,7 +697,7 @@ export async function makeEngine(binary, data, defaults = {}) {
       }
       return wasm.mleko_confirm_grid(out.ptr, j, first, next) === 1;
     });
-    if(deck)return deck(map,power,low,air,hits,buffer.duration ?? buffer.length/48000);
+    if(deck)return deck(map,power,low,air,hits,buffer.duration ?? buffer.length/48000,offsets);
     // A user can opt into Follow after dropping a file. Retain only the
     // compact 20 Hz pitch fingerprint alongside the existing measurements.
     const chroma = getChroma(l, r, 48000);
@@ -1281,6 +1298,7 @@ export async function makeEngine(binary, data, defaults = {}) {
     },
     scan,
     scanDeck,
+    stretchDeck,
     get carbon(){return carbonCore();},
     setStructure,
     styleSections,

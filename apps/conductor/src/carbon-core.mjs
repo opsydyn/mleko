@@ -3,7 +3,7 @@
 export function createCarbonCore(wasm, reserve, refreshViews) {
   const source = reserve(Uint8Array, 16384);
   const text = reserve(Uint8Array, 512);
-  const wire = reserve(Float64Array, 328);
+  const wire = reserve(Float64Array, 456);
   const state = reserve(Float64Array, 19);
   const output = reserve(Float64Array, 16);
   const encoder = new TextEncoder(), decoder = new TextDecoder();
@@ -29,7 +29,7 @@ export function createCarbonCore(wasm, reserve, refreshViews) {
     refreshViews();
     const label = decoder.decode(text.view.subarray(0,text.view.indexOf(0)));
     if (error) return fail(label,decoder.decode(bytes.subarray(0,error-1)).length);
-    const data = wire.view.slice();
+    const data = wire.view.slice(0,328+2*wire.view[60]);
     if (data[0]!==1) throw Error('Unsupported Carbon record');
     const [,master,cycle,n] = data;
     const decks = [], keys = [], routes = [], reactions = [];
@@ -53,11 +53,14 @@ export function createCarbonCore(wasm, reserve, refreshViews) {
       const i=64+4*j;
       keys.push({beat:data[i],mix:data[i+1],pull:data[i+2],scatter:data[i+3]});
     }
-    for(const rows of [decks,keys,routes,reactions]) {
+    const lock=data[58]?Object.freeze({follower:data[58]-1,leader:master,pitch:'preserve',
+      offset:data[59],enabled:data[61]===1}):undefined;
+    const pace=Array.from({length:data[60]},(_,j)=>({beat:data[328+2*j],speed:data[329+2*j]}));
+    for(const rows of [decks,keys,routes,reactions,pace]) {
       rows.forEach(Object.freeze);
       Object.freeze(rows);
     }
-    const plan = Object.freeze({ok:true,kind:'carbon',title:label,decks,master,cycle,keys,routes,reactions});
+    const plan = Object.freeze({ok:true,kind:'carbon',title:label,decks,master,cycle,keys,routes,reactions,lock,pace});
     records.set(plan,data);
     installed=data;
     return plan;
@@ -79,20 +82,36 @@ export function createCarbonCore(wasm, reserve, refreshViews) {
     v[i+7]=Math.max(0,sections.indexOf(deck.section));
     v[i+8]=deck.sectionAmount ?? 1;
   }
-  function frame(input={},plan=current) {
+  function install(plan) {
     const data=records.get(plan);
     if (!data) throw Error('Expected a checked Carbon score from this engine');
     refreshViews();
     if (installed!==data) { wire.view.set(data); installed=data; }
+    return data.length;
+  }
+  function pace(beat,plan=current) {
+    const length=install(plan);
+    const speed=wasm.mleko_carbon_pace(wire.ptr,length,beat);
+    if(!(speed>0))throw RangeError('Invalid Carbon pace or clock beat');
+    return speed;
+  }
+  function align(leaderBeat,followerBeat,plan=current) {
+    const length=install(plan);
+    const target=wasm.mleko_carbon_align(wire.ptr,length,leaderBeat,followerBeat);
+    if(!(target>-1e25))throw RangeError('Expected a Carbon lock and two valid beat positions');
+    return target;
+  }
+  function frame(input={},plan=current) {
+    const length=install(plan);
     setDeck(0,input.a);
     setDeck(9,input.b);
     state.view[18]=input.mix ?? -1;
-    if (wasm.mleko_carbon_frame(wire.ptr,wire.size,state.ptr,state.size,output.ptr,output.size)!==16)
+    if (wasm.mleko_carbon_frame(wire.ptr,length,state.ptr,state.size,output.ptr,output.size)!==16)
       throw RangeError('Invalid Carbon playhead or signal');
     const [mix,gainA,gainB,wetA,wetB,delayA,delayB,pull,scatter,flash,phase,autoMix,duckA,duckB,
       cycleBeat,reaction]=output.view;
     return {mix,gainA,gainB,wetA,wetB,delayA,delayB,pull,scatter,flash,phase,autoMix,duckA,duckB,
       cycleBeat,reaction};
   }
-  return Object.freeze({check,compile,frame,get current(){return current;}});
+  return Object.freeze({check,compile,frame,pace,align,get current(){return current;}});
 }

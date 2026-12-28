@@ -81,3 +81,18 @@ test('Carbon editor handles unfinished source while the live score remains intac
   assert(!bad.ok && bad.line && bad.column);
   assert.equal(core.current,live);
 });
+
+test('Carbon can pin and release a grid without losing a custom unit, comment or the other deck',()=>{
+  const source=demo.replace(', tempo: auto, origin: auto','');
+  const first=carbonSyntax(source).setGrid(0,'tempo','129.7');
+  assert.equal(core.check(first).decks[0].tempo,129.7);
+  const timed=first.replace('origin: auto','origin: 0.04 # kick\n s');
+  const next=carbonSyntax(timed).setGrid(0,'origin','139');
+  assert(next.includes('139ms # kick\n '));
+  const released=carbonSyntax(next).setGrid(0,'tempo','');
+  const plan=core.check(released);
+  assert(plan.ok,plan.message);
+  assert.equal(plan.decks[0].tempo,'auto');
+  assert.equal(plan.decks[0].origin,.139);
+  assert.deepEqual(plan.decks[1],live.decks[1]);
+});

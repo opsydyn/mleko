@@ -157,3 +157,30 @@ main .sync{font-size:13px;padding-inline:17px}
  .deckControls{margin-top:9px}
  #stage{min-height:330px}
 }
+
+#link{position:absolute;top:clamp(23px,3.8svh,61px);left:50%;transform:translateX(-50%);display:grid;justify-items:center;gap:10px}
+main #beatLock{border-color:#3a4658;gap:10px;min-height:40px;padding:0 16px}
+main #beatLock[aria-pressed=true]{border-color:#88e5cf66;background:#12272e;color:#9af1dc}
+main #beatLock[aria-pressed=true]:hover{background:#1c3535}
+#beatLock[aria-pressed=true] .switch{background:currentColor}
+#beatLock[aria-pressed=true] .switch:after{background:var(--bg);left:15px}
+#linkStatus{font-variant-numeric:tabular-nums;color:var(--muted);font-size:10px}
+#link[data-state=locked] #linkStatus{color:#abeddf}
+#link:is([data-state=pulse],[data-state=short],[data-state=range]) #linkStatus{color:#ffc38b}
+main .sync[aria-pressed=true]{color:var(--deck);border-color:color-mix(in srgb,var(--deck) 48%,transparent);background:color-mix(in srgb,var(--deck) 9%,transparent)}
+#stage:has(#link:not([hidden])) h1{max-width:30vw}
+@media(max-width:700px){
+ #stage:has(#link:not([hidden])) h1{max-width:49vw}
+ #link{right:0;top:55px;left:auto;transform:none;justify-items:end;gap:5px}
+ main #beatLock{min-height:31px;font-size:12px;gap:6px;padding-inline:9px}
+ main #beatLock svg{height:15px;width:15px}
+ #linkStatus{font-size:9px}
+}
+@media(max-width:380px){
+ #stage:has(#link:not([hidden])) #intro p{max-width:130px}
+}
+#phaseRail{width:172px;height:22px;margin-top:-2px}
+.original{color:var(--deck)}
+@media(max-width:1080px){.original{display:none}}
+@media(max-width:700px){#phaseRail{width:126px;height:16px}}
+@media(max-height:720px) and (min-width:701px){#phaseRail{margin-top:-6px;width:140px;height:18px}}

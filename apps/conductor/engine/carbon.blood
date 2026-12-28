@@ -3,7 +3,9 @@ namespace mleko
 // Carbon is a distinct performance surface in the shared compiler. Deck
 // bindings use the same name table as the other Mleko types. The wire
 // record is 328 f64s: 4 header, 2*6 decks, 2*5 routes, 8*4 reactions,
-// 6 reserved, up to 64 keys of (beat, mix, pull, scatter), 8 mix cues.
+// lock and pace metadata, 2 reserved, up to 64 keys of (beat, mix,
+// pull, scatter), 8 mix cues. Optional pace keys extend the record by
+// 2 slots each, retaining all offsets of the original Carbon record.
 fn Parser.carbon_source(mut p: Parser, mut row: [f64]) fails { Problem } {
     p.expect("source")?
     let start = p.at
@@ -102,6 +104,57 @@ fn Parser.carbon_reaction(mut p: Parser, mut plan: [f64]) fails { Problem } {
     p.expect("}")?
 }
 
+// The clock owner is single-valued. A second lock or a second leader
+// would make it impossible to choose a reference for the two decks.
+fn Parser.carbon_lock(mut p: Parser, mut plan: [f64]) fails { Problem } {
+    if plan[58] != 0.0 { fail Problem { at: p.at, message: "Use one lock per score" } }
+    p.expect("(")?
+    let follower = p.deck_id()?
+    p.expect(",")?
+    p.argument("to")?
+    let at = p.at
+    let leader = p.deck_id()?
+    if leader == follower { fail Problem { at, message: "Lock to the other deck" } }
+    if leader.to_f64() != plan[1] {
+        fail Problem { at, message: "The lock leader must be the clock deck" }
+    }
+    p.expect(",")?
+    p.argument("pitch")?
+    p.expect("preserve")?
+    p.expect(",")?
+    p.argument("offset")?
+    plan[58] = 1.0+follower.to_f64()
+    plan[59] = p.beats(0.0,1.0,false)?
+    plan[61] = 1.0
+    if p.take(",")? {
+        p.argument("enabled")?
+        if p.take("false")? { plan[61] = 0.0 }
+        else { p.expect("true")? }
+    }
+    p.expect(")")?
+}
+
+fn Parser.carbon_pace_key(mut p: Parser, mut plan: [f64]) fails { Problem } {
+    let count = plan[60].to_u64()
+    if count >= 64 { fail Problem { at: p.at, message: "Use at most 64 pace keys" } }
+    p.expect("(")?
+    let at = p.at
+    let pos = p.beats(0.0,256.0,false)?
+    let slot = 328+2*count
+    if count == 0 && pos != 0.0 {
+        fail Problem { at, message: "Start pace at 0beat" }
+    }
+    if (count > 0 && pos <= plan[slot-2]) || pos >= plan[2] {
+        fail Problem { at, message: "Place pace keys in order inside the cycle" }
+    }
+    p.expect(",")?
+    p.argument("speed")?
+    plan[slot] = pos
+    plan[slot+1] = p.number(0.75,1.25,false)?
+    plan[60] += 1.0
+    p.expect(")")?
+}
+
 fn parse_carbon(source: [u8], mut plan: [f64]) -> str fails { Problem } {
     if source.len() > 16384 { fail Problem { at: 0, message: "Score exceeds 16 KiB" } }
     let code = std.text.from_utf8_slice(source) catch {
@@ -130,6 +183,7 @@ fn parse_carbon(source: [u8], mut plan: [f64]) -> str fails { Problem } {
     p.expect(")")?
     p.expect("{")?
     let keys = 0u64
+    let pace_at = 0u64
     let prior = -1.0
     plan[20] = 0.5
     plan[25] = 0.5
@@ -154,12 +208,20 @@ fn parse_carbon(source: [u8], mut plan: [f64]) -> str fails { Problem } {
             p.expect(")")?
             prior = pos
             keys += 1
-        } else if p.take("duck")? { p.carbon_route(false, mut plan)? }
+        } else if p.take("lock")? { p.carbon_lock(mut plan)? }
+        else if p.take("pace")? {
+            if pace_at == 0 { pace_at = p.at }
+            p.carbon_pace_key(mut plan)?
+        }
+        else if p.take("duck")? { p.carbon_route(false, mut plan)? }
         else if p.take("echo")? { p.carbon_route(true, mut plan)? }
         else if p.take("on")? { p.carbon_reaction(mut plan)? }
-        else { fail Problem { at: p.at, message: "Expected at, duck, echo or on" } }
+        else { fail Problem { at: p.at, message: "Expected lock, pace, at, duck, echo or on" } }
     }
     if keys == 0 { fail Problem { at: p.at, message: "Write at least one key at 0beat" } }
+    if pace_at > 0 && plan[58] == 0.0 {
+        fail Problem { at: pace_at, message: "Pace requires a pitch-preserving lock" }
+    }
     plan[3] = keys.to_f64()
     p.expect("}")?
     if p.at != p.code.len() { fail Problem { at: p.at, message: "Unexpected text after score" } }
@@ -172,14 +234,19 @@ pub fn carbon_compile(source: [u8], mut plan: [f64], mut text: [u8]) -> u32 {
         copy_text("Carbon score buffers too small", mut text)
         return 1
     }
-    let next: [f64; 328] = [0.0; 328]
+    let next: [f64; 456] = [0.0; 456]
     let title = parse_carbon(source,mut next) catch {
         Problem { at, message } => {
             copy_text(message,mut text)
             return at.to_u32()+1
         }
     }
-    for i in 0..328 { plan[i] = next[i] }
+    let size = 328+2*next[60].to_u64()
+    if plan.len() < size {
+        copy_text("Carbon plan too small for pace keys",mut text)
+        return 1
+    }
+    for i in 0..size { plan[i] = next[i] }
     copy_text(title,mut text)
     0
 }
@@ -190,6 +257,47 @@ pub fn carbon_compile(source: [u8], mut plan: [f64], mut text: [u8]) -> u32 {
 // integration step or hidden tempo accumulator is required after seeking.
 fn carbon_valid(v: f64, maximum: f64) -> bool {
     v >= 0.0 && v <= maximum && v.floor() == v
+}
+
+fn carbon_lock_valid(plan: [f64]) -> bool {
+    plan.len() >= 328 && plan[0] == 1.0 && carbon_valid(plan[1],1.0) &&
+      plan[58] == 2.0-plan[1] && plan[59] >= 0.0 && plan[59] <= 1.0
+}
+
+// Choose the nearest beat at acquisition only. The transport retains
+// that integer displacement while both clocks advance.
+@export("mleko_carbon_align")
+pub fn carbon_align(plan: [f64], leader: f64, follower: f64) -> f64 {
+    if !carbon_lock_valid(plan) ||
+       !(leader >= -1e12 && leader <= 1e12 && follower >= -1e12 && follower <= 1e12) {
+        return -1e30
+    }
+    let target = leader+plan[59]
+    target+(follower-target+0.5).floor()
+}
+
+// Both decks read the same speed in the leader's musical time. Outside
+// the last key the smooth curve returns to the first without a jump.
+@export("mleko_carbon_pace")
+pub fn carbon_pace(plan: [f64], beat: f64) -> f64 {
+    if plan.len() < 328 || plan[0] != 1.0 || !carbon_valid(plan[60],64.0) ||
+       !(beat >= -1e12 && beat <= 1e12 && plan[2] >= 1.0 && carbon_valid(plan[2],256.0)) { return 0.0 }
+    let n = plan[60].to_u64()
+    if n == 0 { return 1.0 }
+    if !carbon_lock_valid(plan) || plan.len() < 328+2*n || plan[328] != 0.0 { return 0.0 }
+    let time = phase_at(beat,plan[2])
+    let left = 328u64
+    let right = left
+    let edge = plan[2]
+    for i in 0..n {
+        let k = 328+2*i
+        if !(plan[k] < plan[2] && (i == 0 || plan[k] > plan[k-2]) &&
+             plan[k+1] >= 0.75 && plan[k+1] <= 1.25) { return 0.0 }
+        if plan[k] <= time { left = k }
+        else if plan[k] < edge { right = k; edge = plan[k] }
+    }
+    let fraction = smooth_step((time-plan[left])/(edge-plan[left]))
+    plan[left+1]*(1.0-fraction)+plan[right+1]*fraction
 }
 
 @export("mleko_carbon_frame")
@@ -342,4 +450,21 @@ test "Carbon uses the master only for time, gates sends and preserves the cycle 
     plan[3] = 65.0
     out[0] = 99.0
     assert carbon_frame(plan,state,mut out) == 0 && out[0] == 99.0
+}
+
+test "Carbon lock selects the nearest beat and loops the authored pace" {
+    let plan: [f64;456] = [0.0;456]
+    let text: [u8;128] = [0;128]
+    let src = b"score \"Lock\" { source x : Deck = local(ink: ice, trim: 1) source y : Deck = local(ink: peach, trim: 1) carbon(master: y, cycle: 8beat) { lock(x, to: y, pitch: preserve, offset: 0.25beat, enabled: true) pace(0beat, speed: 0.75) pace(4beat, speed: 1.25) at(0beat, mix: 0, pull: 0, scatter: 0) } }"
+    assert carbon_compile(src,mut plan,mut text) == 0
+    assert plan[58] == 1.0 && plan[59] == 0.25 && plan[60] == 2.0 && plan[61] == 1.0
+    assert carbon_align(plan,6.5,-1.375) == -1.25
+    assert carbon_align(plan,0.0,0.75) == 1.25
+    assert carbon_pace(plan,0.0) == 0.75
+    assert carbon_pace(plan,2.0) == 1.0
+    assert carbon_pace(plan,-4.0) == 1.25
+    assert carbon_pace(plan,8.0) == 0.75
+    assert carbon_pace(plan[0..331],0.0) == 0.0
+    plan[0] = 77.0
+    assert carbon_compile(src,mut plan[0..331],mut text) > 0 && plan[0] == 77.0
 }

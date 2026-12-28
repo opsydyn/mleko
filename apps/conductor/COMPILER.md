@@ -1,5 +1,48 @@
 # Mleko compiler and signal routing
 
+## Carbon beat lock
+
+[Lock.mleko](Lock.mleko) extends the two-deck Carbon score. A minimal standalone version follows.
+
+```mleko
+score "Carbon" {
+  source dawn : Deck = local(ink: ice, trim: 0.92, tempo: auto, origin: auto)
+  source dusk : Deck = local(ink: peach, trim: 0.92, tempo: auto, origin: auto)
+
+  carbon(master: dawn, cycle: 16beat) {
+    lock(dusk, to: dawn, pitch: preserve, offset: 0beat, enabled: true)
+    pace(0beat, speed: 1)
+    pace(6beat, speed: 1.04)
+    pace(12beat, speed: 0.98)
+    at(0beat, mix: 0.5, pull: 0.54, scatter: 0.12)
+  }
+}
+```
+
+### Lock and pace
+
+| Expression | Meaning |
+| --- | --- |
+| `lock(dusk, to: dawn, …)` | One optional lock. The target must be the clock deck. The follower must be the other declared Deck. |
+| `pitch: preserve` | Required policy. Both sources use pitch-preserving playback, including while unlocked in the new player. |
+| `offset: 0.25beat` | Place the follower a quarter beat ahead of the leader on the grid. The range is 0beat–1beat. One beat has the same phase as zero. |
+| `enabled: true` | Optional, defaults to true. False releases both clocks and bypasses the pace curve while retaining its values. |
+| `pace(6beat, speed: 1.04)` | At beat six, the leader reads 1.04 seconds of its source per output second, before manual trim. This is a ratio, independent of the local source tempo. |
+
+With lock declared, supply zero to 64 pace keys. The first must be at 0beat. Keys increase strictly inside the cycle. Each speed is between 0.75 and 1.25. With no keys, the leader follows its recording at its original rate before manual trim. The curve uses cubic smoothstep through the seam. The `at` keys still define the separate mix and image curves. A valid score needs at least one `at` key.
+
+### Audio clock
+
+For each output step the host asks the Blood grid for the leader's beat at its source position. On acquisition, `mleko_carbon_align` finds the nearest follower beat with the requested fractional offset. A neighbouring integer is tried if the nearest beat falls outside the recording. The host retains that displacement and inverts the follower's tempo map at every step. Rounding displayed BPM never enters the calculation. A seek, loop wrap, applicable control change or new score allows the clocks to reacquire. The lock aligns beat phase. Musical bar numbers and song sections stay independent.
+
+The native [drift detector](engine/carbon_drift.blood) refines attacks within 10 ms listener frames. A weighted path tracks local tempo across missing onsets. Stable grids with convincing subdivisions keep their prior timing. The analyser declines to infer a beat from too little evidence. A manual tempo pin bypasses the inferred tempo changes. The [planner](src/carbon-clock.mjs) reports `armed` while waiting for both decks, `locked` in phase and `free` when bypassed. It reports `pulse` for untrusted grids, `range` for unsupported rates or `short` when the clip contains no matching beat.
+
+The [stereo time stretcher](engine/carbon_stretch.blood) uses waveform similarity overlap-add with 40 ms grains and a 20 ms hop at 48 kHz. Both channels share the selected lag. High-contrast attacks constrain the grain search. A wider search is available for smooth sub-bass. [Web Audio scheduling](src/carbon-locked.mjs) queues fixed-rate buffers at 160 ms intervals, about 1.4 seconds ahead. Its gain envelopes and playheads use the same 100 Hz schedule. Two echo taps crossfade while the silent tap retimes. Transport restarts use a 45 ms lead and an 8 ms fade. Browser suspension longer than the buffer can cause a gap. The scheduler then resumes both streams together.
+
+### Native interface
+
+`mleko_carbon_compile` still accepts the 328-double base buffer for a score without pace keys. Fields 58–61 hold follower index plus one (zero means absent), phase offset, pace count and enabled flag. Pace entries append pairs of beat and speed from slot 328. Allocate 456 doubles for the largest record. `mleko_carbon_pace` evaluates the speed at any signed beat. The remaining audio entry points are `mleko_carbon_attack`, `mleko_carbon_drift` and `mleko_carbon_stretch`. All of these share the same binary with the original Carbon implementation below.
+
 ## Carbon
 
 [Carbon.mleko](Carbon.mleko) binds two independent recordings to a single performance. The first declared Deck is A and the second is B. Either can drive the repeating automation. The standalone player uses the same compiled WASM module as the other instruments. The dedicated Carbon grammar shares the lexer and names with the existing type system.
@@ -56,7 +99,7 @@ A route targets one Deck and reads a signal from the other. A Deck can receive o
 
 Use `engine.check(text)` for a preview and `engine.compile(text)` to commit a valid score. Both paths return an immutable Carbon plan or a diagnostic. The dedicated source editor accepts at most 16 KiB of UTF-8. `engine.scanDeck(index, buffer)` keeps one listener per deck and returns grid construction and deterministic signal lookup. Use `scan.gridFor(plan.decks[index])` and `scan.signals(grid, seconds, playing, rate)` to supply a frame to `engine.carbon.frame({a, b, mix}, plan)`. The manual fader sentinel is −1. The packed instrument also exposes `mleko.frameAt(secondsA, secondsB)` for a silent view at original speed.
 
-Blood implements the [typed grammar and two-clock evaluator](engine/carbon.blood), [performance envelopes](engine/carbon_lanes.blood) and existing [beat grid](engine/grid.blood). The shared host builds the section map and coordinates decoding, Web Audio scheduling, Canvas 2D drawing and source editing. The WASM entry points are `mleko_carbon_compile`, `mleko_carbon_frame` and `mleko_carbon_lanes`. The 328-double record holds a header, two deck declarations, four possible routes, eight visual section rules, up to 64 keys starting at offset 64, and eight optional section mix targets at 320–327. The [adapter](src/carbon-core.mjs) handles storage and preview isolation.
+Blood implements the [typed grammar and two-clock evaluator](engine/carbon.blood), [performance envelopes](engine/carbon_lanes.blood) and existing [beat grid](engine/grid.blood). The shared host builds the section map and coordinates decoding, Web Audio scheduling, Canvas 2D drawing and source editing. The WASM entry points are `mleko_carbon_compile`, `mleko_carbon_frame` and `mleko_carbon_lanes`. The 328-double base record holds a header, two deck declarations, four possible routes, eight visual section rules, up to 64 keys starting at offset 64, and eight optional section mix targets at 320–327. The [adapter](src/carbon-core.mjs) handles storage and preview isolation.
 
 The following chapters describe the earlier instruments in this shared engine. Each has its own performance surface.
 

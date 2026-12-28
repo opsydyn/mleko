@@ -12,7 +12,8 @@ const art=createCarbonArt($('carbon'));
 let manual=-1,reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let renderId=0,dirty=true,toast;
 const views=[],decks=[null,null],loading=[0,0],busy=[false,false];
-const transport=createCarbonTransport(context,evaluate,change);
+const transport=matched ? createLockedTransport(context,evaluate,change,engine)
+  : createCarbonTransport(context,evaluate,change);
 function input(i,t,playing,rate){
   const d=decks[i];
   if(!d)return {beat:0,bpm:120,playing:false,section:'flow',energy:0,bass:0,air:0,hit:0};
@@ -23,7 +24,11 @@ function evaluate(ta,tb,pa,pb,ra,rb){
   const sampled=engine.carbon.frame({a,b,mix:manual},plan);
   return {...sampled,bpmA:a.bpm,bpmB:b.bpm,a,b};
 }
-function snapshot(){
+function snapshot(row){
+  if(matched){
+    const r=row||transport.rowAt();
+    return evaluate(r.timeA,r.timeB,r.playA,r.playB,r.rateA,r.rateB);
+  }
   const a=transport.state(0),b=transport.state(1);
   return evaluate(a.time,b.time,a.playing,b.playing,a.rate,b.rate);
 }
@@ -53,6 +58,12 @@ function change(){
     const d=decks[i], st=transport.state(i);
     for(const node of [v.play,v.cue,v.loop,v.seek,v.faster,v.slower,v.speed])node.disabled=!d;
     v.sync.disabled=!decks.every(Boolean);
+    if(matched){
+      put(v.sync,'Lead');
+      v.sync.title='Make deck '+letters[i]+' the lead clock in the score';
+      v.sync.setAttribute('aria-label',v.sync.title);
+      v.sync.setAttribute('aria-pressed',plan.master===i);
+    }
     v.loop.setAttribute('aria-pressed',st.loop);
     icon(v.play,st.playing?'pause':'play');
     const label=(st.playing?'Pause':'Play')+' deck '+letters[i];
@@ -61,9 +72,12 @@ function change(){
     if(!busy[i])put(v.name,d?.name||'Load audio');
     v.name.title=d?.name||'';
     put(v.speed,st.rate.toFixed(2)+'×');
-    v.speed.title='Reset playback speed · changes pitch too';
+    v.speed.title=matched?'Reset tempo trim · Pitch stays fixed':'Reset playback speed · changes pitch too';
     if(!d)continue;
-    v.faster.disabled=st.rate>=2;v.slower.disabled=st.rate<=.5;
+    if(matched){
+      const speed=transport.state(transport.trimDeck(i)).speed;
+      v.faster.disabled=speed>=1.5;v.slower.disabled=speed<=.7;
+    }else {v.faster.disabled=st.rate>=2;v.slower.disabled=st.rate<=.5;}
     v.seek.max=st.duration;put(v.duration,fmt(round(st.duration)));
   }
   refresh();
@@ -76,7 +90,11 @@ function setPlan(){
     views[i].root.setAttribute('aria-label','Deck '+letters[i]+' · '+d.name);
   }
   put($('title'),plan.title);
-  document.title=plan.title+' · Mleko';
+  document.title=plan.title+(matched?' · Beat lock':'')+' · Mleko';
+  if(matched){
+    $('link').hidden=false;
+    $('beatLock').setAttribute('aria-pressed',!!plan.lock?.enabled);
+  }
   $('steps').style.setProperty('--clockInk',colors[plan.master]);
   $('steps').replaceChildren(...Array.from({length:min(16,plan.cycle)},()=>document.createElement('i')));
   const links=plan.routes.slice().sort((a,b)=>a.by-b.by).map(route=>{
@@ -93,18 +111,27 @@ function setPlan(){
   $('routes').replaceChildren(...links);
   change();
 }
-function apply(text,draft){
+function apply(text,draft,live=false){
   const clocks=decks.map((d,i)=>d?.scan.gridFor(draft.decks[i]));
   const next=engine.compile(text);
   if(!next.ok)throw Error(next.message);
   source=text;plan=next;
   clocks.forEach((grid,i)=>{
-    if(grid){decks[i].grid=grid;transport.setGrid(i,grid);}
+    if(grid){decks[i].grid=grid;if(!matched)transport.setGrid(i,grid);}
   });
-  manual=-1;
-  transport.refresh();
-  setPlan();notify('Score applied · Auto mix is following deck '+letters[plan.master]);
+  if(!live)manual=-1;
+  if(matched)transport.configure(next,clocks);
+  else transport.refresh();
+  setPlan();
+  if(!live)notify('Score applied · Auto mix is following deck '+letters[plan.master]);
 }
+function liveEdit(text){
+  const draft=engine.carbon.check(text);
+  if(!draft.ok)return notify(draft.message);
+  apply(text,draft,true);
+}
+if(matched)$('beatLock').onclick=()=>liveEdit(carbonSyntax(source)
+  .setLock(!plan.lock?.enabled,plan.decks[1-plan.master].name));
 const editor=installCarbonEditor(engine.carbon,example,()=>source,apply,()=>{
   const frame=snapshot();
   return (plan.master?frame.b:frame.a).beat<0?0:frame.phase;
@@ -169,9 +196,40 @@ function drawStrip(i,st){
   v.seek.value=st.time;
   put(v.elapsed,fmt(st.time>=st.duration?round(st.duration):st.time));
 }
+// A centrelined ruler shows the score's grid phase, not an acoustic estimate.
+function drawPhase(frame,row){
+  const canvas=$('phaseRail');
+  canvas.hidden=reduced||!row.playA||!row.playB||!decks.every(d=>d?.grid.reliable);
+  if(canvas.hidden)return;
+  const c=canvas.getContext('2d');
+  c.clearRect(0,0,384,48);
+  for(const [i,signal] of [frame.a,frame.b].entries()){
+    const phase=signal.beat-Math.floor(signal.beat);
+    c.fillStyle=plan.decks[i].ink;
+    for(let j=-8;j<=12;j++){
+      const x=192+(j/4-phase)*112, main=j%4===0;
+      if(x<=0||x>=384)continue;
+      c.globalAlpha=Math.min(1,x/72,(384-x)/72)*(main?.98:.38);
+      c.fillRect(Math.round(x)-(main?2:1),main?4+22*i:10+22*i,main?5:2,main?17:6);
+    }
+  }
+  c.globalAlpha=.8;
+  c.fillStyle='#fff2df';
+  c.fillRect(191,0,2,48);
+}
 function draw(){
   renderId=0;
-  const frame=snapshot();
+  const row=matched&&transport.rowAt();
+  const frame=snapshot(row);
+  if(matched){
+    drawPhase(frame,row);
+    const lead=plan.master?frame.b:frame.a;
+    const status={locked:lead.bpm.toFixed(1)+' BPM · Pitch held',pulse:'Set tempo in score',
+      range:'Outside 0.5–2× range',short:'No matching beat',free:'Free · Pitch held',
+      armed:decks.every(Boolean)?'Ready · Pitch held':'Reading tracks…'};
+    put($('linkStatus'),status[row.reason]);
+    $('link').dataset.state=row.reason;
+  }
   if(dirty||(!reduced&&!$('studio').open)){
     const pose=reduced?{...frame,flash:0,scatter:.1,pull:.5,a:{...frame.a,beat:0,bass:0,energy:0,hit:0,air:0},b:{...frame.b,beat:0,bass:0,energy:0,hit:0,air:0}}:frame;
     art.draw(pose,plan.decks.map(d=>d.ink));
@@ -193,7 +251,13 @@ function draw(){
   for(const [i,v] of views.entries()){
     if(!decks[i])continue;
     const s=i?frame.b:frame.a;
-    const measured=decks[i].grid.confidence>0 || plan.decks[i].tempo!=='auto';
+    const measured=matched?decks[i].grid.reliable:decks[i].grid.confidence>0 || plan.decks[i].tempo!=='auto';
+    if(matched){
+      const native=decks[i].grid.tempoAt(i?row.timeB:row.timeA);
+      v.tempo.title=measured?(decks[i].grid.pinned?'Pinned':decks[i].grid.adaptive?'Tracked':'Source')+' · '+native.toFixed(1)+' BPM':'Set a known tempo and origin in Edit score';
+      put(v.original,measured && s.playing ? native.toFixed(1)+' → ' : '');
+      put(v.speed,(i?row.rateB:row.rateA).toFixed(2)+'×');
+    }
     put(v.tempo,measured?Number(s.bpm.toFixed(1))+' BPM':'Free time');
     put(v.section,s.section==='flow'?'':s.section);
     drawStrip(i,transport.state(i));
@@ -216,7 +280,7 @@ for(let i=0;i<2;i++){
   const root=$('deck'+i),letter=letters[i];
   root.append($('deckMarkup').content.cloneNode(true));
   const v={root,canvas:root.querySelector('canvas')};
-  for(const key of ['name','letter','tempo','section','load','local','seek','elapsed','duration','play','cue','loop','slower','speed','faster','sync'])
+  for(const key of ['name','letter','tempo','original','section','load','local','seek','elapsed','duration','play','cue','loop','slower','speed','faster','sync'])
     v[key]=root.querySelector('.'+key);
   views.push(v);
   put(v.letter,letter);
@@ -228,10 +292,15 @@ for(let i=0;i<2;i++){
   v.play.onclick=()=>toggle(i);
   v.seek.oninput=()=>transport.seek(i,Number(v.seek.value));
   v.loop.onclick=()=>transport.setLoop(i,!transport.state(i).loop);
-  v.slower.onclick=()=>transport.setRate(i,transport.state(i).rate-.01);
-  v.faster.onclick=()=>transport.setRate(i,transport.state(i).rate+.01);
+  const trim=()=>matched?transport.state(transport.trimDeck(i)).speed:transport.state(i).rate;
+  v.slower.onclick=()=>transport.setRate(i,trim()-.01);
+  v.faster.onclick=()=>transport.setRate(i,trim()+.01);
   v.speed.onclick=()=>transport.setRate(i,1);
   v.sync.onclick=()=>{
+    if(matched){
+      if(plan.master!==i)liveEdit(carbonSyntax(source).setMaster(plan.decks[i].name,plan.decks[1-i].name));
+      return;
+    }
     const reliable=decks.every((d,k)=>d.grid.confidence || plan.decks[k].tempo!=='auto');
     if(!reliable){notify('No reliable pulse. Set the missing tempo in Edit score before syncing.');return;}
     if(!transport.sync(i)){notify('Cannot match this beat within the available speed range.');return;}
@@ -262,7 +331,7 @@ $('mute').onclick=()=>{if(transport.volume){previous=+$('volume').value;volume(0
 document.addEventListener('keydown',e=>{
   if($('studio').open||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,textarea,select'))return;
   if(e.key===' ' && e.target.closest('button'))return;
-  const button={' ':$('together'),a:views[0].play,b:views[1].play,m:$('auto')}[e.key.toLowerCase()];
+  const button={' ':$('together'),a:views[0].play,b:views[1].play,m:$('auto'),l:matched&&$('beatLock')}[e.key.toLowerCase()];
   if(button){e.preventDefault();button.click();}
 });
 let dragDepth=0;

@@ -1,14 +1,7 @@
-// The audio clock owns both independent playheads. Blood evaluates the pair
-// on that clock, ahead of the speakers, even when visual frames are skipped.
-export function createCarbonTransport(context, evaluate, onChange = () => {}) {
-  const clamp = (x, max) => Math.min(max, Math.max(0, Number.isFinite(x) ? x : 0));
-  const indices = i => i === null ? [0,1] : [i];
-  const decks = Array.from({length:2}, () => ({
-    buffer:null, grid:null, voice:null, rate:1, loop:false, held:0, ticket:0, match:null,
-  }));
+// Shared stereo graph. Changing the timebase never changes dry/echo routing.
+export function createCarbonOutput(context){
   const master = context.createGain(), guard = context.createDynamicsCompressor();
-  let volume = 0.72;
-  master.gain.value = volume;
+  master.gain.value = 0.72;
   guard.threshold.value = -4;
   guard.knee.value = 2;
   guard.ratio.value = 16;
@@ -23,6 +16,39 @@ export function createCarbonTransport(context, evaluate, onChange = () => {}) {
   });
   master.connect(guard).connect(ceiling).connect(context.destination);
 
+  function hold(param, now) {
+    if (param.cancelAndHoldAtTime) param.cancelAndHoldAtTime(now);
+    else {
+      const current = param.value;
+      param.cancelScheduledValues(now);
+      param.setValueAtTime(current,now);
+    }
+  }
+
+  function voice(when,fade) {
+    const dry = context.createGain();
+    const wet = context.createGain(), delay = context.createDelay(8), output = context.createGain();
+    dry.gain.value = wet.gain.value = 0;
+    output.gain.setValueAtTime(0,when);
+    output.gain.linearRampToValueAtTime(1,when+fade);
+    dry.connect(output);
+    delay.connect(wet).connect(output);
+    output.connect(master);
+    return {dry,wet,delay,output};
+  }
+  return {master,hold,voice};
+}
+
+// The audio clock owns both independent playheads. Blood evaluates the pair
+// on that clock, ahead of the speakers, even when visual frames are skipped.
+export function createCarbonTransport(context, evaluate, onChange = () => {}) {
+  const clamp = (x, max) => Math.min(max, Math.max(0, Number.isFinite(x) ? x : 0));
+  const indices = i => i === null ? [0,1] : [i];
+  const decks = Array.from({length:2}, () => ({
+    buffer:null, grid:null, voice:null, rate:1, loop:false, held:0, ticket:0, match:null,
+  }));
+  const {master,hold,voice}=createCarbonOutput(context);
+  let volume = 0.72;
   const duration = d => d.buffer?.duration ?? 0;
   function position(d, now) {
     if (!d.voice) return d.held;
@@ -34,15 +60,6 @@ export function createCarbonTransport(context, evaluate, onChange = () => {}) {
     return {time:position(d,context.currentTime), duration:duration(d),
       rate:d.rate, loop:d.loop, playing:!!d.voice};
   }
-  function hold(param, now) {
-    if (param.cancelAndHoldAtTime) param.cancelAndHoldAtTime(now);
-    else {
-      const current = param.value;
-      param.cancelScheduledValues(now);
-      param.setValueAtTime(current,now);
-    }
-  }
-
   // Each voice has a distinct delay line. Wet gain is applied to its return,
   // so even an echo already in flight follows a cut on the crossfader.
   const [a,b] = decks;
@@ -96,18 +113,13 @@ export function createCarbonTransport(context, evaluate, onChange = () => {}) {
     for (const node of [v.source,v.dry,v.delay,v.wet,v.output]) node.disconnect();
   }
   function begin(d, when) {
-    const source = context.createBufferSource(), dry = context.createGain();
-    const wet = context.createGain(), delay = context.createDelay(8), output = context.createGain();
+    const source=context.createBufferSource(), {dry,wet,delay,output}=voice(when,fade);
     const v = d.voice = {source, dry, wet, delay, output, when, anchor:when};
     source.buffer = d.buffer;
     source.loop = d.loop;
     source.playbackRate.value = d.rate;
-    dry.gain.value = wet.gain.value = 0;
-    output.gain.setValueAtTime(0,when);
-    output.gain.linearRampToValueAtTime(1,when+fade);
-    source.connect(dry).connect(output);
-    source.connect(delay).connect(wet).connect(output);
-    output.connect(master);
+    source.connect(dry);
+    source.connect(delay);
     source.onended = () => {
       disconnect(v);
       if (d.voice !== v) return;

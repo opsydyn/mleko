@@ -60,7 +60,7 @@ with sync_playwright() as pw, pw.chromium.launch(
         p.wait_for_timeout(80)
         size=js("""()=> {
           const out=[];
-          for(const e of document.querySelectorAll('main button,#top button,.strip,.track,#mix')){
+          for(const e of document.querySelectorAll('#console button,#top button,.strip,.track,#mix')){
             const r=e.getBoundingClientRect(),b=e.closest('.deck,#master,#top').getBoundingClientRect();
             if(r.left<b.left-1||r.right>b.right+1||r.width<1||r.height<1)out.push(e.className||e.id);
           }

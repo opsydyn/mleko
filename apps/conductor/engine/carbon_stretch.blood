@@ -1,0 +1,166 @@
+namespace mleko
+
+// Waveform similarity overlap-add, stereo at 48 kHz. The two lanes
+// contribute *separately* to one score, including when L and R have
+// opposite polarity. Neither pitch nor stereo width is a control input.
+fn carbon_similarity(src: [f32], prior: [f32], begin: u64, ideal: u64, stride: u64, penalty: f64) -> f64 {
+    let dot = 0.0
+    let power = 1e-14
+    let j = 0u64
+    while j < 960 {
+        let a = prior[j].to_f64()
+        let b = prior[960+j].to_f64()
+        let c = src[begin+j].to_f64()
+        let d = src[4800+begin+j].to_f64()
+        dot += a*c + b*d
+        power += a*a + b*b + c*c + d*d
+        j += stride
+    }
+    // Near ties favour the target clock. Each new search is centred on
+    // that clock, never the previous match, so offsets cannot accumulate.
+    let offset = (begin.to_f64()-ideal.to_f64()) / 720.0
+    2.0*dot/power - penalty*offset*offset
+}
+
+fn carbon_match(src: [f32], prior: [f32], speed: f64) -> u64 {
+    // The grain is 40 ms wide, centred one hop after the requested time.
+    let ideal = (960.0*speed).round().to_u64()
+    let start = std.num.max(720u64,ideal)-720
+    let end = ideal+720
+
+    // At high crest factors a correlation search can skip or repeat an
+    // isolated attack. Anchor its peak to the local tempo map instead.
+    let peak = 0.0
+    let energy = 0.0
+    let variation = 0.0
+    let index = 0u64
+    for j in 0..4800u64 {
+        let l = src[j].to_f64()
+        let r = src[4800+j].to_f64()
+        let p = l*l+r*r
+        energy += p
+        if j > 0 {
+            let dl = l-src[j-1].to_f64()
+            let dr = r-src[4799+j].to_f64()
+            variation += dl*dl+dr*dr
+        }
+        if p > peak { peak = p; index = j }
+    }
+    let isolated = peak*48.0 > energy
+    // A ringing attack can have a moderate crest factor and a peak
+    // several milliseconds after its start. Anchor the leading edge
+    // when it rises sharply from a quiet background in either channel.
+    if !isolated && peak > 0.000001 && peak*360.0 > energy && index > 288 {
+        let start = if index > 960 { index-960 } else { 0u64 }
+        let edge = index
+        for j in start..index {
+            let l = src[j].to_f64()
+            let r = src[j+4800].to_f64()
+            if l*l+r*r > peak*0.0225 { edge = j; break }
+        }
+        if edge >= 240 && edge > start && index-edge < 480 {
+            let floor = 0.0
+            for j in edge-240..edge {
+                let l = src[j].to_f64()
+                let r = src[j+4800].to_f64()
+                floor += l*l+r*r
+            }
+            if floor < 1.2*peak {
+                index = edge
+                isolated = true
+            }
+        }
+    }
+    if peak > 0.000001 && isolated {
+        let arrival = (index.to_f64()-960.0)/speed
+        // The next hop may see a slightly different speed and round a
+        // transient to a different sample. Use its existing placement if
+        // it already appears in the previous grain within one millisecond.
+        if arrival > -48.0 && arrival < 1008.0 {
+            let lo = positive(arrival-48.0).to_u64()
+            let hi = std.num.min(960u64,(arrival+49.0).to_u64())
+            for j in lo..hi {
+                if index >= j && src[index] == prior[j] &&
+                   src[4800+index] == prior[960+j] {
+                    return index-j
+                }
+            }
+        }
+        if arrival >= -192.0 && arrival <= 2112.0 {
+            return std.num.clamp(index.to_f64()-arrival,0.0,2880.0).round().to_u64()
+        }
+        if arrival < 0.0 && index >= ideal { return index+1 }
+        // Keep a future attack out of the current tail even if a
+        // correlation candidate would pull it forward by a few ms.
+        if arrival > 1920.0 && index >= 1920 {
+            if index < ideal+1920 { return index-1920 }
+            end = std.num.min(end,index-1920)
+        }
+    }
+    if energy < 1e-13 { return ideal }
+
+    // A 30 ms search can be shorter than a complete sub-bass cycle.
+    // Use the full 60 ms span for smooth low-frequency material only.
+    let bass = !isolated && variation < 0.00008*energy
+    let step = if bass { 8u64 } else { 4u64 }
+    let penalty = if bass { 0.0005 } else { 0.045 }
+    if bass { start = 0; end = 2880 }
+
+    // Coarse lag search followed by single-sample refinement. Include the
+    // nominal position explicitly, even when it is off the coarse grid.
+    let best = ideal
+    let score = carbon_similarity(src,prior,best,ideal,7,penalty)
+    let at = start
+    while at <= end {
+        let fit = carbon_similarity(src,prior,at,ideal,7,penalty)
+        if fit > score { score = fit; best = at }
+        at += step
+    }
+    let a = std.num.max(start+step,best)-step
+    let b = std.num.min(end,best+step)
+    score = -2.0
+    for j in a..=b {
+        let fit = carbon_similarity(src,prior,j,ideal,1,penalty)
+        if fit > score { score = fit; best = j }
+    }
+    best
+}
+
+// One 20 ms output hop. Source planes each begin 960 frames before the
+// desired source position. Tail and output are two planar 960-frame blocks.
+// mode = 0 cold, 1 stretch, 2 wrap, 3 exact continuation. Return the
+// selected frame in the source window plus one, reserving zero for errors.
+@export("mleko_carbon_stretch")
+pub fn carbon_stretch(src: [f32], speed: f64, mode: u32, mut tail: [f32], mut dst: [f32]) -> u32 {
+    if src.len() != 9600 || tail.len() != 1920 || dst.len() != 1920 ||
+       !(speed >= 0.25 && speed <= 2.25) || mode > 3 { return 0 }
+    let pos = if mode == 1 { carbon_match(src,tail,speed) } else { 960u64 }
+    let fade = if mode == 1 { 959.0 } else if mode == 2 { 95.0 } else { 0.0 }
+    for j in 0..960u64 {
+        let t = if fade > 0.0 { std.num.min(1.0,j.to_f64()/fade) } else { 1.0 }
+        let mix = t*t*(3.0-2.0*t)
+        for k in 0..2u64 {
+            let a = k*960+j
+            let b = k*4800+pos+j
+            dst[a] = if t == 1.0 { src[b] }
+                else { ((1.0-mix)*tail[a].to_f64()+mix*src[b].to_f64()).to_f32() }
+            tail[a] = src[b+960]
+        }
+    }
+    (pos+1).to_u32()
+}
+
+test "Carbon keeps stereo polarity at an isolated transient" {
+    let audio: [f32;9600] = [0.0;9600]
+    let tail: [f32;1920] = [0.0;1920]
+    let dst: [f32;1920] = [0.0;1920]
+    audio[1680] = 1.0
+    audio[6480] = -1.0
+    // 720 source frames at 1.5x correspond to 480 output frames.
+    assert carbon_stretch(audio,1.5,1,mut tail,mut dst) == 1201
+    assert dst[480] > 0.49 && dst[480] < 0.51 && dst[1440] == -dst[480]
+    assert carbon_stretch(audio,1.0,0,mut tail,mut dst) == 961
+    assert dst[720] == 1.0 && dst[1680] == -1.0
+    assert carbon_stretch(audio,0.0,1,mut tail,mut dst) == 0
+    assert dst[720] == 1.0 && dst[1680] == -1.0
+}
