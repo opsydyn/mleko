@@ -7,6 +7,7 @@ from playwright.sync_api import sync_playwright
 root = Path(__file__).resolve().parents[1]
 offline=os.environ.get('CORRECTION_RULES')=='1'
 mastering=os.environ.get('SYNAPSE_MASTER_TEST')=='1'
+adaptive=os.environ.get('SYNAPSE_ADAPTIVE_TEST')=='1'
 calls=[]
 gate=threading.Event()
 class Provider(BaseHTTPRequestHandler):
@@ -24,6 +25,11 @@ class Provider(BaseHTTPRequestHandler):
             output='Check the loudness gap.\nPATCH '+citation.group()+' eq 800 -2 comp -18 2 width 110' if citation else 'No reference measurements.'
             if mastering and citation:
                 output+='\nPATCH '+citation.group().replace('F1','F2')+' eq 110 1.5 comp -18 1 width 100'
+            if adaptive and citation:
+                def tagged(m):
+                    role=re.search(re.escape(m[2])+r'[^\n]*? · section (\w+)',data['prompt'])
+                    return m[1]+' section '+role[1]+' amount 80'
+                output=re.sub(r'(PATCH (\[\w+-F\d\])[^\n]+)',tagged,output)
         self.wfile.write(json.dumps(dict(type='result',text=output)).encode())
 
 mock=ThreadingHTTPServer(('127.0.0.1',0),Provider)
@@ -35,8 +41,8 @@ with tempfile.TemporaryDirectory() as tmp:
     config=Path(tmp)/'agents.json'
     config.write_text(json.dumps([dict(name=name,kind='agent',model=name,url=f'http://127.0.0.1:{mock.server_port}/step')
         for name in ['Director','Scout','Designer','Critic','Editor']]))
-    proc=subprocess.Popen(['node','synapse/mastering/server.mjs' if mastering else 'synapse/correction/server.mjs','synapse/correction/rules.mjs' if offline else str(config)],cwd=root,
-        env=dict(os.environ,PORT=str(port),SYNAPSE_CORRECTION_DIR=tmp,SYNAPSE_MASTERING_DIR=tmp),stderr=subprocess.PIPE,text=True)
+    proc=subprocess.Popen(['node','synapse/adaptive/server.mjs' if adaptive else 'synapse/mastering/server.mjs' if mastering else 'synapse/correction/server.mjs','synapse/correction/rules.mjs' if offline else str(config)],cwd=root,
+        env=dict(os.environ,PORT=str(port),SYNAPSE_CORRECTION_DIR=tmp,SYNAPSE_MASTERING_DIR=tmp,SYNAPSE_ADAPTIVE_DIR=tmp),stderr=subprocess.PIPE,text=True)
     try:
         private=proc.stderr.readline().strip().split()[-1]
         with sync_playwright() as pw:
@@ -108,14 +114,44 @@ with tempfile.TemporaryDirectory() as tmp:
             assert a[0]==b[0]==c[0] and a[2]==b[2]==c[2]==4
             page.mouse.move(0,0)
             if not offline and not mastering: page.screenshot(path=root/'dist/Synapse-Correction.png')
+            if adaptive:
+                assert page.locator('#sectionLane button').count()==3
+                click('#envelopeEditor summary')
+                code=page.input_value('#sectionCode')
+                page.fill('#sectionCode',code.replace('fade 250','fade 0'))
+                click('#applyEnvelope')
+                assert page.inner_text('#sectionError') and page.is_disabled('#keepPatch')
+                page.fill('#sectionCode',code.replace('fade 250','fade 180'))
+                click('#applyEnvelope')
+                assert page.input_value('[data-role=fade]')=='180'
+                click('#envelopeEditor summary')
+                assert page.is_disabled('#keepPatch')
+                page.locator('#sectionControls input').first.fill('45')
+                assert ' 45' in page.input_value('#sectionCode')
+                page.locator('#sectionLane button:enabled').last.click()
+                status('cueStatus','Looping A')
+                page.wait_for_timeout(450)
+                click('#compareB');page.wait_for_timeout(450)
+                click('#wet');status('patchState','awaiting')
+                if not offline:
+                    page.eval_on_selector('#reference','el=>el.scrollTop=0')
+                    page.mouse.move(0,0)
+                    page.screenshot(path=root/'dist/Synapse-Adaptive.png')
             click('#keepPatch')
             status('patchState','Approved')
             with page.expect_download() as download: click('#savePatch')
             recipe=json.loads(download.value.path().read_text())
             assert recipe['width']==90 if offline else recipe['hz']==800 and recipe['width']==110 and recipe['ratio']==2
             assert 'private-mix' not in str(recipe)
+            if adaptive:
+                assert recipe['automation']['levels']['fade']==180
+                assert page.is_disabled('[data-role=fade]')
+                click('#envelopeEditor summary')
+                with page.expect_download() as block: click('#exportEnvelope')
+                assert block.value.path().read_text().strip()==page.input_value('#sectionCode')
+                click('#envelopeEditor summary')
             click('#dry')
-            assert page.evaluate('starts.length')==3
+            assert page.evaluate('starts.length')==(6 if adaptive else 3)
             if mastering:
                 assert page.is_visible('#bounce') and not page.is_visible('#exportMaster')
                 if not offline:
@@ -141,7 +177,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 assert float(page.locator('#masterReadings tr:nth-child(2) td:nth-child(3)').inner_text())<=-1
                 page.mouse.move(0,0)
                 page.eval_on_selector('#reference','el=>el.scrollTop=0')
-                if not offline: page.screenshot(path=root/'dist/Synapse-Mastering.png')
+                if not offline and not adaptive: page.screenshot(path=root/'dist/Synapse-Mastering.png')
                 with page.expect_download() as wav: click('#exportMaster')
                 with wave.open(str(wav.value.path()),'rb') as audio:
                     assert audio.getparams()[:4]==(2,3,48000,576000)

@@ -174,9 +174,13 @@ export async function compare(files,binary,policy,progress=()=>{}){
   progress(1);
   const key=crypto.randomUUID().slice(0,8);
   rows.forEach(row=>row.id=key+'-F'+row.slot);
+  if(policy.automation)for(const row of rows){
+    const kind=row.match?.split(' ')[0];
+    row.role=kind&&Object.hasOwn(policy.automation,kind)&&kind!=='fade'?kind:'cue';
+  }
   const report=['Reference v1 · '+mode+' · A mix / B reference · ungated K-weighted loudness, −120 floor',
     'Durations A '+clock(lengths[0])+' / B '+clock(lengths[1])+' · loudness in LUFS · pp = percentage points · energy shift compares adjacent windows',
     ...rows.map(f=>'['+f.id+'] '+f.name+' A '+clock(f.mix.at)+' '+f.x.toFixed(2)+' / B '+clock(f.ref.at)+' '+f.y.toFixed(2)+' '+(f.slot===1?'LUFS':f.unit)+
-      ' · A−B '+f.delta.toFixed(2)+(f.match?' · estimated '+f.match:'')+(f.slot===6?' · change at '+clock(f.mix.boundary)+' / '+clock(f.ref.boundary):'')+(f.slot===3?' · mono change '+f.mix.fold.toFixed(2)+' / '+f.ref.fold.toFixed(2)+' dB':''))].join('\n');
+      ' · A−B '+f.delta.toFixed(2)+(f.role?' · section '+f.role:'')+(f.match?' · estimated '+f.match:'')+(f.slot===6?' · change at '+clock(f.mix.boundary)+' / '+clock(f.ref.boundary):'')+(f.slot===3?' · mono change '+f.mix.fold.toFixed(2)+' / '+f.ref.fold.toFixed(2)+' dB':''))].join('\n');
   return {songs,profiles,rows,report,lengths,relative,alignment,mode,fallback};
 }

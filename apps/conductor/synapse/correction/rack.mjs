@@ -1,8 +1,15 @@
+import {lane} from '../adaptive/lane.mjs';
 import {proposals} from './patch.mjs';
 const $=id=>document.getElementById(id);
-export function rack({open,listen,stop,changed}){
+export function rack({open,listen,stop,changed,adaptive}){
   let current,timer;
   const bank=new Map(),heard=new Set();
+  function restartReview(){
+    stop();heard.clear();draw();
+  }
+  const editor=adaptive?lane({...adaptive,edit:restartReview,seek:row=>{
+    heard.clear();draw();adaptive.seek(row);
+  }}):null;
   const keys=['dry','compareB','wet'];
   function draw(){
     $('patchGuide').hidden=!!current;
@@ -27,7 +34,7 @@ export function rack({open,listen,stop,changed}){
       'M/S WIDTH\n'+p.width+'%'
     ].map(label=>{const n=document.createElement('span');n.textContent=label;return n}));
     $('keepPatch').hidden=kept;
-    $('keepPatch').disabled=heard.size!==3;
+    $('keepPatch').disabled=heard.size!==3||!!editor?.dirty;
     $('savePatch').hidden=!kept;
     $('dropPatch').textContent=kept?'Revoke':'Discard';
     $('patchState').textContent=kept?'Approved for this pair · source unchanged':
@@ -39,15 +46,17 @@ export function rack({open,listen,stop,changed}){
     if(current&&ready&&i>=0&&!heard.has(i))timer=setTimeout(()=>{heard.add(i);draw()},350);
   }
   function reset(){
-    playing(-1,false);current=null;heard.clear();draw();
+    playing(-1,false);editor?.clear();current=null;heard.clear();draw();
   }
   function review(item){
-    reset();current=item;draw();open(item.row);
+    reset();current=bank.get(item.key)??{...item,patch:{...item.patch}};
+    editor?.open(current,bank.has(current.key));draw();open(item.row);
     $('correctionRack').scrollIntoView({block:'nearest'});
   }
   keys.forEach((id,i)=>$(id).onclick=()=>listen(i));
   $('keepPatch').onclick=()=>{
-    if(!current||heard.size!==3)return;
+    if(!current||heard.size!==3||editor?.dirty)return;
+    editor?.lock();
     bank.set(current.key,current);draw();changed?.([...bank.values()]);
   };
   $('dropPatch').onclick=()=>{
@@ -70,10 +79,10 @@ export function rack({open,listen,stop,changed}){
     clear(){bank.clear();reset();changed?.([])},
     get patch(){return current?.patch},
     links(output,rows,p,author){
-      return proposals(output,rows,p).map(patch=>{
+      return proposals(output,rows,p,adaptive?.limits()).map(patch=>{
         const row=rows.find(r=>r.id===patch.id);
         const b=document.createElement('button');
-        b.className='patchLink';b.textContent='Audition correction · '+row.name;
+        b.className='patchLink';b.textContent='Audition correction · '+row.name+(patch.section?' · '+patch.section:'');
         b.onclick=()=>review({patch,row,author,key:JSON.stringify([author,patch])});
         return b;
       });

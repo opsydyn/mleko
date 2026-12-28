@@ -1,0 +1,13 @@
+#sectionScroll{overflow-x:auto;max-width:100%;scrollbar-color:#39857f #0c1c30}
+#envelopeEditor{margin:12px 0}
+#sectionLane{height:62px;background:repeating-linear-gradient(0deg,#11273a 0 1px,#071121 1px 15px);position:relative;margin:7px 0;border-bottom:1px solid #40596e}
+#reference #sectionLane button{position:absolute;bottom:0;min-width:0;padding:0;overflow:hidden;white-space:nowrap;border:1px solid #335268;border-radius:3px;background:#203246;color:#acbed1;font:11px var(--mono);height:100%}
+#reference #sectionLane button:enabled{background:linear-gradient(to top,#185052 var(--depth),#0d2033 var(--depth));border-color:#479e9e;color:#b8fff0}
+#reference #sectionLane button[aria-pressed=true]{border-color:#ffce92;color:#ffdfb7;box-shadow:inset 0 -3px #ffbe89}
+#sectionControls{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:10px 0}
+#sectionControls label{display:grid;gap:5px;min-width:0}
+#sectionControls input{accent-color:#8cecd7;width:100%;min-width:0;margin:0}
+#sectionCode{display:block;width:100%;box-sizing:border-box;font:12px/1.4 var(--mono);margin:7px 0;background:#060e1c;color:#a4f3e3}
+#sectionError{color:#ffacbd}
+#reference #envelopeEditor details{margin:5px 0}
+#sectionHint{color:#ffd095}

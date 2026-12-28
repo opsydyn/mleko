@@ -1,3 +1,4 @@
+import {envelope} from '../adaptive/envelope.mjs';
 import {weighting} from '../reference/compare.mjs';
 
 // Constant-Q peaking EQ, linked peak compression and mid/side width.
@@ -14,8 +15,9 @@ function bell(rate,hz,gain){
     return y;
   };
 }
-export async function processCue(buffer,p,cancelled=()=>false){
+export async function processCue(buffer,p,cancelled=()=>false,offset=0){
   const {sampleRate:rate,length:n}=buffer;
+  const wet=p.automation?envelope(p.automation,rate,offset):null;
   const l=bell(rate,p.hz,p.gain),r=bell(rate,p.hz,p.gain);
   const L=buffer.getChannelData(0),R=buffer.getChannelData(1);
   const a=weighting(rate),b=weighting(rate);
@@ -34,7 +36,10 @@ export async function processCue(buffer,p,cancelled=()=>false){
     const target=amp>threshold?(amp/threshold)**slope:1;
     gain=target+(gain-target)*(target<gain?attack:release);
     const mid=(x+y)*.5,side=(x-y)*p.width/200;
-    L[i]=(mid+side)*gain;R[i]=(mid-side)*gain;
+    const amount=wet?wet(i):1;
+    const outL=(mid+side)*gain,outR=(mid-side)*gain;
+    L[i]=amount===1?outL:L[i]+amount*(outL-L[i]);
+    R[i]=amount===1?outR:R[i]+amount*(outR-R[i]);
     peak=Math.max(peak,Math.abs(L[i]),Math.abs(R[i]));
     energy+=a(L[i])+b(R[i]);
   }

@@ -17,7 +17,10 @@ export function suggest(report,p){
       gain=-Math.sign(d)*Math.min(p.eq,2,Math.ceil(Math.abs(d)/4)*.5);
       why=metric+' energy differs. Check whether a small bell improves balance or colours the mix.';
     }else continue;
-    output.push(why,'PATCH '+id+' eq '+hz+' '+gain+' comp -18 '+ratio+' width '+width);
+    const section=/ · section (\w+)/.exec(line)?.[1];
+    const amount=p.automation?.[section];
+    if(p.automation&&!amount)continue;
+    output.push(why,'PATCH '+id+' eq '+hz+' '+gain+' comp -18 '+ratio+' width '+width+(amount?' section '+section+' amount '+Math.min(80,amount):''));
   }
   return output.join('\n')||'No supported gap warrants a suggestion under these limits.';
 }
@@ -29,6 +32,7 @@ export default ['Planner','Balance','Image','Monitor','Studio'].map(name=>({
     const encoded=prompt.split('\n').findLast(line=>line.startsWith('"Reference v1 · '));
     const limits=/gain ±(\d+) dB, compressor threshold -48 to -6 dBFS, ratio 1–(\d+), width (\d+)–/.exec(prompt.split('\n').at(-1));
     if(!encoded||!limits)return 'Attach the reviewed report to enable local suggestions.';
-    return suggest(JSON.parse(encoded),{eq:+limits[1],ratio:+limits[2],width:100-limits[3]});
+    const caps=/Section limits (\{[^\n]+\})$/.exec(prompt);
+    return suggest(JSON.parse(encoded),{automation:caps?JSON.parse(caps[1]):null,eq:+limits[1],ratio:+limits[2],width:100-limits[3]});
   }
 }));

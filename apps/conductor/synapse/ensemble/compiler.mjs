@@ -1,22 +1,24 @@
-export async function compiler(binary,autonomous=false,memory=false,cognition=false,reasoning=false,laboratory=false,instruments=false,reference=false,alignment=false,translation=false,correction=false,mastering=false){
+export async function compiler(binary,autonomous=false,memory=false,cognition=false,reasoning=false,laboratory=false,instruments=false,reference=false,alignment=false,translation=false,correction=false,mastering=false,adaptive=false){
   const {instance:{exports:w}}=await WebAssembly.instantiate(binary,{});
   w.__wasm_call_ctors?.();
   const alloc=n=>w.blood_alloc(n,16)>>>0;
   const src=alloc(16384),plan=alloc(106*4),msg=alloc(256);
   const decoder=new TextDecoder();
-  const parse=mastering?w.mleko_mastering_compile:correction?w.mleko_correction_compile:translation?w.mleko_translation_compile:alignment?w.mleko_alignment_compile:reference?w.mleko_reference_compile:instruments?w.mleko_instruments_compile:laboratory?w.mleko_laboratory_compile:reasoning?w.mleko_reasoning_compile:cognition?w.mleko_cognition_compile:memory?w.mleko_memory_compile:autonomous?w.mleko_autonomy_compile:w.mleko_ensemble_compile;
-  return (source,slots)=>{
+  const parse=adaptive?w.mleko_adaptive_compile:mastering?w.mleko_mastering_compile:correction?w.mleko_correction_compile:translation?w.mleko_translation_compile:alignment?w.mleko_alignment_compile:reference?w.mleko_reference_compile:instruments?w.mleko_instruments_compile:laboratory?w.mleko_laboratory_compile:reasoning?w.mleko_reasoning_compile:cognition?w.mleko_cognition_compile:memory?w.mleko_memory_compile:autonomous?w.mleko_autonomy_compile:w.mleko_ensemble_compile;
+  const run=(source,slots,parser=parse)=>{
     if(typeof source!=='string')throw Error('Missing score');
     const bytes=new TextEncoder().encode(source);
     if(bytes.length>16384)throw Error('Score exceeds 16 KiB');
     new Uint8Array(w.memory.buffer,src,bytes.length).set(bytes);
-    const rc=parse(src,bytes.length,plan,106,msg,256);
+    const rc=parser(src,bytes.length,plan,106,msg,256);
     if(rc){
       const error=new Uint8Array(w.memory.buffer,msg,256);
       const line=decoder.decode(bytes.slice(0,rc-1)).split('\n').length;
       throw Error('Line '+line+' · '+decoder.decode(error.subarray(0,error.indexOf(0))));
     }
     const data=new Uint32Array(w.memory.buffer,plan,106),tasks=[];
+    const automation=()=>({fade:data[53],intro:data[54],buildup:data[55],drop:data[56],breakdown:data[57],verse:data[58],chorus:data[59],cue:data[60]});
+    if(adaptive&&parser===w.mleko_envelope_compile)return automation();
     if(autonomous){
       const plan=decodePolicy(data,slots);
       if(memory)plan.memory={days:data[17],capacity:data[18],approved:!!data[19],recall:data[20]};
@@ -29,6 +31,7 @@ export async function compiler(binary,autonomous=false,memory=false,cognition=fa
       if(translation)plan.memory.translation={locked:!!data[44],band:['full','low','mid','high'][data[45]],mono:!!data[46]};
       if(correction)plan.memory.correction={eq:data[47],ratio:data[48],width:data[49]};
       if(mastering)plan.memory.mastering={stages:data[50],headroom:data[51],wav:!!data[52]};
+      if(adaptive)plan.memory.automation=automation();
       return plan;
     }
     for(let i=0;i<data[0];i++){
@@ -58,6 +61,8 @@ export async function compiler(binary,autonomous=false,memory=false,cognition=fa
     if(tasks.slice(0,-1).some(t=>!t.impact))throw Error('All work must lead to Final');
     return {tasks,seconds:data[1],budget:tasks.reduce((n,t)=>n+t.routes.length,0)};
   };
+  if(adaptive)run.envelope=source=>run(source,0,w.mleko_envelope_compile);
+  return run;
 }
 
 function decodePolicy(data,slots){

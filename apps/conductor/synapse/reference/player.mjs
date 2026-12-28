@@ -52,10 +52,12 @@ export function player(binary){
       if(!rendered||ticket!==generation)return;
       songs=[songs[0],rendered];
     }
+    let mixOffset;
     function excerpt({rate,left,right},i){
       // For a transition, centre the same amount of lead-in on both sides.
       const start=plan?(i?0:row.mix.at):pair[i].boundary===undefined?pair[i].at:pair[i].boundary-lead;
       const at=Math.max(0,Math.round(rate*start)),n=Math.min(left.length-at,Math.round(rate*duration));
+      if(i===0)mixOffset=at;
       const buffer=context.createBuffer(2,n,rate);
       for(const [c,data] of [left,right].entries()){
         const dst=buffer.getChannelData(c);
@@ -90,7 +92,7 @@ export function player(binary){
       const buffer=context.createBuffer(2,dry.length,dry.sampleRate);
       for(let c=0;c<2;c++)buffer.copyToChannel(dry.getChannelData(c),c);
       const {processCue}=await import('../correction/dsp.mjs');
-      const stats=await processCue(buffer,patch,()=>ticket!==generation);
+      const stats=await processCue(buffer,patch,()=>ticket!==generation,mixOffset);
       if(!stats||ticket!==generation)return;
       next.push(deck(buffer,stats));
     }

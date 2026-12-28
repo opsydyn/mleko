@@ -9,7 +9,7 @@ const $=id=>document.getElementById(id);
 const text=(id,value)=>$(id).textContent=value;
 const el=(tag,value)=>{const n=document.createElement(tag);n.textContent=value;return n};
 const signed=v=>(v>0?'+':'')+v.toFixed(1);
-export function reference({binary,engine,palette,context,request,sync}){
+export function reference({binary,envelope,engine,palette,context,request,sync}){
   const translation=$('monitorRack');
   const dialog=$('reference'),files=[null,null],audio=player(translation?binary:null);
   let settings,reviewPolicy,playTicket=0,prepared=false;
@@ -20,7 +20,9 @@ export function reference({binary,engine,palette,context,request,sync}){
       listen(index);
     }
   }):null;
-  const review=$('correctionRack')?rack({open,listen,stop,changed:master?.update}):null;
+  const review=$('correctionRack')?rack({open,listen,stop,changed:master?.update,
+    adaptive:envelope&&{compile:envelope,pair:()=>pair,limits:()=>context().policy.automation,seek:row=>select(row,true,true)}
+  }):null;
   function monitor(){
     if(!settings||!focus)return;
     const plan=settings.locked?lockPlan(focus):null;
@@ -119,9 +121,9 @@ export function reference({binary,engine,palette,context,request,sync}){
       audio.switchTo(index,matched);review?.playing(side,prepared);if(prepared)status();
     }
   }
-  function select(row,play){
+  function select(row,play,retain=false){
     const old=side;
-    stop();review?.select(row);focus=row;highlight?.(row);monitor();
+    stop();if(!retain)review?.select(row);focus=row;highlight?.(row);monitor();
     for(const b of $('findingList').children)b.setAttribute('aria-pressed',String(b.dataset.id===row.id));
     for(const [i,id] of ['profileA','profileB'].entries()){
       const cue=i?row.ref:row.mix;
@@ -211,7 +213,7 @@ export function reference({binary,engine,palette,context,request,sync}){
       const rows=pair?.rows.filter(f=>output?.includes('['+f.id+']'))??[];
       const limits=review&&policy?.approved&&policy.reference.permit&&policy.instruments.taffeta&&policy.reasoning.experiments?
         policy.correction:null;
-      const scope=JSON.stringify([limits,policy?.mastering]);
+      const scope=JSON.stringify([limits,policy?.mastering,policy?.automation]);
       if(review&&scope!==reviewPolicy){
         if(review.patch)stop();
         review.clear();reviewPolicy=scope;

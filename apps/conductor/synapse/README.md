@@ -131,3 +131,5 @@ The scheduler runs on the browser thread in cooperative batches, so background t
 [Synapse Correction](correction/README.md) adds human-reviewed EQ, compression and stereo proposals with three-way audition and recipe export.
 
 [Synapse Mastering](mastering/README.md) chains approved corrections, compares integrated loudness and true peak, and exports full-track 24-bit stereo WAV.
+
+[Synapse Adaptive Mastering](adaptive/README.md) applies approved corrections to estimated musical sections with editable wet levels and transition times.
