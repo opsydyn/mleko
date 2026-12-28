@@ -3,7 +3,7 @@
     "strict": true, "target": "ES2023", "module": "ESNext",
     "moduleResolution": "Bundler", "allowImportingTsExtensions": true,
     "customConditions": ["@effect-knobs/source","@pleat/source"],
-    "skipLibCheck": true, "noEmit": true
+    "preserveSymlinks": true, "skipLibCheck": true, "noEmit": true
   },
   "include": ["controls.ts"]
 }

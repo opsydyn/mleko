@@ -5,10 +5,10 @@
   "type": "module",
   "scripts": {"build": "tsc --noEmit && node bundle.mjs"},
   "dependencies": {
-    "@opsydyn/effect-knobs": "file:vendor/effect-knobs.tgz",
+    "@opsydyn/effect-knobs": "file:../../../packages/effect-knobs",
     "@opsydyn/foldkit-viz": "1.0.1",
-    "@pleat/core": "file:vendor/pleat-core.tgz",
-    "@pleat/ui": "file:vendor/pleat-ui.tgz",
+    "@pleat/core": "file:../../../vendor/pleat/pleat-core-0.2.0-a732e0b1a264ea45f9e538d51ee2aa1c29842e09.tgz",
+    "@pleat/ui": "file:../../../vendor/pleat/pleat-ui-0.2.0-a732e0b1a264ea45f9e538d51ee2aa1c29842e09.tgz",
     "effect": "4.2.1"
   },
   "devDependencies": {"esbuild":"0.25.12","typescript":"5.9.3"},

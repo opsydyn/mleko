@@ -1,12 +1,24 @@
 # Mleko · Conductor Live / Perform
 
-[Player](dist/Carbon-Live.html) · [Starting score](Live.mleko) · [Controls](hardware/README.md) · [Recording internals](SAFEGUARD.md) · [Verification](evidence/README.md)
+[Starting score](Live.mleko) · [Controls](hardware/README.md) · [Recording internals](SAFEGUARD.md) · [Milestones](MILESTONES.md)
 
 Perform is an independent Conductor Live build for playing a set through two reusable decks. The HTML contains the Blood/WASM engine, SIMD renderer, local demo material and Effect Knobs controls. Everything runs on your device. It uses its own recovery directory and session slot. No changes to the main app or shared hardware library are required.
 
-## Perform
+## Standalone project
 
-[Desk at 1280 × 720](evidence/perform-720.png) · [Playing both decks](evidence/perform-performance.png) · [Clean 1080p picture](evidence/perform-audience.png) · [Editing a pass](evidence/perform-compose.png)
+From the Mleko repository root, use Node 24 or later and Python 3.
+
+```sh
+cd apps/conductor
+npm run build
+npm start
+```
+
+Open [Conductor](http://127.0.0.1:8765/Carbon-Live.html). The player runs independently of the main app. This project uses its own npm lockfile in `hardware` and stays outside the root Bun install, development server and deployment jobs.
+
+The initial build works offline with the checked WASM binaries and prebuilt controls. To develop controls, run `npm run setup` once, then `npm run build` after changes. npm links [Effect Knobs](../../packages/effect-knobs) directly and reads the same [Pleat archives](../../vendor/pleat) as the rest of Mleko. The build verifies the control inputs, including the shared TypeScript sources. Run `npm test` for the regression suite and `npm run verify` for browser and capture checks.
+
+## Perform
 
 Use current desktop Chromium. For consistent access to recovery files, use a stable local address. From this folder, run `python3 -m http.server 8765 --bind 127.0.0.1 --directory dist` and open [the player](http://127.0.0.1:8765/Carbon-Live.html). Reopen with the same browser profile, protocol, host and port. Some browsers restrict storage or audio processors on local files.
 
@@ -64,7 +76,7 @@ Open **Setup → Recovery**. Its key shows the number of local takes when presen
 
 ## Build and verification
 
-Use Node 24 or later. Run `node tools/pack-carbon.mjs --live-only` to regenerate the player from the bundled controls and binaries. Run `sh test.sh` for the regression suite. Run `sh verify-perform.sh` to rebuild, run regression tests and exercise the desk, audience, session editing, streaming, recovery and 1080p60 capture in Chromium. Browser tests use Python 3, Playwright, Chromium, FFmpeg and ffprobe. Run capture tests sequentially on an idle machine. Use `LONG_SOURCE=1 sh verify-perform.sh` to include the 30-minute input scan. Run `python3 -B tests/perform-evidence.py` for a quick consistency check of the saved reports against the packed player. Save a copy of the kit before rerunning if you want to retain the original evidence. The checks regenerate report files. The measured values in the verification notes describe the shipped build.
+Use Node 24 or later. Run `npm run build` to regenerate the player from the bundled controls and binaries. Run `sh test.sh` for the regression suite. Run `sh verify-perform.sh` to rebuild, run regression tests and exercise the desk, audience, session editing, streaming, recovery and 1080p60 capture in Chromium. Browser tests use Python 3, Playwright, Chromium, FFmpeg and ffprobe. Run capture tests sequentially on an idle machine. Use `LONG_SOURCE=1 sh verify-perform.sh` to include the 30-minute input scan. Run `python3 -B tests/perform-evidence.py` for a quick consistency check of the saved reports against the packed player. Generated reports and screenshots stay in the local `evidence` directory.
 
 The audio clock and WAV/RF64 headers use the existing Blood engine. To rebuild that binary use Blood 0.0.19 from the engine directory with `blood build mleko --target wasm32-unknown --emit cdylib -o ../dist/mleko.wasm`. The stage's SIMD helper uses `sh tools/build-live-raster.sh`. The optional hardware rebuild runs `npm ci` and `npm run build` inside hardware. The runtime has no package installation step.
 

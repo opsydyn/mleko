@@ -7,7 +7,7 @@ mkdir -p evidence
 if [ -d /dev/shm ] && [ -w /dev/shm ] && [ "$(df -Pk /dev/shm | awk 'END {print $4}')" -gt 1048576 ]; then
   export TMPDIR=/dev/shm
 fi
-node tools/pack-carbon.mjs --live-only
+node tools/build-perform.mjs
 sh test.sh >evidence/regression.txt 2>&1 || { tail -80 evidence/regression.txt; exit 1; }
 tail -18 evidence/regression.txt
 node tests/continuous-stream-bench.mjs 60 >evidence/continuous-stream-bench.json
