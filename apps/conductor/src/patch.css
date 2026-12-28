@@ -272,18 +272,27 @@ main:has(#modules.patching.patchFull[open]) iframe {
 .patchNode.genre {
   --tint: #b4eb91;
 }
+.patchNode.audio {
+  --tint: #7bcaff;
+}
+.genre .inputRow::after {
+  content: attr(data-percent);
+  color: var(--tint);
+  text-align: right;
+  width: 4ch;
+}
 .genre .activeGate {
   background: color-mix(in srgb, var(--tint) 8%, transparent);
 }
 .genre .activeGate .jackLabel {
   color: var(--tint);
 }
-/* Fit three source cards alongside the existing Signal and output columns. */
-.withGenre :is(.genre, .field, .pearls) .nodeHead {
+/* Keep the Track cards aligned with the signal and output columns. */
+.compactInputs :is(.genre, .audio, .field, .pearls) .nodeHead {
   height: 33px;
   margin-bottom: 4px;
 }
-.withGenre :is(.genre, .field, .pearls) :is(.patchRow, .patchJack) {
+.compactInputs :is(.genre, .audio, .field, .pearls) :is(.patchRow, .patchJack) {
   height: 24px;
 }
 .patchNode.signal {

@@ -14,8 +14,9 @@ fn signal_index(x: f64, limit: u64) -> bool {
 }
 
 // ABI live = stereo(4), nine (age,kind) pairs, manual age and key.
-// Optional live[24] selects one Track.genre gate (other, trance, techno, metal).
-// A legacy 24-value frame selects other, the same as an untagged track.
+// Legacy frames have 24 or 25 slots (optional single genre index).
+// A 32-value frame carries a normalized visual mix in live[24..28] and
+// independent acoustic observations in live[28..32].
 // Outputs = 39 routed controls, the strongest envelope, and its 1-based key.
 // No heap allocation, mutable clock state, or generated executable code.
 @export("mleko_modulate")
@@ -26,10 +27,22 @@ pub fn modulate(program: [f64], live: [f64], mut dst: [f64]) -> u32 {
     for i in 0..24 {
         if !std.f64.is_finite(live[i]) { return 0 }
     }
-    let genre = if live.len() > 24 { live[24] } else { 0.0 }
-    if !signal_index(genre, 4) { return 0 }
-    let inputs: [f64; 24] = [0.0; 24]
-    inputs[20+genre.to_u64()] = 1.0
+    let inputs: [f64; 28] = [0.0; 28]
+    if live.len() == 24 || live.len() == 25 {
+        let genre = if live.len() == 25 { live[24] } else { 0.0 }
+        if !signal_index(genre, 4) { return 0 }
+        inputs[20+genre.to_u64()] = 1.0
+    } else {
+        if live.len() != 32 { return 0 }
+        let total = 0.0
+        for i in 0..8 {
+            let v = live[24+i]
+            if !(v >= 0.0 && v <= 1.0) { return 0 }
+            inputs[20+i] = v
+            if i < 4 { total += v }
+        }
+        if std.f64.abs(total-1.0) > 0.000001 { return 0 }
+    }
     for i in 0..4 {
         let minimum = if i == 3 { -1.0 } else { 0.0 }
         inputs[i] = std.num.clamp(live[i], minimum, 1.0)
@@ -68,7 +81,7 @@ pub fn modulate(program: [f64], live: [f64], mut dst: [f64]) -> u32 {
             if !(a >= 0.0 && a <= 32.0) { return 0 }
             value = a
         } else if op == 1.0 {
-            if !signal_index(a, 24) { return 0 }
+            if !signal_index(a, 28) { return 0 }
             value = inputs[a.to_u64()]
         } else {
             if !signal_index(a, i) || !signal_index(b, i) { return 0 }
@@ -177,4 +190,32 @@ test "only a known Track genre gate can be used as a signal" {
         let bad = try p.expression(mut r, 0, 0)
         assert bad.is_err()
     }
+}
+
+test "fractional weights and acoustic observations share a checked snapshot" {
+    let p = Parser { code: "ring.bend <- song.genre.trance + song.genre.techno * song.audio.pulse ring.twist <- song.audio.width - song.audio.bass ring.ripple <- song.audio.brightness" }
+    p.next()?
+    p.bind("song", .Track, 0)?
+    p.bind("ring", .Surface, 0)?
+    let r = Routing {}
+    for i in 0..3 { p.route(mut r)? }
+    let plan: [f64; 720] = [0.0; 720]
+    write_routes(r, false, mut plan)
+    let live: [f64; 32] = [0.0; 32]
+    let result: [f64; 41] = [0.0; 41]
+    live[25] = 0.25
+    live[26] = 0.75
+    live[28] = 0.5
+    live[29] = 0.75
+    live[30] = 0.25
+    live[31] = 0.875
+    assert modulate(plan[96..720], live, mut result) == 41
+    assert result[0] == 0.625 && result[1] == -0.5 && result[2] == 0.875
+    live[24] = 0.5
+    assert modulate(plan[96..720], live, mut result) == 0
+    live[24] = 0.0
+    live[31] = -0.01
+    assert modulate(plan[96..720], live, mut result) == 0
+    assert modulate(plan[96..720], live[0..31], mut result) == 0
+    assert result[0] == 0.625 && result[2] == 0.875
 }

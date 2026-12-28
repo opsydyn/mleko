@@ -90,7 +90,7 @@ export function createPatchPorts(engine, source, options = {}, plan) {
   function properties(list, name, keys) {
     for (const key of keys) list.push(name + '.' + key);
   }
-  // Offer the first genre gate in + Signal. Once used, all four become
+  // Offer the first style weight in + Signal. Once used, all four become
   // ordinary inputs on the canvas and in the source menus.
   if (track)
     properties(plan.routes?.genre ? inputs : genreChoices, track + '.genre', [
@@ -99,6 +99,8 @@ export function createPatchPorts(engine, source, options = {}, plan) {
       'metal',
       'other',
     ]);
+  if (track && plan.routes?.audio)
+    properties(inputs, track + '.audio', ['pulse', 'bass', 'width', 'brightness']);
   if (field) properties(inputs, field, ['sideEnergy', 'midEnergy', 'level', 'correlation']);
   if (bank) {
     properties(inputs, bank, ['pulse', 'beat', 'transient', 'widen', 'narrow', 'manual', 'key']);

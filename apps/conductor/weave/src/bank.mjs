@@ -32,7 +32,7 @@ export function createBank(analysis, discovery) {
   // The key order is stable across manual placements, even out of time
   // order. Discovery events may be inside the audible passage. Manual and
   // fallback passages use their actual (possibly clamped) starting sample.
-  function signals({ left, right, frames, rate }, items = []) {
+  function signals({ left, right, frames, rate, discovery: scan }, items = []) {
     const points = items.map(({ at, length, reason }, index) =>
       Object.freeze({
         key: index + 1,
@@ -42,6 +42,53 @@ export function createBank(analysis, discovery) {
         kind: reason.kind,
       })
     );
+    // Missing analysis (including digital silence) has no style evidence.
+    // Use the exact same timeline on a rescore, seek or repeated loop.
+    const duration = frames / rate;
+    const neutral = {
+      other: 1,
+      trance: 0,
+      techno: 0,
+      metal: 0,
+      pulse: 0,
+      bass: 0,
+      width: 0,
+      brightness: 0,
+    };
+    const styles =
+      scan?.styles ??
+      Object.freeze([
+        Object.freeze({ time: 0, ...neutral }),
+        Object.freeze({ time: duration, ...neutral }),
+      ]);
+    let styleTime = -1,
+      style;
+    function styleAt(seconds) {
+      if (!Number.isFinite(seconds)) throw RangeError('Expected a finite playhead in seconds');
+      const time = Math.max(0, Math.min(duration, seconds));
+      if (time === styleTime) return style;
+      // Discovery samples integer seconds, with a possibly shorter final
+      // interval. Smoothstep gives both sides of each key a zero slope and
+      // keeps the four weights in the same convex mixture.
+      const index = Math.min(styles.length - 2, Math.floor(time));
+      const a = styles[index],
+        b = styles[index + 1];
+      const u = (time - a.time) / (b.time - a.time);
+      const t = u * u * (3 - 2 * u);
+      const mix = (key) => (1 - t) * a[key] + t * b[key];
+      styleTime = time;
+      style = Object.freeze({
+        other: mix('other'),
+        trance: mix('trance'),
+        techno: mix('techno'),
+        metal: mix('metal'),
+        pulse: mix('pulse'),
+        bass: mix('bass'),
+        width: mix('width'),
+        brightness: mix('brightness'),
+      });
+      return style;
+    }
     // Measure the same 80 ms window on a seek and during playback. Move
     // the whole window inside the file at each edge, shortening only when
     // the entire track is shorter. A stationary playhead costs no WASM work.
@@ -51,8 +98,11 @@ export function createBank(analysis, discovery) {
       sample;
     return Object.freeze({
       points: Object.freeze(points),
+      styles,
+      styleAt,
       sample(seconds) {
-        if (!Number.isFinite(seconds)) throw RangeError('Expected a finite playhead in seconds');
+        if (!Number.isFinite(seconds))
+          throw RangeError('Expected a finite playhead in seconds');
         const at = Math.max(0, Math.min(frames - length, Math.round(seconds * rate) - half));
         if (at !== prior) {
           sample = Object.freeze(analysis.controls(left, right, at, length));

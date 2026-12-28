@@ -28,31 +28,16 @@ function fail(error) {
   console.error(error);
 }
 const genres = createGenreProfile(createGenreTags(), (profile) => {
-  renderGenre(profile);
+  mixer.sync(profile);
   if (engine.current?.routes?.genre) views.get('stage')?.refreshGenre();
 });
-const choices = Array.from(document.querySelectorAll('[data-genre]'));
-for (const button of choices)
-  button.onclick = () => genres.profile.select(button.dataset.genre);
-function renderGenre(profile) {
-  const { active, raw, mode, pending, format } = profile;
-  const label = raw.join(' · ') || (pending ? 'Reading tags…' : 'No genre tag');
-  $('tagValue').textContent = label;
-  $('tagValue').title = [format, label].filter(Boolean).join(' · ');
-  $('genreBar').dataset.family = active;
-  for (const button of choices)
-    button.setAttribute('aria-pressed', String(mode === button.dataset.genre));
-  const name = choices.find((b) => b.dataset.genre === active).textContent;
-  $('genreStatus').textContent =
-    (mode !== 'auto'
-      ? 'Manual'
-      : pending
-        ? 'Reading'
-        : active === 'other'
-          ? 'Fallback'
-          : format) +
-    '  /  ' +
-    name;
+const mixer = createStyleMixer(genres.profile, (fraction) =>
+  views.get('stage')?.styleSeek(fraction)
+);
+function styleFrame(time) {
+  const snapshot = genres.sample(time);
+  mixer.paint(genres.profile);
+  return snapshot;
 }
 function recording(view, file) {
   // Share the source file by reference. Weave retains native sample positions
@@ -86,6 +71,7 @@ async function connect() {
     )
       return;
     files.weave = file;
+    genres.attach(input);
     stage.installSignals(input);
   } catch (error) {
     if (generation === id && active === 'stage')
@@ -99,7 +85,8 @@ function update(plan) {
   style.setProperty('--accent', active === 'stage' ? plan.accent : '#85e6e3');
   $('view').hidden = plan.kind !== 'hybrid';
   $('genreBar').hidden = !plan.routes?.genre || active !== 'stage';
-  if (!$('genreBar').hidden) renderGenre(genres.profile);
+  if (!$('genreBar').hidden) mixer.sync(genres.profile);
+  else mixer.close();
   const count = plan.imports?.length ?? 0;
   $('imports').hidden = $('patchOpen').hidden = !count;
   $('importCount').textContent = count + (count === 1 ? ' import' : ' imports');
@@ -382,6 +369,7 @@ try {
     engine,
     agents: studio.agents,
     genre: genres.profile,
+    styleFrame,
     lib,
     scores,
     track,

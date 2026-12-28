@@ -42,10 +42,15 @@ with TemporaryDirectory() as folder, sync_playwright() as pw, pw.chromium.launch
         }""",[sample.name,b64encode(sample.read_bytes()).decode()])
         assert status[0]==sample.stem, (container,status)
         p.wait_for_function('() => !mleko.genre.pending && mleko.modulation && mleko.points.length === 9')
+        assert p.evaluate('!mleko.genre.tagsEnabled && !mleko.genre.raw.length')
+        inferred=p.evaluate('mleko.genre.weights')
+        p.check('#useTags')
+        p.wait_for_function('() => !mleko.genre.pending && mleko.genre.tagsEnabled')
         values=p.evaluate('''() => ({format:mleko.genre.format,tag:mleko.genre.raw,
-           mode:mleko.genre.mode,active:mleko.genre.active})''')
-        assert values['tag']==[tag] and values['active']==family and values['mode']=='auto', (container,values)
-        p.wait_for_function('f => mleko.modulation?.genre===f',arg=family)
-        result.append(dict(container=container,**values))
+           mode:mleko.genre.mode,detected:mleko.genre.detected,active:mleko.genre.active,
+           influence:mleko.genre.influence})''')
+        assert values['tag']==[tag] and values['detected']==family and values['mode']=='auto', (container,values)
+        assert 0<=values['influence']<=0.15
+        result.append(dict(container=container,inferred=inferred,**values))
     assert not errors,errors
     print(json.dumps(result,indent=2))

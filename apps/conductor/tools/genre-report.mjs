@@ -13,11 +13,14 @@ for (const key of [
   'weave',
   'reducedMotion',
   'moireOptIn',
+  'alloy',
+  'playback',
+  'optedIn',
 ])
   assert.equal(run[key], true);
 assert.deepEqual(run.errors, []);
 assert.deepEqual(run.network, []);
-assert.deepEqual(run.tags, ['Goa Trance', 'Detroit Techno', 'Black Metal', 'Acid Techno']);
+assert.deepEqual(run.sameAudio[0], run.sameAudio[1]);
 
 const score = read('Prism.mleko')
   .trim()
@@ -68,34 +71,65 @@ const profiles = [
     '#f6cc92',
     'Amber',
     'opacity',
-    'Warm ripples catch the light. The silk comes forward when there is no recognised genre, and stereo width still opens the form.',
+    'Warm ripples catch the light. The silk comes forward and stereo width still opens the form.',
   ],
 ];
-const selector = profiles
+const examples = [
+  [
+    '0:05',
+    'Trance',
+    'Lotus',
+    'The flower opens into spirals as the stereo field spreads. The metered mix still carries grid lines and a trace of red.',
+  ],
+  [
+    '0:10',
+    'Metal',
+    'Fracture',
+    'Sustained mids and brighter attacks bring the red fractures forward. The earlier violet ribbons fade as the beat changes.',
+  ],
+  [
+    '0:20',
+    'Techno',
+    'Turbine',
+    'A more regular, bass-heavy pulse brings out lime gates and a tighter grid. The mix keeps following the recording.',
+  ],
+];
+const selector = examples
   .map(
-    ([label, key, color], i) =>
-      `<button style="--hue:${color}" aria-pressed="${!i}" data-index="${i}">${label}</button>`
+    ([time, lead], i) =>
+      `<button style="--hue:${profiles.find((p) => p[0] === lead)[2]}" aria-pressed="${!i}" data-index="${i}">${time} · ${lead}</button>`
   )
   .join('');
-const slides = profiles
-  .map(([label, key, color, title, control, text], i) => {
-    const m = run.profiles[key];
-    const q = 'q' + (10 + i);
-    assert.equal(m.milk[q], 1);
-    assert.equal(m.level, run.profiles.other.level);
+const slides = examples
+  .map(([time, lead, title, description], i) => {
+    const m = run.evolving[i];
+    const [label, key, color, , control] = profiles.find((p) => p[0] === lead);
+    assert.equal(m.genre, key);
+    const bars = profiles
+      .map(
+        ([name, group, ink]) =>
+          `<div class="weight" style="--tone:${ink};--fill:${m.weights[group] * 100}%">${name}<span></span>${(m.weights[group] * 100).toFixed(1)}%</div>`
+      )
+      .join('');
     const binding = score.find((l) => l.startsWith('bind ring.' + control));
-    const mask = score.find((l) => l.startsWith('bind backdrop.' + q + ' '));
-    assert.ok(binding && mask.endsWith('song.genre.' + key));
     return `<article style="--hue:${color}" ${i ? 'hidden' : ''}>
-    <button class="picture" aria-label="Enlarge ${label}"><img width="1360" height="920" alt="${label} in Prism at the start of Night Current" src="${encode(key === 'other' ? 'Other' : label)}"></button>
-    <div><small>0${i + 1} &nbsp; / &nbsp; ${label}</small><h2>${title}</h2><p>${text}</p>
-    <div class="read"><span>ring.${control}</span><strong>${m[control].toFixed(3)}</strong></div>
-    <pre><code>${highlight(mask + '\n\n' + binding)}</code></pre></div>
+    <button class="picture" aria-label="Enlarge ${label}"><img width="1360" height="920" alt="${label} blend at ${time}" src="${encode('At' + m.time)}"></button>
+    <div><small>${time} &nbsp; / &nbsp; ${label} leads</small><h2>${title}</h2><p>${description}</p>
+    <div class="weights">${bars}</div><pre><code>${highlight(binding)}</code></pre></div>
   </article>`;
   })
   .join('\n');
 const picture = (name, title) =>
-  `<button class="picture" aria-label="Enlarge ${title}"><img loading="lazy" width="1360" height="920" alt="${title}" src="${encode(name)}"></button>`;
+  `<button class="picture" aria-label="Enlarge ${title}"><img width="1360" height="920" alt="${title}" src="${encode(name)}"></button>`;
+const fixed = profiles
+  .map(([label, key, color, title, control, text]) => {
+    const m = run.profiles[key];
+    assert.equal(m.weights[key], 1);
+    assert.equal(m.level, run.profiles.other.level);
+    return `<div>${picture(key === 'other' ? 'Other' : label, label)}<h3 style="color:${color}">${label}</h3>
+   <p>${text}</p></div>`;
+  })
+  .join('');
 writeFileSync(
   'dist/Prism-Guide.html',
   `<!doctype html>
@@ -136,18 +170,37 @@ dialog{background:transparent;padding:0;border:0;max-width:99vw}
 dialog::backdrop{background:#030510ef}
 dialog img{max-height:92vh;max-width:98vw;object-fit:contain;cursor:zoom-out}
 @media(max-width:900px){article:not([hidden]),section{grid-template-columns:minmax(0,1fr);gap:24px}nav{width:min(100%,440px)}nav button{flex:1;font-size:12px;padding:10px 5px}header{gap:8px}header small{font-size:10px}}
+.weights{margin:18px 0}
+.weight{display:grid;grid-template-columns:7ch 1fr 6ch;align-items:center;color:var(--tone);gap:10px;font:13px/2 monospace}
+.weight span{height:6px;border-radius:20px;padding:0;background:linear-gradient(to right,var(--tone) var(--fill),#ffffff16 var(--fill))}
+#fixed{margin-top:16px}
+@media(max-width:500px){nav button{font-size:11px}}
 </style>
 <header>${read('assets/wordmark.svg')}<small>Prism &nbsp; / &nbsp; Blood + WASM</small></header>
-<main><div class="intro"><div><h1>One track, four looks</h1>
-<p>Night Current at 0:00 · Switch styles with the arrow keys. Click a frame to enlarge it.</p></div>
-<nav aria-label="Compare genre settings">${selector}</nav></div>
+<main><div class="intro"><div><h1>One track in motion</h1>
+<p>Night Current · No genre tag · Try the arrow keys to follow the mix.</p></div>
+<nav aria-label="Compare playhead positions">${selector}</nav></div>
 <div aria-live="polite">${slides}</div>
-<section><div>${picture('Auto', 'Automatic tag selection')}<h3>Follow the tag</h3>
-<p>We dropped identical MP3 audio frames into Stage with Goa Trance, Detroit Techno and Black Metal tags. Auto selected the corresponding look each time. This capture shows the Goa Trance test during a buildup.</p></div>
-<div>${picture('Patch', 'Genre patch')}<h3>Rewire a genre</h3>
-<p>In Patch, select a Genre output and then a destination. Code shows the exact binding. We changed a cable, edited the source and reopened the saved ZIP to verify both directions.</p></div></section>
+<section><div>${picture('Mixer', 'Custom blend')}<h3>Leave a style out</h3>
+<p>Here Trance is switched off. Audio influence is set to 55%. The other 45% comes from a 70/30 blend of Techno and Metal. The highlighted moments above use the untouched audio estimate.</p></div>
+<div>${picture('Patch', 'Acoustic patch')}<h3>Wire the measurements</h3>
+<p>The Genre card carries four visual weights. The Audio card measures pulse regularity, bass, stereo width and treble energy. Route either set to a control or edit the corresponding signal in Code.</p></div>
+<div>${picture('Auto', 'Contradictory genre tag')}<h3>Keep tags optional</h3>
+<p>A Black Metal tag is enabled for this capture. The measured beat still favours the grid. The player starts with tags off for every new recording. Even when enabled, a recognised tag has at most 15% influence.</p></div>
+<div>${picture('Alloy', 'Alloy visual score')}<h3>Write your own rules</h3>
+<p>Alloy ignores all genre weights. It crossfades between green gates and red fractures directly from two acoustic controls.</p>
+<pre><code>${highlight(
+    read('Alloy.mleko')
+      .trim()
+      .split('\n')
+      .map((l) => l.trim())
+      .filter((l) => /^let (grid|fire) |^bind backdrop\.q1[12]/.test(l))
+      .join('\n')
+  )}</code></pre></div></section>
+<h2>Hold a look</h2><p>Four manual choices at the same opening frame. These locks keep the selected material while the recording still drives the animation.</p>
+<section id="fixed">${fixed}</section>
 </main><footer>Offline Chromium captures · Software WebGL · 1360 × 920 · Values measured in the running Prism player<br>
-Genre comes from local tags or your manual choice. The recording supplies timing and stereo energy. The comparison uses the manual controls so the playhead stays fixed.</footer>
+The percentages describe the visual mix. They are heuristic responses to sound and do not measure genre classification accuracy.</footer>
 <dialog aria-label="Full frame"><button aria-label="Close"><img alt=""></button></dialog>
 <script>
 const modal=document.querySelector('dialog'),full=modal.querySelector('img');

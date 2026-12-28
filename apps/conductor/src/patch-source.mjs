@@ -71,11 +71,14 @@ export function createPatchSource(text) {
           const member = list[index++];
           expect(member && identifier.test(member.word), 'Expected a signal property');
           name += '.' + member.word;
-          if (member.word === 'genre') {
+          if (member.word === 'genre' || member.word === 'audio') {
             consume('.');
-            const gate = list[index++];
-            expect(gate && identifier.test(gate.word), 'Expected a genre property');
-            name += '.' + gate.word;
+            const property = list[index++];
+            expect(
+              property && identifier.test(property.word),
+              'Expected a Track.' + member.word + ' property'
+            );
+            name += '.' + property.word;
           }
         }
         refs.push({ name, start, end: list[index - 1].end });

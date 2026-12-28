@@ -27,13 +27,16 @@ function sampleSignals(time, wall) {
   if (!patch.routes || !provider) return null;
   const age = lastStrike ? wall - lastStrike.when : -1;
   if (lastStrike && age >= patch.routes.release) lastStrike = null;
+  const style =
+    patch.routes.genre || patch.routes.audio ? window.parent.mleko.styleFrame(time) : null;
   const m = engine.modulate(
     time,
     provider.sample(time),
     provider.points,
     lastStrike?.key ?? 0,
     age,
-    window.parent.mleko.genre.active
+    style?.weights,
+    style?.audio
   );
   if (still) {
     // Retain the readout, markers and static silk. Suppress the moving layers.
@@ -46,7 +49,7 @@ function sampleSignals(time, wall) {
       morph: 0,
       abstract: 0,
       scatter: 0,
-      // Freeze a tagged composite at its first frame. Geometry, pulses
+      // Freeze the mixed composite at its first frame. Geometry, pulses
       // and the untagged instruments keep the original reduced-motion rules.
       milk: patch.routes.genre ? m.milk : {},
     };

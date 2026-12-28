@@ -87,7 +87,7 @@ export function createGenreTags() {
     ][encoding];
     return codec ? new TextDecoder(codec).decode(data) : '';
   }
-  async function read(file) {
+  async function read(file, permitted = () => true) {
     if (!Number.isSafeInteger(file?.size) || file.size < 8 || typeof file.slice !== 'function')
       return empty();
     const genres = [];
@@ -125,6 +125,7 @@ export function createGenreTags() {
       reads = 256;
     async function bytes(at, n) {
       if (
+        !permitted() ||
         --reads < 0 ||
         !Number.isSafeInteger(at) ||
         !Number.isSafeInteger(n) ||

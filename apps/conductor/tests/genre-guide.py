@@ -13,13 +13,13 @@ with sync_playwright() as pw, pw.chromium.launch(
     p.on('pageerror',lambda e: errors.append(str(e)))
     p.set_content((root/'dist/Prism-Guide.html').read_text())
     p.wait_for_function('''()=>[...document.querySelectorAll('article img')].every(i=>i.complete&&i.naturalWidth===1360)''')
-    for name in ['Trance','Techno','Metal','Neutral']:
+    for name in ['Trance','Metal','Techno']:
         expect(p.locator('article:visible small')).to_contain_text(name)
         p.keyboard.press('ArrowRight')
     p.locator('article:visible button').click()
     expect(p.locator('dialog')).to_be_visible()
     p.keyboard.press('ArrowRight')
-    expect(p.locator('dialog img')).to_have_attribute('alt','Techno in Prism at the start of Night Current')
+    expect(p.locator('dialog img')).to_have_attribute('alt','Metal blend at 0:10')
     p.keyboard.press('Escape')
     # Measure the central stage region from the raw captures without the
     # status, style picker, track details, transport or pearl controls.
@@ -28,7 +28,7 @@ with sync_playwright() as pw, pw.chromium.launch(
       const canvas=document.createElement('canvas');
       canvas.width=W;canvas.height=H;
       const ctx=canvas.getContext('2d',{willReadFrequently:true});
-      const data=Array.from(document.querySelectorAll('article img'),img=>{
+      const data=Array.from(document.querySelectorAll('#fixed img'),img=>{
         ctx.drawImage(img,-250,-236);
         return ctx.getImageData(0,0,W,H).data;
       });

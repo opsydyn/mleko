@@ -1,0 +1,26 @@
+# Alloy / an artist's mapping with no genre signals at all.
+# Any recording can play a tight green grid and red fractures.
+score "Alloy" {
+  import stage from "./Ice.mleko" with (lines: 62)
+  import weave from "./Taffeta.mleko"
+  import scene from "./Spectrum.mleko"
+
+  envelope(pearls, release: 0.65s)
+  # Crossfade the sequencer and molten metal using measured sound alone.
+  let grid : Signal = song.audio.pulse * 0.7 + song.audio.bass * 0.3
+  let fire : Signal = 1 - grid
+  let hit : Signal = pearls.transient + pearls.manual + pearls.beat * 0.5
+  bind backdrop.q10 <- 0
+  bind backdrop.q11 <- grid
+  bind backdrop.q12 <- fire
+  bind backdrop.q13 <- 0
+  bind backdrop.q14 <- field.level + song.audio.brightness
+  bind backdrop.q15 <- hit
+  bind ring.bend <- song.audio.width + field.sideEnergy
+  bind ring.twist <- grid - fire
+  bind ring.ripple <- hit
+  bind ring.opacity <- 0.25 + 0.45 * field.level
+  bind ring.morph(bloom) <- song.audio.width * 1.4
+  bind ring.scatter(shards) <- fire * (field.level + hit)
+  bind ring.abstract <- grid * pearls.beat + song.audio.brightness * 0.6
+}

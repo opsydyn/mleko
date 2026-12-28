@@ -1,21 +1,21 @@
-# Prism / The tag sets the shape. The recording plays it.
+# Prism / The recording colours the mix. You choose the palette.
 score "Prism" {
   import stage from "./Ice.mleko" with (lines: 62)
   import weave from "./Taffeta.mleko"
   import scene from "./Spectrum.mleko"
 
   envelope(pearls, release: 0.84s)
-  let width : Signal = field.sideEnergy * 2.6
-  let attack : Signal = pearls.transient + pearls.manual + pearls.beat * 0.8
-  let surge : Signal = width + field.level + pearls.widen
+  let width : Signal = field.sideEnergy * 2.6 + song.audio.width * 0.9
+  let attack : Signal = pearls.transient + pearls.manual + pearls.beat * (0.8 + song.audio.pulse * 0.5)
+  let surge : Signal = width + field.level + pearls.widen + song.audio.brightness * 0.72
 
-  # Send the four gates and two continuous controls to the Milk shader.
+  # These visual weights sum to one. The mixer can hold any style on any sound.
   bind backdrop.q10 <- song.genre.trance
   bind backdrop.q11 <- song.genre.techno
   bind backdrop.q12 <- song.genre.metal
   bind backdrop.q13 <- song.genre.other
   bind backdrop.q14 <- surge
-  bind backdrop.q15 <- attack
+  bind backdrop.q15 <- attack + song.audio.bass * 0.36
 
   # Trance opens a luminous flower as the stereo field widens.
   # Techno snaps to the pulse. Metal breaks the blades into prisms.

@@ -141,7 +141,9 @@ function labelForm(layout) {
     const name = (f) => f.model?.name ?? ['Robot', 'Butterfly', 'Prism'][f.actor];
     const label =
       kind === 'morph'
-        ? name(layout.source) + ' → ' + name(layout.target)
+        ? layout.source === layout.target || name(layout.source) === name(layout.target)
+          ? name(layout.target)
+          : name(layout.source) + ' → ' + name(layout.target)
         : kind === 'reassemble'
           ? 'Gather · ' + name(layout.target)
           : member
@@ -161,7 +163,10 @@ function labelForm(layout) {
   lastForm = layout.phase < 0.5 ? layout.index : layout.next;
   const label = form.solo
     ? form.model
-      ? form.model.name + ' · ' + form.model.parts + (form.model.parts === 1 ? ' part' : ' parts')
+      ? form.model.name +
+        ' · ' +
+        form.model.parts +
+        (form.model.parts === 1 ? ' part' : ' parts')
       : 'Solo · ' + ['Robot', 'Butterfly', 'Prism'][form.actor]
     : shape + ' · ' + form.count + ' ' + (form.model?.name ?? actors);
   if (by('formation').textContent !== label) by('formation').textContent = label;
@@ -231,7 +236,8 @@ function project(enabled, fixed = false) {
   by('project').setAttribute('aria-pressed', String(enabled));
   if (enabled) {
     // A window-filling stage also works on hosts that forbid fullscreen.
-    if (document.fullscreenEnabled) document.documentElement.requestFullscreen().catch(() => {});
+    if (document.fullscreenEnabled)
+      document.documentElement.requestFullscreen().catch(() => {});
   } else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   setup();
   invalidate();

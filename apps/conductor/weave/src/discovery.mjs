@@ -7,7 +7,8 @@ export function createDiscovery(wasm, features) {
   const output = wasm.blood_alloc(capacity * 8 * 8, 16) >>> 0;
   if (!input || !output) throw Error('Insufficient memory for discovery');
   const clamp = (n, max = 1) => Math.max(0, Math.min(n, max));
-  const active = (weights) => !!(weights && (weights.beats || weights.transients || weights.width));
+  const active = (weights) =>
+    !!(weights && (weights.beats || weights.transients || weights.width));
   const family = (kind) =>
     kind === 'beat' ? 'beats' : kind === 'transient' ? 'transients' : 'width';
   function strongest(out, at, n, radius, c) {
@@ -109,6 +110,52 @@ export function createDiscovery(wasm, features) {
       return e.kind !== 'beat';
     });
   }
+  // Reuse the two discovery scratch regions once the block's events are
+  // collected. The classifier needs all seven hop values, including the
+  // sample offset of the peak. No second PCM scan or decode is required.
+  function copyHops(f, from, end, includeOffset) {
+    const size = (end - from) * (includeOffset ? 7 : 6);
+    if (size > capacity * 6) throw RangeError('Discovery block too large');
+    const src = new Float64Array(wasm.memory.buffer, input, size);
+    for (let i = from, k = 0; i < end; i++) {
+      src[k++] = f.level[i];
+      src[k++] = f.bass[i];
+      src[k++] = f.mid[i];
+      src[k++] = f.treble[i];
+      src[k++] = f.side[i];
+      src[k++] = f.peak[i];
+      if (includeOffset) src[k++] = f.offset[i];
+    }
+  }
+  function inferBlock(f, song, from, styles) {
+    // At 44.1 kHz a hop is 221 samples. Use the actual hop rate so the
+    // timeline never drifts relative to the transport on long recordings.
+    const hz = song.rate / f.hop,
+      duration = song.frames / song.rate,
+      radius = Math.round(3 * hz);
+    const stop = Math.min(f.count, from + block);
+    const lo = Math.max(0, from - radius),
+      hi = Math.min(f.count, stop + radius);
+    copyHops(f, lo, hi, true);
+    while (styles.length <= Math.ceil(duration)) {
+      const time = Math.min(styles.length, duration);
+      const centre = Math.min(f.count - 1, Math.round(time * hz));
+      if (centre >= stop) break;
+      const a = Math.max(0, centre - radius),
+        b = Math.min(f.count, centre + radius);
+      const ptr = input + (a - lo) * 7 * 8;
+      if (wasm.mleko_infer_style(ptr, (b - a) * 7, hz, output, 8) !== 8)
+        throw Error('Invalid acoustic style window');
+      const [other, trance, techno, metal, pulse, bass, width, brightness] = new Float64Array(
+        wasm.memory.buffer,
+        output,
+        8
+      );
+      styles.push(
+        Object.freeze({ time, other, trance, techno, metal, pulse, bass, width, brightness })
+      );
+    }
+  }
   async function scan(song, report) {
     const f = await features.scan(song, (x) => report?.(x * 0.72));
     const { count, hop } = f;
@@ -127,20 +174,13 @@ export function createDiscovery(wasm, features) {
       report?.(1);
       return { events, activity, reference };
     }
+    const styles = wasm.mleko_infer_style ? [] : null;
     let deadline = performance.now() + 20;
     for (let from = 0; from < count; from += block) {
       const a = Math.max(0, from - block),
         b = Math.min(count, from + 2 * block),
         n = b - a;
-      const src = new Float64Array(wasm.memory.buffer, input, n * 6);
-      for (let i = a, k = 0; i < b; i++) {
-        src[k++] = f.level[i];
-        src[k++] = f.bass[i];
-        src[k++] = f.mid[i];
-        src[k++] = f.treble[i];
-        src[k++] = f.side[i];
-        src[k++] = f.peak[i];
-      }
+      copyHops(f, a, b, false);
       if (wasm.mleko_moments(input, n * 6, song.rate / hop, reference, output, n * 8) !== n)
         throw Error('Invalid discovery window');
       const out = new Float64Array(wasm.memory.buffer, output, n * 8);
@@ -187,6 +227,7 @@ export function createDiscovery(wasm, features) {
           });
         }
       }
+      if (styles) inferBlock(f, song, from, styles);
       if (performance.now() >= deadline) {
         await new Promise((resolve) => setTimeout(resolve, 0));
         report?.(0.72 + (0.28 * Math.min(count, from + block)) / count);
@@ -194,7 +235,12 @@ export function createDiscovery(wasm, features) {
       }
     }
     report?.(1);
-    return { events: reconcile(events, hop, song.rate), activity, reference };
+    return {
+      events: reconcile(events, hop, song.rate),
+      activity,
+      reference,
+      ...(styles ? { styles: Object.freeze(styles) } : {}),
+    };
   }
 
   // Score each event against similar evidence from this recording. A strong
@@ -258,8 +304,10 @@ export function createDiscovery(wasm, features) {
           }
         }
         if (gap < minGap || eventGap < minGap) continue;
-        const space = 0.47 + 0.31 * clamp(gap / Math.max(1, target)) + 0.22 * clamp(gap / reach);
-        const score = (e.merit * space * novelty * (1 - 0.39 * same)) / (1 + 0.32 * used[e.group]);
+        const space =
+          0.47 + 0.31 * clamp(gap / Math.max(1, target)) + 0.22 * clamp(gap / reach);
+        const score =
+          (e.merit * space * novelty * (1 - 0.39 * same)) / (1 + 0.32 * used[e.group]);
         if (score > best) {
           best = score;
           pick = e;

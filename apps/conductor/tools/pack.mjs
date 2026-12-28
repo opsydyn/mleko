@@ -1,3 +1,4 @@
+import { createStyleMixer } from '../src/style-mixer.mjs';
 import { createGenreTags } from '../src/genre-tags.mjs';
 import { createGenreProfile } from '../src/genre-profile.mjs';
 import { createDiscovery } from '../weave/src/discovery.mjs';
@@ -71,6 +72,7 @@ for (const name of [
   'Duet',
   'Moire',
   'Prism',
+  'Alloy',
 ]) {
   const project = loadProject(engine, name + '.mleko');
   const result = engine.compile(project.source, project);
@@ -103,6 +105,7 @@ const replacements = {
   LIBRARY: [
     createGenreTags,
     createGenreProfile,
+    createStyleMixer,
     createMilkCatalogue,
     createMilkSource,
     createMilkCore,
@@ -228,7 +231,15 @@ const weave = text('weave/src/index.html')
 const inputs = {
   LIBRARY: replacements.LIBRARY,
   APP: text('src/unified.js'),
-  CSS: text('src/unified.css') + '\n' + text('src/patch.css') + '\n' + text('src/scene.css'),
+  MIXER: text('src/style-mixer.html'),
+  CSS:
+    text('src/style-mixer.css') +
+    '\n' +
+    text('src/unified.css') +
+    '\n' +
+    text('src/patch.css') +
+    '\n' +
+    text('src/scene.css'),
   SCENE: text('src/scene.html'),
   SCORES: inline(scores),
   STAGE: inline(stage),

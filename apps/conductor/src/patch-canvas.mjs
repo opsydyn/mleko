@@ -40,6 +40,7 @@ export function createPatchCanvas({ model, edit, code, meters }) {
   const icons = {
     genre:
       'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM5 12a7 7 0 0 1 7-7m7 7a7 7 0 0 1-7 7',
+    audio: 'M2 10v4m4-8v12m4-15v18m4-13v8m4-11v14m4-9v4',
     field: 'M2 12h3l3-8 4 16 4-13 3 5h3',
     pearls: 'M6 4v16M12 8v8M18 5v14M2 12h20',
     signal: 'M2 16c5 0 5-10 10-10s5 10 10 10',
@@ -178,7 +179,7 @@ export function createPatchCanvas({ model, edit, code, meters }) {
       const group = [...cards.values()].filter((box) => {
         const kind = box.dataset.node.split(':')[0];
         return (
-          (['genre', 'field', 'bank'].includes(kind)
+          (['genre', 'audio', 'field', 'bank'].includes(kind)
             ? 0
             : ['signal', 'cast'].includes(kind)
               ? 1
@@ -460,9 +461,11 @@ export function createPatchCanvas({ model, edit, code, meters }) {
     for (const [key, bar] of readouts) {
       let n = frame?.[key] ?? frame?.milk?.[key];
       if (key.includes('.genre.')) {
-        n = frame?.genre ? Number(frame.genre === short(key)) : undefined;
-        bar.parentElement.classList.toggle('activeGate', n === 1);
-      }
+        const dominant = frame?.genre === short(key);
+        n = frame?.weights?.[short(key)] ?? (frame?.genre ? Number(dominant) : undefined);
+        bar.parentElement.classList.toggle('activeGate', dominant);
+        bar.parentElement.dataset.percent = Number.isFinite(n) ? Math.round(n * 100) + '%' : '–';
+      } else if (key.includes('.audio.')) n = frame?.audio?.[short(key)];
       const amount = Number.isFinite(n) ? Math.min(1, Math.abs(n)) : 0;
       bar.firstChild.style.transform = 'scaleX(' + amount + ')';
       bar.title = Number.isFinite(n)
@@ -475,7 +478,7 @@ export function createPatchCanvas({ model, edit, code, meters }) {
     const text = button(label, 'Select ' + name, () => arm(name), 'jackLabel');
     row.append(text);
     if (actor) row.append(el('small', '', actor));
-    else if (name.includes('.genre.')) meter(row, name);
+    else if (name.includes('.genre.') || name.includes('.audio.')) meter(row, name);
     else if (
       ['sideEnergy', 'midEnergy', 'level', 'correlation', 'pulse'].includes(short(name)) &&
       !name.includes('[')
@@ -540,22 +543,31 @@ export function createPatchCanvas({ model, edit, code, meters }) {
     nodes.replaceChildren();
     const { inputs, outputs, entities } = graph.ports;
     const genres = inputs.filter((n) => n.includes('.genre.'));
+    const audio = inputs.filter((n) => n.includes('.audio.'));
     const stereo = inputs.filter((n) => /\.(sideEnergy|midEnergy|level|correlation)$/.test(n));
-    const pearls = inputs.filter((n) => !stereo.includes(n) && !genres.includes(n));
+    const pearls = inputs.filter(
+      (n) => !stereo.includes(n) && !genres.includes(n) && !audio.includes(n)
+    );
     const surface = outputs.filter((n) => /\.(bend|twist|ripple|opacity)$/.test(n));
     const scene = outputs.filter((n) => actorSlot(n) || short(n) === 'abstract');
     const milk = outputs.filter((n) => /\.q\d+$/.test(n));
-    nodes.classList.toggle('withGenre', !!genres.length);
+    const compactInputs = !!(genres.length || audio.length);
+    nodes.classList.toggle('compactInputs', compactInputs);
     let top = 0;
     if (genres.length) {
       const c = card('genre', 'genre', 'Genre', 'Track', 0, top);
       for (const n of genres) inputRow(c, n, short(n));
       top += c.offsetHeight + 14;
     }
+    if (audio.length) {
+      const c = card('audio', 'audio', 'Audio', 'Track', 0, top);
+      for (const n of audio) inputRow(c, n, short(n));
+      top += c.offsetHeight + 14;
+    }
     if (stereo.length) {
       const c = card('field', 'field', 'StereoField', 'Field', 0, top, 'weave');
       for (const n of stereo) inputRow(c, n, short(n));
-      top += genres.length ? c.offsetHeight + 14 : 205;
+      top += compactInputs ? c.offsetHeight + 14 : 205;
     }
     if (pearls.length) {
       const c = card('bank', 'pearls', 'Passages', 'Bank', 0, top, 'weave');
@@ -573,8 +585,10 @@ export function createPatchCanvas({ model, edit, code, meters }) {
     graph.doc.signals.forEach((s, i) => {
       const c = card('signal:' + s.name, 'signal', s.name, 'Signal', 312, i * 106);
       const row = el('div', 'patchRow formulaRow');
-      // Strip the binding qualifier of each field, never the decimal part of a number.
-      const compact = s.expression.replace(/\b[A-Za-z_]\w*\./g, '').replace(/\s+/g, ' ');
+      // Retain audio.pulse and audio.width to distinguish passage pulses and named signals.
+      const compact = s.expression
+        .replace(/\b[A-Za-z_]\w*\.(audio\.)?/g, '$1')
+        .replace(/\s+/g, ' ');
       row.append(
         socket(false, s.name),
         button(

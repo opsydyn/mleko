@@ -30,8 +30,10 @@ export async function makeEngine(binary, data, defaults = {}) {
   const partIndex = reserve(Uint32Array, 1025);
   const wire = reserve(Float64Array, 720);
   const routes = reserve(Float64Array, 624);
-  const audioSignals = reserve(Float64Array, 25);
-  // Ordinals match live[24] and the four genre input slots in modulation.blood.
+  const audioSignals = reserve(Float64Array, 32);
+  // The first four extended observations are effective visual weights.
+  // The next four describe the recording independently of the chosen look.
+  const metrics = ['pulse', 'bass', 'width', 'brightness'];
   const genres = ['other', 'trance', 'techno', 'metal'];
   const routed = reserve(Float64Array, 41);
   const controls = ['bend', 'twist', 'ripple', 'opacity', 'abstract', 'morph', 'scatter'];
@@ -215,11 +217,16 @@ export async function makeEngine(binary, data, defaults = {}) {
           doc.address(conflict.at)
         );
       // Check opcode boundaries so a numeric literal cannot enable the tag UI.
-      let usesGenre = false;
-      for (let i = 48; i < 48 + 3 * ext[1]; i += 3)
-        if (ext[i] === 1 && ext[i + 1] >= 20 && ext[i + 1] < 24) usesGenre = true;
+      let usesGenre = false,
+        usesAudio = false;
+      for (let i = 48; i < 48 + 3 * ext[1]; i += 3) {
+        if (ext[i] !== 1) continue;
+        if (ext[i + 1] >= 20 && ext[i + 1] < 24) usesGenre = true;
+        if (ext[i + 1] >= 24 && ext[i + 1] < 28) usesAudio = true;
+      }
       record.routes = Object.freeze({
         ...(usesGenre ? { genre: true } : {}),
+        ...(usesAudio ? { audio: true } : {}),
         targets: Object.freeze(targets),
         operations: ext[1],
         morphTarget: ext[11] ? ext[2] : null,
@@ -483,7 +490,15 @@ export async function makeEngine(binary, data, defaults = {}) {
   }
   // The host only supplies observations and event ages. Blood owns the
   // envelopes, arithmetic, reuse of intermediate signals and target bounds.
-  function modulate(time, field, points = [], manualKey = 0, manualAge = -1, genre = 'other') {
+  function modulate(
+    time,
+    field,
+    points = [],
+    manualKey = 0,
+    manualAge = -1,
+    genre = 'other',
+    audio = null
+  ) {
     if (!current?.routes) return null;
     if (
       !Number.isFinite(time) ||
@@ -496,8 +511,24 @@ export async function makeEngine(binary, data, defaults = {}) {
     refreshViews();
     const src = audioSignals.view;
     src.fill(0);
-    src[24] = genres.indexOf(genre);
-    if (src[24] < 0) throw new RangeError('Unknown genre profile');
+    if (typeof genre === 'string') {
+      const index = genres.indexOf(genre);
+      if (index < 0) throw new RangeError('Unknown genre profile');
+      src[24 + index] = 1;
+    } else {
+      for (let i = 0; i < 4; i++) {
+        const weight = genre?.[genres[i]];
+        if (!Number.isFinite(weight)) throw new RangeError('Invalid genre weight');
+        src[24 + i] = weight;
+      }
+    }
+    let primary = 0;
+    for (let i = 0; i < 4; i++) {
+      if (src[24 + i] > src[24 + primary]) primary = i;
+      const observation = audio == null ? 0 : audio[metrics[i]];
+      if (!Number.isFinite(observation)) throw new RangeError('Invalid audio observation');
+      src[28 + i] = observation;
+    }
     src[0] = field.sideEnergy;
     src[1] = field.midEnergy;
     src[2] = field.level;
@@ -527,7 +558,17 @@ export async function makeEngine(binary, data, defaults = {}) {
       throw Error('Invalid signal input');
     const out = routed.view;
     const frame = {
-      ...(current.routes.genre ? { genre } : {}),
+      ...(current.routes.genre
+        ? {
+            genre: genres[primary],
+            weights: { other: src[24], trance: src[25], techno: src[26], metal: src[27] },
+          }
+        : {}),
+      ...(current.routes.audio
+        ? {
+            audio: { pulse: src[28], bass: src[29], width: src[30], brightness: src[31] },
+          }
+        : {}),
       sideEnergy: src[0],
       midEnergy: src[1],
       level: src[2],

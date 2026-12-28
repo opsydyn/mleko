@@ -18,7 +18,7 @@ export function createPatchModel({ base, draft, result }, parse, inventory) {
   }
   expect(
     ports.outputs.length && ports.inputs.length,
-    'The patch needs a Surface and a stereo field, passage bank or Track.genre signal.'
+    'The patch needs a Surface and a stereo field, passage bank, Track.audio or Track.genre signal.'
   );
   for (const row of rows.values()) {
     expect(destinations.includes(row.name), 'Unsupported destination ' + row.name);

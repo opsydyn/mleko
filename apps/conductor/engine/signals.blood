@@ -30,8 +30,19 @@ fn Parser.signal_input(mut p: Parser, kind: Kind) -> f64 fails { Problem } {
     let at = p.at
     p.ref_name(kind)?
     if kind == .Track {
-        if !p.take(".")? || !p.take("genre")? {
-            fail Problem { at, message: "Expected Signal, found Track. Use a genre gate such as song.genre.trance" }
+        if !p.take(".")? {
+            fail Problem { at, message: "Expected Signal, found Track. Use Track.genre or Track.audio" }
+        }
+        if p.take("audio")? {
+            p.expect(".")?
+            if p.take("pulse")? { return 24.0 }
+            if p.take("bass")? { return 25.0 }
+            if p.take("width")? { return 26.0 }
+            if p.take("brightness")? { return 27.0 }
+            fail Problem { at: p.at, message: "Track.audio offers pulse, bass, width or brightness" }
+        }
+        if !p.take("genre")? {
+            fail Problem { at, message: "Expected Signal, found Track. Use Track.genre or Track.audio" }
         }
         p.expect(".")?
         if p.take("other")? { return 20.0 }
@@ -92,7 +103,7 @@ fn Parser.expression(mut p: Parser, mut r: Routing, minimum: u64, depth: u64) ->
             r.source = true
             left = r.emit(1, index, 0.0, at)?
         } else {
-            fail Problem { at, message: "Expected Signal, StereoField, Memory<Passage> or Track.genre gate, found ${label(kind)}" }
+            fail Problem { at, message: "Expected Signal, StereoField, Memory<Passage> or Track input, found ${label(kind)}" }
         }
     }
     loop {
@@ -169,7 +180,7 @@ fn Routing.resolve(mut r: Routing, forms: [Form], at: u64) fails { Problem } {
         }
         return
     }
-    if !r.source { fail Problem { at, message: "A stage binding needs a StereoField, Memory<Passage> or Track.genre signal" } }
+    if !r.source { fail Problem { at, message: "A stage binding needs a StereoField, Memory<Passage> or Track signal" } }
     if r.timeline_at != 0 && !r.timeline {
         fail Problem { at: r.timeline_at, message: "This control needs a choreograph block" }
     }
