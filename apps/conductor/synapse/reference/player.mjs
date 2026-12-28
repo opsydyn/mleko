@@ -33,7 +33,7 @@ export function player(binary){
       gain.gain.setTargetAtTime(i===side?trim*factor:0,context.currentTime,.007);
     });
   }
-  async function start(songs,row,side,matched,plan){
+  async function start(songs,row,side,matched,plan,patch){
     selection={side,matched};
     stop();
     const ticket=generation;
@@ -69,6 +69,19 @@ export function player(binary){
       source.connect(gain).connect(monitor?.input??context.destination);
       return {source,gain,level:pair[i].level,peak:pair[i].peak};
     });
+    if(patch){
+      const dry=next[0].source.buffer;
+      const buffer=context.createBuffer(2,dry.length,dry.sampleRate);
+      for(let c=0;c<2;c++)buffer.copyToChannel(dry.getChannelData(c),c);
+      const {processCue}=await import('../correction/dsp.mjs');
+      const stats=await processCue(buffer,patch,()=>ticket!==generation);
+      if(!stats||ticket!==generation)return;
+      const source=context.createBufferSource(),gain=context.createGain();
+      source.buffer=buffer;source.loop=true;source.loopEnd=duration;
+      gain.gain.value=0;
+      source.connect(gain).connect(monitor.input);
+      next.push({source,gain,...stats});
+    }
     active=next;
     const at=context.currentTime+.025;
     for(const a of active)a.source.start(at);

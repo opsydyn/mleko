@@ -7,7 +7,7 @@ import {validSource} from '../instruments/summary.mjs';
 
 // Carbon's two K-weighting stages, continuous across the comparison windows.
 // Values here are ungated window averages, not integrated programme LUFS.
-function weighting(rate){
+export function weighting(rate){
     const shelf=Math.tan(Math.PI*1681.974450955533/rate),q=.7071752369554196;
     const a=1+shelf/q+shelf*shelf,vh=10**(3.999843853973347/20),vb=vh**.4996667741545416;
     const b0=(vh+vb*shelf/q+shelf*shelf)/a,b1=2*(shelf*shelf-vh)/a,b2=(vh-vb*shelf/q+shelf*shelf)/a;

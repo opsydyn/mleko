@@ -1,0 +1,11 @@
+#correctionRack{background:#071121;border:1px solid #315169;padding:14px;border-radius:10px;margin-bottom:12px;color:#c9d9e8;font:12px/1.5 var(--mono)}
+#patchGuide{margin:6px 0 0}
+#patchValues,.patchKeys,#patchBank{display:flex;flex-wrap:wrap;gap:6px}
+#patchValues span{flex:1;min-width:115px;padding:7px;color:#97efd8;background:#102536;border-radius:5px;white-space:pre-line}
+.patchKeys button{flex:1}
+.patchKeys,#patchSource,#patchState,#patchBank:not(:empty){margin:8px 0}
+#patchState{color:#ffc398}
+#patchBank button,#correctionRack button{padding:8px;font-size:13px}
+#correctionRack #keepPatch:enabled,#citations .patchLink{background:#93ecd7;color:#071b29}
+#correctionRack #compareB[aria-pressed=true]{background:#51283e;color:#ffafce;border-color:#fa7bab}
+#correctionRack:has(#patchPanel:not([hidden])) + #pairGraph{height:235px}

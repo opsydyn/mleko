@@ -1,3 +1,4 @@
+import {rack} from '../correction/rack.mjs';
 import {lockPlan} from '../translation/stretch.mjs';
 import {phraseMap} from '../alignment/map.mjs';
 import {stage} from '../stage.mjs';
@@ -10,7 +11,8 @@ const signed=v=>(v>0?'+':'')+v.toFixed(1);
 export function reference({binary,engine,palette,context,request,sync}){
   const translation=$('monitorRack');
   const dialog=$('reference'),files=[null,null],audio=player(translation?binary:null);
-  let settings,playTicket=0;
+  let settings,reviewPolicy,playTicket=0,prepared=false;
+  const review=$('correctionRack')?rack({open,listen,stop}):null;
   function monitor(){
     if(!settings||!focus)return;
     const plan=settings.locked?lockPlan(focus):null;
@@ -70,13 +72,13 @@ export function reference({binary,engine,palette,context,request,sync}){
       (mapping??((p.reference.relative?'Relative position':'Elapsed time')+' · ~'+p.reference.window+' s windows'))+' · '+p.instruments.megabytes+' MB / '+p.instruments.seconds+' s per file · '+lab.used+' of '+p.laboratory.runs+' runs used. One approval uses one run.');
   }
   function stop(){
-    playTicket++;audio.stop();side=-1;
+    playTicket++;audio.stop();side=-1;prepared=false;review?.playing(-1,false);
     for(const id of ['listenA','listenB'])$(id).setAttribute('aria-pressed','false');
     text('cueStatus','Select a finding to loop it. Switch A/B at the same playback position.');
   }
   function unload(){
     if($('phraseMap'))$('phraseMap').replaceChildren();highlight=null;
-    stop();cancelAnimationFrame(frame);pair=focus=null;saved=false;
+    stop();review?.clear();cancelAnimationFrame(frame);pair=focus=null;saved=false;
     $('pairResults').hidden=true;$('attachPair').checked=false;
     $('citations').replaceChildren();previous='';
     for(const id of ['findingList','profileA','profileB','pairReport','cueTitle','pairTimes'])$(id).replaceChildren();
@@ -90,25 +92,26 @@ export function reference({binary,engine,palette,context,request,sync}){
     status();
   }
   function listen(index){
+    if(index===2&&!review?.patch)index=0;
     const restart=side<0;
     side=index;
     ['listenA','listenB'].forEach((id,i)=>$(id).setAttribute('aria-pressed',String(i===side)));
     const matched=$('matchPair').checked&&Math.min(focus.mix.level,focus.ref.level)>-70;
     const plan=monitor();
-    const status=()=>text('cueStatus','Looping '+(side?'B':'A')+' · '+(plan??cueRange(focus)).duration.toFixed(2)+' s · '+($('matchPair').checked&&Math.min(focus.mix.level,focus.ref.level)>-70?'level matched':'original balance'));
+    const status=()=>text('cueStatus','Looping '+['A','B','corrected mix'][side]+' · '+(plan??cueRange(focus)).duration.toFixed(2)+' s · '+($('matchPair').checked&&Math.min(focus.mix.level,focus.ref.level)>-70?'level matched':'original balance'));
     if(restart){
       const ticket=++playTicket;
       text('cueStatus','Preparing cue…');
-      audio.start(pair.songs,focus,index,matched,plan).then(()=>{
-        if(ticket===playTicket)status();
+      audio.start(pair.songs,focus,index,matched,plan,review?.patch).then(()=>{
+        if(ticket===playTicket){prepared=true;review?.playing(side,true);status()}
       }).catch(e=>{if(ticket===playTicket){stop();text('cueStatus',e.message)}});
     }else{
-      audio.switchTo(index,matched);status();
+      audio.switchTo(index,matched);review?.playing(side,prepared);if(prepared)status();
     }
   }
   function select(row,play){
     const old=side;
-    stop();focus=row;highlight?.(row);monitor();
+    stop();review?.select(row);focus=row;highlight?.(row);monitor();
     for(const b of $('findingList').children)b.setAttribute('aria-pressed',String(b.dataset.id===row.id));
     for(const [i,id] of ['profileA','profileB'].entries()){
       const cue=i?row.ref:row.mix;
@@ -192,16 +195,25 @@ export function reference({binary,engine,palette,context,request,sync}){
       cmd.comparison=pair.report;
       $('details').textContent+='\n\nComparison sent to every participating provider\n'+pair.report;
     },
-    update(output){
+    update(output,author){
       const {state,policy}=context();
       if(state!=='Ready'||!policy?.approved||!policy.reference.permit)$('attachPair').checked=false;
       const rows=pair?.rows.filter(f=>output?.includes('['+f.id+']'))??[];
-      const key=rows.map(f=>f.id).join(',');
+      const limits=review&&policy?.approved&&policy.reference.permit&&policy.instruments.taffeta&&policy.reasoning.experiments?
+        policy.correction:null;
+      const scope=JSON.stringify(limits);
+      if(review&&scope!==reviewPolicy){
+        if(review.patch)stop();
+        review.clear();reviewPolicy=scope;
+      }
+      const key=review?JSON.stringify([author,output,scope,rows.map(f=>f.id)]):rows.map(f=>f.id).join(',');
       if(key===previous)return;
       previous=key;
       $('citations').replaceChildren(...rows.map(f=>{
         const b=el('button','▶ '+f.name+' '+clock(f.mix.boundary??f.mix.at).slice(0,5));b.onclick=()=>open(f);return b;
       }));
+      if(limits&&rows.length)
+        $('citations').append(...review.links(output,rows,limits,author));
     }
   };
 }

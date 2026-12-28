@@ -127,3 +127,5 @@ The scheduler runs on the browser thread in cooperative batches, so background t
 [Find and audition corresponding musical phrases](alignment/README.md) across tempo changes, missing passages and reordered recordings.
 
 [Synapse Translation](translation/README.md) adds beat-locked A/B loops, band isolation and mono monitoring to phrase comparison.
+
+[Synapse Correction](correction/README.md) adds human-reviewed EQ, compression and stereo proposals with three-way audition and recipe export.
