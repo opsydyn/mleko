@@ -261,7 +261,7 @@ export function createSceneEditor({
       message('Draft updated  ·  ' + Object.keys(old).join('  +  '));
     } catch (err) {
       // A rejected value must not look like the checked setting.
-      if (['actor', 'cue', 'part', 'settings', 'motion', 'motionGrid'].includes(s.tab))
+      if (['actor', 'cue', 'part', 'settings', 'motion', 'motionGrid', 'refrain'].includes(s.tab))
         inspect();
       message(err.message, true);
       if (err.retarget) {
@@ -314,7 +314,7 @@ export function createSceneEditor({
     if (s.tab === 'position' && selectedTrack())
       return code(entryFile(), {start:selectedTrack().start, end:selectedTrack().body});
     if (s.tab === 'motionGrid') return motion.revealGrid();
-    if (s.tab === 'motion' || s.tab === 'newMotion') return motion.reveal();
+    if (s.tab === 'motion' || s.tab === 'newMotion' || s.tab === 'refrain') return motion.reveal();
     if (s.tab === 'cue' || s.tab === 'addCue') return code(cues.path, cue());
     if (s.tab === 'settings' || s.mode === 'agents')
       return code(cues.path, { start: cues.startOffset, end: cues.endOffset });
@@ -374,12 +374,14 @@ export function createSceneEditor({
         bpm,
         section: event.section,
         adaptive,
-        signals: adaptive ? motion.signals(unit) : undefined,
+        signals: adaptive ? { ...motion.signals(unit), refrainSignals:motion.signals } : undefined,
         track: isSolo ? undefined : snap.track,
         time: unit,
       });
       $('sceneGlError').hidden = true;
       const statsText = [];
+      if (stats.recall)
+        statsText.push('Recall ' + (stats.recall.index + 1) + ' · ' + Math.round(100 * stats.recall.weight) + '%');
       if (stats.voices) statsText.push(s.voice || 'lead');
       if (stats.count) statsText.push(stats.count + ' × ' + (stats.member || 'members'));
       if (stats.flight) statsText.push(Math.round(stats.flight * 100) + '% flight');
@@ -1043,7 +1045,7 @@ export function createSceneEditor({
     if (s.mode === 'motion') voiceBar();
     if (s.tab === 'position' && selectedTrack()) positionPanel();
     else if (s.tab === 'motionGrid') motion.gridPanel();
-    else if (s.tab === 'motion' || s.tab === 'newMotion') motion.inspect();
+    else if (s.tab === 'motion' || s.tab === 'newMotion' || s.tab === 'refrain') motion.inspect();
     else if (s.tab === 'cue') cueDetails();
     else if (s.tab === 'settings') settings();
     else if (s.tab === 'new' || s.tab === 'duplicate') newEntity(s.tab === 'duplicate');
@@ -1190,7 +1192,9 @@ export function createSceneEditor({
     history();
     message(
       s.mode === 'motion'
-        ? 'Drag a key to move it, pull the right edge to resize or drop an entity onto Shape. Alt moves freely.'
+        ? s.tab === 'refrain'
+          ? 'Compare Original and Return at the same beat. Choose a voice to edit its keys.'
+          : 'Drag a key to move it, pull the right edge to resize or drop an entity onto Shape. Alt moves freely.'
         : s.mode === 'agents'
           ? 'Local trace  ·  No connection to external services.'
           : s.mode === 'solo'

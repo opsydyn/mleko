@@ -589,3 +589,158 @@ body:has(#modules.scening[open] .scMotion) #genreBar {
     font-size: 10px;
   }
 }
+
+/* Original and return use the same colours on the ruler and in the inspector. */
+.moChart.moReturns {
+  --motionRows: var(--shapeHeight, 46px) 40px 40px 22px 30px;
+}
+.moReturns .moTrack {
+  grid-area: 2/2/7/3;
+}
+#sceneWorkspace .moLabelRefrain {
+  text-align: left;
+  color: #ff91b3;
+  font: 600 13px Arial;
+}
+#sceneWorkspace .moLabelRefrain::after {
+  content: '';
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin: 0 0 1px 5px;
+  transform: rotate(45deg);
+  border-top: 1px solid currentColor;
+  border-right: 1px solid currentColor;
+}
+#sceneWorkspace .rfEmpty {
+  padding: 2px 6px;
+  color: #b6c4df;
+  font: 12px Arial;
+}
+.rfOriginal,
+#rfOriginal {
+  --phrase: var(--sea);
+}
+.rfReturn,
+#rfReturn {
+  --phrase: #ff91b3;
+}
+#sceneWorkspace :is(.rfRegion, .rfJump) {
+  border-radius: 5px;
+  color: var(--phrase);
+  border: 1px solid color-mix(in srgb, var(--phrase) 38%, transparent);
+  background: color-mix(in srgb, var(--phrase) 11%, #10172a);
+}
+#sceneWorkspace :is(.rfRegion, .rfJump)[aria-pressed='true'] {
+  border-color: var(--phrase);
+  background: color-mix(in srgb, var(--phrase) 23%, #10172a);
+  z-index: 3;
+}
+#sceneWorkspace .rfRegion {
+  container-type: inline-size;
+  position: absolute;
+  z-index: 1;
+  top: 1px;
+  bottom: 1px;
+  min-width: 2px;
+  padding: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  font: 11px Consolas, monospace;
+}
+@container (width < 135px) {
+  .rfScore {
+    display: none;
+  }
+}
+@container (width < 71px) {
+  .rfKind {
+    display: none;
+  }
+}
+@container (width < 19px) {
+  .rfPair {
+    display: none;
+  }
+}
+.rfCompare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin: 8px 0 10px;
+}
+#sceneWorkspace .rfJump {
+  padding: 7px 2px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.rfJump span {
+  display: block;
+  margin-top: 3px;
+  font: var(--mono);
+  font-size: 11px;
+}
+.rfControls {
+  padding: 8px 0 6px;
+  border-block: var(--hair);
+  color: #c3cbde;
+  font: 12px Arial;
+  text-align: center;
+}
+.rfControls > div:has(input:disabled) {
+  opacity: 0.53;
+}
+#sceneWorkspace #rfMatch {
+  font-size: 12px;
+}
+#sceneInspector:has(.rfControls) .scTitle {
+  min-height: 34px;
+}
+#sceneInspector:has(.rfControls) h3 {
+  margin-bottom: 10px;
+}
+@media (max-height: 840px) and (min-width: 736px) {
+  .moChart.moReturns {
+    --motionRows: var(--shapeHeight, 34px) 31px 34px 20px 24px;
+  }
+}
+@media (max-width: 880px) {
+  #sceneWorkspace #rfMatch {
+    font-size: 11px;
+    padding-inline: 3px;
+  }
+}
+
+/* Preserve the entire timeline in the scrolling workspace. With auto-sized
+   grid rows an overflowing timeline can otherwise collapse to zero height. */
+#modules.scening #sceneWorkspace:has(.moReturns) {
+  grid-template-rows: minmax(290px, 1fr) 49px max-content auto;
+}
+@media (max-height: 770px) and (min-width: 736px) {
+  #modules.scening #sceneWorkspace:has(.moReturns) {
+    grid-template-rows: minmax(260px, 1fr) 42px max-content auto;
+  }
+}
+@media (max-width: 735px) {
+  #modules.scening #sceneWorkspace:has(.moReturns) {
+    grid-template-rows: clamp(235px, 34vh, 335px) 45px 300px max-content auto;
+  }
+}
+@media (max-height: 840px), (max-width: 735px) {
+  #sceneInspector:has(.rfControls) .voiceBar {
+    padding-block: 6px;
+  }
+  #sceneInspector:has(.rfControls) .scTitle {
+    min-height: 25px;
+  }
+  #sceneWorkspace.scMotion #sceneInspector:has(.rfControls) h3 {
+    font-size: 19px;
+    margin-bottom: 5px;
+  }
+  .rfCompare {
+    margin: 6px 0;
+  }
+  #sceneWorkspace .rfJump {
+    padding-block: 5px;
+  }
+}

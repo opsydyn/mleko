@@ -124,6 +124,7 @@ export function createScenePreview(
             : target;
     return {
       layout,
+      recall: layout.recall,
       voices: layout.ensemble?.map(({placement,voice,weights,cue})=>({
         voice, placement, weights, kind:cue.kind
       })),
@@ -528,6 +529,7 @@ export function createScenePreview(
       gl.enable(gl.DEPTH_TEST);
       const { time, beat, kick, air, touch, bass, pan } = state;
       const fit = timeline ? 0.94 / (1 + (layout.ensemble?.[0].flight ?? layout.flight) * 0.27) : 1.04;
+      if (layout.replay) layout.replay.previewZoom = zoom;
       assembly.draw(
         layout,
         time,

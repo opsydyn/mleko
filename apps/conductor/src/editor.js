@@ -169,6 +169,7 @@ function activate(source, plan, { images = new Map() } = {}) {
   quiet();
   seqAt = actx?.currentTime || 0;
   refreshInstrument();
+  takes?.refresh();
   draft(source);
   showScoreEditor();
   if (sheet.open) sheet.close();

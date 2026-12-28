@@ -1,3 +1,5 @@
+import { createRefrainSource } from './refrain-source.mjs';
+
 // The recording view is another projection of the Scene draft. The two
 // lanes deliberately keep their source indices even when their order changes.
 export function createMotionEditor({
@@ -54,6 +56,8 @@ export function createMotionEditor({
   const name = (r) => (r.kind === 'abstract' ? Math.round(r.to * 100) + '%' : r.target);
   const actor = (i) => get().entities.actors[i]?.name;
   let doc,
+    refrain,
+    matches = [],
     source,
     entry,
     grid,
@@ -70,6 +74,8 @@ export function createMotionEditor({
     entry = state.base.options.filename;
     source = files[entry];
     doc = createMotionSource(source, surface, s.voice);
+    refrain = createRefrainSource(source);
+    if (!refrain.span && s.tab === 'refrain') s.tab = 'motion';
     if (doc.rows.length !== (state.result.motion?.length ?? 0))
       throw Error('Edit motion in the project entry.');
     if (fresh) {
@@ -84,6 +90,7 @@ export function createMotionEditor({
         );
         s.focusKey = true;
       }
+      if (refrain.span) focusFirstReturn(s);
     }
     sync();
   }
@@ -95,6 +102,8 @@ export function createMotionEditor({
     events = engine.styleSections(state.result);
     keys = motion?.entries ?? [];
     length = Math.max(0.1, engine.recordingDuration);
+    matches = refrain.span ? engine.refrains(state.lead ?? state.result) : [];
+    s.match = limit(s.match ?? 0, 0, Math.max(0, matches.length - 1));
     s.key = limit(s.key ?? 0, 0, Math.max(0, keys.length - 1));
     const key = keys[s.key];
     if (s.focusKey && key?.time != null) {
@@ -108,6 +117,10 @@ export function createMotionEditor({
         : key.time;
     }
     s.focusKey = false;
+    if (s.focusRefrain) {
+      s.second = matches.length ? poseTime(matches[s.match]) : 0;
+      s.focusRefrain = false;
+    }
     s.second = limit(s.second ?? 0, 0, length);
     if (s.mode === 'motion' && s.tab === 'motion' && doc.rows[s.key]?.target) {
       s.actor = doc.rows[s.key].target;
@@ -132,6 +145,8 @@ export function createMotionEditor({
   function selectSource(offset) {
     if (!doc) return;
     const pos = (n) => source.slice(0, n).replace(/\r\n?/g, '\n').length;
+    if (refrain.span && pos(refrain.span.start) <= offset && offset <= pos(refrain.span.end))
+      return showRefrain();
     const i = doc.rows.findIndex((r) => pos(r.start) <= offset && offset <= pos(r.end));
     if (i >= 0) choose(i);
     else if (
@@ -148,7 +163,8 @@ export function createMotionEditor({
     }
   }
   function reveal() {
-    code(entry, doc.rows[get().s.key]);
+    const { s } = get();
+    code(entry, s.tab === 'refrain' ? refrain.span : doc.rows[s.key]);
   }
   function commit(edit, key) {
     change(() => ({ [entry]: edit() }), {
@@ -331,7 +347,129 @@ export function createMotionEditor({
     }
     inspector.append(panel);
   }
+  function focusFirstReturn(s) {
+    Object.assign(s, {
+      mode: 'motion',
+      tab: 'refrain',
+      match: 0,
+      focusKey: false,
+      focusRefrain: true,
+    });
+  }
+  // Match musical positions even when the tempo changes between occurrences.
+  function poseTime(match, original = false) {
+    return grid.secondsAt((original ? match.from : match.at) + match.beats / 2);
+  }
+  function showRefrain(i = get().s.match, original = false) {
+    const match = matches[i];
+    select({
+      mode: 'motion',
+      tab: 'refrain',
+      match: i,
+      focusKey: false,
+      second: match ? poseTime(match, original) : get().s.second,
+    });
+  }
+  function enableRefrain() {
+    const next = {};
+    focusFirstReturn(next);
+    change(() => {
+      // The physical entry may import its Track through another score.
+      const { state } = get();
+      const snapshot = state.draft.snapshot();
+      const linked = state.base.engine.link(snapshot.source, snapshot.options);
+      if (!linked.ok) throw Error(linked.message);
+      const { track } = createRefrainSource(linked.source);
+      return { [entry]: refrain.update({}, track) };
+    }, next);
+  }
+  const confidence = (m) => (m.similarity * 100).toFixed(1) + '%';
+  function refrainPanel() {
+    const { s } = get();
+    const r = refrain.config, match = matches[s.match];
+    const total = matches.length + (matches.length === 1 ? ' return' : ' returns');
+    title('Refrain', match ? total + ' · ' + confidence(match) + ' match' : 'No returns', false);
+    if (match) {
+      const picker = menu(
+        'Phrase return',
+        matches.map((m, i) => [i, '#' + (i + 1) + ' · ' + timeLabel(m.start) + ' · ' + confidence(m)]),
+        s.match,
+        (v) => {
+          showRefrain(+v);
+          $('rfMatch')?.focus({ preventScroll: true });
+        }
+      );
+      picker.id = 'rfMatch';
+      inspector.append(picker);
+      const compare = el('div', 'rfCompare');
+      for (const original of [true, false]) {
+        const label = original ? 'Original' : 'Return';
+        const id = 'rf' + label;
+        const time = timeLabel(poseTime(match, original));
+        const jump = button(label, () => {
+          showRefrain(s.match, original);
+          $(id)?.focus({ preventScroll: true });
+        }, 'rfJump', 'Compare ' + label + ' at ' + time);
+        jump.id = id;
+        jump.append(el('span', '', time));
+        compare.append(jump);
+      }
+      inspector.append(compare);
+    } else {
+      note('No phrase matched. Try a shorter span, a lower threshold or another recording.');
+    }
+
+    function update(key, value, id) {
+      const detect = ['span', 'step', 'threshold'].includes(key);
+      change(() => ({ [entry]: refrain.update({ [key]: value }) }), {
+        focusRefrain: detect,
+        ...(detect ? { match: 0 } : {}),
+      });
+      $(id)?.focus({ preventScroll: true });
+    }
+    const controls = el('div', 'moResponse rfControls');
+    for (const [key, caption, min, max, inc, help] of [
+      ['span', 'Span (b)', 4, 64, 1, 'Length of each phrase in beats'],
+      ['step', 'Step (b)', 1, Math.min(16, r.span), 1, 'Beats between candidate phrases'],
+      ['threshold', 'Threshold', 0.5, 1, 0.01, 'Minimum similarity for a match'],
+      ['mix', 'Visual mix', 0, 1, 0.01, 'Amount of the earlier visual to bring back'],
+      ['fade', 'Fade (b)', 0, r.span / 2, 0.25, 'Fade in and out in beats'],
+      ['gain', 'Gain', 0, 1, 0.01, 'Strength of recalled gestures'],
+    ]) {
+      const id = 'rf' + cap(key);
+      const box = el('div');
+      box.title = help;
+      const captionNode = el('label', '', caption);
+      captionNode.htmlFor = id;
+      const n = input(help, r[key], (v) => update(key, v === '' ? NaN : +v, id), 'number');
+      Object.assign(n, { id, min, max, step: inc });
+      const slider = input(help + ' slider', '', (v) => update(key, +v, slider.id), 'range');
+      Object.assign(slider, { id: id + 'Slider', min, max, step: inc, value: r[key] });
+      slider.oninput = () => {
+        n.value = slider.value;
+      };
+      if (key === 'gain' && r.gestures === 'off') n.disabled = slider.disabled = true;
+      box.append(captionNode, n, slider);
+      controls.append(box);
+    }
+    inspector.append(controls);
+    const mode = menu('Refrain gestures', choices(['recorded', 'off']), r.gestures,
+      (v) => update('gestures', v, 'rfGestures'));
+    mode.id = 'rfGestures';
+    field('Gestures', mode);
+    const link = button('Source', reveal, 'scLink', 'Show Refrain source');
+    link.id = 'rfSource';
+    const disable = button('Disable', () => {
+      change(() => ({ [entry]: refrain.update(null) }), { tab: 'motion' });
+    }, 'scDanger', 'Remove Refrain from the draft');
+    disable.id = 'rfDisable';
+    const lead = button('Lead-in', () => seek(grid.secondsAt(match.at - 2)), 'scSoft',
+      'Seek two beats before this return');
+    lead.id = 'rfLead';
+    row(...(match ? [lead] : []), link, disable);
+  }
   function inspect() {
+    if (get().s.tab === 'refrain' && refrain.span) return refrainPanel();
     if (get().s.tab === 'newMotion' || !doc.rows.length) return create();
     const { s, entities } = get(),
       i = s.key,
@@ -522,6 +660,11 @@ export function createMotionEditor({
         );
       }
     }
+    if (!refrain.span) {
+      const enable = button('＋ Refrain', enableRefrain, 'scAdd', 'Recognise recurring phrases');
+      enable.id = 'rfEnable';
+      inspector.append(enable);
+    }
   }
   function seek(t) {
     stop();
@@ -603,6 +746,42 @@ export function createMotionEditor({
       };
     }
   }
+  function refrainLane(lane) {
+    if (!matches.length) {
+      lane.append(button('No returns · edit detection', () => showRefrain(), 'rfEmpty'));
+      return;
+    }
+    const { s } = get();
+    const selected = matches[s.match];
+    const sources = new Map();
+    function region(m, i, original, pair) {
+      const start = original ? m.sourceStart : m.start;
+      const end = original ? m.sourceEnd : m.end;
+      const ratio = (end - start) / length;
+      const name = original ? 'Original' : 'Return';
+      const label = name + ' ' + pair + ' · ' + timeLabel(start) + ' – ' + timeLabel(end) +
+        (original ? '' : ' · ' + confidence(m) + ' match');
+      const chip = button('', () => showRefrain(i, original),
+        'rfRegion rf' + name, label);
+      chip.append(el('span', 'rfKind', name + ' '), el('span', 'rfPair', pair));
+      if (!original) chip.append(el('span', 'rfScore', ' · ' + confidence(m)));
+      chip.dataset.match = i;
+      chip.style.left = pct(start / length);
+      chip.style.width = pct(ratio);
+      press(chip, s.tab === 'refrain' && s.match === i);
+      lane.append(chip);
+    }
+    // One source may have multiple returns. Keep its chip paired with the
+    // selected occurrence instead of stacking several identical buttons.
+    matches.forEach((m, i) => {
+      if (!sources.has(m.from)) {
+        const pair = sources.size + 1;
+        sources.set(m.from, pair);
+        region(m, selected.from === m.from ? s.match : i, true, pair);
+      }
+      region(m, i, false, sources.get(m.from));
+    });
+  }
   function lanes() {
     const { s, state } = get();
     const scroll = timeline.scrollLeft;
@@ -632,7 +811,7 @@ export function createMotionEditor({
           tiersFor(state.base.engine.motionTimeline(track).entries).depth))
       : ownDepth;
     if (depth > 1) chart.style.setProperty('--shapeHeight', depth * 24 + 2 + 'px');
-    chart.style.minWidth = Math.max(715, timeline.clientWidth * scale) + 'px';
+    chart.style.minWidth = 'max(715px, ' + scale * 100 + '%)';
     const ruler = el('div', 'moRuler'),
       lanes = {};
     const idle = keys.filter((k) => k.status !== 'key' || k.time > length);
@@ -645,17 +824,25 @@ export function createMotionEditor({
     count.disabled = !idle.length;
     count.id = 'moInactive';
     chart.append(count, ruler);
-    const blend = !!state.lead?.voices || !!doc.dynamics || doc.rows.some((row) => row.momentum);
+    const blend = !!refrain.span || !!state.lead?.voices || !!doc.dynamics || doc.rows.some((row) => row.momentum);
     chart.classList.toggle('moCurves', blend);
+    chart.classList.toggle('moReturns', !!refrain.span);
     const group = el('div', 'moTrack');
     for (const [lane, caption] of [
       ['shape', 'Shape'],
       ...(blend ? [['blend', 'Blend']] : []),
       ['abstract', 'Abstract'],
       ['sections', 'Sections'],
+      ...(refrain.span ? [['refrain', 'Refrain']] : []),
     ]) {
       const l = el('div', 'moLane mo' + cap(lane));
-      const tag = el('div', 'moLabel moLabel' + cap(lane), caption);
+      const tag = lane === 'refrain'
+        ? button(caption, () => showRefrain(), 'moLabel moLabelRefrain', 'Edit Refrain')
+        : el('div', 'moLabel moLabel' + cap(lane), caption);
+      if (lane === 'refrain') {
+        tag.id = 'rfOpen';
+        press(tag, s.tab === 'refrain');
+      }
       chart.append(tag);
       lanes[lane] = l;
       group.append(l);
@@ -673,6 +860,7 @@ export function createMotionEditor({
       }
     }
     const w = Math.max(580, timeline.clientWidth * scale - 140);
+    if (refrain.span) refrainLane(lanes.refrain);
     const beats = grid.beatAt(length);
     const major = Math.max(1, Math.ceil(((beats / grid.beats) * 55) / w));
     const stride = major > 2 ? grid.beats * major : Math.max(1, Math.ceil((beats * 6) / w));
@@ -814,7 +1002,10 @@ export function createMotionEditor({
     chart.append(group);
     timeline.replaceChildren(chart);
     timeline.scrollLeft = scroll;
-    const selected = timeline.querySelector('[data-motion][aria-pressed=true]');
+    const match = matches[s.match];
+    const original = match && s.second >= match.sourceStart && s.second < match.sourceEnd;
+    const selected = timeline.querySelector('[data-motion][aria-pressed=true]') ??
+      timeline.querySelector((original ? '.rfOriginal' : '.rfReturn') + '[aria-pressed=true]');
     if (selected) {
       const area = timeline.getBoundingClientRect(),
         l = selected.getBoundingClientRect().left - area.left;
@@ -824,6 +1015,11 @@ export function createMotionEditor({
   function tick() {
     const { s } = get();
     if (needle) needle.style.left = pct(s.second / length);
+    const m = matches[s.match];
+    if (s.tab === 'refrain' && m && $('rfOriginal')) {
+      press($('rfOriginal'), s.second >= m.sourceStart && s.second < m.sourceEnd);
+      press($('rfReturn'), s.second >= m.start && s.second < m.end);
+    }
     const beat = grid.beatAt(s.second);
     $('moPosition').textContent =
       beat < 0
@@ -868,9 +1064,12 @@ export function createMotionEditor({
         'Cannot decode that recording in this browser. The previous clock is intact.',
         true
       );
-    get().s.focusKey = true;
+    if (refrain.span) focusFirstReturn(get().s);
+    else get().s.focusKey = true;
     render();
-    message('Motion and styles now follow ' + file.name + '.');
+    message(refrain.span
+      ? matches.length + (matches.length === 1 ? ' return in ' : ' returns in ') + file.name
+      : 'Motion and styles now follow ' + file.name + '.');
   }
   $('moAudio').onclick = () => $('moFile').click();
   $('moFile').onchange = (e) => {
@@ -892,6 +1091,8 @@ export function createMotionEditor({
   });
   function reset() {
     doc = null;
+    matches = [];
+    refrain = null;
     ticket++;
     pause();
   }

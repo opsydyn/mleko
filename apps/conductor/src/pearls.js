@@ -104,6 +104,7 @@ function selectPearls(enabled) {
       pin.setAttribute('aria-disabled', String(!sampleReady(k)));
     }
   });
+  takes?.refresh();
   invalidate();
 }
 function stopPearl(voice, when = null) {

@@ -55,7 +55,77 @@ export function createTakeModel() {
     const first = Math.ceil(timeline.beatAt(startTime));
     return validated(events).map(e => ({ ...e, at: timeline.secondsAt(first + e.beat) }));
   }
-  return { maxEvents, maxBeat, maxBytes, tap, read, write, clock, plan };
+  // A local placement is never part of a portable take. A recording starts
+  // at a song time, while a manually attached take starts on a chosen phrase.
+  // Keep the tap offsets in beats and resolve seconds at the return, so both
+  // tempo changes and a wrapping transport preserve timing.
+  function recalls(events, matches, grid, length, placement, gain) {
+    const empty = { count: 0, returns: 0, window: () => [] };
+    if (!events.length || !matches.length || !placement || !gain) return empty;
+    check(Number.isFinite(gain) && gain > 0 && gain <= 1 && Number.isFinite(length) && length > 0);
+    const taps = validated(events);
+    const first = grid.beatAt(0), period = grid.beatAt(length) - first;
+    const manual = Number.isFinite(placement.from);
+    check(period > 0 && (manual || (Number.isFinite(placement.time) && placement.time >= 0)));
+    const zero = manual ? placement.from - taps[0].beat : grid.beatAt(placement.time % length);
+    const timed = taps.map(tap => {
+      const beat = zero + tap.beat;
+      const position = manual ? beat : beat - Math.floor((beat - first) / period) * period;
+      return { key: tap.key, pressure: tap.pressure * gain, beat: +position.toFixed(5) };
+    }).sort((a,b) => a.beat - b.beat);
+    // Each event belongs to a half-open source interval. A tap exactly on a
+    // boundary sounds once. Duplicate identical hits collapse to the last one.
+    const groups = new Map(), phrases = [];
+    let count = 0;
+    for (const { from, at, beats, start, end } of matches) {
+      if (manual && from !== placement.from) continue;
+      if (from > timed.at(-1).beat || from + beats <= timed[0].beat) continue;
+      const key = from + '/' + beats;
+      if (!groups.has(key)) {
+        const offsets = new Map();
+        for (const tap of timed) {
+          if (tap.beat < from) continue;
+          if (tap.beat >= from + beats) break;
+          const delta = +(tap.beat - from).toFixed(5);
+          offsets.set(delta + '/' + tap.key, { ...tap, delta });
+        }
+        groups.set(key, [...offsets.values()]);
+      }
+      const offsets = groups.get(key);
+      if (offsets.length) {
+        count += offsets.length;
+        phrases.push({ start, end, at, offsets });
+      }
+    }
+    if (!phrases.length) return empty;
+    // Scan only the disjoint return intervals intersecting this audio tick.
+    // Avoid allocating one event for every tap × occurrence up front.
+    function window(begin, stop) {
+      if (!(Number.isFinite(begin) && Number.isFinite(stop) && stop > begin)) return [];
+      const due = [];
+      for (let lap = Math.floor(begin / length); lap * length < stop; lap++) {
+        const origin = lap * length;
+        let lo = 0, hi = phrases.length;
+        while (lo < hi) {
+          const m = (lo + hi) >>> 1;
+          if (phrases[m].end + origin <= begin) lo = m + 1;
+          else hi = m;
+        }
+        for (let i = lo; i < phrases.length && phrases[i].start + origin < stop; i++) {
+          const match = phrases[i];
+          for (const { key, pressure, delta } of match.offsets) {
+            const beat = match.at + delta;
+            const at = grid.secondsAt(beat) + origin;
+            if (at >= stop) break;
+            if (at >= begin) due.push({ key, pressure, beat, at });
+          }
+        }
+      }
+      return due;
+    }
+    return { count, returns: phrases.length, window };
+  }
+  return { maxEvents, maxBeat, maxBytes, tap, read, write, clock, plan, recalls };
 }
 
 // Stage adapter. Cue against the audio clock independently of the GPU. Use
@@ -84,6 +154,11 @@ export function createPortableTakes() {
       <button id="takeWrite" title="Save beat offsets, pad numbers and pressure only">Save</button>
       <button id="takeClose" aria-label="Close takes">✕</button>
     </div>
+    <div id="takeRefrain" hidden>
+      <button id="takeRecall" aria-pressed="false" title="Play recorded taps again when their phrase returns">Recall</button>
+      <select id="takeRecallSource" aria-label="Source phrase for gestures"></select>
+      <span id="takeRecallStatus" role="status"></span>
+    </div>
     <div id="takeRoll">
       <div id="takeLane" role="group" aria-label="Taps in beats"></div>
       <div id="takeCursor" hidden></div>
@@ -107,8 +182,127 @@ export function createPortableTakes() {
   const history = [];
   let events = [], selected = 0, mode = '', working = false, range = 4;
   let clock, first, queue, pulses, skipped, tickId, source, plan, bank;
+  const recallBar = by('takeRefrain'), arm = by('takeRecall'), link = by('takeRecallSource');
+  const recallStatus = by('takeRecallStatus');
+  // History may hold an epoch and a time, never an old AudioBuffer.
+  let recording = phrase, epoch = 0, placement = null;
+  let enabled = true, lastPatch, lastBank, lastMatches, choices = [];
+  let schedule, alarm = null, through = 0, fired = [], hits = 0;
+  function cancelRecall() {
+    if (alarm === null) return;
+    clearInterval(alarm);
+    alarm = null;
+    fired = [];
+    // Only the automatic returns are silenced. Direct performance continues.
+    quiet(false);
+  }
+  function tickRecall() {
+    if (!playing || !stageActive || !enabled || phrase !== recording ||
+        patch !== lastPatch || pearlMode() !== lastBank || mode === 'replay' || demo)
+      return cancelRecall();
+    const t = actx.currentTime - origin;
+    const until = t + 0.125;
+    // Never replay the intervening gestures on a late tick. A single moving
+    // frontier prevents duplicates even when a new tap updates the live plan.
+    if (until > through) {
+      for (const { key, pressure, at } of schedule.window(Math.max(through, t - 0.04), until)) {
+        const when = Math.max(origin + at, actx.currentTime + 0.003);
+        if (!lastBank && !sampleReady(key - 1)) continue;
+        if (lastBank) playPearl(key - 1, when, pressure);
+        else pluck(key - 1, when, at % period, true, pressure);
+        fired.push({ key, when });
+      }
+      through = until;
+    }
+    while (fired.length && fired[0].when <= actx.currentTime) {
+      const { key, when } = fired.shift();
+      if (lastBank) triggerPearl(key, when);
+      recallStatus.textContent = 'Recalled ' + key + ' · ' + (++hits) + ' played';
+      recallStatus.dataset.hits = String(hits);
+    }
+  }
+  function refresh() {
+    const changed = phrase !== recording;
+    if (changed) {
+      recording = phrase;
+      epoch++;
+      placement = null;
+    }
+    const bankNow = pearlMode();
+    const config = patch?.refrain;
+    const matches = config ? engine.refrains() : null;
+    const newMap = changed || lastMatches !== matches;
+    if (lastPatch !== patch || lastBank !== bankNow || newMap) {
+      cancelRecall();
+      hits = 0;
+      lastPatch = patch;
+      lastBank = bankNow;
+      lastMatches = matches;
+      choices = [...new Map((matches ?? []).map(m => [m.from, m.sourceStart])).entries()]
+        .sort((a,b) => a[0] - b[0]);
+    }
+    recallBar.hidden = !config;
+    opener.classList.remove('hasRecall');
+    if (!config) return;
+    if (placement?.epoch !== epoch) placement = null;
+    if (placement?.from != null && !choices.some(([from]) => placement.from === from))
+      placement = { ...placement, from: null };
+    const asPlayed = placement?.time != null;
+    const bound = asPlayed || placement?.from != null;
+    const allowed = config.gestures === 'recorded' && config.gain > 0 && !!matches.length;
+    const armed = allowed && enabled && (bound || !events.length);
+    arm.disabled = !allowed || working || mode === 'replay';
+    arm.setAttribute('aria-pressed',String(armed));
+    link.disabled = !allowed || working || !!mode || !events.length;
+    const label = asPlayed ? 'As played' : 'Link a phrase…';
+    if (newMap || link.options[0]?.text !== label) {
+      link.replaceChildren(new Option(label,''));
+      for (const [from,start] of choices)
+        link.add(new Option('From ' + textWhen(start) + ' · beat ' + digits(from), String(from)));
+    }
+    link.value = placement?.from == null ? '' : String(placement.from);
+    schedule = bound && allowed
+      ? model.recalls(events, matches, engine.styleTimeline(), period, placement, config.gain)
+      : null;
+    const pending = mode === 'record' && first === null;
+    const count = schedule?.count ?? 0;
+    const ready = armed && count > 0 && !pending && !working && mode !== 'replay' && !demo;
+    recallStatus.dataset.hits = String(hits);
+    recallStatus.textContent =
+      config.gestures !== 'recorded' || !config.gain ? 'Gestures off in score' :
+      !matches.length ? 'No returning phrases' :
+      !enabled ? 'Recall off' :
+      demo ? 'Paused during demo' :
+      mode === 'replay' ? 'Paused during manual replay' :
+      pending || !events.length ? 'Record during a source phrase' :
+      !bound ? 'Choose a source to link this take' :
+      !count ? 'No taps in a source phrase' :
+      count + (count === 1 ? ' tap' : ' taps') + ' · ' + schedule.returns +
+        (schedule.returns === 1 ? ' return' : ' returns') + ' · ' +
+        digits(config.gain * 100) + '%';
+    opener.classList.toggle('hasRecall', ready);
+    if (!ready || !playing || !stageActive) return cancelRecall();
+    if (alarm === null) {
+      through = Math.max(held, actx.currentTime - origin);
+      alarm = setInterval(tickRecall, 20);
+      tickRecall();
+    }
+  }
+  arm.onclick = () => {
+    if (events.length && placement?.time == null && placement?.from == null && choices.length) {
+      placement = {epoch,from:choices[0][0]};
+      enabled = true;
+    } else enabled = !enabled;
+    refresh();
+  };
+  link.onchange = () => {
+    cancelRecall();
+    placement = { ...placement, epoch, from: link.value === '' ? null : +link.value };
+    enabled = true;
+    refresh();
+  };
   function save() {
-    history.push({ events: events.slice(), selected });
+    history.push({ events: events.slice(), selected, placement });
     if (history.length > 32) history.shift();
   }
   function select(index) {
@@ -157,6 +351,7 @@ export function createPortableTakes() {
     });
     select(selected);
     cursor.hidden = true;
+    refresh();
     status(text || (empty ? how : events.length + (events.length === 1 ? ' tap' : ' taps') +
       ' · ' + digits(events.at(-1).beat) + ' beats · Replay on the current bank'));
   }
@@ -169,11 +364,14 @@ export function createPortableTakes() {
   }
   function capture(k, pressure = 1) {
     if (mode !== 'record' || !playing) return;
-    const position = clock.beatAt(Math.max(held, actx.currentTime - origin));
+    const elapsed = Math.max(held, actx.currentTime - origin);
+    const position = clock.beatAt(elapsed);
     if (first === null) {
       save();
       first = position;
+      placement = { epoch, time: elapsed % period };
       events = [];
+      hits = 0;
     }
     const offset = Math.max(0, position - first);
     if (offset > model.maxBeat) return stop();
@@ -273,6 +471,7 @@ export function createPortableTakes() {
       return render('Use 0–256 beats, key 1–9 and 1–100% level.');
     }
     save();
+    cancelRecall();
     events[selected] = revised;
     events.sort((a, b) => a.beat - b.beat);
     selected = events.indexOf(revised);
@@ -281,12 +480,15 @@ export function createPortableTakes() {
   for (const box of [beatBox, keyBox, forceBox]) box.onchange = alter;
   by('takeDelete').onclick = () => {
     save();
+    cancelRecall();
     events.splice(selected, 1);
     selected = Math.max(0, selected - 1);
     render();
   };
   by('takeUndo').onclick = () => {
-    ({ events, selected } = history.pop());
+    cancelRecall();
+    hits = 0;
+    ({ events, selected, placement } = history.pop());
     render();
   };
   by('takeWrite').onclick = () => downloadScore('Mleko.take.json', model.write(events));
@@ -302,6 +504,9 @@ export function createPortableTakes() {
       if (file.size > model.maxBytes) throw Error('Take exceeds 64 KiB.');
       const loaded = model.read(await file.text());
       save();
+      cancelRecall();
+      hits = 0;
+      placement = null;
       events = loaded;
       selected = 0;
       message = 'Opened ' + events.length + ' taps · Replay on the current bank';
@@ -313,5 +518,9 @@ export function createPortableTakes() {
     }
   };
   render();
-  return { capture, stop };
+  function stopTransport() {
+    stop();
+    cancelRecall();
+  }
+  return { capture, stop: stopTransport, refresh, transportStart: refresh };
 }

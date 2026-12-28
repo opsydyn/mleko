@@ -11,6 +11,8 @@ struct Patch {
     styles_at: u64 = 0
     motion: Vec<MotionRow> = []
     motion_at: u64 = 0
+    refrain: Refrain = Refrain {}
+    refrain_at: u64 = 0
     stage: bool = false
     fabric: bool = false
     weave: Weave = Weave {}
@@ -392,6 +394,11 @@ fn parse(source: [u8]) -> Patch fails { Problem } {
             group = if receiver == .Fabric { 2u32 } else { 0u32 }
             if receiver == .Surface || receiver == .MilkPreset { p.route(mut patch.routes)? }
             else { p.motion(mut patch.weave)? }
+        } else if p.take("refrain")? {
+            group = 0
+            if patch.refrain_at > 0 { fail Problem { at: start, message: "Duplicate refrain block" } }
+            patch.refrain_at = start
+            patch.refrain = p.refrain()?
         } else if p.take("motion")? {
             group = 0
             if patch.motion.len() > 0 { fail Problem { at: start, message: "Duplicate motion block" } }
@@ -476,7 +483,7 @@ fn parse(source: [u8]) -> Patch fails { Problem } {
             p.declaration(mut patch)?
             group = declaration_group(p.names[p.names.len()-1].kind)
         } else {
-            fail Problem { at: p.at, message: "Expected source, let, listen, bind, styles, motion, discover, place, on, dance, swarm, show or closing brace" }
+            fail Problem { at: p.at, message: "Expected source, let, listen, bind, styles, motion, refrain, discover, place, on, dance, swarm, show or closing brace" }
         }
         patch.parts.push(Part { at: start, group })
     }
@@ -484,6 +491,9 @@ fn parse(source: [u8]) -> Patch fails { Problem } {
     p.expect("}")?
     if p.at != p.code.len() { fail Problem { at: p.at, message: "Unexpected text after score" } }
     patch.routes.resolve(patch.forms, p.at)?
+    if patch.refrain_at > 0 && patch.motion.len() == 0 {
+        fail Problem { at: patch.refrain_at, message: "Refrain needs a motion block" }
+    }
     if patch.motion.len() > 0 {
         if !patch.routes.timeline { fail Problem { at: patch.motion_at, message: "Motion needs a choreograph block" } }
         resolve_motion(mut patch.motion, patch.forms)?

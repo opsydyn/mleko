@@ -2,6 +2,13 @@
 set -eu
 cd "$(dirname "$0")"
 mkdir -p evidence
+if command -v ffmpeg >/dev/null 2>&1; then
+  node tools/check-repeats.mjs >evidence/repeats-audio.json
+fi
+python3 -B tests/refrain.py
+RECALL_SCREENSHOT=evidence/RefrainGestures.png python3 -B tests/refrain-gestures.py >evidence/refrain-gestures.json
+node tools/refrain-report.mjs
+python3 -B tests/refrain-guide.py >evidence/refrain-guide.json
 node tools/check-dynamics.cjs >evidence/dynamics-reference.json
 python3 -B tests/dynamics.py
 python3 -B tests/momentum-vertices.py Dynamics

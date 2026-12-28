@@ -1,5 +1,6 @@
 // Fixed Wasm workspace. Views are refreshed if the compiler grows memory.
 // The visual front end adds typed geometry. Blood owns the audio and clock.
+import { createRefrainDetector } from './repeats.mjs';
 import { readEnsemble } from './ensemble.mjs';
 import { createMotionClock } from './motion-clock.mjs';
 import { createStyleClock } from './style-clock.mjs';
@@ -31,11 +32,59 @@ export async function makeEngine(binary, data, defaults = {}) {
   const output = reserve(Uint8Array, 512);
   // Compile into a transaction buffer, never the active render slots.
   const partIndex = reserve(Uint32Array, 1025);
-  const wire = reserve(Float64Array, 1969);
+  const wire = reserve(Float64Array, 1976);
   const styleClock = createStyleClock(wasm, reserve, refreshViews, styleSections);
   const motionClock = createMotionClock(wasm, reserve, refreshViews, styleClock);
   const ensembleInput = reserve(Float64Array, 24), ensembleOutput = reserve(Float64Array, 12);
   const groups = new WeakMap();
+  const detectRepeats = createRefrainDetector(wasm, reserve, refreshViews);
+  const recallResult = reserve(Float64Array, 3);
+  const acoustic = new WeakMap(), noMatches = Object.freeze([]);
+  let matches = new WeakMap();
+  // Cache by recording and grid so tweaking a fade doesn't repeat the scan.
+  function refrains(score = current) {
+    const features = acoustic.get(structure);
+    if (!score?.refrain || !features) return noMatches;
+    if (matches.has(score)) return matches.get(score);
+    const grid = styleClock.resolve(score).timeline;
+    const r = score.refrain;
+    const key = JSON.stringify([r.span,r.step,r.threshold,score.grid]);
+    const cache = features.matches;
+    if (!cache.has(key)) {
+      const pairs = detectRepeats(features,grid,r);
+      const schedule = pairs.map(({from,at,beats,similarity},index) => Object.freeze({
+        index,from,at,beats,similarity,
+        start:grid.secondsAt(at),end:grid.secondsAt(at+beats),
+        sourceStart:grid.secondsAt(from),sourceEnd:grid.secondsAt(from+beats),
+      }));
+      if (cache.size >= 8) cache.delete(cache.keys().next().value);
+      cache.set(key,Object.freeze(schedule));
+    }
+    const result = cache.get(key);
+    matches.set(score, result);
+    return result;
+  }
+
+  function recallAt(seconds, score = current) {
+    if (!score?.refrain || !Number.isFinite(seconds)) return null;
+    const schedule = refrains(score);
+    let lo = 0, hi = schedule.length;
+    while (lo < hi) {
+      const i = (lo + hi) >>> 1;
+      if (schedule[i].start <= seconds) lo = i + 1;
+      else hi = i;
+    }
+    const item = schedule[lo-1];
+    if (!item || seconds >= item.end) return null;
+    const grid = styleClock.resolve(score).timeline;
+    const beat = Math.max(item.at,grid.beatAt(seconds));
+    const {mix,fade} = score.refrain;
+    refreshViews();
+    if (wasm.mleko_recall_at(beat,item.from,item.at,item.beats,mix,fade,
+        recallResult.ptr,recallResult.size) !== 3) return null;
+    const [sourceBeat,weight,phase] = recallResult.view;
+    return { ...item,sourceBeat,sourceTime:grid.secondsAt(sourceBeat),weight,phase };
+  }
   let draftTracks = new WeakMap();
   const styleCode = reserve(Float64Array, 604);
   const styleInput = reserve(Float64Array, 4),
@@ -101,6 +150,7 @@ export async function makeEngine(binary, data, defaults = {}) {
   function setStructure(map) {
     structure = map;
     styleClock.reset(map);
+    matches = new WeakMap();
     draftTracks = new WeakMap();
     sectionCache = new WeakMap();
     unlayeredEvents =
@@ -259,6 +309,12 @@ export async function makeEngine(binary, data, defaults = {}) {
     const kind = ['', 'stage', 'weave', 'hybrid'][flags & 3];
     const record = { ok: true, kind, title: text };
     motionClock.compile(record, wire.view, visual.actorNames);
+    if (wire.view[1969]) {
+      const [span,step,threshold,mix,fade,mode,gain] = wire.view.subarray(1969);
+      record.refrain = Object.freeze({
+        span,step,threshold,mix,fade,gestures: mode ? 'recorded' : 'off',gain,
+      });
+    }
     if (project) record.imports = project.imports;
     styleClock.compile(record, wire.view);
     if (linked) {
@@ -530,7 +586,7 @@ export async function makeEngine(binary, data, defaults = {}) {
       bpm[i] = s[0];
       hits[i] = Number(s[10] === at + 1);
     }
-    return detectStructure(power, low, air, bpm, hits, (start, end, first, next) => {
+    const map = detectStructure(power, low, air, bpm, hits, (start, end, first, next) => {
       refreshViews();
       const out = probe.opening;
       let j = 0;
@@ -541,6 +597,10 @@ export async function makeEngine(binary, data, defaults = {}) {
       }
       return wasm.mleko_confirm_grid(out.ptr, j, first, next) === 1;
     });
+    // Retain the three 100 Hz measurements with this scan only. Keeping
+    // them private also keeps project archives and gesture files audio-free.
+    acoustic.set(map, {power,low,air,duration:buffer.length/48000,matches:new Map()});
+    return map;
   }
   function frame(sample) {
     if (!current?.rows) throw Error('No active stage');
@@ -783,6 +843,15 @@ export async function makeEngine(binary, data, defaults = {}) {
   }
   function blendAt(time, weights, score = current) {
     if (!score?.styles) return weights;
+    const recall = recallAt(time,score);
+    if (!recall?.weight) return styleAt(time,weights,score);
+    const source = styleAt(recall.sourceTime,weights,score);
+    if (recall.weight === 1) return source;
+    const live = {...styleAt(time,weights,score)};
+    for (const k of genres) live[k] += (source[k]-live[k])*recall.weight;
+    return live;
+  }
+  function styleAt(time, weights, score) {
     const { program, timeline } = styleClock.resolve(score);
     if (!program) return weights;
     const events = styleSections(score);
@@ -829,6 +898,13 @@ export async function makeEngine(binary, data, defaults = {}) {
     const [other, trance, techno, metal] = styleOutput.view;
     return { other, trance, techno, metal };
   }
+  // Keep the conductor on the same dissolve as the 3D surfaces. Section,
+  // transport and user controls still belong to the current performance.
+  function cueControls({cue, phase, flight}) {
+    return { ...cue.controls, abstract:cue.abstract, morph:phase, flight,
+      explode:Number(cue.kind === 'explode'),
+      reassemble:Number(cue.kind === 'reassemble'), cuePhase:cue.progress };
+  }
   function driveMilk(time, signals = {}) {
     const { events, lo, section, kind, tempo, beat } = musicClock(time);
     const elapsed = section ? time - section.time : 0;
@@ -870,15 +946,12 @@ export async function makeEngine(binary, data, defaults = {}) {
       const layout = current.motion
         ? motionAt(time, current, input)
         : cueAt(beat, arrangement, input);
-      const cue = layout.cue;
-      Object.assign(music, cue.controls, {
-        abstract: signals?.manualAbstract ?? cue.abstract,
-        morph: layout.phase,
-        flight: layout.flight,
-        explode: Number(cue.kind === 'explode'),
-        reassemble: Number(cue.kind === 'reassemble'),
-        cuePhase: cue.progress,
-      });
+      if (layout.replay?.present) {
+        const a = cueControls(layout.replay.present);
+        const b = cueControls(layout.replay.memory);
+        for (const k of Object.keys(a)) music[k] = a[k] + (b[k]-a[k])*layout.recall.weight;
+      } else Object.assign(music, cueControls(layout));
+      music.abstract = signals?.manualAbstract ?? music.abstract;
     } else {
       const frame = time * 10,
         i = Math.floor(frame),
@@ -1036,6 +1109,17 @@ export async function makeEngine(binary, data, defaults = {}) {
   // Sample an applied or checked draft without swapping the live render plan.
   // The scene preview, the Stage renderer and Milk's conductor call this path.
   function motionAt(seconds, score = current, signals = {}) {
+    const recall = recallAt(seconds,score);
+    if (!recall?.weight) return rawAt(seconds,score,signals);
+    // Evaluate the source directly, without recursively following its links.
+    // The host can supply archived features. Live gesture inputs are retained.
+    const past = signals.refrainSignals?.(recall.sourceTime) ?? {};
+    const memory = rawAt(recall.sourceTime,score,{ ...signals,...past });
+    const present = recall.weight < 1 ? rawAt(seconds,score,signals) : null;
+    return { ...(recall.weight >= 0.5 ? memory : present), recall,
+      replay: {memory,present,past} };
+  }
+  function rawAt(seconds, score, signals) {
     const group = groups.get(score);
     if (!group) return voiceAt(seconds,score,signals);
     const layers = group.map(track => voiceAt(seconds,track,signals));
@@ -1113,6 +1197,8 @@ export async function makeEngine(binary, data, defaults = {}) {
       return styleClock.resolve(score).timeline;
     },
     blendAt,
+    refrains,
+    recallAt,
     motionAt,
     voiceAt,
     motionTimeline(score = current) {

@@ -1,5 +1,45 @@
 # Mleko compiler and signal routing
 
+## Refrain
+
+The [Refrain score](Refrain.mleko) defines one policy at score scope. A linked entry can use the Track imported from its stage. Declare the block in the entry alongside `motion`, outside the individual voices. The argument order is fixed.
+
+```mleko
+refrain(song, span: 8beat, step: 4beat, threshold: 0.70) {
+  visuals(mix: 1, fade: 1beat)
+  gestures(mode: recorded, gain: 0.8)
+}
+```
+
+| Argument | Type and range | Effect |
+| --- | --- | --- |
+| `song` | Bound `Track` | Use the active local recording and its musical grid |
+| `span` | 4–64 whole beats | Length of the source and each return |
+| `step` | 1–16 whole beats, at most span | Distance between candidate starts, beginning at beat zero |
+| `threshold` | 0.5–1 | Minimum similarity, inclusive |
+| `mix` | 0–1 | Maximum contribution of the remembered pose and style. Zero allows gestures alone |
+| `fade` | 0 to half the span, in beats | Duration of each edge of the visual dissolve. Zero cuts immediately |
+| `mode` | `recorded` or `off` | Allow or suppress the performer's recorded taps on returns |
+| `gain` | 0–1 | Multiplier on the pressure of recalled taps. Zero silences them |
+
+### How phrases are chosen
+
+The host decodes audio locally at 48 kHz, downmixing multichannel input for analysis. Blood measures full-band, low and high-frequency energy at 10 ms intervals. The host supplies quarter-beat boundaries from the same grid as Motion, including tempo changes. [Blood](engine/repeats.blood) integrates each interval, rejects quiet, half-empty and overly uniform candidates and compares the varying bands with normalized correlation. Each band contributes 30% from its overall contour and 70% after removing its average one-beat pattern. This reduces accidental matches on a common drum pulse. The search compares recent candidates plus a bounded index of earlier windows with similar energy contours.
+
+For each eligible return, the best qualifying earlier candidate wins. Returns cannot overlap each other or become source material. One source can have many returns. A displayed percentage is the similarity of these features. It has no calibrated probability interpretation. Repeating rhythms can match even when the notes differ, and a changed arrangement, a shifted downbeat or an inaccurate tempo can hide a reprise. Use a smaller step for finer alignment. The search covers the first 65,536 complete beats and up to 1,024 returns. Missing or insufficient evidence leaves the authored choreography intact.
+
+### Playback
+
+`engine.refrains(score)` gives the immutable pairs for the current scan. `from`, `at` and `beats` are beat coordinates or durations. `sourceStart`, `sourceEnd`, `start` and `end` are seconds. The intervals include their start and exclude their end. `engine.recallAt(seconds, score)` returns null outside a return. Inside, Blood maps the current beat offset back to the original and supplies `sourceBeat`, `phase` and the visual `weight`. The host converts that beat back to `sourceTime`. The smaller distance to either edge, divided by fade and clamped to 0–1, drives the quintic curve `mix * t³ * (10 - 15t + 6t²)`.
+
+Motion evaluates every voice, pose, abstraction and coupling at source time. At partial weights WebGL renders each pose with its own depth test and dissolves the two colour images. The preview also reads original acoustic features for the rig. The live Stage keeps current audio, manual inputs and feedback history running. Authored style weights and Milk cue controls follow the dissolve. Seeking or editing the score recomputes the pose directly. There is no video buffer or recorded screen history.
+
+Takes captures key 1–9, beat and pressure. Phrases use the original beat offsets even when the return is at another tempo. Gesture gain and mode are independent of visual mix and fade. A take is limited to 256 taps over 256 beats. Playback calls the available pads in the current bank. A changing live-cut bank may give the same key a different sound. A saved take holds only the relative events. Loading a recording clears the association and an imported take requires an explicit source choice. Scheduling uses the Web Audio clock and stops on a seek, pause or disarm. Replayed taps never feed back into the recording.
+
+### Native interface
+
+[The Blood parser](engine/refrain.blood) extends the compile transaction to 1,976 doubles for scores with Refrain. Slots 1969–1975 hold span, step, threshold, mix, fade, recorded (0 or 1) and gain. Clear the scratch record before reuse. Earlier scores keep their existing layout. `mleko_repeat_bins` accepts three planar f32 feature streams and fractional f64 hop boundaries and writes interleaved f32 bins. `mleko_repeat_find` writes f64 triples of source beat, return beat and similarity, returning the number of rows plus one. `mleko_recall_at` writes three doubles for beat, weight and phase. A native return of zero indicates invalid input or an inactive interval. See the [adapter](src/repeats.mjs) and [round-trip tests](tests/refrain.test.mjs).
+
 ## Score imports
 
 A complete score may select one **stage**, one **weave** and one **scene**, in any order. Write the import declarations directly after the opening brace, before other statements. The filenames use relative POSIX paths and the `.mleko` extension. Existing scores need no export declarations. They must compile independently, including the parts the parent does not select.
@@ -477,7 +517,7 @@ Clear slots 720–1327 before reuse. A grid for a motion-only scene can use slot
 
 ### Optional motion program
 
-Allow 1969 f64 slots for scores with motion in either ABI, clearing the scratch record before reuse. Slot 1328 is the count, followed by 10 doubles per key. Each row has anchor kind, coordinate or occurrence, signed offset, action, actor index, duration, duration unit, twist or abstraction, action payload and spread. For explosions the payload is the population. For morphs it is 0 for omitted momentum, 1 for carry, and 2 for reset. For morphs the spread slot is zero without dynamics. With dynamics it holds 1 + I + 1001 D + 1002001 S, where I, D and S are the three controls in integer thousandths. Other actions require zero payload. Actions 1–5 are show, morph, explode, reassemble and abstract. Units 4–6 are beat, bar and phrase. [Blood](engine/motion.blood) validates all references and resolves lexical entity identities to indices.
+Allow 1969 f64 slots for motion alone or 1976 with Refrain in either ABI, clearing the scratch record before reuse. Slot 1328 is the count, followed by 10 doubles per key. Each row has anchor kind, coordinate or occurrence, signed offset, action, actor index, duration, duration unit, twist or abstraction, action payload and spread. For explosions the payload is the population. For morphs it is 0 for omitted momentum, 1 for carry, and 2 for reset. For morphs the spread slot is zero without dynamics. With dynamics it holds 1 + I + 1001 D + 1002001 S, where I, D and S are the three controls in integer thousandths. Other actions require zero payload. Actions 1–5 are show, morph, explode, reassemble and abstract. Units 4–6 are beat, bar and phrase. [Blood](engine/motion.blood) validates all references and resolves lexical entity identities to indices.
 
 * `mleko_motion_resolve(program, clock, output)` takes pointer and length pairs. The program starts at its count. The clock uses the same layout as the style grid. Success returns the key count, with three output doubles per key in original order giving start seconds, signed beat and duration in beats. Negative seconds −1, −2 and −3 indicate missing, early and late.
 * `mleko_motion_at(program, resolved, beat, initialActor, initialAbstract, output)` accepts the two input slices, three scalars and an output slice. For a buffer of 14–21 doubles it returns 14. These fields hold source, target, phase, flight, member, count, spread, twist, arc, shape key index, shape progress, abstraction, abstraction key index and abstraction progress. Missing indices are −1. With capacity for 22–32 doubles it returns 22, appending eight actor weights in cast order. Unused slots contain zero. In a morph, phase is the current destination’s share. Source is a single label. Use all eight weights to reconstruct an interrupted pose. A buffer of 33–42 doubles requests 33 values. Slots 22–29 give the eight signed weight rates, 30 gives the twist rate, 31 the arc rate and 32 the flight rate, all per beat. Capacity for 43 or more requests 43 values. Positions 33–40 contain actor accelerations, 41 contains twist acceleration and 42 contains flight acceleration in units per beat squared. Invalid inputs return zero.

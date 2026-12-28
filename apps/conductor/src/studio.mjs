@@ -155,7 +155,7 @@ export function createScoreStudio({
     if (text.length > 65536) code.textContent = text;
     else {
       const tokens =
-        /#[^\r\n]*|"[^"\r\n]*"|\b(?:score|source|import|from|with|let|bind|on|as|entity|repeat|conduct|choreograph|motion|voice|coupling|inertia|damping|spring|dynamics|acceleration|continuous|show|morph|explode|reassemble|abstract|over|into|twist|momentum|carry|reset|to|spread|count|envelope|styles|grid|beats|bars|origin|tempo|auto|before|after|by|last|at|mix|curve|linear|smooth|hold|attack|release|amount|neutral|trance|techno|metal|buildup|drop|breakdown)\b|\b[A-Z]\w*\b|\b\d+(?:\.\d+)?(?:beat|bar|phrase|bpm|ms|samples|s)?\b/g;
+        /#[^\r\n]*|"[^"\r\n]*"|\b(?:score|source|import|from|with|let|bind|on|as|entity|repeat|conduct|choreograph|motion|refrain|span|step|threshold|visuals|gestures|recorded|off|fade|gain|mode|voice|coupling|inertia|damping|spring|dynamics|acceleration|continuous|show|morph|explode|reassemble|abstract|over|into|twist|momentum|carry|reset|to|spread|count|envelope|styles|grid|beats|bars|origin|tempo|auto|before|after|by|last|at|mix|curve|linear|smooth|hold|attack|release|amount|neutral|trance|techno|metal|buildup|drop|breakdown)\b|\b[A-Z]\w*\b|\b\d+(?:\.\d+)?(?:beat|bar|phrase|bpm|ms|samples|s)?\b/g;
       const fragment = document.createDocumentFragment();
       let offset = 0;
       for (const match of text.matchAll(tokens)) {

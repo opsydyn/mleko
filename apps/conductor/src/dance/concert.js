@@ -113,7 +113,12 @@ function updateSwarm(beatIndex, signals) {
     const layout = engine.swarm(t, 0, -1, still ? {} : signals);
     const cue = layout.cue;
     lastCue = cue.index;
-    if (override !== null) cue.abstract = override;
+    if (override !== null) {
+      cue.abstract = override;
+      for (const pass of [layout.replay?.memory,layout.replay?.present]) {
+        if (pass) pass.cue.abstract = override;
+      }
+    }
     const percent = String(round(cue.abstract * 100));
     if (by('veil').value !== percent) by('veil').value = percent;
     if (by('percent').textContent !== percent + '%') by('percent').textContent = percent + '%';
@@ -157,7 +162,9 @@ function labelForm(layout) {
             ? count + ' × ' + name(member)
             : name(layout.source);
     const section = layout.cue.section;
-    const prefix = trackLabel(section, index);
+    const prefix = layout.recall
+      ? 'Recall ' + (layout.recall.index+1) + ' · ' + Math.round(layout.recall.weight*100) + '%'
+      : trackLabel(section, index);
     const text = prefix + ' / ' + label;
     by('formation').style.color = section ? sectionInk[section.kind] : '';
     if (by('formation').textContent !== text) by('formation').textContent = text;

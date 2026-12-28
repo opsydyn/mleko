@@ -53,7 +53,10 @@ function makeAssembly(gl, program, shaders, engine, model, machine, bytes, stage
   let portrait, billboard, choreography, cast;
   let depthEmpty = false;
   const empty = stage.texture(1, 1);
+  let dissolve, saved;
   function prepare(forms, timeline) {
+    if (saved) gl.deleteTexture(saved.texture);
+    saved = null;
     cast = forms;
     // Drop resources owned by the previous score on a live edit.
     const active = new Set(forms.map((f) => f.model));
@@ -107,6 +110,53 @@ function makeAssembly(gl, program, shaders, engine, model, machine, bytes, stage
     height,
     layerScale = 1
   ) {
+    if (layout.replay) {
+      // Render two complete poses, each with its own depth test, only during
+      // a dissolve. Don't keep frames from past playback or reuse their depth.
+      const { present, memory, past, previewZoom } = layout.replay;
+      const { sourceTime, sourceBeat, weight } = layout.recall;
+      const scale = pass => previewZoom == null ? layerScale :
+        previewZoom * 0.94 / (1 + (pass.ensemble?.[0].flight ?? pass.flight) * 0.27);
+      let live;
+      if (present) {
+        live = draw(present,time,audio,aspect,origin,bass,stageFB,width,height,scale(present));
+        gl.activeTexture(gl.TEXTURE0);
+        if (!saved || saved.width !== width || saved.height !== height) {
+          if (saved) gl.deleteTexture(saved.texture);
+          saved = { texture: stage.texture(width,height), width, height };
+        }
+        gl.bindTexture(gl.TEXTURE_2D, saved.texture);
+        gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,width,height);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      }
+      const recalled = draw(memory,sourceTime,
+        [sourceBeat,past.kick ?? audio[1],past.air ?? audio[2],audio[3]],
+        aspect,origin,past.bass ?? bass,stageFB,width,height,scale(memory));
+      if (!present) return recalled;
+      dissolve ??= program(
+        `#version 300 es
+        void main() {
+          vec2 pos = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.);
+          gl_Position = vec4(pos, 0., 1.);
+        }`,
+        `#version 300 es
+        precision highp float;
+        uniform sampler2D present;
+        out vec4 colour;
+        void main() { colour = texelFetch(present, ivec2(gl_FragCoord.xy), 0); }`
+      );
+      gl.bindVertexArray(null);
+      gl.useProgram(dissolve.p);
+      stage.use(0,dissolve.present,saved.texture);
+      gl.disable(gl.DEPTH_TEST);
+      gl.enable(gl.BLEND);
+      gl.blendColor(0,0,0,weight);
+      gl.blendFunc(gl.ONE_MINUS_CONSTANT_ALPHA,gl.CONSTANT_ALPHA);
+      gl.drawArrays(gl.TRIANGLES,0,3);
+      gl.disable(gl.BLEND);
+      gl.enable(gl.DEPTH_TEST);
+      return live.map((c,i) => c.map((v,j) => v + (recalled[i][j]-v)*weight));
+    }
     if (layout.ensemble) {
       // Draw the same cast at independent clock poses into one depth buffer.
       // Keep the field palette tied to the lead for a stable Milk backdrop.

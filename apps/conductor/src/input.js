@@ -188,6 +188,7 @@ function useAudio(buffer, name, map, autoplay = true) {
   period = live ? buffer.duration : data.frames / data.sr;
   beat = live ? 0.5 : 60 / data.bpm;
   engine.beginInput(buffer?.length || 0);
+  takes?.refresh();
   setHold(false);
   updateLabels();
   resetSculpture();

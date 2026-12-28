@@ -1,3 +1,53 @@
+# Mleko · Refrain
+
+[Open Refrain](dist/Refrain.html) · [Watch both returns](dist/Refrain.mp4) · [Explore the controls](dist/Refrain-Guide.html) · [Editable project](dist/Refrain.zip) · [Score](Refrain.mleko) · [Language reference](COMPILER.md#refrain)
+
+This standalone experiment is separate from the main app. Open the HTML in a WebGL 2 browser. It works offline and starts paused. The visuals can flash. **Reduce motion** holds the Stage still.
+
+![Refrain and two paired phrases in Motion](evidence/RefrainStudio.png)
+
+## Try a return
+
+1. Open **Motion**. On a wide desktop it opens automatically. Choose a pair in **Refrain** and switch between **Original** and **Return** to see the same point in both phrases. Choose **Lead-in** and play to watch the dissolve. Check **Audio** for transport sync.
+2. On the included recording, the first pair starts at 0.23 s and 7.40 s. At 9.19 s, set **Visual mix** to zero to see the new choreography, then raise it to see the earlier pose take over. The second pair starts at 14.57 s and 21.74 s.
+3. Drop a recording on Motion or Stage. The browser has to be able to decode it and hold it in memory. Matching uses the decoded sound locally and never reads genre tags. Try a shorter span or a smaller step if a return is missed. Lowering the threshold accepts looser similarities and can introduce false positives. A recording with no convincing returns just follows its own score.
+4. Choose **Source** to edit the same settings in Code. Return to **Scene** to inspect the draft. **Apply project** changes the running instrument. **Save project** exports the entry and its three imported scores. Reopen the ZIP with **Open score**.
+
+## Play a gesture back on a later phrase
+
+Close the studio to reach Stage. Choose **Pearls**, open **Takes** and check **Recall**. During an original phrase, press **Record** and play keys 1–9 or tap the pads. Stop recording or leave it running through the return. The taps come back at their original beat offsets with the gain specified in the score. They are never added back into the take. **Recall** can be turned off during performance. No taps are captured until you choose Record.
+
+A saved take contains beat offsets, pad numbers and pressure. It has no audio, filename, absolute time or phrase identity. Use **Open** in Takes and pick a source from **Link a phrase** to align the first tap to that source. This also lets you attach a take to a different recording. Changing the recording clears the association. With **Dots**, each gesture plays whichever cut the live bank currently holds. With **Pearls**, the bank represents selected passages from the recording.
+
+```mleko
+refrain(song, span: 8beat, step: 4beat, threshold: 0.70) {
+  visuals(mix: 1, fade: 1beat)
+  gestures(mode: recorded, gain: 0.8)
+}
+```
+
+The example scans eight-beat windows starting every four beats. A match recalls all three 3D voices, including morphs, swarms, placement, abstraction and style cues. The new phrase fades into and out of the recalled pose over one beat at each edge. Stage audio, live inputs and Milk feedback continue moving forward. The search compares rhythmic and spectral contours. It can miss variations or confuse passages that have similar dynamics. See [the compiler reference](COMPILER.md#refrain) for limits and controls.
+
+## Reproduce the checks
+
+Use Blood 0.0.19, Node 24, FFmpeg and Chromium with Python Playwright and Pillow. Run `./build.sh` to compile the native tests, build the WebAssembly module, pack the players and run the JavaScript and parity suites. The following focused checks exercise the actual standalone HTML. The clip is silent and uses offline frame capture. It measures no real-time rendering speed.
+
+```sh
+mkdir -p evidence
+node tools/check-repeats.mjs >evidence/repeats-audio.json
+python3 -B tests/refrain.py
+RECALL_SCREENSHOT=evidence/RefrainGestures.png python3 -B tests/refrain-gestures.py >evidence/refrain-gestures.json
+node tools/refrain-report.mjs
+python3 -B tests/refrain-guide.py >evidence/refrain-guide.json
+python3 -B tools/refrain-clip.py
+```
+
+[Build log](evidence/build.log) · [Recording and control](evidence/repeats-audio.json) · [WebGL comparisons and editing](evidence/refrain.json) · [Gesture scheduling](evidence/refrain-gestures.json) · [Guide checks](evidence/refrain-guide.json)
+
+The browser checks used muted Chromium and WebGL 2 through SwiftShader. The pixel comparisons sample the Motion preview. Live Stage feedback depends on playback history. Web Audio checks observe scheduled starts and sample offsets. The remaining chapters document earlier experiments retained in this kit.
+
+---
+
 # Mleko · Dynamics, Ensemble and Takes
 
 [Play Ensemble](dist/Ensemble.html) · [Watch the turn](dist/Ensemble.mp4) · [See the controls](dist/Ensemble-Guide.html) · [Open Dynamics on its own](dist/Dynamics.html) · [Read the language reference](COMPILER.md#continuous-dynamics)

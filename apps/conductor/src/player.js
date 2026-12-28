@@ -604,6 +604,7 @@ function start(at) {
   a.gain.setValueAtTime(0, actx.currentTime + 0.024);
   a.gain.linearRampToValueAtTime(1, actx.currentTime + 0.036);
   transport = { s, a };
+  takes?.transportStart();
   cue();
   timer = setInterval(cue, live ? 20 : 55);
   updateButtons();
@@ -730,8 +731,10 @@ by('take').onclick = () => {
   invalidate();
   if (!demo) {
     quiet(false);
+    takes?.refresh();
     return;
   }
+  takes?.refresh();
   if (!playing) toggle();
   else {
     seqAt = actx.currentTime;
