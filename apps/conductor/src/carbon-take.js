@@ -6,12 +6,13 @@ function installTakeSurface(){
   const livePage=typeof createLiveCapture==='function';
   const duplex=typeof installDuplex==='function';
   const longplay=typeof installLongplay==='function';
-  const session=createCarbonSession(engine.carbon.check,undefined,livePage?'mleko.conductor.continuous':cinema?'mleko.conductor.cinema':duplex?'mleko.conductor.duplex':longplay?'mleko.conductor.longplay':
+  const session=createCarbonSession(engine.carbon.check,undefined,livePage?'mleko.conductor.perform':cinema?'mleko.conductor.cinema':duplex?'mleko.conductor.duplex':longplay?'mleko.conductor.longplay':
     typeof installTrace==='function'?'mleko.conductor.trace':typeof installPort==='function'?'mleko.conductor.port':
     hasStage?'mleko.conductor.stage':undefined);
   let slot=null,storage=false,operation='',message='',error=null;
   let take=null,preview=null,closed=false,epoch=0;
   let safety,baseline,continuous,sourceFiles=[];
+  let armed=null,pending=null,bar=false;
   let writing,reader,cue=0,stopping=false,previewEpoch=0;
   const linked=()=>duplex&&traceControls?.linked;
   const tape=duplex?$('duplexRail'):null;
@@ -65,10 +66,12 @@ function installTakeSurface(){
   const restoring=()=>operation==='open'||operation==='restore';
   function read(){
     const r=recorder.state,active=capturing();
-    const status=operation==='arming'?'starting':stopping?'stopping':active?r.status:take?'ready':r.status;
+    const waiting=!!pending?.waiting,arming=!!pending&&!waiting;
+    const status=pending?'starting':stopping?'stopping':active?r.status:take?'ready':r.status;
     return {
-      safety:safety?{...safety.state,locked:active||operation==='arming'}:undefined,id:take?.id,committed:r.committed,
-      status,playing:!!preview,hasTake:!!take,busy:!!operation||(!active&&(busy.some(Boolean)||!decks.every(Boolean))),
+      armed:!!armed,bar,arming,waiting,countdown:pending?.countdown??null,scheduledFrame:pending?.boundary?.frame??null,
+      safety:safety?{...safety.state,locked:active||!!pending||!!armed}:undefined,id:take?.id,committed:r.committed,
+      status,playing:!!preview,hasTake:!!take,busy:!!pending||!!operation||(!active&&(busy.some(Boolean)||!decks.every(Boolean))),
       files:decks.filter(d=>d?.file).length,slot:slot&&{...slot},storage,message,error,
       sampleRate:active?r.sampleRate:take?.sampleRate??r.sampleRate,
       seconds:preview?preview.frame()/take.sampleRate:(active?r.seconds:take?.seconds??0),
@@ -241,8 +244,179 @@ function installTakeSurface(){
     sourceFiles.push(deck.file??null);
     return true;
   }
+  // Read the same future clock rows used for the audio queue. Deck speed,
+  // leader changes and tempo maps are already represented in these rows.
+  function beatAtTime(at){
+    const row=transport.rowAt(at);
+    if(!row.playA&&!row.playB)return;
+    const deck=row.playA!==row.playB?Number(row.playB):row.handoff?.leader??(transport.runtimePlan??plan).master;
+    const grid=decks[deck].grid;
+    if(grid.reliable===false)throw Error('Set a reliable deck tempo or turn off Bar before recording.');
+    const beat=grid.beatAt(deck?row.timeB:row.timeA);
+    if(!Number.isFinite(beat))throw Error('No musical clock for next-bar recording.');
+    return {deck,beat};
+  }
+  function barBoundary(now){
+    const here=beatAtTime(now);
+    if(!here)return {countdown:null};
+    const state=transport.state(here.deck),grid=decks[here.deck].grid;
+    const rule=(transport.runtimePlan??plan).performance?.[here.deck]?.loop;
+    const region=rule&&engine.carbon.loopFor(rule,{grid,duration:state.duration});
+    const loop=region||(state.loop&&{at:grid.beatAt(0),length:grid.beatAt(state.duration)-grid.beatAt(0)});
+    // The loop is half-open. A downbeat at its end is never played unless
+    // the beginning is itself a downbeat. Keep any reachable pre-roll bar.
+    let target=(floor(here.beat/4)+1)*4;
+    if(loop&&target>=loop.at+loop.length-1e-8){
+      const first=Math.ceil((loop.at-1e-8)/4)*4;
+      if(first>=loop.at+loop.length-1e-8)
+        throw Error('This loop has no downbeat. Release the loop or turn off Bar before recording.');
+      target=first+loop.length;
+    }
+    const result={countdown:max(1,min(4,Math.ceil(target-here.beat)))};
+    // Keep the tap detached during the count-in. Commit only a boundary
+    // inside the current scheduler horizon. The worklet trims to the exact
+    // sample, so a busy UI between this point and the bar cannot delay REC.
+    let lo=now,prior=here.beat,offset=0;
+    for(let i=1;i<=13;i++){
+      let hi=now+.020*i;
+      const next=beatAtTime(hi);
+      if(!next||next.deck!==here.deck)return result;
+      // Unwrap the actual scheduled beats, including half-beat loops.
+      // Both sides of the binary search use the same local origin.
+      const wrap=next.beat<prior-1e-8;
+      if(wrap&&!loop)return result;
+      const before=offset;
+      if(wrap)offset+=loop.length;
+      if(next.beat+offset>=target-1e-8){
+        if(!wrap&&next.beat-prior>.3)return result;
+        for(let k=0;k<16;k++){
+          const mid=(lo+hi)/2,check=beatAtTime(mid);
+          if(!check||check.deck!==here.deck)return result;
+          const base=wrap&&check.beat>=prior-1e-8?before:offset;
+          if(check.beat+base>=target-1e-8)hi=mid;
+          else lo=mid;
+        }
+        // If REC arrived too close, leave this downbeat intact and
+        // count in to the following complete bar.
+        if(hi-now<.050){
+          // A fast, short loop can repeat again inside this lookahead.
+          // Waiting for another timer could miss the same seam every lap.
+          if(!loop||loop.length>4||target-offset<loop.at-1e-8)return {countdown:4};
+          target+=loop.length;
+          prior=next.beat;lo=now+.020*i;
+          continue;
+        }
+        return {countdown:1,deck:here.deck,at:hi,beat:beatAtTime(hi).beat,
+          frame:engine.sync.offset(0,context.sampleRate,hi)};
+      }
+      prior=next.beat;lo=hi;
+    }
+    return result;
+  }
+  function countdown(job){
+    job.waiting=true;
+    return new Promise((resolve,reject)=>{
+      job.cancel=()=>resolve(null);
+      function tick(){
+        if(job!==pending)return resolve(null);
+        try{
+          const step=barBoundary(context.currentTime);
+          if(step.countdown!==job.countdown){
+            job.countdown=step.countdown;
+            message=step.countdown==null?'Waiting for a playing deck · STOP cancels':
+              'Recording in '+step.countdown+(step.countdown===1?' beat':' beats')+' · STOP cancels';
+            sync();refresh();
+          }
+          if(step.frame!=null){
+            job.boundary=step;
+            return resolve(step.frame);
+          }
+          job.timer=setTimeout(tick,step.countdown===1?20:50);
+        }catch(e){reject(e);}
+      }
+      tick();
+    });
+  }
+  function cancelStart(reason='Recording disarmed'){
+    const job=pending;
+    pending=null;armed=null;
+    clearTimeout(job?.timer);job?.cancel?.();
+    if(recorder.state.status==='starting')void recorder.stop();
+    abortLink();safety?.finish();
+    message=reason;error=null;
+    sync();traceControls?.panelChanged();notify(message);refresh();
+    return true;
+  }
+  async function beginCapture(standby){
+    if(preview||linked()&&!traceControls.keep())return false;
+    const warm=armed;
+    armed=null;
+    const job=pending={};
+    const current=()=>!closed&&job===pending;
+    try{
+      message='Checking audio and storage…';sync();traceControls?.panelChanged();
+      if(context.state==='suspended')await context.resume();
+      if(!current())return false;
+      await recorder.prepare();
+      if(!current())return false;
+      const videoAllowed=!safety||await safety.preflight(!standby&&!bar,current);
+      if(!current())return false;
+      const ready=warm&&warm.grids.every((g,i)=>decks[i].grid===g)&&
+        cinema?.read().live?.status==='armed';
+      const video=linked()&&cinema?.read().enabled&&videoAllowed;
+      if(warm&&(!video||!ready))cinema?.abortLive();
+      if(video&&!ready){
+        message='Preparing live movie…';sync();
+        await cinema.prepare();
+        if(!current())return false;
+      }
+      if(standby){
+        armed={grids:decks.map(d=>d.grid)};
+        message=video&&cinema.read().live?.status==='armed'?'Stereo and movie armed · Press REC':
+          linked()?'Stereo and score armed · Movie renders later':'Stereo armed · Press REC';
+        notify(message);
+        return true;
+      }
+      const gate=bar?await countdown(job):undefined;
+      if(!current())return false;
+      if(safety&&bar){
+        // Check free space at punch-in without rescanning the entire
+        // recovery library in the short window before the downbeat.
+        const allowed=await safety.preflight(true,current,false);
+        if(!current())return false;
+        if(!allowed&&video)cinema.abortLive();
+      }
+      if(linked()){
+        if(!traceControls.keep())throw Error('Finish the gesture pass before recording.');
+        baseline=traceControls.read().reading?source:carbonSyntax(source).setGestures([]);
+        writing=createDuplexMap(engine.sync,context.sampleRate,baseline);
+        transport.observeTake(writing);
+        traceControls.beginLinked(writing);
+        sourceFiles=decks.map(d=>d.file??null);
+        cinema?.arm(writing);
+      }
+      await recorder.start(gate);
+      if(!current()||recorder.state.status!=='recording')return false;
+      if(writing&&job.waiting)traceControls.seedLinked?.();
+      message=cinema&&writing?'Recording stage, stereo and gestures':writing?'Recording stereo and gestures · STOP keeps both':'Recording the stereo master';
+      return true;
+    }catch(e){
+      if(current()){
+        abortLink();safety?.finish();
+        error=e.message||'Recording could not start.';message='';notify(error);
+      }
+      return false;
+    }finally{
+      if(current()){
+        pending=null;
+        sync();traceControls?.panelChanged();refresh();
+      }
+    }
+  }
   async function act(action,file){
     if(cinema&&action==='cancelMovie')return cinema.cancel();
+    if(!closed&&(pending||armed)&&(action==='arm'||action==='stop'))return cancelStart();
+    if(pending||(armed&&!['record','bar'].includes(action)))return false;
     if(closed || stopping || operation || ($('studio').open&&action!=='stop') || (capturing()&&action!=='stop'))return false;
     if(action!=='stop' && (busy.some(Boolean)||!decks.every(Boolean)))return false;
     if(action==='track'){
@@ -251,6 +425,11 @@ function installTakeSurface(){
       download(asset,asset.name??'track');return true;
     }
     error=null;message='';
+    if(action==='bar'){
+      bar=!bar;message=bar?'REC starts on the next bar':'REC starts immediately';
+      sync();notify(message);return true;
+    }
+    if(action==='arm'||action==='record')return beginCapture(action==='arm');
     try{
       if(cinema&&(action==='movie'||action==='disk')){
         if(!reader||!take?.sync?.cinema||preview)return false;
@@ -289,34 +468,6 @@ function installTakeSurface(){
         message=(take.complete?'Recovered complete take':'Recovered saved portion · The unsaved tail may be missing')+' · '+take.seconds.toFixed(2)+' s';
         safety.announce(message);notify(message);refresh();
         return true;
-      }
-      if(action==='record'){
-        if(preview)return false;
-        if(linked()&&!traceControls.keep())return false;
-        operation='arming';sync();
-        if(context.state==='suspended')await context.resume();
-        const videoAllowed=!safety||await safety.preflight();
-        if(closed)return false;
-        if(linked()){
-          if(cinema?.read().enabled&&videoAllowed){
-            await cinema.prepare();
-            if(closed){cinema.abortLive();return false;}
-            operation='';
-          }
-          baseline=traceControls.read().reading?source:carbonSyntax(source).setGestures([]);
-          writing=createDuplexMap(engine.sync,context.sampleRate,baseline);
-          transport.observeTake(writing);
-          traceControls.beginLinked(writing);
-          sourceFiles=decks.map(d=>d.file??null);
-          cinema?.arm(writing);
-        }
-        operation='';
-        await recorder.start();
-        if(!closed && recorder.state.status==='recording'){
-          message=cinema&&writing?'Recording stage, stereo and gestures':writing?'Recording stereo and gestures · STOP keeps both':'Recording the stereo master';
-          return true;
-        }
-        return false;
       }
       if(action==='stop'){
         if(preview){stopPreview();return true;}
@@ -359,13 +510,13 @@ function installTakeSurface(){
         await updateSlot();
         message='Session saved in this browser';
       }else{
-        download(blob,livePage?'Conductor-Continuous.mleko-session':cinema?'Conductor-Cinema.mleko-session':duplex?'Conductor-Duplex.mleko-session':longplay?'Conductor-Longplay.mleko-session':traceControls?'Conductor-Trace.mleko-session':
+        download(blob,livePage?'Conductor-Perform.mleko-session':cinema?'Conductor-Cinema.mleko-session':duplex?'Conductor-Duplex.mleko-session':longplay?'Conductor-Longplay.mleko-session':traceControls?'Conductor-Trace.mleko-session':
           portControls?'Conductor-Port.mleko-session':hasStage?'Conductor-Stage.mleko-session':'Conductor-Take.mleko-session');
         message='Exported the score, deck setup and audio';
       }
       return true;
     }catch(e){
-      if(action==='record'||action==='stop')abortLink();
+      if(action==='stop')abortLink();
       if(!closed){
         error=e.message||'Could not complete this operation';
         message='';
@@ -377,16 +528,24 @@ function installTakeSurface(){
         document.querySelector('main').inert=false;
         $('top').inert=false;
       }
-      if(action==='stop'||(action==='record'&&recorder.state.status!=='recording'))safety?.finish();
+      if(action==='stop')safety?.finish();
       operation='';stopping=false;sync();traceControls?.panelChanged();
     }
   }
   function transportChanged(){
+    const gate=pending?.boundary;
+    if(gate&&context.currentTime<gate.at){
+      let next;
+      try{next=beatAtTime(gate.at);}catch{}
+      if(!next||gate.deck!==next.deck||Math.abs(next.beat-gate.beat)>.05)
+        cancelStart('Count-in cancelled · Musical clock changed');
+    }
     if(preview&&(transport.state(0).playing||transport.state(1).playing))stopPreview();
     sync();
   }
   function suspend(cached){
     epoch++;
+    if(pending||armed)cancelStart();
     stopPreview();
     if(cached){
       if(capturing())void act('stop');
@@ -400,6 +559,12 @@ function installTakeSurface(){
   return Object.freeze({act,read,cinema,safety,setList,replaceDeck,
     get captureToken(){return !stopping&&writing&&recorder.state.status==='recording'?writing:null;},stopPreview,seek,playback,rail,
     sample:frame=>reader?.(frame),
-    get playing(){return !!preview;},get capturing(){return capturing();},suspend,transportChanged,
+    get passes(){return reader?.passes;},
+    passChanged(){
+      if(!reader||capturing()||armed||pending||preview||read().busy||cinema?.read().active)return false;
+      cinema?.set(take);sync();refresh();return true;
+    },
+    get waiting(){return !!pending?.waiting;},
+    get playing(){return !!preview;},get capturing(){return capturing()||!!armed||!!pending;},suspend,transportChanged,
     get restoring(){return restoring();}});
 }

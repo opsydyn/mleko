@@ -37,7 +37,7 @@ function fixture(t,source,pcm=false){
   const mix={position:-1};
   const signal=(i,time,playing)=>({beat:decks[i]?.grid.beatAt(time)??0,bpm:120,playing,section:'flow'});
   const evaluate=(ta,tb,pa,pb,ra,rb,row,gestures)=>{
-    const f=core.frame({a:signal(0,ta,pa),b:signal(1,tb,pb),handoff:row.handoff,mix:mix.position},transport.runtimePlan);
+    const f=core.frame({a:signal(0,ta,pa),b:signal(1,tb,pb),handoff:row.handoff,mix:transport.directMix(mix.position)},transport.runtimePlan);
     frames.push({row,gestures,...f});
     return {...f,bpmA:120,bpmB:120};
   };
@@ -294,4 +294,171 @@ for(const name of ['Handoff','StemRelay'])test(name+' transfers A → B → C, p
   assert.equal(q.rowAt().handoff.leader,0);
   assert.equal(q.rowAt().handoff.pair.leader,48);
   assert.equal(q.stats.misses,0);
+});
+
+function readParts(q){
+  const row=q.rowAt();
+  return q.stemSignals(row.timeA,row.timeB,row.playA,row.playB,row);
+}
+
+test('Perform holds routed stems, opens the fader and returns to the current scene without rebuilding audio',async t=>{
+  const f=fixture(t,flat('Counterpoint')),{transport:q,frames}=f;
+  assert.equal(q.decision().canManual,false);
+  assert.equal(q.direct('manual'),false);
+  assert.equal(q.direct('hold'),false);
+  assert.equal(q.direct('unrecognised'),false);
+  f.load(0);f.load(1);
+  assert.equal(q.decision().canHold,false);
+  assert.equal(q.decision().canManual,true);
+  await q.play();
+  f.advance(.5);
+  assert.equal(q.decision().label,'Bass to B in 4 beats');
+  const initial=readParts(q),time=q.state(0).time,stats=q.stats;
+  assert.equal(q.direct('hold'),true);
+  assert.equal(q.decision().mode,'hold');
+  assert.equal(q.direct('hold'),false);
+  f.advance(2.4);
+  assert(q.state(0).time>time+2);
+  assert.deepEqual(readParts(q).gains,initial.gains);
+  assert(q.direct('manual'));
+  assert.equal(q.decision().mode,'manual');
+  assert(!q.direct('hold'));
+  const all=readParts(q).gains;
+  assert(all.every((g,i)=>g>=initial.gains[i])&&all.some((g,i)=>g>initial.gains[i]));
+  q.directTouch(.9);q.refresh();
+  assert.equal(frames.at(-1).mix,.9);
+  assert(frames.at(-1).gainA<frames.at(-1).gainB);
+  q.directTouch(0);q.refresh();
+  assert.equal(frames.at(-1).gainB,0);
+  assert(q.direct('return'));
+  assert.equal(q.decision().mode,'auto');
+  assert.notDeepEqual(readParts(q).gains,initial.gains);
+  assert.equal(q.stats.launches,stats.launches);
+  assert.equal(q.stats.misses,0);
+  assert(!q.direct('return'));
+  assert(q.direct('hold'));
+  q.pause(0);
+  assert.equal(q.decision().mode,'auto');
+  assert.equal(q.decision().canHold,false);
+  assert(q.direct('manual'));
+  assert.equal(q.directMix(-1),1);
+  q.directTouch(-1);
+  assert.equal(q.decision().mode,'auto');
+});
+
+test('Performed jumps clear held routing but retain a deliberate manual balance',async t=>{
+  const f=fixture(t,flat('Counterpoint')),{transport:q}=f;
+  f.load(0);f.load(1);
+  await q.play();
+  f.advance(.5);
+  const initial=readParts(q);
+  assert(q.direct('hold'));
+  q.seek(0,2.7);
+  assert.equal(q.decision().mode,'auto');
+  assert.notDeepEqual(readParts(q).gains,initial.gains);
+  assert(q.direct('hold'));
+  assert(await q.fire(1,1));
+  assert.equal(q.decision().mode,'auto');
+  assert(q.direct('hold'));
+  q.restartPair();
+  assert.equal(q.decision().mode,'auto');
+  assert(q.direct('manual'));
+  q.directTouch(.37);
+  q.seek(0,3);
+  assert.equal(q.directMix(-1),.37);
+});
+
+test('Take Over and Return ramp the dry and wet sends past the nearest clock tick',async t=>{
+  const f=fixture(t,flat('Counterpoint')),{transport:q,context}=f;
+  const create=context.createGain,params=[];
+  context.createGain=()=>{
+    const node=create(),p=node.gain;
+    params.push(p);
+    p.cancelAndHoldAtTime=()=>{p.first=null;};
+    p.linearRampToValueAtTime=(_,at)=>{p.first??=at;};
+    return node;
+  };
+  f.load(0);f.load(1);
+  await q.play();
+  for(const mode of ['manual','return']){
+    f.advance(.489);
+    assert(q.direct(mode));
+    q.refresh();
+    for(const p of params.slice(0,2))near(p.first,context.currentTime+.014);
+    q.directTouch(.1);
+  }
+});
+
+test('A master loop announces its wrap instead of an unreachable decision or scene',async t=>{
+  const source=flat('Live').replace('beatloop(dawn, at: 0beat, length: 4beat, enabled: false)',
+    'beatloop(dawn, at: 0beat, length: 1beat, enabled: true)');
+  for(const score of [source,flat('Counterpoint')]){
+    const f=fixture(t,score),{transport:q}=f;
+    f.load(0,[],score===source?60:.5);f.load(1);
+    if(score!==source)q.setLoop(0,true);
+    await q.play();
+    for(let i=0;i<4;i++){
+      f.advance(i?.5:.3);
+      assert.equal(q.decision().label,'Loop A in 1 beat');
+      assert.equal(q.decision().target,null);
+    }
+  }
+});
+
+test('Perform projects the actual queued adaptive stem choice, including the selected side of a drop',async t=>{
+  const source=flat('Live').replace('arrange(flow, priority: 0, vocals: auto, drums: auto, bass: auto, harmony: auto)',
+    'arrange(flow, priority: 0, vocals: auto, drums: auto, bass: dawn, harmony: auto)');
+  const f=fixture(t,source),{transport:q}=f;
+  f.load(0,[]);f.load(1,[2]);
+  await q.play();
+  f.advance(.6);
+  assert.equal(q.decision().label,'Bass to B in 2 beats');
+  const initial=readParts(q).conductor;
+  assert.equal(initial.sources[2],0);
+  assert(q.direct('hold'));
+  f.advance(1);
+  assert.equal(readParts(q).conductor.sources[2],0);
+  assert(q.direct('return'));
+  assert.equal(readParts(q).conductor.sources[2],1);
+  assert.equal(q.stats.launches,1);
+});
+
+for(const name of ['Handoff','StemRelay'])test('Perform '+name+' projects a real countdown, holds across landing and protects the audible deck',async t=>{
+  const f=fixture(t,flat(name)),{transport:q,frames}=f;
+  f.load(0,[20]);f.load(1,[24,48]);
+  await q.play();
+  f.advance(.3);
+  const state=q.decision(),h=q.rowAt().handoff;
+  assert.equal(state.target,1);
+  assert.equal(state.beats,Math.ceil(h.remaining-16+(h.relay?Math.min(...h.relay.schedule.map(l=>l.start)):0)));
+  f.advance(4.5);
+  const prior=q.rowAt().handoff;
+  assert.equal(prior.phase,'mixing');
+  const weights=readParts(q)?.relay.weights;
+  assert(q.direct('hold'));
+  f.advance(5.8);
+  const arrival=q.rowAt().handoff;
+  assert.equal(arrival.direction,'hold');
+  assert.equal(arrival.phase,'landed');
+  assert.equal(arrival.progress,prior.progress);
+  assert.equal(arrival.resolve,0);
+  assert.deepEqual(readParts(q)?.relay.weights,weights);
+  assert.equal(arrival.bassA,prior.bassA);
+  assert.equal(q.canReplaceIdle(0),false);
+  if(!weights)near(frames.at(-1).mix,prior.mix);
+  assert(q.direct('manual'));
+  assert.equal(q.rowAt().handoff.direction,'manual');
+  q.directTouch(.35);q.refresh();
+  near(frames.at(-1).mix,.35);
+  if(weights)assert.deepEqual(readParts(q).relay.weights,Array(8).fill(1));
+  assert(q.direct('return'));
+  assert.equal(q.canReplaceIdle(0),true);
+  assert.equal(q.rowAt().handoff.progress,1);
+  assert.equal(q.decision().label,'B leads');
+  assert.equal(q.stats.launches,1);
+  assert.equal(q.stats.misses,0);
+  assert(f.replace(0,[24,48]));
+  await q.play(0);
+  f.advance(.3);
+  assert.equal(q.decision().target,0);
 });

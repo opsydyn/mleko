@@ -124,10 +124,11 @@ function installCinema(){
   }
   function update(live,linked){
     const r=capture?.read();
-    const line=r?.status==='arming'?'Preparing live video…':r?.status==='failed'?r.error+' · Recording take only':
+    const line=r?.status==='armed'?'Encoder ready · Press REC to capture':
+      r?.status==='arming'?'Preparing live video…':r?.status==='failed'?r.error+' · Recording take only':
       r?.status==='draining'?'Finishing live movie…':r?.status==='recording'?
         (r.codec==='avc'?'H.264':r.codec.toUpperCase())+' · '+r.encoded+' frames · '+r.queued+' queued':'';
-    const label=r?.status==='draining'?'SEALING':r?.status==='arming'?'WARMUP':controller?'RENDER':tape?'CAPTURE':scene?'READY':live||!linked?'AUDIO':'ARMED';
+    const label=r?.status==='armed'?'ARMED':r?.status==='draining'?'SEALING':r?.status==='arming'?'WARMUP':controller?'RENDER':tape?'CAPTURE':scene?'READY':live||!linked?'AUDIO':'ARMED';
     put($('filmState'),label);
     display.dataset.state=label;
     put($('filmProgress'),line||error||detail||(tape?'Capturing stage, stereo and gestures':

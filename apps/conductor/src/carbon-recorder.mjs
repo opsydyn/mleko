@@ -46,7 +46,8 @@ export function createCarbonRecorder(context,source,onChange=()=>{},options={}){
     class StereoRecorder extends AudioWorkletProcessor{
       constructor(options){
         super();
-        const {batch,end,slabs}=options.processorOptions;
+        const {batch,end,slabs,startFrame}=options.processorOptions;
+        this.gate=startFrame;
         this.batch=batch;this.end=end;
         this.frames=0;this.used=0;this.done=false;
         this.silence=new Float32Array(128);
@@ -75,20 +76,28 @@ export function createCarbonRecorder(context,source,onChange=()=>{},options={}){
       process(inputs){
         if(this.done)return false;
         const l=inputs[0][0]??this.silence,r=inputs[0][1]??l;
+        // A scheduled punch can fall anywhere inside a render quantum.
+        // Trim both channels at the same sample, before PCM conversion.
+        let first=0;
         if(!this.frames){
-          this.startFrame=currentFrame;
-          this.port.postMessage({armed:true,startFrame:currentFrame});
+          if(this.gate!=null){
+            first=this.gate-currentFrame;
+            if(first>=l.length)return true;
+            if(first<0){this.finish('Missed the scheduled downbeat. Press REC to retry.');return false;}
+          }
+          this.startFrame=currentFrame+first;
+          this.port.postMessage({armed:true,startFrame:this.startFrame});
         }
         // A live browser can adjust the hardware clock by a render
         // quantum. Keep every delivered sample and report the new origin.
         // Packet counts are checked independently at the storage boundary.
-        if(currentFrame!==this.startFrame+this.frames){
+        if(currentFrame+first!==this.startFrame+this.frames){
           if(this.end){this.finish('Discontinuous offline clock.');return false;}
           this.port.postMessage({correction:true,at:currentFrame,offset:this.frames});
           this.startFrame=currentFrame-this.frames;
         }
         const n=Math.min(l.length,this.end?this.end-currentFrame:Infinity);
-        for(let i=0;i<n;){
+        for(let i=first;i<n;){
           if(!this.slab&&!this.spare.length){
             // A finite offline context is paced by suspend/resume on the
             // host. Its message loop can remain asleep between suspends.
@@ -250,6 +259,9 @@ export function createCarbonRecorder(context,source,onChange=()=>{},options={}){
   }
 
   async function prepare(){
+    if(disposed||context.state==='closed')throw Error('Recorder is closed.');
+    if(!context.audioWorklet||typeof AudioWorkletNode==='undefined')
+      throw Error('Recording needs AudioWorklet. Open the file locally, on localhost or over HTTPS.');
     const cache=createCarbonRecorder.modules??=new WeakMap();
     if(!cache.has(context)){
       const text=writePCM.toString()+'\n('+registerRecorder.toString()+')();';
@@ -284,14 +296,15 @@ export function createCarbonRecorder(context,source,onChange=()=>{},options={}){
     const batch=Math.ceil(sampleRate/((offline?2:8)*128))*128;
     const tap=run.node=new AudioWorkletNode(context,'carbon-stereo-recorder',{
       numberOfInputs:1,numberOfOutputs:0,channelCount:2,channelCountMode:'explicit',
-      processorOptions:{batch,end:offline?context.length:0,slabs:options.openSink?64:24}
+      processorOptions:{batch,end:offline?context.length:0,slabs:options.openSink?64:24,startFrame:run.gate}
     });
     tap.onprocessorerror=()=>fail(run,'The audio recorder stopped unexpectedly.');
     tap.port.onmessage=({data})=>{
       if(active!==run)return;
       try{
         if(data.armed){
-          if(!Number.isSafeInteger(data.startFrame)||data.startFrame<0||run.startFrame!=null)
+          if(!Number.isSafeInteger(data.startFrame)||data.startFrame<0||run.startFrame!=null||
+             (run.gate!=null&&run.gate!==data.startFrame))
             throw Error('Invalid recording origin.');
           run.startFrame=data.startFrame;
           clearTimeout(run.timer);run.arming?.resolve();run.arming=null;
@@ -334,14 +347,14 @@ export function createCarbonRecorder(context,source,onChange=()=>{},options={}){
     if(!disposed)onChange();
     return true;
   }
-  async function start(){
+  async function start(startFrame){
+    if(startFrame!=null&&(!Number.isSafeInteger(startFrame)||startFrame<0||
+        (offline&&startFrame>=context.length)))throw Error('Invalid scheduled recording frame.');
     if(disposed||context.state==='closed')throw Error('Recorder is closed.');
     if(active)throw Error('Recorder is already busy.');
-    const run=active={frames:0,committed:0,lastUpdate:0,corrections:[]};
+    const run=active={frames:0,committed:0,lastUpdate:0,corrections:[],gate:startFrame};
     error=null;status='starting';onChange();
     try{
-      if(!context.audioWorklet||typeof AudioWorkletNode==='undefined')
-        throw Error('Recording needs AudioWorklet. Open the file locally, on localhost or over HTTPS.');
       const resume=offline||context.state==='running'?null:context.resume();
       await Promise.all([resume,prepare()]);
       if(run!==active)return null;
@@ -393,5 +406,5 @@ export function createCarbonRecorder(context,source,onChange=()=>{},options={}){
     }
     return Math.max(0,offset);
   }
-  return {start,stop,positionAt,get state(){return state();},clear,dispose,wavHeader};
+  return {start,stop,prepare,positionAt,get state(){return state();},clear,dispose,wavHeader};
 }

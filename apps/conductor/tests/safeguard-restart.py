@@ -21,6 +21,8 @@ with tempfile.TemporaryDirectory(dir=ram if ram.is_dir() and shutil.disk_usage(r
  ctx,p=launch()
  assert not p.evaluate('mleko.take.read().safety.recoveries')
  out['chromium']=ctx.browser.version
+ if p.locator('body[data-desk="perform"]').count():
+  p.click('[data-desk-key="compose"] button')
  p.click('[data-trace-key="live"] button')
  p.click('[data-trace-key="replay"] button')
  p.wait_for_function('mleko.trace.read().beat>1')
@@ -33,6 +35,8 @@ with tempfile.TemporaryDirectory(dir=ram if ram.is_dir() and shutil.disk_usage(r
  ctx.close()
  ctx,p=launch()
  assert p.evaluate('mleko.take.read().safety.recoveries===1')
+ if p.locator('#safeRack[hidden]').count():
+  p.click('[data-desk-key="setup"] button')
  p.click('#safeLibrary')
  p.locator('#safeList button').first.click()
  p.click('#safeAccept')

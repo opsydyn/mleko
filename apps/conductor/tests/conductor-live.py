@@ -48,7 +48,8 @@ def transfer(page, file, suffix):
       exportsForTest.delete(name);
       return [name, exportBlob.size];
     }""", suffix)
-    assert name == 'Conductor-Live' + suffix, name
+    perform_session = suffix == '.mleko-session' and page.locator('#deskRail').count()
+    assert name == ('Conductor-Perform' if perform_session else 'Conductor-Live') + suffix, name
     digest = hashlib.sha256()
     with file.open('wb') as target:
         for pos in range(0, size, 2**21):
@@ -77,6 +78,9 @@ def capture(page, options, report, movie, wav):
         }""")
     page.goto(URL)
     wait('()=>window.mleko?.take && !mleko.take.read().busy && mleko.stage.last', timeout=65000)
+    if page.locator('body[data-desk="perform"]').count():
+        page.click('[data-desk-key="compose"] button')
+        page.wait_for_selector('#traceRack', state='visible')
     assert js('mleko.take.read().film.enabled && mleko.trace.read().linked')
     if options.loop:
         js('() => {for(const i of [0,1])mleko.transport.setLoop(i,true);}')
@@ -140,7 +144,10 @@ def capture(page, options, report, movie, wav):
     if options.photo:
         page.screenshot(path=options.photo, full_page=True)
     if page.locator('#safeShare').count() and not js("mleko.take.read().safety.archive"):
+        if page.locator('#safeRack[hidden]').count():
+            page.click('[data-desk-key="setup"] button')
         page.click('#safeShare')
+        assert js("mleko.take.read().safety.archive")
     if options.disk:
         page.click('[data-trace-key="disk"] button')
         wait('() => window.liveFile && !mleko.take.read().busy', timeout=60000)

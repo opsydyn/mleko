@@ -145,6 +145,7 @@ export function install(transport: Transport,score:Score & {performance?:Perform
     panel=yield* mountPanel(score);
     if (document.getElementById("portPanel")) yield* mountPort();
     if (document.getElementById("traceRack")) yield* mountPort(true);
+    if (document.getElementById("deskRail")) yield* mountPort(false,true);
     document.body.classList.add("withHardware");
     surfaces.forEach(deck=>deck.frame(true));
     refresh.forEach(fn => fn());

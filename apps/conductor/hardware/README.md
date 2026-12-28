@@ -2,6 +2,10 @@
 
 Conductor reuses the public `JogWheel`, `Knob`, `Fader`, `Pad`, `PushButton`, `Meter`, `Lcd`, `Led`, `Screw`, `Port` and `Cables` components of `@opsydyn/effect-knobs`. No changes to the shared package are needed. Keep that package focused on audio hardware. Use Effect UI or local components for general interface elements such as editors, file pickers, dialogs and navigation.
 
+## Perform desk
+
+[controls.ts](controls.ts) mounts the existing Effect Knobs PushButton Key through [port.ts](port.ts) for the desk, handoff and pass actions. [take.ts](take.ts) reflects recorder preparation and count-in in the transport. The host supplies labels, lamp states and disabled states through each control's existing event binding. The audience window contains only the stage canvas. The layouts and ordinary fields live in the player, with no new shared library components.
+
 ## Score selector
 
 [selector.ts](selector.ts) uses the existing PushButton Key in a toolbar. The [layout](../src/carbon-selector.css) sizes and spaces the hosts. The ten keys stay in source order. A mobile Source key gives access to the code. The retained original controls own the checked draft and all existing panel entry points. The selector observes the original controls for selection and availability. Only the mounted toolbar is exposed to the user. Finalization disconnects the observer and returns the originals to their position. Arrow navigation moves focus independently of activation.

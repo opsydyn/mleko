@@ -10,7 +10,7 @@ if(!plan.ok)throw Error(plan.message);
 const context=new AudioContext();
 const hasStage=typeof createCarbonStageArt==='function';
 const art=hasStage?await createCarbonStageArt($('carbon'),binary):createCarbonArt($('carbon'),keyName);
-let hardware,takeControls,stageControls,portControls,traceControls;
+let hardware,desk,takeControls,stageControls,portControls,traceControls;
 const motionSetting=matchMedia('(prefers-reduced-motion:reduce)');
 let manual=-1,reduced=motionSetting.matches,movieReduced=false;
 let renderId=0,dirty=true,toast,forecast,keyPreview,bridgePreview,displayed,lastKeys;
@@ -27,7 +27,8 @@ function input(i,t,playing,rate){
 function evaluate(ta,tb,pa,pb,ra,rb,row,gestures){
   const a=input(0,ta,pa,ra),b=input(1,tb,pb,rb);
   if(!gestures&&plan.gestures?.length)gestures=transport.gesturesAt?.(ta,tb);
-  const position=manual>=0?manual:(gestures?.values['mix.position']??-1);
+  const fader=manual>=0?manual:(gestures?.values['mix.position']??-1);
+  const position=transport.directMix?.(fader)??fader;
   const sampled=engine.carbon.frame({a,b,mix:position,handoff:row?.handoff},transport.runtimePlan??plan);
   return {...sampled,gestures,bpmA:a.bpm,bpmB:b.bpm,a,b};
 }
@@ -47,7 +48,7 @@ const monitor=typeof createScoreMonitor==='function'?createScoreMonitor({transpo
 const performanceControls=typeof installCueSurface==='function'?installCueSurface():undefined;
 if(typeof installTakeSurface==='function')takeControls=installTakeSurface();
 window.mleko=Object.freeze({engine,transport,snapshot,performance:performanceControls,take:takeControls,
-  get stage(){return stageControls;},get port(){return portControls;},get trace(){return traceControls;},
+  get desk(){return desk;},get stage(){return stageControls;},get port(){return portControls;},get trace(){return traceControls;},
   get memory(){return deckJobs.memory(monitor?.splits);},
   get imports(){return deckJobs.stats;},
   get audition(){return monitor?.snapshot;},
@@ -88,7 +89,7 @@ function change(){
   icon($('together'),both?'pause':'play');
   put($('together').lastElementChild,both?'Pause both':'Play both');
   $('motion').setAttribute('aria-pressed',reduced);
-  $('auto').setAttribute('aria-pressed',manual<0);
+  $('auto').setAttribute('aria-pressed',followsMix());
   for(const [i,v] of views.entries()){
     const d=decks[i], st=transport.state(i);
     for(const node of [v.play,v.cue,v.loop,v.seek,v.faster,v.slower,v.speed])node.disabled=!d;
@@ -240,9 +241,10 @@ window.addEventListener('pagehide',event=>{
   monitor?.stop(false);
   takeControls?.suspend(event.persisted);
   transport.pause();
-  if(event.persisted){portControls?.suspend();return;}
+  if(event.persisted){desk?.audience.close();portControls?.suspend();return;}
   traceControls?.dispose();
   portControls?.dispose();
+  desk?.dispose();
   stageControls?.dispose();
   deckJobs.dispose();
   cancelAnimationFrame(renderId);
@@ -464,7 +466,7 @@ function takeFrame({plan:score,beat,values,frame,cinema}){
     return {...input(i,at,true,1),beat};
   });
   const [a,b]=pair;
-  const mixed=engine.carbon.frame({a,b,mix:values['mix.position']??-1},score);
+  const mixed=engine.carbon.frame({a,b,mix:cinema?.sample.mix??values['mix.position']??-1},score);
   const levels=decks.flatMap(d=>Array.from(d.split?.at(max(0,min(d.buffer.duration,d.grid.secondsAt(beat))))??[0,0,0,0]));
   const stems=score.stems?{levels,...engine.carbon.stemFrame(levels,score,beat,true,undefined,values)}:undefined;
   return {...mixed,a,b,stems,gestures:{beat,values},takePlan:score,takeFrame:frame,cinema};
@@ -516,7 +518,8 @@ function draw(){
     art.draw(pose,plan.decks.map(d=>d.ink),plan.stems,stemInk);
   }
   dirty=false;
-  if(manual<0)$('mix').value=round(frame.mix*1000);
+  if(manual<0||transport.directMix?.(-1)>=0)$('mix').value=round(frame.mix*1000);
+  desk?.paint();
   hardware?.balance();
   hardware?.frame(reduced);
   const amount=round(frame.mix*100);
@@ -610,7 +613,7 @@ for(let i=0;i<2;i++){
 $('edit').onclick=editor.open;
 motionSetting.addEventListener('change',e=>{reduced=e.matches;change();});
 if($('safeRack')){
-  document.title='Mleko · Conductor Live · Continuous';
+  document.title='Mleko · Conductor Live · Perform';
   $('motion').title='Reduce monitor motion only. Set movie motion separately before recording.';
   $('motion').querySelector('span').textContent='Still monitor';
 }
@@ -625,6 +628,7 @@ $('ce-code').addEventListener('beforeinput',e=>{
 });
 $('together').onclick=()=>toggle();
 function mix(value){
+  transport.directTouch?.(value);
   manual=value;
   transport.refresh();change();
 }
@@ -633,7 +637,14 @@ $('mix').oninput=event=>{
   if(!traceControls?.touch('mix.position',value,'panel',event.timeStamp))mix(value);
   stageControls?.strike('fader');
 };
-$('auto').onclick=()=>mix(manual<0?Number($('mix').value)/1000:-1);
+function followsMix(){
+  return manual<0&&(transport.directMix?.(-1)??-1)===-1&&!traceControls?.mixOverride;
+}
+$('auto').onclick=()=>{
+  if(followsMix())mix(Number($('mix').value)/1000);
+  else if(desk)desk.press('return');
+  else mix(-1);
+};
 let previous=72;
 function volume(n){
   transport.volume=n/100;
@@ -688,6 +699,7 @@ document.addEventListener('drop',e=>{
   if(second){load(0,file);load(1,second);}else load(side(e),file);
 });
 setPlan();
+if(typeof installPerform==='function')desk=installPerform();
 if(typeof ConductorHardware!=='undefined')hardware=ConductorHardware.install(stageControls?.performanceTransport??transport,{
   take:takeControls,performance:performanceControls,draft:editor.surface,timbre:()=>plan.timbre,edit:adjustTimbre,playing:()=>transport.state(0).playing||transport.state(1).playing
 });

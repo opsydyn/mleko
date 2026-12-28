@@ -67,7 +67,135 @@ function installTrace(){
     heads[id]=state;
     cells.get(id).dispatchEvent(new Event('mleko:io'));
   }
+  // Pass corrections operate on a sealed take. They never write the
+  // shared beat lane or reprocess a stereo signal that has already printed.
+  const panel=$('trPassPanel'),choiceBox=$('trPass'),fieldBox=$('trPassLane');
+  const stampBox=$('trPassFrame'),scrub=$('trPassScrub'),amountBox=$('trPassLevel'),shapeBox=$('trPassCurve');
+  let owner,revision=-1,segment,rows=[],branch=0;
+  const book=()=>takeControls?.passes;
+  const status=(text,warn=false)=>{
+    put($('trPassStatus'),text);
+    $('trPassStatus').classList.toggle('warn',warn);
+  };
+  function passLocked(){
+    return !book()||!!pass||takeControls.capturing||takeControls.playing||
+      takeControls.read().busy||takeControls.cinema?.read().active;
+  }
+  function passKeys(){
+    const locked=passLocked(),frame=stampBox.valueAsNumber;
+    const valid=segment&&Number.isSafeInteger(frame)&&frame>=segment.start&&frame<segment.end;
+    const i=atPoint(frame);
+    for(const input of [choiceBox,fieldBox,stampBox,scrub,amountBox,shapeBox])input.disabled=!!locked;
+    face('passPrev','Prev','Previous movement in this pass',ice,undefined,locked||!rows.length);
+    face('passNext','Next','Next movement in this pass',ice,undefined,locked||!rows.length);
+    face('passCue','Cue','Cue this frame in the recorded take',ice,undefined,locked||!valid);
+    face('passApply','Set','Set an override in this pass only',mint,undefined,locked||!valid);
+    face('passRemove','Revert','Restore this point as recorded',gold,undefined,locked||!valid||rows[i]?.frame!==frame||!rows[i]?.edited);
+    face('passUndo','Undo','Undo the latest take edit',mint,undefined,locked||!owner?.canUndo);
+    face('passReset','Reset','Revert all corrections in this pass',rose,undefined,locked||!segment?.changes);
+  }
+  function atPoint(frame){
+    let lo=0,hi=rows.length;
+    while(lo<hi){
+      const mid=Math.floor((lo+hi)/2);
+      if(rows[mid].frame<frame)lo=mid+1;else hi=mid;
+    }
+    return lo;
+  }
+  function positionPass(frame){
+    frame=clamp(round(frame)||0,segment.start,segment.end-1);
+    stampBox.value=scrub.value=frame;
+    scrub.style.setProperty('--pos',100*(frame-segment.start)/max(1,segment.end-segment.start-1)+'%');
+    const i=atPoint(frame),point=rows[i]?.frame===frame?rows[i]:null;
+    const sample=takeControls.sample(frame),name=fieldBox.value;
+    const fallback=name==='mix.position'
+      ? takeControls.cinema?.shot(sample)?.sample.mix??sample.values[name]
+      : sample.values[name]??takeControls.cinema?.shot(sample)?.params[name];
+    const value=point?.value??fallback;
+    amountBox.value=value===undefined?'':value*100;
+    shapeBox.value=point?.curve??'hold';
+    status('Pass '+(branch+1)+' · Beat '+sample.beat.toFixed(3)+' · '+(point?.edited?'Edited':point?'Recorded':'Insert'));
+    put($('trPassCount'),rows.length+(rows.length===1?' point · ':' points · ')+segment.changes+(segment.changes===1?' edit':' edits')+' in pass');
+    passKeys();
+  }
+  function selectPass(frame){
+    segment=owner.info(branch);
+    const name=fieldBox.value;
+    rows=owner.points(branch,name);
+    for(const input of [stampBox,scrub]){
+      input.min=segment.start;input.max=segment.end-1;
+    }
+    const visual=core.projectionTargets.includes(name)||name==='mix.position';
+    put($('trPassHelp'),(visual?'Stage and movie':'Control readback only')+' · Stereo stays as recorded · Export a session to keep edits');
+    positionPass(frame??rows[0]?.frame??segment.start);
+  }
+  function listPasses(){
+    // Avoid a long list of DOM nodes for a half-beat loop held for hours.
+    const start=floor(branch/128)*128,stop=min(owner.count,start+128),items=[];
+    if(start)items.push(new Option('Earlier passes…',start-1));
+    for(let i=start;i<stop;i++)items.push(new Option('Pass '+(i+1)+' / '+owner.count,i));
+    if(stop<owner.count)items.push(new Option('Later passes…',stop));
+    choiceBox.replaceChildren(...items);choiceBox.value=branch;
+  }
+  function updatePass(){
+    const next=book();
+    if(next!==owner){
+      owner=next;branch=0;segment=null;rows=[];revision=-1;
+      if(owner){
+        listPasses();
+        fieldBox.replaceChildren(...owner.targets.map(name=>new Option(name,name)));
+        fieldBox.value=owner.targets.includes(target)?target:'ring.morph';
+      }
+    }
+    panel.hidden=!owner||owner.count<2||!!pass||takeControls.capturing;
+    if(!panel.hidden&&revision!==owner.revision){
+      revision=owner.revision;selectPass();
+    }else passKeys();
+  }
+  function correct(method,...args){
+    if(passLocked())throw Error('Pause the take before changing its automation.');
+    const current=book();
+    if(!current[method](...args))return false;
+    takeControls.passChanged();
+    if(current===owner&&owner.count>1){
+      if(method!=='undo')branch=args[0];
+      listPasses();revision=owner.revision;selectPass(args[1]);
+      status('Pass '+(branch+1)+' · Save a session and render Movie again');
+    }
+    return true;
+  }
+  const passes=Object.freeze({
+    list:()=>book()?.list()??[],
+    points:(index,name)=>book()?.points(index,name)??[],
+    cue:index=>book()?takeControls.seek(book().info(index).start):false,
+    put:(...args)=>correct('put',...args),
+    remove:(...args)=>correct('remove',...args),
+    reset:index=>correct('reset',index),
+    undo:()=>correct('undo')
+  });
+  function passPress(key){
+    if(passLocked()||!segment)return;
+    const frame=stampBox.valueAsNumber,id=fieldBox.value;
+    try{
+      if(key==='passCue'){
+        takeControls.seek(frame).then(ok=>{if(ok)status('Take cued · Press Play to audition');}).catch(e=>status(e.message,true));
+      }
+      if(key==='passApply')passes.put(branch,frame,id,amountBox.valueAsNumber/100,shapeBox.value);
+      if(key==='passRemove')passes.remove(branch,frame,id);
+      if(key==='passReset')passes.reset(branch);
+      if(key==='passUndo')passes.undo();
+      if(key==='passPrev'||key==='passNext'){
+        const i=atPoint(frame),j=key==='passPrev'?i-1:i+Number(rows[i]?.frame===frame);
+        positionPass(rows[(j+rows.length)%rows.length].frame);
+      }
+    }catch(error){status(error.message,true);}
+  }
+  choiceBox.onchange=()=>{branch=Number(choiceBox.value);listPasses();selectPass();};
+  fieldBox.onchange=()=>selectPass();
+  scrub.oninput=()=>positionPass(scrub.valueAsNumber);
+  stampBox.onchange=()=>positionPass(stampBox.valueAsNumber);
   function keys(){
+    updatePass();
     const writing=!!pass,over=Object.keys(live).length||manual>=0;
     rack.classList.toggle('writing',writing);
     rack.classList.toggle('read',reading);
@@ -146,9 +274,10 @@ function installTrace(){
   function overlay(values){
     return Object.assign(reading?values:{},live);
   }
-  function resetLive(){
+  function resetLive(releaseDirection=false){
     origins={};live={};
     manual=-1;
+    if(releaseDirection)transport.direct?.('return');
     portControls?.clearVisuals();
     transport.refreshGestures();
     change();
@@ -245,6 +374,7 @@ function installTrace(){
   }
   function press(id){
     if(heads[id]?.disabled||takeControls?.restoring||takeControls?.cinema?.read().arming||$('studio').open)return;
+    if(id.startsWith('pass'))return passPress(id);
     if(previousSource!==source)onScore();
     try{
       if(id==='live'){
@@ -272,12 +402,12 @@ function installTrace(){
       if(id==='return'){
         const writing=!!pass;
         portControls.flush();
-        recovery=null;pass=null;resetLive();message(writing?'Pass discarded':'Live controls released');rebuild();
+        recovery=null;pass=null;resetLive(true);message(writing?'Pass discarded':'Live controls released');rebuild();
       }
       if(id==='replay'){
         if(pass)return toggle();
         if(!decks.every(Boolean)||busy.some(Boolean))throw Error('Wait for both decks before replay.');
-        reading=true;resetLive();transport.restartPair();
+        reading=true;resetLive(true);transport.restartPair();
         transport.play().catch(()=>message('Check the audio output and press Replay again.',true));
         message('Playing the score from the start');
       }
@@ -318,6 +448,13 @@ function installTrace(){
   function beginLinked(map){
     if(pass||paired)throw Error('Finish the current pass before recording.');
     portControls.flush();
+    paired=map;sealed=false;
+    if(!takeControls?.waiting)seedLinked();
+    pass=createGesturePass();rebuild();
+    message('Linked to REC · Move a control, then press STOP to keep audio and gestures.');
+  }
+  function seedLinked(){
+    if(!paired)return;
     // Punching in should leave live levels and the Read switch untouched.
     // These are initial conditions on the tape, not new score edits.
     const held={...live};
@@ -325,11 +462,8 @@ function installTrace(){
     if(manual>=0)held['mix.position']=manual;
     for(const [name,value] of Object.entries(held)){
       const id=idFor(name);
-      if(id>=0)map.initial(id,value);
+      if(id>=0)paired.initial(id,value);
     }
-    paired=map;sealed=false;
-    pass=createGesturePass();rebuild();
-    message('Linked to REC · Move a control, then press STOP to keep audio and gestures.');
   }
   function endLinked(keepPass){
     paired=null;sealed=false;
@@ -339,7 +473,7 @@ function installTrace(){
     rebuild();return true;
   }
   function capture(name,value,bus,stamp){
-    if(!pass||sealed||recovery||!targets().includes(name))return;
+    if(!pass||sealed||recovery||(paired&&takeControls?.waiting)||!targets().includes(name))return;
     const beat=transport.gesturePosition(stamp,paired?at=>paired.move(at,idFor(name),value):undefined);
     if(!pass.push(name,beat,value,Number(snap.value))){
       message('Beat outside the supported score range.',true);
@@ -359,7 +493,7 @@ function installTrace(){
       return false;
     }
     if(pass&&bus!=='midi'&&bus!=='osc')capture(name,value,bus,stamp);
-    if(name==='mix.position')manual=-1;
+    if(name==='mix.position'){manual=-1;transport.directTouch?.(value);}
     live[name]=value;origins[name]=bus;
     if(target!==name&&pass){target=name;lane.value=name;choice=lastBeat;updateLane();}
     if(pass)invalidate();
@@ -571,7 +705,11 @@ function installTrace(){
   transport.setGestureOverride(overlay);
   const observer=new ResizeObserver(invalidate);
   observer.observe(graph);reset();
-  return Object.freeze({beginLinked,endLinked,sealLinked(){sealed=true;},get linked(){return linked;},capture,touch,touchStem,panelChanged,level,disconnect,onScore,reset,keep,frame,
+  function releaseMix(){
+    delete live['mix.position'];delete origins['mix.position'];manual=-1;
+    transport.refreshGestures('mix.position');keys();
+  }
+  return Object.freeze({passes,releaseMix,get mixOverride(){return live['mix.position']!=null;},beginLinked,seedLinked,endLinked,sealLinked(){sealed=true;},get linked(){return linked;},capture,touch,touchStem,panelChanged,level,disconnect,onScore,reset,keep,frame,
     read:()=>({linked,recovery:!!recovery,target,beat:lastBeat,reading,from,span,follow,writing:!!pass,count:pass?.size??0,selected,
       overrides:{...live},message:userMessage}),
     dispose(){observer.disconnect();cancelAnimationFrame(paintId);transport.setGestureOverride(undefined);}});

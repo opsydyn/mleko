@@ -1,7 +1,7 @@
 // Device-only state stays outside the score and session. A saved project
 // must never turn up a monitor, unmute a cue bus or opt into sharing source.
 function installSafetyDesk({io,cinema,linked,read,act,sync}){
-  const store=createSafeguardStore(globalThis,'mleko-continuous-v1'),dialog=$('safeDialog'),storage=navigator.storage;
+  const store=createSafeguardStore(globalThis,'mleko-perform-v1'),dialog=$('safeDialog'),storage=navigator.storage;
   const mib=1048576;
   let archive=false,items=[],available,notice='',estimate=null,timer,checking=false;
   let live=false,deferred=false,volatile=false,pending,closed=false,revision=0;
@@ -61,15 +61,20 @@ function installSafetyDesk({io,cinema,linked,read,act,sync}){
     clearInterval(timer);
     void refreshList();
   }
-  async function preflight(){
+  async function preflight(monitor=true,current=()=>true,survey=true){
     notice='';deferred=false;
-    await Promise.all([measure(),refreshList()]);
+    if(survey)await Promise.all([measure(),refreshList()]);
+    else await measure();
+    if(!current())return false;
     if(!available&&!volatile)throw Error('Recovery unavailable. Open Recovery to enable temporary recording.');
     const b=budget();
     if(b.low)throw Error('Under 32 MiB available. Free storage before recording.');
     deferred=b.defer||!available;
-    live=true;
-    timer=setInterval(check,2000);
+    if(monitor){
+      clearInterval(timer);
+      live=true;
+      timer=setInterval(check,2000);
+    }
     return !deferred;
   }
   async function open(rate,info,snapshot){
@@ -102,7 +107,7 @@ function installSafetyDesk({io,cinema,linked,read,act,sync}){
         const el=document.createElement('button');el.textContent=name;el.type='button';
         el.disabled=!!disabled;el.onclick=fn;line.append(el);
       }
-      const busy=read().busy||['starting','recording','stopping'].includes(read().status);
+      const busy=read().armed||read().busy||['starting','recording','stopping'].includes(read().status);
       button('Recover',()=>confirm('Recover','Replace the loaded take and movie? The decks and your current score stay in place. Save the finished movie first.',async()=>{
         status('Checking audio, timing and stage data…');
         if(await act('recover',entry.id))dialog.close();

@@ -28,6 +28,22 @@
         <span data-trace-key="add"></span><span data-trace-key="delete"></span>
       </div>
     </div>
+    <section id="trPassPanel" aria-label="Recorded passes" hidden>
+      <div class="trPassHead"><b>Take automation</b><span id="trPassStatus" role="status"></span></div>
+      <div class="trPassFields">
+        <label>Recorded pass<select id="trPass"></select></label>
+        <label>Destination<select id="trPassLane"></select></label>
+        <label>Sample frame<input type="number" step="1" id="trPassFrame"></label>
+        <label>Level %<input type="number" min="0" max="100" step="any" id="trPassLevel"></label>
+        <label>Curve<select id="trPassCurve"><option value="hold">Hold</option><option value="linear">Linear</option></select></label>
+      </div>
+      <div class="trPassScope">
+        <span class="trKeys"><span data-trace-key="passPrev"></span><span data-trace-key="passNext"></span></span>
+        <input type="range" min="0" max="1" step="1" id="trPassScrub" aria-label="Frame within recorded pass">
+        <span class="trKeys"><span data-trace-key="passCue"></span><span data-trace-key="passApply"></span><span data-trace-key="passRemove"></span><span data-trace-key="passUndo"></span><span data-trace-key="passReset"></span></span>
+      </div>
+      <div class="trPassHead"><span id="trPassHelp"></span><span id="trPassCount"></span></div>
+    </section>
     <!--DUPLEX-->
     <div class="trTools">
       <label>Snap<select id="trSnap" aria-label="Beat snap"><option value="0">Free</option><option value="0.0625">1/16</option><option value="0.25">1/4</option><option value="0.5">1/2</option><option value="1">1 beat</option></select></label>

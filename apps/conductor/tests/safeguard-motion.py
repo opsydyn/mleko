@@ -3,6 +3,7 @@
 python3 tests/safeguard-motion.py [--player path/to/Carbon-Live.html]
 """
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -47,6 +48,10 @@ def check(browser, html, live, still):
         page.goto(URL)
         js, wait = page.evaluate, page.wait_for_function
         wait("()=>window.mleko?.take && !mleko.take.read().busy && mleko.stage.last", timeout=65000)
+        if page.locator('body[data-desk="perform"]').count():
+            page.click('[data-desk-key="compose"] button')
+        if page.locator('#safeRack[hidden]').count():
+            page.click('[data-desk-key="setup"] button')
         assert page.get_attribute("#motion", "aria-pressed") == str(not still).lower()
         assert page.get_attribute("#safeMotion", "aria-pressed") == "false"
         if still:
@@ -121,4 +126,4 @@ if __name__ == "__main__":
                 result = check(browser, html, live, still)
                 print(result, file=sys.stderr, flush=True)
                 results.append(result)
-        print(json.dumps(dict(chromium=browser.version, checks=results), indent=2))
+        print(json.dumps(dict(playerSHA256=hashlib.sha256(html).hexdigest(), chromium=browser.version, checks=results), indent=2))

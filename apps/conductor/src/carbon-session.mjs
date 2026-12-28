@@ -7,6 +7,8 @@
 // grids. The original decks A, B and stereo take come last in every version.
 // v5 uses a checked set manifest instead of the two-grid JSON. Its source
 // changes reference the two current files or additional historical files.
+// v6 adds a separate checksummed pass-correction table after the original
+// chronological movements. The base layout remains v3, v4 or v5.
 // CRC32 catches accidental damage. Audio decoding and grid checks belong to
 // the player's staging step, before either live deck is replaced.
 export function createCarbonSession(check, db, name='mleko.conductor.session'){
@@ -249,6 +251,16 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
   // Never sort simultaneous gestures, including a release and new touch.
   function validateTable(rows,frames,kind){
     if(kind==='scenes')return validateScenes(rows,frames);
+    if(kind==='layers'){
+      const why='Invalid recorded pass edits';
+      requireValue(rows instanceof Float64Array&&rows.length>0&&rows.length%4===0,why);
+      for(let i=0;i<rows.length;i+=4){
+        const frame=rows[i],id=rows[i+1];
+        requireValue(integer(frame,0,frames-1)&&integer(id,0,20)&&valid(rows[i+2],0,1)&&integer(rows[i+3],0,1)&&
+          (!i||frame>rows[i-4]||frame===rows[i-4]&&id>rows[i-3]),why);
+      }
+      return;
+    }
     const moves=kind==='moves';
     const why=moves?'Invalid recorded movements':'Invalid recorded clock';
     requireValue(rows instanceof Float64Array && rows.length%3===0 && (moves||rows[0]===0),why);
@@ -279,10 +291,10 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
     return {blob:new Blob(chunks),desc:{size:rows.byteLength,crc:sum}};
   }
   async function readTable(body,expected,frames,kind){
-    const width=kind==='scenes'?sceneWidth:3;
+    const width=kind==='scenes'?sceneWidth:kind==='layers'?4:3;
     const why='Damaged recorded '+(kind==='moves'?'movements':kind);
     const count=body.size/(width*8);
-    requireValue(Number.isInteger(count) && (kind==='moves'||count<=frames+(kind==='clock'?1:0)),why);
+    requireValue(Number.isInteger(count) && (kind==='moves'||count<=(kind==='layers'?frames*21:frames+(kind==='clock'?1:0))),why);
     const rows=new Float64Array(body.size/8);
     const raw=new Uint8Array(rows.buffer);
     let offset=0;
@@ -330,6 +342,12 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
         put(moves.blob);
         data.sync.moves=moves.desc;
       }
+      if(sync.layers!==undefined){
+        const layers=writeTable(sync.layers,frames,'layers');
+        data.sync.base=version;
+        data.sync.layers=layers.desc;
+        put(layers.blob);
+      }
       if(version>=4){
         requireValue(object(sync.cinema),'Invalid Cinema session');
         const {score:film,rows,grids}=sync.cinema;
@@ -362,7 +380,7 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
     requireValue(header.length<=maxHeader && size+prefix+header.length<=maxTotal,'Session too large');
     const bytes=new Uint8Array(prefix),view=new DataView(bytes.buffer);
     bytes.set(encoder.encode(magic));
-    view.setUint32(8,version,true);
+    view.setUint32(8,data.sync?.layers?6:version,true);
     view.setUint32(12,header.length,true);
     view.setUint32(16,crc(header),true);
     const result=new Blob([bytes,header,...parts],{type:'application/x-mleko-session'});
@@ -374,8 +392,8 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
     requireValue(blob instanceof Blob && integer(blob.size,prefix+1,maxTotal),'Invalid session file size');
     const view=new DataView(await blob.slice(0,prefix).arrayBuffer());
     requireValue([...magic].every((c,i)=>view.getUint8(i)===c.charCodeAt(0)),'Choose a .mleko-session file');
-    const version=view.getUint32(8,true);
-    requireValue(integer(version,1,5),'Unsupported session version');
+    const format=view.getUint32(8,true);
+    requireValue(integer(format,1,6),'Unsupported session version');
     const count=view.getUint32(12,true);
     requireValue(count>0 && count<=maxHeader && count+prefix<=blob.size,'Invalid session header size');
     const bytes=new Uint8Array(await blob.slice(prefix,prefix+count).arrayBuffer());
@@ -385,6 +403,9 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
     catch{throw new Error('Invalid session header');}
     let cursor=prefix+count;
     requireValue(object(parsed),'Invalid session');
+    const version=format===6?parsed.sync?.base:format;
+    requireValue(format===6?integer(version,3,5)&&object(parsed.sync?.layers):
+      parsed.sync?.layers===undefined&&parsed.sync?.base===undefined,'Invalid session version for pass edits');
     requireValue(version>=3?object(parsed.sync):parsed.sync==null,'Invalid session version for recorded clock');
     requireValue(version>=4?object(parsed.sync.cinema):parsed.sync?.cinema==null,'Invalid session version for recorded scenes');
     function next(desc,lo,hi,why,type=''){
@@ -413,6 +434,11 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
       if(moves!==undefined){
         const events=await next(moves,0,maxTotal,'Invalid recorded movements');
         data.sync.moves=await readTable(events,moves.crc,frames,'moves');
+      }
+      if(format===6){
+        const layers=parsed.sync.layers;
+        const table=await next(layers,32,maxTotal,'Invalid recorded pass edits');
+        data.sync.layers=await readTable(table,layers.crc,frames,'layers');
       }
       if(version>=4){
         const {score:ref,rows,grids}=parsed.sync.cinema;

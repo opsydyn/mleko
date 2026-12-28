@@ -7,6 +7,8 @@ html=(ROOT/'dist/Carbon-Live.html').read_bytes()
 url='https://safeguard.test/local'
 errors=[]
 out=dict(playerSHA256=hashlib.sha256(html).hexdigest())
+ram=Path('/dev/shm')
+if ram.is_dir() and shutil.disk_usage(ram).free>512*2**20:os.environ['TMPDIR']=str(ram)
 def inspect(path):
  meta=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json',path]))
  pcm=subprocess.check_output(['ffmpeg','-v','error','-i',path,'-map','0:a','-c:a','copy','-f','s24le','-'])
@@ -28,6 +30,11 @@ with tempfile.TemporaryDirectory() as work,sync_playwright() as pw,pw.chromium.l
   if os.environ.get('SHOTS'):page.screenshot(path=Path(os.environ['SHOTS'])/(key+'.png'))
  def key(k):page.click('[data-take="'+k+'"] button')
  def trace(k):page.click('[data-trace-key="'+k+'"] button')
+ def setup():
+  if page.locator('body[data-desk="perform"]').count():
+   page.click('[data-desk-key="compose"] button')
+  if page.locator('#safeRack[hidden]').count():
+   page.click('[data-desk-key="setup"] button')
  def record():
   trace('live')
   assert not js('mleko.take.read().film.enabled')
@@ -46,6 +53,7 @@ with tempfile.TemporaryDirectory() as work,sync_playwright() as pw,pw.chromium.l
   name=work/file.suggested_filename;file.save_as(name)
   return name
  def recover():
+  setup()
   page.click('#safeLibrary')
   wait("document.querySelector('#safeList button')")
   if out.get('interrupted') is None:snap('recovery')
@@ -62,6 +70,7 @@ with tempfile.TemporaryDirectory() as work,sync_playwright() as pw,pw.chromium.l
   page.set_viewport_size(dict(width=w,height=h));page.wait_for_timeout(100)
   snap('w'+str(w))
   assert js('document.documentElement.scrollWidth<=innerWidth'),w
+ setup()
  page.click('#safeMute')
  assert js('mleko.take.read().safety.mute')
  js("safeLevel.value=31;safeLevel.dispatchEvent(new Event('input'))")

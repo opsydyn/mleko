@@ -3,7 +3,7 @@
 const relayCharts=new WeakMap();
 function relayChart(c,w,y,relay,large){
   const {schedule,beat,weights}=relay;
-  const {duration,from,to}=plan.transition;
+  const {duration,from,to}=(transport.runtimePlan??plan).transition;
   let chart=relayCharts.get(schedule);
   if(!chart){
     const neutral=new Float64Array(8);
@@ -11,7 +11,7 @@ function relayChart(c,w,y,relay,large){
       const lane=[];
       for(let j=0;j<=32;j++){
         const at=Math.min(duration,start+fade*j/32);
-        const gains=engine.carbon.relayFrame(plan,neutral,schedule,at).weights;
+        const gains=engine.carbon.relayFrame(transport.runtimePlan??plan,neutral,schedule,at).weights;
         lane.push([at,gains[k],gains[k+4]]);
       }
       return [[0,Number(!from),from],...lane,[duration,Number(!to),to]];
@@ -87,7 +87,7 @@ function bridgePlot(canvas,h,large){
     c.save();relayChart(c,w,y,h.relay,large);c.restore();
     return;
   }
-  const {duration,from,tension}=plan.transition;
+  const {duration,from,tension}=(transport.runtimePlan??plan).transition;
   const pad=large?17:7,width=w-pad*2,base=y-(large?17:6),height=y-(large?34:12);
   const phase=t=>tension==='linear'?t:t*t*(3-2*t);
   const x=t=>pad+width*t;
@@ -113,7 +113,7 @@ function bridgePlot(canvas,h,large){
   c.fillRect(x(h.progress)-.65,base-height-5,1.3,height+10);
 }
 function showHandoff(h,row){
-  const {from,to,duration,arrive,resolve}=plan.transition;
+  const {from,to,duration,arrive,resolve}=(transport.runtimePlan??plan).transition;
   const heading=letters[from]+' → '+letters[to];
   const label=titleCase(arrive);
   const pair=h.pair;
@@ -122,16 +122,17 @@ function showHandoff(h,row){
   const title=!pair?'Finding a '+arrive:landed?letters[to]+' leads':heading+' · '+label;
   const sub=!pair?'No pair in range':landed?(resolve==='native_key'?'Native key':'Matched key'):
     next?'Mix in '+(remaining-duration)+' beats':remaining+' beats to go';
-  put($('upcoming'),title);
-  put($('when'),manual>=0?(h.relay?'Manual balance':'Manual mix'):sub);
+  const override=h.direction==='hold'?'Routing held':h.direction==='manual'?'Manual crossfader':null;
+  put($('upcoming'),override??title);
+  put($('when'),!override&&manual>=0?(h.relay?'Manual balance':'Manual mix'):sub);
   put($('places'),pair?placePair(pair):heading);
-  put($('correction'),!pair?'Edit cues':h.phase==='mixing'?round(h.progress*100)+'% complete':duration+(h.relay?' beat relay':' beat fade'));
+  put($('correction'),override?title:!pair?'Edit cues':h.phase==='mixing'?round(h.progress*100)+'% complete':duration+(h.relay?' beat relay':' beat fade'));
   $('phraseBar').disabled=false;
   displayed={handoff:h,phrase:row.phrase??forecast,focus:pair};
   bridgePlot($('paths'),h,false);
 }
 function showTransitionMap(h){
-  const {from,to,duration,anticipate,arrive,harmony,resolve,bass}=plan.transition;
+  const {from,to,duration,anticipate,arrive,harmony,resolve,bass}=(transport.runtimePlan??plan).transition;
   const mode=resolve==='native_key'?'Native key':'Matched key';
   const title=letters[from]+' → '+letters[to];
   put($('mapTitle'),title+' · '+titleCase(arrive));
@@ -153,7 +154,7 @@ function showTransitionMap(h){
     plotMap($('mapPlot'),{route:{pairs:selected?[selected]:[]}},selected,true);
     if(!selected)return;
     if(h.relay&&!previews.has(selected)){
-      const schedule=engine.carbon.handoff.relayFor(engine.carbon,plan,decks,selected);
+      const schedule=engine.carbon.handoff.relayFor(engine.carbon,transport.runtimePlan??plan,decks,selected);
       if(schedule)previews.set(selected,{schedule});
     }
     const relay=previews.get(selected);

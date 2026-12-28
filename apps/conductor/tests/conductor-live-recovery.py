@@ -31,6 +31,8 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=shutil.which('c
     js,wait = page.evaluate,page.wait_for_function
     wait('()=>window.mleko?.take && !mleko.take.read().busy && mleko.stage.last',timeout=50000)
     initial=js('mleko.source')
+    if page.locator('body[data-desk="perform"]').count():
+        page.click('[data-desk-key="compose"] button')
     page.click('[data-trace-key="replay"] button')
     wait('mleko.trace.read().beat > 1')
     page.click('[data-take="record"] button')

@@ -10,6 +10,7 @@ export interface TakePort {
   read():{
     safety?:{mute:boolean;still:boolean;archive:boolean;recoveries:number;locked:boolean};
     status:"idle"|"starting"|"recording"|"stopping"|"ready"|"error";
+    armed?:boolean; waiting?:boolean; countdown?:number|null;
     paired?:boolean; linked?:boolean; format?:string;
     seconds:number; sampleRate:number; hasTake:boolean; playing:boolean;
     busy:boolean; slot:{size:number;saved:number}|null; storage:boolean;
@@ -103,7 +104,7 @@ export function mountTake(port:TakePort){
     const busy=()=>state.busy||capturing();
     const counter=()=>({
       value:clock(state.seconds),
-      caption:state.playing?"Replay":capturing()?"Rec L/R":state.hasTake?"Take":"Main L/R",
+      caption:state.playing?"Replay":state.waiting?"Count":state.armed?"Armed":capturing()?"Rec L/R":state.hasTake?"Take":"Main L/R",
       ink:capturing()?red:state.playing?mint:blue
     });
     let previous=counter();
@@ -119,7 +120,7 @@ export function mountTake(port:TakePort){
         previous=next;
         lcd.setProps(next);
       }
-      const mode=state.playing?"Replay":({
+      const mode=state.playing?"Replay":state.waiting?(state.countdown==null?"Play deck":"In "+state.countdown):state.armed?"Armed":({
         idle:"Standby",starting:"Arming",recording:"Rec",stopping:"Writing",ready:"Ready",error:"Error"
       })[state.status];
       text(time,next.value);
@@ -248,12 +249,12 @@ export function mountTake(port:TakePort){
             ring:red,ink:red,lit:capturing(),on:capturing(),disabled:busy()||state.playing,
             hint:"Record 24-bit stereo before headphone routing · Duration depends on available storage"};
           case "stop":return {...common,label:"Stop recording or replay",legend:narrow?"":"STOP",
-            icon:"stop" as const,disabled:state.status!=="recording"&&!state.playing};
+            icon:"stop" as const,disabled:state.status!=="recording"&&state.status!=="starting"&&!state.armed&&!state.playing};
           case "play":return {...common,label:state.playing?"Stop replay":"Play recorded take",legend:narrow?"":"PLAY",
-            icon:"play" as const,lit:state.playing,on:state.playing,disabled:busy()||!state.hasTake};
+            icon:"play" as const,lit:state.playing,on:state.playing,disabled:busy()||!!state.armed||!state.hasTake};
           case "wav":return {...common,label:"Download recorded WAV",legend:"WAV",ring:blue,lit:state.hasTake,
-            disabled:busy()||!state.hasTake,hint:"Download the 24-bit stereo recording · WAV or RF64"};
-          case "session":return {...common,label:"Session",legend:"SESSION",ring:"#ffbf70",lit:session.open||!!state.slot,
+            disabled:busy()||!!state.armed||!state.hasTake,hint:"Download the 24-bit stereo recording · WAV or RF64"};
+          case "session":return {...common,label:"Session",legend:"SESSION",disabled:!!state.armed,ring:"#ffbf70",lit:session.open||!!state.slot,
             discloses:{panel:"takeSession",open:session.open},hint:"Save or open a session"};
         }
       };

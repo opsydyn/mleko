@@ -24,6 +24,9 @@ with tempfile.TemporaryDirectory() as work,sync_playwright() as pw,pw.chromium.l
   js,wait=page.evaluate,page.wait_for_function
   page.goto(url)
   wait("()=>window.mleko?.take && !mleko.take.read().busy && mleko.stage.last && mleko.take.read().safety.available!=null",timeout=55000)
+  if page.locator('body[data-desk="perform"]').count():
+   page.click('[data-desk-key="compose"] button')
+   page.wait_for_selector('#traceRack',state='visible')
   print('ready',js('mleko.take.read().safety'))
   assert js('mleko.take.read().safety.available')
  def snap(key):
@@ -104,7 +107,7 @@ with tempfile.TemporaryDirectory() as work,sync_playwright() as pw,pw.chromium.l
   out['stopWhilePreparing']=True
   out['list']=js('mleko.take.setList()')
   assert not errors,errors
-  Path('evidence/continuous-races.json').write_text(json.dumps(out,indent=2)+'\n')
+  Path(os.environ.get('REPORT','evidence/continuous-races.json')).write_text(json.dumps(out,indent=2)+'\n')
   print('races passed')
   raise SystemExit(0)
  drop(0,'Source A',18);settled()
@@ -125,6 +128,7 @@ with tempfile.TemporaryDirectory() as work,sync_playwright() as pw,pw.chromium.l
  if os.getenv('CRASH'):
   page.close(run_before_unload=False)
   load()
+  if page.locator('#safeRack[hidden]').count():page.click('[data-desk-key="setup"] button')
   page.click('#safeLibrary');wait("document.querySelector('#safeList button')")
   page.locator('#safeList button').first.click();page.click('#safeAccept')
   wait('!safeDialog.open || !!mleko.take.read().error')

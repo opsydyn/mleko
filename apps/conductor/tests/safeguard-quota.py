@@ -20,6 +20,8 @@ with sync_playwright() as pw,pw.chromium.launch(executable_path=shutil.which("ch
  blocked=js('mleko.take.read()')
  assert '32 MiB' in blocked['error'] and not blocked['hasTake'] and not blocked['safety']['recoveries'],blocked
  js('freeMiB=65')
+ if page.locator('body[data-desk="perform"]').count():
+  page.click('[data-desk-key="compose"] button')
  page.click('[data-trace-key="replay"] button')
  wait("mleko.trace.read().beat>1")
  page.click('[data-take="record"] button')
@@ -32,6 +34,8 @@ with sync_playwright() as pw,pw.chromium.launch(executable_path=shutil.which("ch
  r=js('mleko.take.read()')
  assert r['hasTake'] and r['paired'] and r['film']['ready'] and not r['error'],r
  assert 'Stopped early' in page.inner_text('#safeAlert')
+ if page.locator('#safeRack[hidden]').count():
+  page.click('[data-desk-key="setup"] button')
  page.click('#safeLibrary')
  page.click('#safeUnload')
  page.click('#safeAccept')

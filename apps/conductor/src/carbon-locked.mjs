@@ -41,6 +41,7 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     // Assign both deck records before anyone can observe a new grid.
     function install(next,prepared){
       retire(current());
+      direction=undefined;
       authored=next;
       rotation=prepared.rotation&&{...prepared.rotation};
       plan=rotation?engine.carbon.orient(next,rotation.leader,rotation.bias):next;
@@ -263,20 +264,192 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
   function scheduledGestures(ta,tb){
     return plan.gestures?.length || gestureOverride ? gesturesAt(ta,tb) : undefined;
   }
+  // Live direction is downstream of the score clock and pitch projection.
+  // Never rewrite the scheduled PCM or the future cue on an override.
+  let direction;
+  // A held relay belongs to the current pair of musical positions. A
+  // deliberate jump invalidates it, but a performer's manual mix survives.
+  function releaseHeld(){
+    if(direction?.mode==='hold')direction=undefined;
+  }
+  const allSources=Object.freeze(Array(8).fill(1));
+  const beatOf=row=>decks[plan.master].grid?.beatAt(plan.master?row.timeB:row.timeA)??0;
+  function directMix(position){
+    return direction?.mix??position;
+  }
+  function directTouch(value){
+    if(!direction||!Number.isFinite(value))return;
+    if(value===-1){direct('return');return;}
+    if(value>=0&&value<=1)direction.mix=value;
+  }
+  function heard(row){
+    const h=row.handoff;
+    if(!direction||!h||!row.playA||!row.playB)return row;
+    const held=direction.mode==='hold'?direction.handoff:null;
+    const progress=held?.progress??(plan.master?1-direction.mix:direction.mix);
+    // Keep the true phase, leader and remaining time. Do not sustain a
+    // transient resolve flash while a performer holds a routing choice.
+    const handoff={...h,direction:direction.mode,progress,mix:direction.mix,resolve:0,
+      bassA:held?.bassA??0,bassB:held?.bassB??0,tension:held?.tension??0};
+    if(h.relay)handoff.relay=held?.relay??{...h.relay,weights:allSources};
+    return {...row,handoff};
+  }
+  function direct(mode){
+    if(disposed||borrowed||!['hold','manual','return'].includes(mode))return false;
+    const row=rowAt();
+    if(mode==='return'){
+      if(!direction)return false;
+      direction=undefined;
+    }else{
+      if(!decks.every(d=>d.stretch)||direction?.mode===mode)return false;
+      const paired=row.playA&&row.playB;
+      if(mode==='hold'&&(!paired||direction))return false;
+      const {timeA,timeB,playA,playB,rateA,rateB}=row;
+      const frame=evaluate(timeA,timeB,playA,playB,rateA,rateB,heard(row),scheduledGestures(timeA,timeB));
+      let mix=direction?.mix??frame.mix;
+      if(!Number.isFinite(mix)||mix<0||mix>1)return false;
+      const beat=beatOf(row);
+      const conductor=paired&&mode==='hold'?decide(plan,timeA,timeB,beat,row):undefined;
+      if(mode==='manual'){
+        // A centred balance can still mean just one audible deck. Don't
+        // open a silent partner merely by taking control of the fader.
+        const weights=direction?.handoff?.relay?.weights??row.handoff?.relay?.weights;
+        if(playA!==playB)mix=Number(playB);
+        else if(weights){
+          if(weights.slice(0,4).every(x=>!x))mix=1;
+          else if(weights.slice(4).every(x=>!x))mix=0;
+        }
+      }
+      direction={mode,mix,beat,conductor,handoff:mode==='hold'?row.handoff:undefined};
+    }
+    // A non-stem bridge may additionally carry a low-shelf bass exchange.
+    if(run){
+      const now=current(),at=Math.max(now+.014,run.start);
+      // Releasing to the score can move a fader across its entire range.
+      // Give both sends the same transition as the stems and the shelf,
+      // even when a panel refresh follows in this same audio quantum.
+      run.rampUntil=at;
+      run.voices.forEach((v,i)=>{
+        if(!v?.low)return;
+        const param=v.low.gain;
+        output.hold(param,now);
+        const write=(r,t)=>{
+          const h=heard(r).handoff;
+          param.linearRampToValueAtTime(h?(i?h.bassB:h.bassA):0,t);
+        };
+        write(rowAt(at),at);
+        for(let j=0;j<run.rows.length;j++){
+          const t=run.start+(run.base+j)/fps;
+          if(t>at+1e-8)write(run.rows[j],t);
+        }
+      });
+      refreshGestures();
+    }
+    onChange();
+    return true;
+  }
+  // The prediction reads a scheduled row whenever the music can change
+  // before the next decision. Never consume a mutable audio-clock tick.
+  function decision(){
+    const at=current(),row=rowAt(at),h=row.handoff,both=row.playA&&row.playB;
+    const mode=direction?.mode??'auto',ready=!disposed&&!borrowed&&decks.every(d=>d.stretch);
+    const info={mode,canHold:ready&&both&&mode!=='manual',canManual:ready,
+      target:null,role:null,beats:null};
+    const side=['A','B','both','rest'];
+    const status=label=>({...info,label});
+    function cue(role,target,remaining){
+      const master=decks[plan.master];
+      const loop=plan.performance&&engine.carbon.loopFor(plan.performance[plan.master].loop,master);
+      if(loop||master.loop){
+        const end=loop?loop.at+loop.length:master.grid.beatAt(master.duration);
+        const untilWrap=end-beatOf(row);
+        if(untilWrap>=0&&untilWrap<=remaining+1e-8){
+          role='Loop '+side[plan.master];target=null;remaining=untilWrap;
+        }
+      }
+      const beats=Math.max(0,Math.ceil(remaining-1e-7));
+      const action=target===null?role:target===3?role+' rests':role+' to '+side[target];
+      const when=beats===0?' now':' in '+beats+(beats===1?' beat':' beats');
+      return {...info,label:action+when,beats,target,role};
+    }
+    if(!ready)return status('Load both decks');
+    if(mode==='hold')return status('Routing held');
+    if(mode==='manual')return status('Manual crossfader');
+    if(!active(row))return status('Play both to start');
+    if(h?.phase==='landed')return status(side[h.leader]+' leads');
+    if(!both)return status(side[Number(row.playB)]+' playing solo');
+    if(h){
+      const {duration,to,arrive}=plan.transition;
+      if(!h.pair)return status('Finding a '+arrive);
+      const elapsed=duration-h.remaining;
+      let next;
+      for(const lane of h.relay?.schedule??[]){
+        if(lane.start+lane.fade<=elapsed||next&&lane.start>=next.start)continue;
+        next=lane;
+      }
+      if(next)return cue(next.role[0].toUpperCase()+next.role.slice(1),to,next.start-elapsed);
+      if(elapsed<0)return cue('Mix',to,-elapsed);
+      return cue('Lead',to,h.remaining);
+    }
+    const beat=beatOf(row),roles=['Vocals','Drums','Bass','Harmony'];
+    function change(from,to,delay){
+      for(const i of [2,0,1,3])if(from[i]!==to[i])return cue(roles[i],to[i],delay);
+      return cue('Review',null,delay);
+    }
+    if(plan.counterpoint?.enabled){
+      if(plan.conduct?.enabled){
+        const {every}=plan.conduct;
+        const now=decide(plan,row.timeA,row.timeB,beat,row);
+        if(!now)return status('Listening');
+        const boundary=now.at+every,delay=boundary-beat;
+        // A queue can contain a future loop seam or a phrase correction.
+        // Never announce guessed sources outside its actual horizon.
+        const due=decks[plan.master].grid.secondsAt(boundary);
+        const time=r=>plan.master?r.timeB:r.timeA;
+        const head=time(row);
+        const first=Math.max(0,Math.floor((at-run.start)*fps-run.base)+1);
+        for(let i=first;i<run.rows.length;i++){
+          const candidate=run.rows[i];
+          if(time(candidate)+1e-8<head)break;
+          if(time(candidate)<due-1e-8)continue;
+          if(!candidate.playA||!candidate.playB)break;
+          const future=decide(plan,candidate.timeA,candidate.timeB,beatOf(candidate),candidate);
+          if(future?.at===boundary)return change(now.sources,future.sources,delay);
+          break;
+        }
+        return cue('Decision',null,delay);
+      }
+      const scenes=plan.counterpoint.scenes;
+      if(scenes.length){
+        const phase=(beat%plan.cycle+plan.cycle)%plan.cycle;
+        const j=scenes.findIndex(s=>s.beat>phase+1e-8);
+        const next=scenes[j<0?0:j],prior=scenes[j<=0?scenes.length-1:j-1];
+        return change(prior.sources,next.sources,next.beat-phase+(j<0?plan.cycle:0));
+      }
+    }
+    if(row.phrase?.next)return cue('Match',null,row.phrase.remaining);
+    return status('Following score');
+  }
   function stemSignals(ta,tb,pa,pb,row,gestures){
     if(!plan.stems)return;
     const values=(gestures??scheduledGestures(ta,tb))?.values;
     const levels=[...(pa && decks[0].split?.at(ta)||[0,0,0,0]),
                   ...(pb && decks[1].split?.at(tb)||[0,0,0,0])];
-    const relay=row?.handoff?.relay;
+    if(direction?.mode==='manual'&&pa&&pb){
+      const open=engine.carbon.stemFrame(levels,plan,0,false,undefined,values);
+      const relay=row?.handoff?.relay;
+      return {levels,...open,...(relay?{relay:{...relay,weights:allSources}}:{})};
+    }
+    const held=direction?.mode==='hold'&&pa&&pb?direction:null;
+    const relay=held?.handoff?.relay??row?.handoff?.relay;
     if(relay){
       const {gains,lights,weights}=engine.carbon.relayFrame(plan,levels,relay.schedule,relay.beat,values);
       return {levels,gains,lights,relay:{...relay,weights}};
     }
     // Use the leader's actual source position. This keeps the arrangement
     // on the same grid as the visuals through seeks, loops and tempo drift.
-    const beat=plan.counterpoint?.enabled ? decks[plan.master].grid?.beatAt(plan.master?tb:ta)??0 : 0;
-    const conductor=pa&&pb?decide(plan,ta,tb,beat,row):undefined;
+    const beat=held?.beat??(plan.counterpoint?.enabled ? decks[plan.master].grid?.beatAt(plan.master?tb:ta)??0 : 0);
+    const conductor=held?held.conductor:pa&&pb?decide(plan,ta,tb,beat,row):undefined;
     return {levels,...engine.carbon.stemFrame(levels,plan,beat,!!(pa&&pb),conductor,values),
       ...(conductor?{conductor}:{})};
   }
@@ -379,6 +552,7 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     }
   }
   function automation(at,row,prime=false,refreshMix=false,gestures=scheduledGestures(row.timeA,row.timeB)){
+    row=heard(row);
     if(!refreshMix)scheduleParts(at,row,prime,gestures);
     const f=evaluate(row.timeA,row.timeB,row.playA,row.playB,row.rateA,row.rateB,row,gestures);
     // Apply trim to both sends after the PFL tap. No score can raise the
@@ -399,13 +573,13 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
   }
   function refresh(){
     if(!run)return;
-    const now=current(),at=Math.max(now,run.start);
+    const now=current(),at=Math.max(now,run.start,run.rampUntil??0);
     // Fader gestures replace queued automation, without losing any PCM.
     for(const v of run.voices)if(v){
       for(const param of [v.dry.gain,v.wet.gain])output.hold(param,now);
     }
-    if(now<run.start)automation(at,run.rows[0],true,true);
     let prior=rowAt(at),last=at;
+    if(at>now)automation(at,prior,at===run.start,true);
     for(let j=0;j<run.rows.length;j++){
       const t=run.start+(run.base+j)/fps;
       if(t<=at+1e-8)continue;
@@ -631,12 +805,17 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     const point=rowAt(now);
     const changed=point.playA!==decks[0].playing||point.playB!==decks[1].playing;
     if(changed){
+      if(direction?.mode==='hold'&&(!point.playA||!point.playB)){
+        direction=undefined;
+        if(active(point))refreshGestures();
+      }
       capture(now);
       if(!active(point))retire(now);
       onChange();
     }
   }
   function launch(start,prior){
+    if(direction?.mode==='hold'&&!decks.every(d=>d.playing))direction=undefined;
     if(!decks.some(d=>d.playing)){
       const now=current();
       retire(now);
@@ -737,7 +916,7 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     if(stretch.hop!==sampleRate*2/fps)throw Error('Incompatible Carbon grain length');
     const d=decks[i];
     const set=()=>{
-      resume=undefined;
+      direction=undefined;resume=undefined;
       // Outside a linked take, replacing the source that owns the
       // timeline starts a new pair on the authored score clock.
       if(rotation?.leader===i){rotation=undefined;plan=authored;}
@@ -757,6 +936,7 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     const row=rowAt(at),h=row.handoff;
     if(!active(row))return false; // Let the scheduler retire its final tile.
     if(!h)return !(i?row.playB:row.playA);
+    if(direction)return false;
     if(h.phase!=='landed' || h.leader===i)return false;
     // The old clock can still advance behind a completed transition.
     // Check actual routing, including manual fader / gesture overrides.
@@ -889,6 +1069,10 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
       return;
     }
     const old=fingerprint(plan),updated=fingerprint(next);
+    if(direction?.mode==='hold'&&(old.audio!==updated.audio||old.relay!==updated.relay||old.parts!==updated.parts)){
+      direction=undefined;
+      refreshGestures();
+    }
     const replan=old.audio===updated.audio && old.relay!==updated.relay;
     if(replan && plan.relay && next.relay && run?.clock.replan){
       plan=next;
@@ -973,6 +1157,7 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     for(const k of selected)decks[k].ticket++;
     if(!selected.some(k=>decks[k].playing))return;
     const now=current();
+    releaseHeld();
     if(!decks.some((d,k)=>d.playing&&!selected.includes(k))){
       capture(now);retire(now);
       selected.forEach(k=>{decks[k].playing=false;});
@@ -986,6 +1171,7 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     const d=decks[i];
     if(!d.stretch||!Number.isFinite(time))return;
     replace(()=>{
+      if(!relative)releaseHeld();
       resume=undefined;
       d.ticket++;
       d.time=Math.max(0,Math.min(d.duration,relative?d.time+time:time));
@@ -1005,6 +1191,7 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     }
     if(ticket!==d.ticket||disposed)return false;
     const strike=()=>{
+      releaseHeld();
       resume={strike:true};
       d.time=time;
       d.playing=true;
@@ -1015,6 +1202,7 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
   }
   function restartPair(){
     replace(()=>{
+      releaseHeld();
       resume=undefined;
       for(const d of decks){d.ticket++;d.time=0;}
     });
@@ -1030,6 +1218,7 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     const x=m.grid.secondsAt(start),y=f.grid.secondsAt(start+pair.shift);
     if(!(x>=-1e-7&&y>=-1e-7&&x<m.duration&&y<f.duration))return false;
     replace(()=>{
+      releaseHeld();
       m.time=Math.max(0,x);f.time=Math.max(0,y);
       resume={phase:'mixing',leader:plan.master,options:[pair]};
       m.ticket++;f.ticket++;
@@ -1047,6 +1236,7 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     const a=m.grid.secondsAt(pair.leader-start),b=f.grid.secondsAt(pair.follower+bias-start);
     if(a>=m.duration||b>=f.duration)return false;
     replace(()=>{
+      releaseHeld();
       resume=undefined;
       m.time=Math.max(0,a);f.time=Math.max(0,b);
       m.ticket++;f.ticket++;
@@ -1076,7 +1266,8 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     const copies=decks.map((d,i)=>({...d,grid:grids[i],meter:undefined,playing:false,ticket:0}));
     return createLockedTransport(context,frame,()=>{},engine,{decks:copies,output,phones,plan:score});
   }
-  return {gesturesAt,gesturePosition,observeTake,setGestureOverride,refreshGestures,takeIO,enablePerformance,play,pause,dispose,fire,seek,nudge,editReserve,audition,restartPair,cuePair,cueHandoff,load,setParts,stemSignals,configure,setLoop,setRate,setTune,performanceKeys,trimDeck,refresh,state,rowAt,preview,forecast,pump,enableMeters,levels,
+  return {gesturesAt,gesturePosition,observeTake,setGestureOverride,refreshGestures,takeIO,enablePerformance,play,pause,dispose,fire,seek,nudge,editReserve,audition,restartPair,cuePair,cueHandoff,load,setParts,stemSignals,configure,setLoop,setRate,setTune,performanceKeys,trimDeck,refresh,state,rowAt:at=>heard(rowAt(at)),preview,forecast,pump,enableMeters,levels,
+    direct,directMix,directTouch,decision,
     canReplaceIdle,replaceIdle,
     get runtimePlan(){return plan;},
     get manualClock(){return run?run.clock.manual:(looping()?'Loop':null);},

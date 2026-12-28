@@ -68,6 +68,7 @@ function installCarbonStage(visual){
   observer.observe(canvas);
   function strike(kind){
     signals.strike(kind,performance.now());
+    if(typeof desk!=='undefined')desk?.audience.strike(kind);
     refresh();
   }
   function measure(){

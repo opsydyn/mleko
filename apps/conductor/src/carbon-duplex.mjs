@@ -104,6 +104,7 @@ export function createDuplexMap(clock,rate,source){
       const t=n?corrections[n-1].at+(frame-corrections[n-1].offset):startFrame+frame;
       const beat=at(t),values=core.gestureFrame(plan,beat);
       const position=x=>locate(x,startFrame,corrections);
+      let mixFrame=-1;
       for(const [id,level] of held)values[names[id]]=level;
       for(const [id,lane] of lanes){
         let lo=0,hi=lane.length;
@@ -119,8 +120,9 @@ export function createDuplexMap(clock,rate,source){
         // sample. Match the stable end-of-take ordering for that sample.
         while(lo&&position(events.at(lane[lo-1]))===when)last=Math.max(last,lane[--lo]);
         values[names[id]]=events.at(last,2);
+        if(names[id]==='mix.position')mixFrame=when;
       }
-      return {beat,values,shot:scene({frame,beat,values},position)};
+      return {beat,values,shot:scene({frame,beat,values,mixFrame},position)};
     };
   }
   function finish({startFrame,frames,sampleRate,corrections=[]},cinema){
@@ -207,11 +209,159 @@ export function createDuplexReader(engine,record,frames){
     rows.set(lane,first?3:0);
     overrides.push({name:names[id],first,level:engine.sync.timeline(rows,frames)});
   }
-  return frame=>{
+  // A score value, a live touch and a pass correction can all address the
+  // same fader. Keep the gesture data intact for the editor and pass the
+  // timing separately to the stage, including after a reverse seek.
+  const mixId=names.indexOf('mix.position'),mixMoves=lanes[mixId]??[];
+  function lastAt(rows,stride,frame){
+    let lo=0,hi=rows.length/stride;
+    while(lo<hi){
+      const mid=Math.floor((lo+hi)/2);
+      if(rows[mid*stride]<=frame)lo=mid+1;else hi=mid;
+    }
+    return lo?rows[(lo-1)*stride]:-1;
+  }
+  // Distinguish repetitions by their sample ranges. A backwards transport
+  // jump starts a new pass, including a manual rewind. Ignore tiny device
+  // clock corrections. The shortest scored loop spans half a beat.
+  const cuts=[0],clock=record.anchors;
+  for(let i=3;i<clock.length;i+=3)
+    if(clock[i]<frames && clock[i+2] && clock[i-2]-clock[i+1]>=.125)cuts.push(clock[i]);
+  cuts.push(frames);
+  const count=cuts.length-1;
+  function indexAt(frame){
+    let lo=0,hi=count;
+    while(lo+1<hi){
+      const mid=Math.floor((lo+hi)/2);
+      if(cuts[mid]<=frame)lo=mid;else hi=mid;
+    }
+    return lo;
+  }
+  function check(index,target,frame){
+    if(!Number.isInteger(index)||index<0||index>=count)throw RangeError('Choose a recorded pass.');
+    if(arguments.length>2&&(!Number.isSafeInteger(frame)||frame<cuts[index]||frame>=cuts[index+1]))
+      throw RangeError('Choose a frame within the selected pass.');
+    const id=names.indexOf(target);
+    if(id<0)throw RangeError('Unknown take destination.');
+    return id;
+  }
+  function lower(rows,stride,frame,id=-1){
+    let lo=0,hi=rows.length/stride;
+    while(lo<hi){
+      const mid=Math.floor((lo+hi)/2),p=mid*stride;
+      if(rows[p]<frame||rows[p]===frame&&rows[p+1]<id)lo=mid+1;else hi=mid;
+    }
+    return lo*stride;
+  }
+  // Corrections are sparse, absolute and separate from the as-played
+  // stream. An edited point yields to the next recorded or edited point
+  // on its lane. No final value can leak past the end of the pass.
+  const empty=new Float64Array(0);
+  function pointsFor(index,id,edits){
+    const from=cuts[index],to=cuts[index+1],lane=new Map();
+    for(let i=lower(moves,3,from);i<moves.length&&moves[i]<to;i+=3)
+      if(moves[i+1]===id)lane.set(moves[i],{frame:moves[i],value:moves[i+2],curve:'hold',edited:false});
+    for(let i=lower(edits,4,from);i<edits.length&&edits[i]<to;i+=4)
+      if(edits[i+1]===id)lane.set(edits[i],{frame:edits[i],value:edits[i+2],curve:edits[i+3]?'linear':'hold',edited:true});
+    return [...lane.values()].sort((a,b)=>a.frame-b.frame);
+  }
+  function compile(edits){
+    const map=new Map();
+    if(!(edits instanceof Float64Array)||edits.length%4)throw RangeError('Invalid pass correction table.');
+    for(let i=0;i<edits.length;i+=4){
+      const frame=edits[i],id=edits[i+1],value=edits[i+2],curve=edits[i+3],index=indexAt(frame);
+      if(!Number.isInteger(id)||!names[id]||!(value>=0&&value<=1)||!(curve===0||curve===1)||
+          i&&(frame<edits[i-4]||frame===edits[i-4]&&id<=edits[i-3]))throw RangeError('Invalid pass correction.');
+      check(index,names[id],frame);
+      if(!map.has(index))map.set(index,new Map());
+      map.get(index).set(id,null);
+    }
+    for(const [index,fields] of map)for(const id of fields.keys()){
+      const points=pointsFor(index,id,edits);
+      const first=points.findIndex(p=>p.edited),start=points[first].frame;
+      const rows=new Float64Array(3*(points.length-first+Number(start!==0)));
+      let next=start?3:0,jump=1;
+      for(let i=first;i<points.length;i++){
+        const point=points[i];
+        rows[next++]=point.frame;rows[next++]=point.value;rows[next++]=jump;
+        jump=point.curve==='hold'?1:0;
+      }
+      const mixEdits=id===mixId?points.filter(p=>p.edited).map(p=>p.frame):undefined;
+      fields.set(id,{start,level:engine.sync.timeline(rows,frames),mixEdits});
+    }
+    return map;
+  }
+  let edits=record.layers??empty,active=compile(edits),revision=0;
+  const history=[];
+  let historyBytes=0;
+  function commit(next,remember=true){
+    const compiled=compile(next);
+    if(remember){
+      history.push(edits);
+      historyBytes+=edits.byteLength;
+      while(history.length>1&&(history.length>48||historyBytes>8*1024*1024))
+        historyBytes-=history.shift().byteLength;
+    }
+    active=compiled;edits=next;revision++;
+    if(next.length)record.layers=next;
+    else delete record.layers;
+    return true;
+  }
+  function splice(at,end,point=[]){
+    const next=new Float64Array(edits.length-(end-at)+point.length);
+    next.set(edits.subarray(0,at));
+    next.set(point,at);next.set(edits.subarray(end),at+point.length);
+    return commit(next);
+  }
+  function info(index){
+    if(!Number.isInteger(index)||index<0||index>=count)throw RangeError('Choose a recorded pass.');
+    const start=cuts[index],end=cuts[index+1];
+    return {index,start,end,beat:position(start),changes:(lower(edits,4,end)-lower(edits,4,start))/4};
+  }
+  function sample(frame){
     const beat=position(frame),values=engine.carbon.gestureFrame(plan,beat);
     for(const lane of overrides)if(frame>=lane.first)values[lane.name]=lane.level(frame);
-    return {plan,beat,values,frame};
-  };
+    const mixFrame=lastAt(mixMoves,3,frame);
+    let mixEdited=false;
+    if(active.size&&frame<frames){
+      const fields=active.get(indexAt(frame));
+      if(fields)for(const [id,lane] of fields)if(frame>=lane.start){
+        values[names[id]]=lane.level(frame);
+        if(lane.mixEdits)mixEdited=lastAt(lane.mixEdits,1,frame)>=mixFrame;
+      }
+    }
+    return {plan,beat,values,frame,mixFrame,mixEdited};
+  }
+  sample.passes=Object.freeze({
+    count,info,targets:Object.freeze(names.slice()),
+    list:()=>Array.from({length:count},(_,i)=>info(i)),
+    get revision(){return revision;},get canUndo(){return !!history.length;},
+    points:(index,target)=>pointsFor(index,check(index,target),edits),
+    put(index,frame,target,value,curve='hold'){
+      const id=check(index,target,frame);
+      if(!Number.isFinite(value)||value<0||value>1||!['hold','linear'].includes(curve))
+        throw RangeError('Choose a level from 0 to 100% and a valid curve.');
+      const at=lower(edits,4,frame,id),exists=edits[at]===frame&&edits[at+1]===id;
+      if(exists&&edits[at+2]===value&&edits[at+3]===Number(curve==='linear'))return false;
+      return splice(at,exists?at+4:at,[frame,id,value,Number(curve==='linear')]);
+    },
+    remove(index,frame,target){
+      const id=check(index,target,frame),at=lower(edits,4,frame,id);
+      if(edits[at]!==frame||edits[at+1]!==id)return false;
+      return splice(at,at+4);
+    },
+    reset(index){
+      const {start,end}=info(index),a=lower(edits,4,start),b=lower(edits,4,end);
+      return a!==b&&splice(a,b);
+    },
+    undo(){
+      if(!history.length)return false;
+      const next=history.pop();
+      historyBytes-=next.byteLength;
+      return commit(next,false);
+    }
+  });
+  return sample;
 }
 
 // Read small PCM windows directly, including RF64 in browsers whose media

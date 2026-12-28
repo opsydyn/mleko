@@ -42,7 +42,11 @@ export function createCinemaTape(engine,rate,grids,initialNames=[]){
     // A rotated pair keeps an offset performance clock for gesture lanes.
     // Its section grid still uses the source's local beat, even when the
     // visual leader is also the new master. Bit 3 opts into shared time.
-    out[i+2]=(frame.a.playing?1:0)|(frame.b.playing?2:0)|(reduced?4:0)|(master===leader&&!rotated?8:0);
+    // Bit 4 marks the resolved mixer output. Legacy tapes and envelope-only
+    // inputs have no such guarantee and still follow the gesture lane.
+    const resolved=names.length===2||frame.gestures!=null||frame.handoff?.direction;
+    out[i+2]=(frame.a.playing?1:0)|(frame.b.playing?2:0)|(reduced?4:0)|
+      (master===leader&&!rotated?8:0)|(resolved?16:0);
     out[i+3]=leader;out[i+4]=unit(frame.mix);
     let index=i+5;
     for(const deck of [frame.a,frame.b]){
@@ -68,7 +72,7 @@ export function createCinemaTape(engine,rate,grids,initialNames=[]){
     for(let i=0;i<rows.length;i+=stride){
       if(!Number.isSafeInteger(rows[i])||rows[i]<0||(i&&rows[i]<=rows[i-stride])||
         !Number.isFinite(rows[i+1])||rows[i+1]<0||rows[i+1]>1e6||
-        !Number.isInteger(rows[i+2])||rows[i+2]<0||rows[i+2]>15||
+        !Number.isInteger(rows[i+2])||rows[i+2]<0||rows[i+2]>31||
         (rows[i+3]!==0&&rows[i+3]!==1))invalid();
       for(let j=4;j<stride;j++){
         const x=rows[i+j];
@@ -166,7 +170,7 @@ export function createCinemaScene(cinema,targets){
     }
     return lo?ids[lo-1]+2:deck;
   }
-  return function scene({frame,beat,values},position=identity){
+  return function scene({frame,beat,values,mixFrame=-1,mixEdited=false},position=identity){
     let lo=0,hi=rows.length/stride;
     while(lo+1<hi){
       const mid=Math.floor((lo+hi)/2);
@@ -191,7 +195,12 @@ export function createCinemaScene(cinema,targets){
       if(name in values)params[name]=values[name];
       else if(base>=0)params[name]=continuous&&rows[j+13+k]>=0?read(13+k):base;
     }
-    return {sample:{a:deck(5,1),b:deck(9,2),mix:values['mix.position']??read(4)},
+    // Return and Hold change the audible balance without writing a gesture.
+    // Use the last observed output until a newer fader touch. Do not ramp
+    // towards the *next* snapshot before its touch or Return actually lands.
+    // A deliberate per-pass edit takes precedence until the next movement.
+    const mix=(flags&16)&&!mixEdited&&mixFrame<=rows[i]?rows[i+4]:values['mix.position']??read(4);
+    return {sample:{a:deck(5,1),b:deck(9,2),mix},
       params,reduced:!!(flags&4),grid:grids[gridIndex],gridIndex,leader};
   };
 }
