@@ -1,0 +1,167 @@
+import {stage} from '../stage.mjs';
+import {compare,clock} from './compare.mjs';
+import {player} from './player.mjs';
+const $=id=>document.getElementById(id);
+const text=(id,value)=>$(id).textContent=value;
+const el=(tag,value)=>{const n=document.createElement(tag);n.textContent=value;return n};
+const signed=v=>(v>0?'+':'')+v.toFixed(1);
+export function reference({binary,engine,palette,context,request,sync}){
+  const dialog=$('reference'),files=[null,null],audio=player();
+  let pair,focus,side=-1,working=false,frame,previous='',saved=false;
+  const draw=stage($('pairGraph'),engine,id=>{
+    const item=pair?.rows.find(f=>f.id===id);
+    if(item)select(item,true);
+    if(id==='pair'){
+      const transition=pair.rows.find(f=>f.slot===6);
+      if(transition)select(transition,true);else stop();
+    }
+  });
+  function paint(now){
+    if(!dialog.open||!pair)return;
+    const shift=pair.rows.find(f=>f.slot===6);
+    const nodes=[{agent:'pair',type:'think',caption:shift?'Energy shift':'A / B'},...pair.rows.filter(f=>f.slot!==6).map(f=>({
+      agent:f.id,caption:f.name+' '+clock(f.mix.boundary??f.mix.at).slice(0,5),parent:'pair',type:f.delta>0?'result':'context'
+    }))].map((n,index)=>({...n,index,age:5000,load:0}));
+    draw(nodes,palette,now,.6,focus.slot===6?'pair':focus.id,context().still);
+    frame=requestAnimationFrame(paint);
+  }
+  function status(){
+    const {policy:p,state,lab}=context();
+    const allowed=p?.reference.permit&&p.instruments.taffeta&&p.reasoning.experiments;
+    const idle=!['Running','Paused'].includes(state);
+    $('measurePair').disabled=working||!idle||!allowed||!!lab.result||lab.used>=p.laboratory.runs||
+      files.some(f=>!f||f.size<12||f.size>p.instruments.megabytes*1e6);
+    $('attachPair').disabled=!p?.approved||!allowed||state!=='Ready';
+    if($('attachPair').disabled)$('attachPair').checked=false;
+    $('savePair').disabled=working||saved||!idle;
+    text('pairPrivacy',!p?.approved?'Local only. To attach a report set memory access to approved in Edit score.':
+      'Only the reviewed report can go to agents. Both files and filenames stay in this tab.');
+    text('pairStatus',!allowed?'Enable Taffeta, experiments and comparison in the score.':
+      !idle?'Wait for the team to finish.':lab.result?'Review the pending Laboratory result first.':
+      (p.reference.relative?'Relative position':'Elapsed time')+' · ~'+p.reference.window+' s windows · '+p.instruments.megabytes+' MB / '+p.instruments.seconds+' s per file · '+lab.used+' of '+p.laboratory.runs+' runs used. One approval uses one run.');
+  }
+  function stop(){
+    audio.stop();side=-1;
+    for(const id of ['listenA','listenB'])$(id).setAttribute('aria-pressed','false');
+    text('cueStatus','Select a finding to loop it. Switch A/B at the same playback position.');
+  }
+  function unload(){
+    stop();cancelAnimationFrame(frame);pair=focus=null;saved=false;
+    $('pairResults').hidden=true;$('attachPair').checked=false;
+    $('citations').replaceChildren();previous='';
+    for(const id of ['findingList','profileA','profileB','pairReport','cueTitle','pairTimes'])$(id).replaceChildren();
+    $('pairGraph').width=$('pairGraph').width;
+  }
+  function clear(){
+    unload();
+    for(const [i,id] of ['mixFile','refFile'].entries()){
+      files[i]=null;$(id).value='';$(id).nextElementSibling.textContent=i?'Drop reference or choose file':'Drop mix or choose file';
+    }
+    status();
+  }
+  function listen(index){
+    const restart=side<0;
+    side=index;
+    ['listenA','listenB'].forEach((id,i)=>$(id).setAttribute('aria-pressed',String(i===side)));
+    const matched=$('matchPair').checked&&Math.min(focus.mix.level,focus.ref.level)>-70;
+    if(restart)audio.start(pair.songs,focus,index,matched).catch(e=>{stop();text('cueStatus',e.message)});
+    else audio.switchTo(index,matched);
+    text('cueStatus','Looping '+(side?'B':'A')+' · '+Math.min(focus.mix.duration,focus.ref.duration).toFixed(2)+' s · '+(matched?'level matched':'original balance'));
+  }
+  function select(row,play){
+    const old=side;
+    stop();focus=row;
+    for(const b of $('findingList').children)b.setAttribute('aria-pressed',String(b.dataset.id===row.id));
+    for(const [i,id] of ['profileA','profileB'].entries()){
+      const cue=i?row.ref:row.mix;
+      const active=pair.profiles[i].findIndex(p=>p.at===cue.at);
+      Array.from($(id).children).forEach((bar,j)=>bar.classList.toggle('current',active===j||row.slot===6&&j===active+1));
+    }
+    text('pairTimes',row.slot===6?'Change at A '+clock(row.mix.boundary)+' / B '+clock(row.ref.boundary):
+      'A  '+clock(row.mix.at)+'   /   B  '+clock(row.ref.at));
+    text('cueTitle',row.name+' · A '+row.x.toFixed(2)+' / B '+row.y.toFixed(2)+' '+(row.slot===1?'LUFS':row.unit)+
+      (row.slot===3?' · Mono '+row.mix.fold.toFixed(1)+' / '+row.ref.fold.toFixed(1)+' dB':''));
+    if(play)listen(Math.max(0,old));
+  }
+  function display(){
+    $('pairResults').hidden=false;
+    $('matchPair').checked=context().policy.reference.matched;
+    text('pairReport',pair.report);
+    for(const f of pair.rows){
+      const b=el('button',''),label=el('span',f.name);
+      label.append(el('small','A '+clock(f.mix.boundary??f.mix.at).slice(0,5)+' / B '+clock(f.ref.boundary??f.ref.at).slice(0,5)));
+      b.append(label,el('strong',signed(f.delta)+' '+(f.unit.startsWith('%')?'pp':f.unit)));
+      b.dataset.id=f.id;b.onclick=()=>select(f,true);$('findingList').append(b);
+    }
+    pair.profiles.forEach((profile,i)=>{
+      const host=$(i?'profileB':'profileA');
+      for(const window of profile){
+        const bar=el('i','');bar.style.height=Math.max(1,Math.min(100,100+window.level*1.7))+'%';
+        bar.title=clock(window.at)+' · '+window.level.toFixed(1)+' LUFS';host.append(bar);
+      }
+    });
+    select(pair.rows[0],false);
+    frame=requestAnimationFrame(paint);
+  }
+  for(const [i,id] of ['mixFile','refFile'].entries()){
+    const input=$(id);
+    input.onchange=()=>{
+      const file=input.files[0];if(!file)return;
+      unload();files[i]=file;input.nextElementSibling.textContent=file.name;status();
+    };
+  }
+  $('measurePair').onclick=async()=>{
+    const {score,policy,revision}=context();
+    working=true;unload();dialog.querySelector('#pairFiles').inert=true;status();
+    $('leavePair').disabled=true;
+    try{
+      await request('/command',{action:'compare',score,revision,sizes:files.map(f=>f.size),confirm:true});
+      text('pairStatus','Decoding locally…');
+      pair=await compare(files,binary,policy,x=>text('pairStatus','Comparing · '+Math.round(x*100)+'%'));
+      display();
+    }catch(e){text('pairStatus',e.message)}
+    finally{
+      await sync();working=false;$('pairFiles').inert=false;$('leavePair').disabled=false;
+      if(pair)status();else $('measurePair').disabled=false;
+    }
+  };
+  $('savePair').onclick=async()=>{
+    const {score,revision}=context();
+    $('savePair').disabled=true;
+    try{
+      await request('/command',{action:'remember',revision,score,title:'Reference · '+pair.rows[0].id.split('-')[0],body:pair.report,share:false,kind:'conclusion'});
+      await sync();saved=true;text('pairStatus','Report saved in Discoveries. Audio remains in this tab.');
+    }catch(e){text('pairStatus',e.message);$('savePair').disabled=false}
+  };
+  $('listenA').onclick=()=>listen(0);$('listenB').onclick=()=>listen(1);
+  $('matchPair').onchange=()=>{if(side>=0)listen(side)};
+  $('stopPair').onclick=stop;$('releasePair').onclick=clear;
+  $('leavePair').onclick=()=>dialog.close();
+  dialog.oncancel=e=>{if(working)e.preventDefault()};
+  dialog.onclose=()=>{cancelAnimationFrame(frame);stop()};
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+  function open(row){
+    status();dialog.showModal();
+    if(pair){cancelAnimationFrame(frame);frame=requestAnimationFrame(paint)}
+    if(row)select(row,true);
+  }
+  $('compare').onclick=()=>open();
+  return {
+    attach(cmd){
+      if(!pair||!$('attachPair').checked||$('attachPair').disabled)return;
+      cmd.comparison=pair.report;
+      $('details').textContent+='\n\nComparison sent to every participating provider\n'+pair.report;
+    },
+    update(output){
+      const {state,policy}=context();
+      if(state!=='Ready'||!policy?.approved||!policy.reference.permit)$('attachPair').checked=false;
+      const rows=pair?.rows.filter(f=>output?.includes('['+f.id+']'))??[];
+      const key=rows.map(f=>f.id).join(',');
+      if(key===previous)return;
+      previous=key;
+      $('citations').replaceChildren(...rows.map(f=>{
+        const b=el('button','▶ '+f.name+' '+clock(f.mix.boundary??f.mix.at).slice(0,5));b.onclick=()=>open(f);return b;
+      }));
+    }
+  };
+}

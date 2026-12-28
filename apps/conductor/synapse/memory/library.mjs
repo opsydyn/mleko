@@ -87,7 +87,11 @@ export function library({binary,engine,palette,request,sync,context}){
       $('assessment').hidden=LABORATORY&&focus.kind==='experiment';
       explain($('assessment'),check,policy.cognition);
     }
-    if(INSTRUMENTS&&focus.kind==='experiment'&&focus.body===audioRecipe)
+    if(REFERENCE&&focus.kind==='experiment'&&focus.body==='reference compare'){
+      const b=document.createElement('button');b.textContent='Open mix comparison';
+      b.onclick=()=>$('compare').click();
+      $('bench').hidden=false;$('bench').replaceChildren(b);
+    }else if(INSTRUMENTS&&focus.kind==='experiment'&&focus.body===audioRecipe)
       audioBench(focus,records,context(),change,inspect,binary,request,sync,context().score);
     else if(LABORATORY)bench(focus,records,context(),change,inspect);
     const held=REASONING&&renderTrail(focus,records,policy.reasoning,inspect);

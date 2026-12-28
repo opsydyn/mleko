@@ -117,3 +117,7 @@ The scheduler runs on the browser thread in cooperative batches, so background t
 ## Synapse Instruments
 
 [Scan local audio with Taffeta](instruments/README.md), review measurements in the graph and explicitly attach a summary to a future team objective.
+
+## Synapse Reference
+
+[Compare a mix and reference](reference/README.md), audition aligned excerpts and review timestamped findings with agents.

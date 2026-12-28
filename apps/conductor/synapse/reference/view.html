@@ -1,0 +1,29 @@
+<dialog id="reference">
+<div class="topline"><div><div class="micro">SYNAPSE / REFERENCE</div><h2>Mix comparison</h2></div><button id="leavePair">Back to team</button></div>
+<div id="pairFiles">
+<label>A · Mix<input type="file" id="mixFile" accept="audio/*,.aiff,.aif,.flac"><span>Drop mix or choose file</span></label>
+<label>B · Reference<input type="file" id="refFile" accept="audio/*,.aiff,.aif,.flac"><span>Drop reference or choose file</span></label>
+<button id="measurePair">Approve &amp; compare</button>
+</div>
+<p id="pairStatus" role="status"></p>
+<div id="pairResults" hidden>
+<div id="pairLayout">
+<section><canvas id="pairGraph" aria-label="Finding network. Use the adjacent finding buttons for keyboard access."></canvas>
+<div class="micro">ARRANGEMENT · WINDOW LOUDNESS</div>
+<div id="profileA" class="levelProfile"></div><div id="profileB" class="levelProfile"></div>
+<div id="pairTimes"></div>
+</section>
+<section>
+<div class="micro">LARGEST GAPS · A MINUS B</div>
+<div id="findingList"></div>
+<div id="cueTitle"></div>
+<div id="transport"><button id="listenA">▶︎ Mix</button><button id="listenB">▶︎ Reference</button><button id="stopPair">Stop</button></div>
+<label><input id="matchPair" type="checkbox"> Level match</label>
+<p id="cueStatus" aria-live="polite"></p>
+</section>
+</div>
+<details><summary>Review the timestamped report</summary><pre id="pairReport"></pre></details>
+<div class="topline"><label><input id="attachPair" type="checkbox"> Include report in next team run</label><button id="savePair">Save locally</button><button id="releasePair">Unload both</button></div>
+<p id="pairPrivacy"></p>
+</div>
+</dialog>

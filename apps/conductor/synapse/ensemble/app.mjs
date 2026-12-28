@@ -1,3 +1,4 @@
+import {reference} from '../reference/view.mjs';
 import {library} from '../memory/library.mjs';
 import {makeSynapse,Timeline} from '../model.mjs';
 import {stage} from '../stage.mjs';
@@ -12,8 +13,8 @@ const save=(name,text)=>{
   a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
 let data,compile,plan,trace,selected,online=false,busy=false,pending,dirty=true;
-let memory;
-const product=INSTRUMENTS?'Instruments':LABORATORY?'Laboratory':REASONING?'Reasoning':COGNITION?'Cognition':MEMORY?'Memory':AUTONOMY?'Autonomy':'Ensemble';
+let memory,comparison;
+const product=REFERENCE?'Reference':INSTRUMENTS?'Instruments':LABORATORY?'Laboratory':REASONING?'Reasoning':COGNITION?'Cognition':MEMORY?'Memory':AUTONOMY?'Autonomy':'Ensemble';
 let score=ENSEMBLE,base=0,generation=0,still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ready=()=>data.state==='Ready';
 const agent=i=>data.agents[i-1];
@@ -72,7 +73,7 @@ function render(){
     b.lastChild.textContent=setup?agent(item.slot).name:item.state;
     b.setAttribute('aria-pressed',String(selected===item.id));
   }
-  memory?.update();
+  memory?.update();comparison?.update(t?.output);
   if(!t)return;
   set('operator',t.name);set('state',t.state);
   set('provider',agent(t.slot).name+' · '+agent(t.slot).label);
@@ -147,15 +148,19 @@ function action(action){
     cmd.memories=notes.map(n=>n.id);
     $('details').textContent+=notes.length?'\n\nThese discoveries go to EVERY selected provider in this run.\n\n'+notes.map(n=>n.title+'\n'+n.body).join('\n\n'):'\n\nNo saved discoveries will be sent.';
   }
+  if(action==='start')comparison?.attach(cmd);
   pending=cmd;$('confirm').showModal();
 }
 async function boot(){
   if(!/^[a-f0-9]{64}$/.test(token))throw Error('Use the private link printed by the server.');
   const bytes=Uint8Array.from(atob(WASM),c=>c.charCodeAt(0));
-  compile=await compiler(bytes,AUTONOMY,MEMORY,COGNITION,REASONING,LABORATORY,INSTRUMENTS);
+  compile=await compiler(bytes,AUTONOMY,MEMORY,COGNITION,REASONING,LABORATORY,INSTRUMENTS,REFERENCE);
   const engine=await makeSynapse(bytes),palette=engine.compile(SCORE);
   if(MEMORY)memory=library({binary:bytes,engine,palette,request,sync,context:()=>({
     policy:ready()?plan?.memory:data.memory,task:current(),score,ready:ready(),revision:data.revision,attached:data.attached,still,state:data.state,lab:data.lab,proposals:data.proposals
+  })});
+  if(REFERENCE)comparison=reference({binary:bytes,engine,palette,request,sync,context:()=>({
+    policy:ready()?plan?.memory:data.memory,score,revision:data.revision,still,state:data.state,lab:data.lab
   })});
   const draw=stage($('space'),engine,name=>{
     const t=tasks().find(t=>t.name===name);
