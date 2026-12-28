@@ -1,10 +1,10 @@
-export async function compiler(binary,autonomous=false,memory=false,cognition=false,reasoning=false,laboratory=false,instruments=false,reference=false,alignment=false){
+export async function compiler(binary,autonomous=false,memory=false,cognition=false,reasoning=false,laboratory=false,instruments=false,reference=false,alignment=false,translation=false){
   const {instance:{exports:w}}=await WebAssembly.instantiate(binary,{});
   w.__wasm_call_ctors?.();
   const alloc=n=>w.blood_alloc(n,16)>>>0;
   const src=alloc(16384),plan=alloc(106*4),msg=alloc(256);
   const decoder=new TextDecoder();
-  const parse=alignment?w.mleko_alignment_compile:reference?w.mleko_reference_compile:instruments?w.mleko_instruments_compile:laboratory?w.mleko_laboratory_compile:reasoning?w.mleko_reasoning_compile:cognition?w.mleko_cognition_compile:memory?w.mleko_memory_compile:autonomous?w.mleko_autonomy_compile:w.mleko_ensemble_compile;
+  const parse=translation?w.mleko_translation_compile:alignment?w.mleko_alignment_compile:reference?w.mleko_reference_compile:instruments?w.mleko_instruments_compile:laboratory?w.mleko_laboratory_compile:reasoning?w.mleko_reasoning_compile:cognition?w.mleko_cognition_compile:memory?w.mleko_memory_compile:autonomous?w.mleko_autonomy_compile:w.mleko_ensemble_compile;
   return (source,slots)=>{
     if(typeof source!=='string')throw Error('Missing score');
     const bytes=new TextEncoder().encode(source);
@@ -26,6 +26,7 @@ export async function compiler(binary,autonomous=false,memory=false,cognition=fa
       if(instruments)plan.memory.instruments={taffeta:!!data[34],seconds:data[35],megabytes:data[36]};
       if(reference)plan.memory.reference={permit:!!data[37],relative:!!data[38],window:data[39],matched:!!data[40]};
       if(alignment)plan.memory.phrases={beats:data[41],similarity:data[42],flexible:!!data[43]};
+      if(translation)plan.memory.translation={locked:!!data[44],band:['full','low','mid','high'][data[45]],mono:!!data[46]};
       return plan;
     }
     for(let i=0;i<data[0];i++){

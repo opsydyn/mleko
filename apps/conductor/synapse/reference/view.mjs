@@ -1,3 +1,4 @@
+import {lockPlan} from '../translation/stretch.mjs';
 import {phraseMap} from '../alignment/map.mjs';
 import {stage} from '../stage.mjs';
 import {compare,clock} from './compare.mjs';
@@ -7,7 +8,32 @@ const text=(id,value)=>$(id).textContent=value;
 const el=(tag,value)=>{const n=document.createElement(tag);n.textContent=value;return n};
 const signed=v=>(v>0?'+':'')+v.toFixed(1);
 export function reference({binary,engine,palette,context,request,sync}){
-  const dialog=$('reference'),files=[null,null],audio=player();
+  const translation=$('monitorRack');
+  const dialog=$('reference'),files=[null,null],audio=player(translation?binary:null);
+  let settings,playTicket=0;
+  function monitor(){
+    if(!settings||!focus)return;
+    const plan=settings.locked?lockPlan(focus):null;
+    for(const button of $('bands').children)button.setAttribute('aria-pressed',String(button.dataset.band===settings.band));
+    $('beatLock').setAttribute('aria-pressed',String(settings.locked));
+    $('monoFold').setAttribute('aria-pressed',String(settings.mono));
+    audio.monitorMode(settings.band,settings.mono);
+    const mode=plan?.reason?plan.reason+' · original speed':plan?
+      'Mix clock · reference ×'+(focus.ref.duration/focus.mix.duration).toFixed(3):'Original speed';
+    const range={full:'Full range',low:'Below 160 Hz',mid:'160 Hz – 3 kHz',high:'Above 3 kHz'};
+    text('monitorState',mode+' · '+range[settings.band]+(settings.mono?' · mono':' · stereo'));
+    return plan?.reason?null:plan;
+  }
+  if(translation){
+    for(const button of $('bands').children)button.onclick=()=>{settings.band=button.dataset.band;monitor()};
+    $('monoFold').onclick=()=>{settings.mono=!settings.mono;monitor()};
+    $('beatLock').onclick=()=>{
+      settings.locked=!settings.locked;
+      const old=side;
+      stop();monitor();
+      if(old>=0)listen(old);
+    };
+  }
   let highlight;
   let pair,focus,side=-1,working=false,frame,previous='',saved=false;
   const draw=stage($('pairGraph'),engine,id=>{
@@ -44,7 +70,7 @@ export function reference({binary,engine,palette,context,request,sync}){
       (mapping??((p.reference.relative?'Relative position':'Elapsed time')+' · ~'+p.reference.window+' s windows'))+' · '+p.instruments.megabytes+' MB / '+p.instruments.seconds+' s per file · '+lab.used+' of '+p.laboratory.runs+' runs used. One approval uses one run.');
   }
   function stop(){
-    audio.stop();side=-1;
+    playTicket++;audio.stop();side=-1;
     for(const id of ['listenA','listenB'])$(id).setAttribute('aria-pressed','false');
     text('cueStatus','Select a finding to loop it. Switch A/B at the same playback position.');
   }
@@ -68,13 +94,21 @@ export function reference({binary,engine,palette,context,request,sync}){
     side=index;
     ['listenA','listenB'].forEach((id,i)=>$(id).setAttribute('aria-pressed',String(i===side)));
     const matched=$('matchPair').checked&&Math.min(focus.mix.level,focus.ref.level)>-70;
-    if(restart)audio.start(pair.songs,focus,index,matched).catch(e=>{stop();text('cueStatus',e.message)});
-    else audio.switchTo(index,matched);
-    text('cueStatus','Looping '+(side?'B':'A')+' · '+cueRange(focus).duration.toFixed(2)+' s · '+(matched?'level matched':'original balance'));
+    const plan=monitor();
+    const status=()=>text('cueStatus','Looping '+(side?'B':'A')+' · '+(plan??cueRange(focus)).duration.toFixed(2)+' s · '+($('matchPair').checked&&Math.min(focus.mix.level,focus.ref.level)>-70?'level matched':'original balance'));
+    if(restart){
+      const ticket=++playTicket;
+      text('cueStatus','Preparing cue…');
+      audio.start(pair.songs,focus,index,matched,plan).then(()=>{
+        if(ticket===playTicket)status();
+      }).catch(e=>{if(ticket===playTicket){stop();text('cueStatus',e.message)}});
+    }else{
+      audio.switchTo(index,matched);status();
+    }
   }
   function select(row,play){
     const old=side;
-    stop();focus=row;highlight?.(row);
+    stop();focus=row;highlight?.(row);monitor();
     for(const b of $('findingList').children)b.setAttribute('aria-pressed',String(b.dataset.id===row.id));
     for(const [i,id] of ['profileA','profileB'].entries()){
       const cue=i?row.ref:row.mix;
@@ -90,6 +124,7 @@ export function reference({binary,engine,palette,context,request,sync}){
   function display(){
     $('pairResults').hidden=false;
     $('matchPair').checked=context().policy.reference.matched;
+    if(translation)settings={...context().policy.translation};
     text('pairReport',pair.report);
     for(const f of pair.rows){
       const b=el('button',''),label=el('span',f.name);

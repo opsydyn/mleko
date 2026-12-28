@@ -114,7 +114,8 @@ export function findings(a,b){
       const prev=track[i-1],next=track[i];
       const duration=prev.duration+next.duration;
       const power=(10**(prev.level/10)*prev.duration+10**(next.level/10)*next.duration)/duration;
-      return {at:prev.at,duration,level:db(power),peak:Math.max(prev.peak,next.peak),boundary:next.at};
+      const ticks=prev.ticks&&next.ticks?[...prev.ticks,...next.ticks.slice(1).map(t=>prev.duration+t)]:null;
+      return {at:prev.at,duration,ticks,level:db(power),peak:Math.max(prev.peak,next.peak),boundary:next.at};
     };
     transition={slot:6,name:'Energy shift',unit:'LU',mix:span(a),ref:span(b),x,y,delta:x-y};
   }
@@ -150,6 +151,7 @@ export async function compare(files,binary,policy,progress=()=>{}){
   let alignment=null;
   if(grids.length===2&&grids.every(Boolean)){
     for(let i=0;i<2;i++)profiles.push(await profile(songs[i],prepared[i],grids[i].windows,()=>{}));
+    if(policy.translation)profiles.forEach((rows,i)=>rows.forEach((row,j)=>row.ticks=grids[i].ticks[j]));
     alignment=align(profiles,grids,matcher,policy.phrases);
   }
   const paired=!!alignment?.pairs.length;
@@ -160,6 +162,7 @@ export async function compare(files,binary,policy,progress=()=>{}){
       profiles[i]=await profile(songs[i],prepared[i],windows,()=>{});
     }
   }
+  // Timing fallback profiles do not carry a verified beat map.
   const rows=paired?findings(alignment.pairs.map(p=>p.mix),alignment.pairs.map(p=>p.ref)):findings(...profiles);
   const fallback=policy.phrases&&!paired?(alignment?'No match above threshold':'Weak or short beat grid'):'';
   const mode=paired?alignment.pairs.length+' phrase pairs · '+alignment.bpm.map(v=>v.toFixed(1)).join(' / ')+' BPM · '+alignment.missing.join(' / ')+' unmatched':

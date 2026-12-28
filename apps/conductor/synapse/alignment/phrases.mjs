@@ -96,7 +96,12 @@ export function analyseGrid(song,w,f,events,config){
     windows.push(stop);
   }
   if(windows.length<2)return null;
-  return {windows,beats,markers,repeats,bpm:grid.bpm,confidence:grid.confidence,span};
+  const ticks=beats.map((start,i)=>{
+    const at=i?windows[i-1]:0;
+    if(Math.abs(clock.beatAt(at)-start)>.15||Math.abs(clock.beatAt(windows[i])-start-span)>.15)return null;
+    return Array.from({length:span+1},(_,j)=>j===0?0:j===span?windows[i]-at:clock.secondsAt(start+j)-at);
+  });
+  return {ticks,windows,beats,markers,repeats,bpm:grid.bpm,confidence:grid.confidence,span};
 }
 function describe(track,grid){
   const levels=track.map(x=>x.level).filter(x=>x> -70).sort((a,b)=>a-b);

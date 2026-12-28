@@ -1,3 +1,5 @@
+import {carbon,renderReference} from '../translation/stretch.mjs';
+import {createMonitor} from '../translation/monitor.mjs';
 // Cue only the selected excerpts. Both sources start on one audio clock.
 // Irregular phrase lengths need the same pre-roll and tail on both decks.
 export function cueRange(row){
@@ -6,7 +8,11 @@ export function cueRange(row){
   const lead=Math.min(...pair.map(p=>p.boundary-p.at));
   return {lead,duration:lead+Math.min(...pair.map(p=>p.at+p.duration-p.boundary))};
 }
-export function player(){
+export function player(binary){
+  let monitor,attach,selection,band='full',mono=false;
+  function monitorMode(nextBand,fold){
+    band=nextBand;mono=fold;monitor?.set(band,mono);
+  }
   let context,active=[],generation=0;
   function stop(){
     generation++;
@@ -17,6 +23,7 @@ export function player(){
     active=[];
   }
   function switchTo(side,matched){
+    selection={side,matched};
     if(!active.length)return;
     const target=Math.min(...active.map(a=>a.level));
     // Never boost. Keep common sample headroom even in original mode.
@@ -26,17 +33,28 @@ export function player(){
       gain.gain.setTargetAtTime(i===side?trim*factor:0,context.currentTime,.007);
     });
   }
-  async function start(songs,row,side,matched){
+  async function start(songs,row,side,matched,plan){
+    selection={side,matched};
     stop();
     const ticket=generation;
     context??=new AudioContext();
     await context.resume();
     if(ticket!==generation)return;
     const pair=[row.mix,row.ref];
-    const {lead,duration}=cueRange(row);
+    if(binary&&!monitor){
+      monitor=createMonitor(context);
+      monitor.set(band,mono);
+    }
+    const {lead,duration}=plan??cueRange(row);
+    if(plan){
+      attach??=carbon(binary);
+      const rendered=await renderReference(await attach,songs[1],row,plan,()=>ticket!==generation);
+      if(!rendered||ticket!==generation)return;
+      songs=[songs[0],rendered];
+    }
     const next=songs.map(({rate,left,right},i)=>{
       // For a transition, centre the same amount of lead-in on both sides.
-      const start=pair[i].boundary===undefined?pair[i].at:pair[i].boundary-lead;
+      const start=plan?(i?0:row.mix.at):pair[i].boundary===undefined?pair[i].at:pair[i].boundary-lead;
       const at=Math.max(0,Math.round(rate*start)),n=Math.min(left.length-at,Math.round(rate*duration));
       const buffer=context.createBuffer(2,n,rate);
       for(const [c,data] of [left,right].entries()){
@@ -48,13 +66,13 @@ export function player(){
       const source=context.createBufferSource(),gain=context.createGain();
       source.buffer=buffer;source.loop=true;source.loopEnd=duration;
       gain.gain.value=0;
-      source.connect(gain).connect(context.destination);
+      source.connect(gain).connect(monitor?.input??context.destination);
       return {source,gain,level:pair[i].level,peak:pair[i].peak};
     });
     active=next;
     const at=context.currentTime+.025;
     for(const a of active)a.source.start(at);
-    switchTo(side,matched);
+    switchTo(selection.side,selection.matched);
   }
-  return {start,switchTo,stop};
+  return {start,switchTo,stop,monitorMode};
 }

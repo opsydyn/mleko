@@ -30,12 +30,12 @@ const page=text('relay/index.html').replace('WORDMARK',()=>text('../assets/wordm
   .replace('/*JS*/',()=>relay.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'));
 write('../dist/Synapse-Relay.html',page);
 console.log('Built Synapse-Relay.html',page.length);
-for(const product of ['Ensemble','Autonomy','Memory','Cognition','Reasoning','Laboratory','Instruments','Reference','Alignment']){
-const autonomous=product!=='Ensemble',alignment=product==='Alignment',reference=alignment||product==='Reference',instruments=reference||product==='Instruments',laboratory=instruments||product==='Laboratory',reasoning=laboratory||product==='Reasoning',cognition=reasoning||product==='Cognition',memory=product==='Memory'||cognition;
+for(const product of ['Ensemble','Autonomy','Memory','Cognition','Reasoning','Laboratory','Instruments','Reference','Alignment','Translation']){
+const autonomous=product!=='Ensemble',translation=product==='Translation',alignment=translation||product==='Alignment',reference=alignment||product==='Reference',instruments=reference||product==='Instruments',laboratory=instruments||product==='Laboratory',reasoning=laboratory||product==='Reasoning',cognition=reasoning||product==='Cognition',memory=product==='Memory'||cognition;
 const ensemble=await build({
   absWorkingDir:process.cwd(),entryPoints:['ensemble/app.mjs'],bundle:true,format:'iife',platform:'browser',target:'es2022',
   minify:true,write:false,define:{WASM:JSON.stringify(read('synapse.wasm').toString('base64')),SCORE:JSON.stringify(text('Synapse.mleko')),
-    ALIGNMENT:JSON.stringify(alignment),REFERENCE:JSON.stringify(reference),INSTRUMENTS:JSON.stringify(instruments),LABORATORY:JSON.stringify(laboratory),REASONING:JSON.stringify(reasoning),COGNITION:JSON.stringify(cognition),MEMORY:JSON.stringify(memory),AUTONOMY:JSON.stringify(autonomous),ENSEMBLE:JSON.stringify(text(product.toLowerCase()+'/'+product+'.mleko'))}
+    TRANSLATION:JSON.stringify(translation),ALIGNMENT:JSON.stringify(alignment),REFERENCE:JSON.stringify(reference),INSTRUMENTS:JSON.stringify(instruments),LABORATORY:JSON.stringify(laboratory),REASONING:JSON.stringify(reasoning),COGNITION:JSON.stringify(cognition),MEMORY:JSON.stringify(memory),AUTONOMY:JSON.stringify(autonomous),ENSEMBLE:JSON.stringify(text(product.toLowerCase()+'/'+product+'.mleko'))}
 });
 let template=text('ensemble/index.html');
 if(autonomous)template=template.replaceAll('Ensemble','Autonomy').replace('ENSEMBLE','AUTONOMY').replace('Delegate','Propose').replace('Review','Adapt').replace('Synthesise','Review &amp; deliver');
@@ -69,8 +69,12 @@ if(alignment)template=template.replaceAll('Synapse Reference','Synapse Alignment
   .replace('<h2>Reference</h2>', '<h2>Alignment</h2>').replace('SYNAPSE / REFERENCE','SYNAPSE / ALIGNMENT').replace('>REFERENCE<','>ALIGNMENT<')
   .replace('<h2>Mix comparison</h2>', '<h2>Musical alignment</h2>')
   .replace('<div id="pairTimes"></div>', '<div id="pairTimes"></div><div id="phraseMap"></div>');
+if(translation)template=template.replaceAll('Synapse Alignment','Synapse Translation').replace('Alignment.mleko','Translation.mleko')
+  .replace('<h2>Alignment</h2>', '<h2>Translation</h2>').replace('SYNAPSE / ALIGNMENT','SYNAPSE / TRANSLATION').replace('>ALIGNMENT<','>TRANSLATION<')
+  .replace('<h2>Musical alignment</h2>', '<h2>Reference listening</h2>')
+  .replace('<p id="cueStatus"',()=>text('translation/monitor.html')+'<p id="cueStatus"');
 const consoleHtml=template.replace('WORDMARK',()=>text('../assets/wordmark.svg'))
-  .replace('/*STYLE*/',()=>text('style.css')+text('relay/style.css')+(memory?text('memory/style.css'):'')+(cognition?text('cognition/style.css'):'')+(reasoning?text('reasoning/style.css'):'')+(laboratory?text('laboratory/style.css'):'')+(instruments?text('instruments/style.css'):'')+(reference?text('reference/style.css'):'')+(alignment?text('alignment/style.css'):'')+'#details,#slots{white-space:pre-wrap}#start{width:100%;background:#83ecd9;color:#0b1528;font-weight:600}')
+  .replace('/*STYLE*/',()=>text('style.css')+text('relay/style.css')+(memory?text('memory/style.css'):'')+(cognition?text('cognition/style.css'):'')+(reasoning?text('reasoning/style.css'):'')+(laboratory?text('laboratory/style.css'):'')+(instruments?text('instruments/style.css'):'')+(reference?text('reference/style.css'):'')+(alignment?text('alignment/style.css'):'')+(translation?text('translation/style.css'):'')+'#details,#slots{white-space:pre-wrap}#start{width:100%;background:#83ecd9;color:#0b1528;font-weight:600}')
   .replace('/*JS*/',()=>ensemble.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'));
 write('../dist/Synapse-'+product+'.html',consoleHtml);
 }
