@@ -31,6 +31,16 @@ for i,run in enumerate(runs):
     del run['history']
 laps=json.loads((e/'conductor-laps.json').read_text())
 require(len(laps)==6 and all(x['seconds']==1800 and x['curveError']<1e-8 for x in laps),'simulated wraps')
+studio=read('conductor-studio')
+routing=read('conductor-routing')
+surface=read('conductor-surface')
+require(studio['choices']==['dawn','dusk','both','rest','auto','focus','other','scene'] and
+        studio['scene']['sources']==[1,2,1,3] and studio['stem']['by']==1 and
+        studio['conduct']['rules'][3]['priority']==.74,'draft assignments')
+require(len(routing['routes'])==4 and routing['key']['beat']==4.25 and routing['key']['mix']==.22,
+        'timeline and signals')
+require(len(surface['widths'])>=11 and surface['scenes']==16 and surface['touchPriority']==.8 and
+        not surface['stats']['misses'],'editor gestures and live apply')
 hardware=read('conductor-hardware')
 touch=read('conductor-touch')
 panel=read('conductor-panel')
@@ -59,17 +69,25 @@ require(samples>=12 and tuning['maxAbsCents']<2,'pitch accuracy')
 files=read('conductor-files')
 mix=read('conductor-mix')
 recovery=read('conductor-recovery')
-ui=read('conductor-player',False)
+ui=read('conductor-player')
+undo=read('conductor-undo')
+require(ui['undoSteps']==2 and undo['cycles']==12,'pad and precise edit order')
 cold=read('conductor-cold',False)
 soak=read('conductor-soak',False)
 require(len(files['drops'])>=10 and not files['stats']['misses'],'import')
 require(recovery['brief']['misses']==0 and recovery['expired']['misses']==recovery['stats']['misses']==1
-        and recovery['audit']['started']==recovery['audit']['ended'],'timer recovery')
+        and recovery['audit']['started']==recovery['audit']['ended']
+        and recovery['audit']['late']==recovery['audit']['trimmed']==recovery['queuedAfterPause']==0,
+        'timer recovery')
+restart=recovery['expired']
+require(len(restart['starts'])==16 and len(set(restart['starts']))==1
+        and max(abs(x-y) for x,y in zip(restart['held'],restart['scheduled']))<1e-6,
+        'scheduled restart positions')
 require(len(ui['sizes'])>=29 and not ui['stats']['misses'] and ui['droppedFiles']==2,'editor')
 require(cold['extraStartupMs']>=240 and all(x['tiles']['minMarginMs']>0 and x['stats']['misses']==0
         for x in [cold,soak]),'cold start and live schedule')
 require(all(mix[m]['clippedFrames']==0 for m in ['adaptive','fixed']) and mix['matchedClockRows']==2000,'stereo output')
-summary=dict(pitch=tuning['maxAbsCents'],measurements=samples,levels=len(meters['readings']),
+summary=dict(studioWidths=len(surface['widths']),scenes=surface['scenes'],choices=len(studio['choices']),pitch=tuning['maxAbsCents'],measurements=samples,levels=len(meters['readings']),
              mixerDecks=hardware['mounts'],panel=panel['panelControls'],drafts=len(modes['drafts']),touch=len(touch['faderWidths']),wraps=sum(x['wraps'] for x in laps),blood=int(blood[1]),node=int(node[1]),mix=mix,files=len(files['drops']),sizes=len(ui['sizes']),
              delay=cold['extraStartupMs'],recovery=recovery,player=player,runs=runs)
 page=(root/'tools/endurance.html').read_text()

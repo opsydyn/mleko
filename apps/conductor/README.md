@@ -1,10 +1,30 @@
-# Mleko · Conductor front panel
+# Mleko · Conductor score studio
 
 Conductor listens to two local recordings and arranges their estimated vocals, drums, bass and harmony. Write the rules for a buildup, drop or breakdown in a typed `.mleko` score. Blood/WASM chooses the parts on the musical grid. Web Audio and the animated strands follow the same choices.
 
-[Open the offline player](dist/Carbon-Conductor.html) · [Compare the previous and current panels](evidence/ConductorReview.html) · [Explore the playback report](evidence/Endurance.html) · [Read the score](Conductor.mleko) · [Compiler reference](COMPILER.md#carbon-conductor)
+[Open the offline player](dist/Carbon-Conductor.html) · [Try five score exercises](evidence/ConductorStudioGuide.html) · [Compare the previous and current panels](evidence/ConductorReview.html) · [Explore the playback report](evidence/Endurance.html) · [Read the score](Conductor.mleko) · [Compiler reference](COMPILER.md#carbon-conductor)
 
-![Conductor during a drop with stem controls open](evidence/ConductorDecksLive.png)
+![The adaptive routing matrix and its highlighted score rule](evidence/ConductorStudioAdaptive.png)
+
+## Write an arrangement
+
+Open **Edit score** and choose **Stems**, **Scenes** or **Conductor**. Press **Rules** on the front panel to go straight to the current section. The pads and knobs edit a draft. The highlighted `.mleko` text updates after every committed change. Edit the text directly to update the controls. On a narrow screen, use the **Source** tab.
+
+| Bank | What to try |
+| --- | --- |
+| [Stems](evidence/ConductorStudioStems.png) | Choose a deck and a part. Turn Level, set Mute or Solo, choose a motion and set its visual depth. In Sidechain, tap the part that should lower the selected stem. A dim pad cannot be a source. **Off** removes the connection. |
+| [Scenes](evidence/ConductorStudioScenes.png) | Recall a scene with a numbered key. The strip shows the four parts over the whole cycle. Light one pad for each part to assign A, B, Both or Rest. Use **Split** to insert another scene and **Delete** to remove the selected scene. Every cycle starts at beat zero and can contain up to 16 scenes. |
+| [Conductor](evidence/ConductorStudioAdaptive.png) | Select Flow, Buildup, Breakdown or Drop. Each part can follow either deck, both, silence, Auto, Focus, Other or the written Scene. Every and Fade are beat lengths. Confidence sets the minimum section confidence. Priority belongs to the selected section. |
+| [Routing](evidence/ConductorStudioRouting.png) | Turn the trim, offset and speed knobs. Choose Energy, Bass, Air or Hit to drive ducking or echo. Set delay, send, depth and the visual responses for each written rule. |
+| [Timeline](evidence/ConductorStudioTimeline.png) | Choose a clock deck and the Mix, Pull or Scatter lane. Use Prev and Next to recall a point. Move it in the graph or set its beat and the three values on the knobs. |
+
+**Try a drop.** Select Conductor and press Drop. Assign drums and bass to Focus, vocals to Other, and harmony to Scene. When a drop takes priority, the winning deck supplies the rhythm section, its partner supplies the vocal and the current scene decides harmony. Apply the score to hear the new arrangement.
+
+**Precision and keyboard control.** Drag a knob vertically. Releasing the pointer records one undo step. Type in the number underneath when you need an exact value. Normalised controls use 0–1. Use arrows for 0.02 steps and Shift with an arrow for 0.002. Scene timing steps by a quarter beat, or a hundredth with Shift. The decision interval uses whole beats. The scene start stays within its neighbours and respects both fades. On the pad matrix, move focus with arrows and press Space or Enter to assign the source. On [phones](evidence/ConductorStudioPhone.png) the adaptive grid turns so stems run across the top.
+
+**Draft safety.** An invalid score disables Apply, Save and hardware edits until you correct the source. Closing the editor discards the draft. Apply commits to the player. Save exports the score without recordings.
+
+[Front panel during playback](evidence/ConductorDecksLive.png) · [Phone stem routing](evidence/ConductorStudioPhoneStems.png) · [Hardware integration](hardware/README.md#score-editor)
 
 ## Play the instrument
 
@@ -111,13 +131,17 @@ Conductor is a deterministic musical scoring system. It cannot guarantee that tw
 - [Browser checks](evidence/conductor-player.json) exercised 29 viewport widths from 320 to 1728 px, dropped recordings, all eight source choices, switching modes during playback, source round trips, invalid drafts and score downloads.
 - [Deck tests](evidence/conductor-decks.json) covered both jogs, transport keys, leader changes, linked and independent pitch faders, tuning, the crossfader and all four meter channels. [Touch performance](evidence/conductor-performance.json) exercised both wheels and faders on a 390 px simulated phone and changed tempo and tuning during beat-matched playback.
 - [Pitch accuracy](evidence/conductor-tune.json) used 12 frequency measurements on two known tones at 48 kHz, with both lead decks and automatic and manual offsets combined. [Meter calibration](evidence/conductor-meters.json) tested 15 signal conditions and compared 384,000 samples with and without the analyser taps.
+- [Score hardware](evidence/conductor-studio.json) checks all eight adaptive choices, sidechain edits, timing constraints, split and deletion, invalid drafts, undo, redo and exact source round trips. [Timeline and signal tests](evidence/conductor-routing.json) check changing route counts, typed parameters and the compiled arrangement. [Interaction checks](evidence/conductor-surface.json) cover pointer and touch gestures, keyboard navigation, 16 scenes, layout and applying a draft during playback.
 - [Panel checks](evidence/conductor-panel.json) verified lock dependencies, shortcuts, the Armed and Locked indications, coarse and fine knob steps, resets, draft isolation, exact score round trips, live changes and scheduled audio during bypass. [Editor mode checks](evidence/conductor-modes.json) exercised seven enable switches, undo, the compact layout, a 256-beat cycle and adding Timbre to a score that omitted the rule.
 - [Mixer tests](evidence/conductor-hardware.json) checked the mounted controls, pointer and keyboard edits, score round trips, automatic balance, and changes during playback. [Simulated touch](evidence/conductor-touch.json) checked stem gain, mute, and 24 fader drags followed by Auto balance taps across six widths.
 - [Deck A](evidence/endurance-A.json) and [deck B](evidence/endurance-B.json) each led a 90-second real-time run in muted Chromium. Both recordings were set to loop. The observer checked scheduling, routing, beat phase, tempo and buffer cleanup, and sampled the visible choices between fades. The map excludes decisions still queued at pause. The raw JSON also includes the lookahead. These are scheduling checks with browser audio enabled and device output muted.
+- The initial build could redraw a number field while a pad strike was waiting to update its row. Pad events now finish before the next input. A [regression test](evidence/conductor-undo.json) strikes a pad, types a fade and presses Enter. It confirms that undo restores the fade first and then restores the pad. It repeats this 12 times.
+- On that earlier build, a [separate first playback run](evidence/endurance-contention-A.json) recorded three scheduling misses while multiple builds and browser tests ran together. The [concurrent player test](evidence/conductor-player-contention.json) recorded one, and the [concurrent touch run](evidence/conductor-touch-contention.json) recorded three. The results above cover runs with less CPU contention. The player can underrun during sustained heavy load.
 - [Six 30-minute simulations](evidence/conductor-laps.json) exercised short and long loops at 100 Hz, alternating lead decks. They compared native weights around each wrap against an independently calculated equal-power fade. The most compressed case had just 36 ms left for a fade. Simulated clocks use synthetic evidence and do not render audio.
 - [Full stereo output](evidence/conductor-mix.json) compares two 20-second offline renders at 48 kHz. The same 2,000 positions and pitch settings drove Adaptive and fixed scenes. The analysis includes the compressor, output waveshaper and echoes. It checks sample peaks, silence, stereo difference, level-matched differences and low-end energy with a fourth-order 120 Hz Butterworth filter. These results apply to the bundled pair at the default level.
 - [File import checks](evidence/conductor-files.json) cover 10 drop scenarios including a centre-only 5.1 WAV, a corrupt file and overlapping imports.
 - [Interruption checks](evidence/conductor-recovery.json) hold the scheduling timer briefly, then for longer than the audio queue. The second hold deliberately causes an audible gap. The test requires exactly one reported queue miss and verifies the resumed positions, solo playback, seeks, speed changes and cleanup.
+- Also on the earlier build, in the [first interruption test](evidence/conductor-recovery-first.json), the position read after refilling the queue was about 93 ms ahead on deck A and 97 ms ahead on B. The [second interruption test](evidence/conductor-recovery-second.json) checked the actual scheduled restart as well. The positions matched the held tracks to within a microsecond, but 34 of 1,728 buffer starts were late and 16 had trimmed prefixes over the whole test. The test now also tracks each operation separately.
 
 Physical listening, touch on a physical device, sustained real-time performance on other devices and hardware GPU performance remain unverified. This is an independent prototype. The main app, shared Effect Knobs package and earlier prototypes are unchanged. The meters display sampled peaks in a rolling window. They are unsuitable for certified true-peak or integrated loudness measurements.
 

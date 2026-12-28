@@ -1,5 +1,7 @@
 // Conductor's performance panel. The score owns enabled states and DSP
 // values, the transport owns actual synchronisation and the live clock.
+import { mountRouting } from "./routing.ts";
+import { mountStudio, type Draft } from "./studio.ts";
 import { Knob, Lcd, Led, PushButton, Screw } from "@opsydyn/effect-knobs";
 import { BrowserHost, Html } from "effect/ui/html";
 import { Effect, Schema } from "effect";
@@ -12,6 +14,7 @@ const tones = [
 type Tone = typeof tones[number][0];
 type Values = Record<Tone,number>;
 export interface Score {
+  draft():Draft|undefined;
   timbre(): Values|undefined;
   edit(values: Partial<Values>): void;
   playing(): boolean;
@@ -268,6 +271,8 @@ export function mountPanel(score:Score){
         (editor?draft:live).push(update);
       }
     }
+    draft.push(yield* mountStudio(score.draft));
+    draft.push(yield* mountRouting());
     const studio=byId("studio");
     // Only observe editor actions and changes to the draft. The editor is
     // independent of the playing score until Apply score is pressed.

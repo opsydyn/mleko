@@ -23,11 +23,17 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=shutil.which('c
       window.setInterval=(cb,ms,...args)=>cb===t.pump
         ?set(()=>{if(!frozen)cb(...args)},ms):set(cb,ms,...args);
       const proto=AudioBufferSourceNode.prototype,start=proto.start;
-      window.audit={started:0,ended:0,late:0,trimmed:0};
+      window.phase='initial play';
+      window.audit={started:0,ended:0,late:0,trimmed:0,byPhase:{}};
       proto.start=function(at,offset=0,...args){
         window.audio=this.context;
-        if(at<=audio.currentTime)audit.late++;
-        if(offset>0)audit.trimmed++;
+        if(window.relaunch && relaunch.length<16)relaunch.push(at);
+        const lead=1000*(at-audio.currentTime);
+        const part=audit.byPhase[phase]??={started:0,late:0,trimmed:0,minLeadMs:lead};
+        part.minLeadMs=Math.min(part.minLeadMs,lead);
+        part.started++;
+        if(lead<=0){audit.late++;part.late++}
+        if(offset>0){audit.trimmed++;part.trimmed++}
         audit.started++;
         this.addEventListener('ended',()=>audit.ended++,{once:true});
         return start.call(this,at,offset,...args);
@@ -52,21 +58,33 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=shutil.which('c
         if(t.stats.rendered!==n)throw Error('Timer injection failed');
         const held=frame();
         frozen=false;
+        window.relaunch=[];
         t.pump();
         const resume=frame(),misses=t.stats.misses;
+        // Capture the exact scheduled restart separately from the JS
+        // observer's position when the synchronous refill has finished.
+        const head=misses && relaunch.length?t.rowAt(relaunch[0]):null;
+        const scheduled=head?[head.timeA,head.timeB]:null;
+        const starts=window.relaunch;
+        window.relaunch=null;
+        const observedAt=audio.currentTime;
         await wait(580);
         const after=frame();
         if(after[0]-resume[0]<.2)throw Error('Audio did not resume');
-        return {elapsed,misses,old,held,resume,after};
+        return {elapsed,misses,old,held,resume,scheduled,starts,observedAt,after};
       }
+      window.phase='short hold';
       const brief=await interrupt(350);
       await wait(800);
+      window.phase='queue exhausted';
       const expired=await interrupt(2100);
       // Pausing the second deck must immediately release its scene.
+      window.phase='solo';
       t.pause(1);
       await wait(310);
       if(!t.state(0).playing || t.state(1).playing || mleko.snapshot().stems.conductor)
         throw Error('Spurious decision with only one deck playing');
+      window.phase='restart deck B';
       await t.play(1);
       await wait(410);
       frame();
@@ -76,9 +94,12 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=shutil.which('c
       if(t.state(0).time!==held || t.stats.queued || audit.started!==audit.ended)
         throw Error('Pause retained a live source');
       // Rapid seeks and rate changes retire a chain of overlapping voices.
+      window.phase='restart pair';
       await t.play();
       for(let i=0;i<6;i++){
+        window.phase='rapid seek';
         t.seek(0,3+i);
+        window.phase='rapid rate change';
         t.setRate(0,i%2===0?1.08:1);
         await wait(75);
         frame();
@@ -95,6 +116,8 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=shutil.which('c
 print(json.dumps(data,indent=2))
 assert not errors and data['brief']['misses']==0
 assert data['expired']['elapsed']>=1.8 and data['expired']['misses']==data['stats']['misses']==1
+assert len(data['expired']['starts'])==16 and len(set(data['expired']['starts']))==1
+assert max(abs(x-y) for x,y in zip(data['expired']['held'],data['expired']['scheduled']))<1e-6
 assert max(abs(x-y) for x,y in zip(data['expired']['held'],data['expired']['resume']))<1e-6
 assert data['audit']['started']==data['audit']['ended'] and data['queuedAfterPause']==0
 assert data['audit']['late']==data['audit']['trimmed']==0

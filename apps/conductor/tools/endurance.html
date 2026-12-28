@@ -131,6 +131,9 @@ footer{margin-top:15px;overflow-wrap:anywhere}
   <div class="metrics" id="facts"></div>
 </div>
 </div>
+<p class="small">An earlier build delayed some pad edits until after a number field had received input. The release processes pad events before the next input. Twelve rapid pad and fade edits passed the two-step undo check.</p>
+<p class="small">When testing that earlier build with additional browsers and builds running, deck A recorded three scheduling misses in 90 seconds. A concurrent player test recorded one and a concurrent touch test recorded three. Those measurements are archived separately from the two playback runs above.</p>
+<p class="small">Two fault tests on that earlier build also raised timing warnings. The first read advanced positions after the refill. The second confirmed the exact scheduled restart on both decks but counted 34 late starts and 16 trimmed buffers over the test, including rapid seeks and speed changes. Timing under load can vary.</p>
 <details>
  <summary>Method and limits</summary>
  <p id="method"></p>
@@ -203,6 +206,9 @@ el('facts').innerHTML=[
  ['Deck and mixer controls',data.mixerDecks],
  ['Live panel controls',data.panel],
  ['Score switches checked',data.drafts],
+ ['Adaptive sources tested',data.choices],
+ ['Scene memories tested',data.scenes],
+ ['Editor widths checked',data.studioWidths],
  ['Pitch readings',data.measurements],
  ['Largest tuning error',data.pitch.toFixed(3)+' cents'],
  ['Stereo meter checks',data.levels],
@@ -216,7 +222,7 @@ el('facts').innerHTML=[
  ['Adaptive sample peak',mix.adaptive.peakDbFS.toFixed(2)+' dBFS'],
  ['Fixed sample peak',mix.fixed.peakDbFS.toFixed(2)+' dBFS']
 ].map(([k,v])=>'<div><span>'+k+'</span><strong>'+v+'</strong></div>').join('');
-show('method','Muted Chromium '+runs[0].chromium+' ran the standalone instrument with both tracks looping. The live totals exclude lookahead decisions after pause. Buffer counts include scheduled lookahead. The observer checked every 100 Hz control row and sampled displayed choices between fades. Separate panel checks exercised the lock keys, touch input and score editing. Bypassing Timbre and changing Adaptive mode kept the scheduled audio running.');
+show('method','Muted Chromium '+runs[0].chromium+' ran the standalone instrument with both tracks looping. The live totals exclude lookahead decisions after pause. Buffer counts include scheduled lookahead. The observer checked every 100 Hz control row and sampled displayed choices between fades. Separate panel checks exercised the lock keys, touch input and score editing. Bypassing Timbre and changing Adaptive mode kept the scheduled audio running. Tests of the score hardware checked all eight assignment choices, exact score text, undo, cancellation, layout and applying an adaptive rule while playing.');
 show('fault','In separate fault tests the decks started together with an extra '+Math.floor(data.delay)+' ms of work on B. A short timer delay stayed within the buffer. A forced '+data.recovery.expired.elapsed.toFixed(2)+' s interruption exhausted the queue once. Both decks resumed together at the last queued position. This deliberate interruption is excluded from the live runs.');
 show('footer','Offline report · Player SHA-256 '+data.player);
 </script></body></html>

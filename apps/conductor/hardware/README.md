@@ -1,6 +1,16 @@
 # Conductor performance controls
 
-Conductor reuses the public `JogWheel`, `Knob`, `Fader`, `PushButton`, `Meter`, `Lcd`, `Led` and `Screw` components of `@opsydyn/effect-knobs`. No changes to the shared package are needed. Keep that package focused on audio hardware. Use Effect UI or local components for general interface elements such as editors, file pickers, dialogs and navigation.
+Conductor reuses the public `JogWheel`, `Knob`, `Fader`, `Pad`, `PushButton`, `Meter`, `Lcd`, `Led` and `Screw` components of `@opsydyn/effect-knobs`. No changes to the shared package are needed. Keep that package focused on audio hardware. Use Effect UI or local components for general interface elements such as editors, file pickers, dialogs and navigation.
+
+## Score editor
+
+[studio.ts](studio.ts) mounts the editor controls through Effect UI's BrowserHost. The editor uses public Pad, Knob and PushButton exports. The mounting code, mapping of the four instrument parts and responsive grid belong to this standalone instrument. The shared library is unchanged.
+
+- [The editor](../src/carbon-editor.mjs) exposes the current checked draft and the selected stem, scene, adaptive section and point. This is separate from the transport plan. Each strike addresses a single source in the selected rule. Every change returns through the existing token editor. An Effect scheduler scoped to the pads drains each strike in a microtask. This preserves input order when the next edit is typed immediately into a number field. The audio clock and other controls keep their own schedulers. A held pad cannot repeat an assignment. The pad grid has one Tab stop with directional navigation.
+- The Conductor bank has 32 pads. The scene bank has 16 and the sidechain bank has eight. Colours distinguish the eight policies. The text next to each part describes its assignment. The sidechain source must be a different, declared stem. Disabled sources cannot write to the draft.
+- The editor keeps its precise numerical controls. During a drag the knob and readout move together. Release submits one change for Blood to check. Pointer cancellation restores the previous value. A scene start must follow the previous start and fade, and must leave space for its own fade. Eight-decimal timing is preserved when bounding the range. A fixed start disables its dial.
+- [routing.ts](routing.ts) binds the audio and visual route parameters. Token offsets move during typing, so controls follow the parameter and its occurrence. The form reattaches existing hosts after each rebuild. Fixed-slot matrices keep their own stable hosts when rows change. Hosts and scoped listeners are removed with the Effect scope.
+- [Studio layout](../src/carbon-studio.css) switches the adaptive matrix axes on compact surfaces. [Routing layout](../src/carbon-routing-hardware.css) groups signal keys and the corresponding send controls. File buttons, tab navigation and precise text editing stay local.
 
 ## Performance controls
 
@@ -53,6 +63,9 @@ node tools/pack-carbon.mjs
 python3 -B tests/conductor-hardware.py
 python3 -B tests/conductor-panel.py
 python3 -B tests/conductor-modes.py
+python3 -B tests/conductor-studio.py
+python3 -B tests/conductor-routing.py
+python3 -B tests/conductor-surface.py
 python3 -B tests/conductor-touch.py
 python3 -B tests/conductor-decks.py
 python3 -B tests/conductor-performance.py
@@ -60,7 +73,7 @@ python3 -B tests/conductor-tune.py
 python3 -B tests/conductor-meters.py
 ```
 
-The build runs strict TypeScript checking and [esbuild](bundle.mjs) with the production and source export conditions. It verifies that all eight hardware modules were bundled and embeds dependency notices in `controls.js`. Keep the generated bundle and checksum file together. The Python checks require Playwright and Chromium.
+The build runs strict TypeScript checking and [esbuild](bundle.mjs) with the production and source export conditions. It verifies that all nine hardware modules were bundled and embeds dependency notices in `controls.js`. Keep the generated bundle and checksum file together. The Python checks require Playwright and Chromium.
 
 ## Dependency sources
 

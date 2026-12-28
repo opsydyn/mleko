@@ -1,7 +1,7 @@
 """Offline end-to-end checks for the dedicated Conductor instrument."""
-import base64, json, shutil
+import base64, hashlib, json, shutil
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 root=Path(__file__).resolve().parents[1]
 evidence=root/'evidence'
@@ -17,7 +17,8 @@ with sync_playwright() as pw, pw.chromium.launch(
     p.on('request',lambda r:requests.append(r.url[:100]) if not r.url.startswith('blob:') else None)
     p.set_default_timeout(20000)
     js=p.evaluate; wait=p.wait_for_function; click=p.click
-    p.set_content((root/'dist/Carbon-Conductor.html').read_text())
+    player=(root/'dist/Carbon-Conductor.html').read_bytes()
+    p.set_content(player.decode())
     wait('()=>window.mleko && !mleko.busy && mleko.deck(0)?.separated && mleko.deck(1)?.separated')
     js("""()=>{
       window.t=mleko.transport;
@@ -52,11 +53,6 @@ with sync_playwright() as pw, pw.chromium.launch(
 
     def choice(i,role):
         return f'#ce-conduct-grid select[data-section="{i}"][data-role="{role}"]'
-    def set_value(selector,v):
-        p.locator(selector).evaluate("""(e,v)=>{
-          e.value=v;
-          for(const key of ['input','change'])e.dispatchEvent(new Event(key,{bubbles:true}));
-        }""",str(v))
     shot('')
     for w in (320,355,356,375,390,412,540,550,700,701,720,810,811,838,890,940,941,955,956,995,1061,1151,1180,1181,1251,1371,1391,1728,1440):
         p.set_viewport_size(dict(width=w,height=900 if w>=1300 else 812 if w<=700 else 740))
@@ -83,7 +79,7 @@ with sync_playwright() as pw, pw.chromium.launch(
             shot('Phone')
             click('[data-action="editRules"] button')
             assert p.is_visible('#ce-conduct')
-            click('#ce-conduct-grid button[data-section="3"]')
+            click('[data-studio-key=section-3] button')
             shot('PhoneEditor')
             click('#ce-close')
     assert all(not s['out'] and s['w']==s['scroll'] for s in sizes),sizes
@@ -96,23 +92,33 @@ with sync_playwright() as pw, pw.chromium.launch(
     assert js('mleko.source')==score
     click('[data-action="editRules"] button')
     assert p.input_value(choice(3,'bass'))=='5'
-    click('#ce-conduct-grid button[data-section="3"]')
+    click('[data-studio-key=section-3] button')
     assert p.input_value('#ce-conduct-priority')=='1'
     shot('Editor')
-    p.select_option(choice(3,'bass'),'7')
-    set_value('#ce-conduct-fade',.75)
-    changed=score.replace('every: 2beat, fade: 0.5beat','every: 2beat, fade: 0.75beat').replace('bass: focus','bass: scene')
-    assert p.input_value('#ce-code')==changed
+    click('[data-route=conduct-bass-7] [role=button]')
+    pad_edit=score.replace('bass: focus','bass: scene')
+    code=p.locator('#ce-code')
+    expect(code).to_have_value(pad_edit)
+    # Use the precision field's normal commit path after the pad strike.
+    p.fill('#ce-conduct-fade','0.75')
+    p.press('#ce-conduct-fade','Enter')
+    changed=pad_edit.replace('every: 2beat, fade: 0.5beat','every: 2beat, fade: 0.75beat')
+    expect(code).to_have_value(changed)
     click('#ce-undo')
-    assert 'every: 2beat, fade: 0.5beat' in p.input_value('#ce-code')
+    expect(code).to_have_value(pad_edit)
+    click('#ce-undo')
+    expect(code).to_have_value(score)
+    expect(p.locator('#ce-undo')).to_be_disabled()
     click('#ce-redo')
-    assert p.input_value('#ce-code')==changed
+    expect(code).to_have_value(pad_edit)
+    click('#ce-redo')
+    expect(code).to_have_value(changed)
     p.fill('#ce-code',changed.replace('every: 2beat, fade: 0.75beat','every: 2beat, fade: 3beat'))
     assert p.is_disabled('#ce-apply') and p.is_disabled('#ce-save') and js('mleko.source')==score
     edited=changed.replace('vocals: other','vocals: auto').replace('buildup, priority: 0.8','buildup, priority: 0.7')
     p.fill('#ce-code',edited)
     assert p.input_value(choice(3,'vocals'))=='4'
-    click('#ce-conduct-grid button[data-section="1"]')
+    click('[data-studio-key=section-1] button')
     assert p.input_value('#ce-conduct-priority')=='0.7'
     with p.expect_download() as saved:click('#ce-save')
     assert saved.value.path().read_bytes()==edited.encode()
@@ -204,6 +210,7 @@ with sync_playwright() as pw, pw.chromium.launch(
     click('[data-action="together"] button')
     assert not errors and not requests,(errors,requests)
     report=dict(browser=browser.version,errors=errors,requests=requests,sizes=sizes,
+                playerSHA256=hashlib.sha256(player).hexdigest(),undoSteps=2,
                 liveEdits=current,stats=js('t.stats'),droppedFiles=2,roundTripBytes=len(edited.encode()))
     assert not report['stats']['misses'],report
     (evidence/'conductor-player.json').write_text(json.dumps(report,indent=2)+'\n')

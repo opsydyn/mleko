@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conductor · Five ways to play the score</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--rule:#27354a;--text:#fff0df;--mint:#8ce7cf;--muted:#b5c3da;--mono:ui-monospace,'Liberation Mono',monospace}
+body{background:#070d19;color:var(--text);max-width:1290px;width:92%;margin:0 auto;font-family:Arial,sans-serif}
+header,nav{display:flex;align-items:center;gap:28px;border-bottom:1px solid var(--rule)}
+header{padding:20px 0;gap:18px}
+header svg{width:104px}
+header span,small,strong{font:600 12px/1.4 var(--mono);letter-spacing:.085em;text-transform:uppercase;color:var(--muted)}
+nav{flex-wrap:wrap;gap:0 clamp(18px,3vw,44px)}
+button{color:var(--muted);font:bold 15px Arial,sans-serif;border:0;border-bottom:3px solid transparent;background:none;cursor:pointer;padding:16px 0}
+button[aria-pressed=true]{color:var(--mint);border-bottom-color:var(--mint)}
+button:hover{color:var(--text)}
+button:focus-visible{outline:2px solid #ff9872;outline-offset:2px}
+section:not([hidden]){display:grid;grid-template-columns:minmax(0,630px) minmax(330px,1fr);gap:4vw;margin:24px 0}
+figure{aspect-ratio:630/720;overflow:hidden;margin:0;border:1px solid var(--rule);border-radius:7px;background:#101724}
+img{display:block;width:240%;height:auto;margin:-25.4% 0 0 -7.37%}
+#bank3 figure{aspect-ratio:630/334;align-self:center}#bank3 img{margin-top:-75.25%}
+article{min-width:0;align-self:center}
+small{color:var(--mint)}strong{color:#ffac80}
+h1{font-size:clamp(30px,3.8vw,54px);letter-spacing:-.05em;line-height:1.02;margin:15px 0}
+p{margin:8px 0 0;font-size:clamp(16px,1.4vw,19px);line-height:1.52;color:var(--muted)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0e182a;color:#a5e6ff;border-left:2px solid #67d8fb;padding:15px 20px;margin:24px 0}
+code{font:14px/1.65 var(--mono)}
+footer{border-top:1px solid var(--rule);padding:18px 0 26px;color:var(--muted);font:14px/1.6 Arial,sans-serif}
+@media(max-width:790px){section:not([hidden]){display:flex;flex-direction:column-reverse;gap:20px}figure,article{width:min(100%,630px);margin:auto}header span{font-size:10px}header svg{width:75px}button{font-size:14px;padding:12px 0}nav{gap:0 15px}pre{padding:12px;margin:16px 0}code{font-size:13px}}
+</style></head>
+<body><header>{{LOGO}}<span>Conductor &nbsp; / &nbsp; Score guide</span></header>
+<nav aria-label="Score banks">{{NAV}}</nav><main aria-live="polite">{{BANKS}}</main>
+<footer>These captures show the included score. In the player, use Apply score to hear your edits. Save .mleko exports the score without recordings.</footer>
+<script>
+const buttons=[...document.querySelectorAll('nav button')];
+function select(index){
+  buttons.forEach((button,i)=>{
+    button.setAttribute('aria-pressed',i===index);
+    document.getElementById(button.getAttribute('aria-controls')).hidden=i!==index;
+  });
+}
+buttons.forEach((button,i)=>{
+  button.onclick=()=>select(i);
+  button.onkeydown=e=>{
+    if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+    e.preventDefault();
+    const next=(i+(e.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length;
+    select(next);
+    buttons[next].focus();
+  };
+});
+</script></body></html>

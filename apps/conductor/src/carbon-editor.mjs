@@ -1152,6 +1152,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
         else Object.assign(input,{type:'number',min:0,max:1,step:.01});
         if(config)Object.assign(input,config);
         input.value=token.text;
+        input.dataset.routeParam=caption.split(" ")[0].toLowerCase();
         input.onchange=()=>update(token,input.value);
         box.append(caption,input);row.append(box);
       }
@@ -1241,6 +1242,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
     help.textContent='Duck lowers the receiving deck’s volume. Echo adds a delayed copy. A section mix can move the fader when both decks play in Auto mix. Add routes and section cues in the source.';
     fragment.append(help);
     routes.replaceChildren(fragment);
+    routes.dispatchEvent(new Event("mleko:routing"));
     routes.parentElement.scrollTop=oldTop;
     if(/^ce-(route|lock|pace)-/.test(active))document.getElementById(active)?.focus({preventScroll:true});
   }
@@ -1343,5 +1345,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
     }else if(e.key==='Enter'&&e.target.type==='number'){e.preventDefault();e.target.blur();}
   });
   narrow.addEventListener('change',()=>{if(dialog.open && !narrow.matches && dialog.dataset.panel==='source')panel('timeline');});
-  return {open,openFile};
+  // Surface reads the same checked draft as the text view, never the playing plan.
+  const surface=()=>draft?.ok?{plan:draft,key:index,scene:sceneIndex,stem:stemSlot,section:sectionIndex}:undefined;
+  return {open,openFile,surface};
 }

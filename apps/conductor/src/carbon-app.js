@@ -514,7 +514,7 @@ document.addEventListener('drop',e=>{
 });
 setPlan();
 if(typeof ConductorHardware!=='undefined')hardware=ConductorHardware.install(transport,{
-  timbre:()=>plan.timbre,edit:adjustTimbre,playing:()=>transport.state(0).playing||transport.state(1).playing
+  draft:editor.surface,timbre:()=>plan.timbre,edit:adjustTimbre,playing:()=>transport.state(0).playing||transport.state(1).playing
 });
 resize();
 new ResizeObserver(resize).observe($('stage'));

@@ -22,6 +22,8 @@ echo 'Measuring real-time scheduling with both recordings looping'
 python3 -B tests/conductor-endurance.py --leader A --seconds "${LEAD_A_SECONDS:-90}"
 python3 -B tests/conductor-endurance.py --leader B --seconds "${LEAD_B_SECONDS:-90}"
 python3 -B tools/panel-review.py
+python3 -B tools/studio-guide.py
+python3 -B tests/studio-guide.py
 python3 -B tools/endurance-report.py
 python3 -B tests/endurance-report.py
 echo 'Passed. Open evidence/Endurance.html for the results.'
