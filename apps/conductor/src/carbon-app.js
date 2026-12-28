@@ -8,8 +8,9 @@ const icon=(el,id)=>el.querySelector('use').setAttribute('href','#i-'+id);
 let source=example,plan=engine.compile(source);
 if(!plan.ok)throw Error(plan.message);
 const context=new AudioContext();
-const art=createCarbonArt($('carbon'),keyName);
-let hardware,takeControls;
+const hasStage=typeof createCarbonStageArt==='function';
+const art=hasStage?await createCarbonStageArt($('carbon'),binary):createCarbonArt($('carbon'),keyName);
+let hardware,takeControls,stageControls;
 let manual=-1,reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let renderId=0,dirty=true,toast,forecast,keyPreview,bridgePreview,displayed,lastKeys;
 const views=[],decks=[null,null],busy=[false,false];
@@ -42,6 +43,7 @@ const monitor=typeof createScoreMonitor==='function'?createScoreMonitor({transpo
 const performanceControls=typeof installCueSurface==='function'?installCueSurface():undefined;
 if(typeof installTakeSurface==='function')takeControls=installTakeSurface();
 window.mleko=Object.freeze({engine,transport,snapshot,performance:performanceControls,take:takeControls,
+  get stage(){return stageControls;},
   get memory(){return deckJobs.memory(monitor?.splits);},
   get imports(){return deckJobs.stats;},
   get audition(){return monitor?.snapshot;},
@@ -166,12 +168,23 @@ function setPlan(){
   change();
 }
 function apply(text,draft,live=false,strike){
-  const clocks=decks.map((d,i)=>d?.scan.gridFor(draft.decks[i],draft));
   const next=engine.compile(text);
   if(!next.ok)throw Error(next.message);
+  // A visual-only edit must not rebuild grids, reset the balance, interrupt
+  // an adaptive handoff or retire audio that has already been scheduled.
+  const justVisual=hasStage && !strike &&
+    JSON.stringify({...plan,projections:undefined})===JSON.stringify({...next,projections:undefined});
+  if(justVisual){
+    source=text;plan=next;
+    transport.configure(next,decks.map(d=>d?.grid));
+    refresh();
+    if(!live)notify('Stage applied');
+    return;
+  }
+  const clocks=decks.map((d,i)=>d?.scan.gridFor(draft.decks[i],draft));
   const justStems=plan.stems && next.stems &&
-    JSON.stringify({...plan,stems:undefined,counterpoint:undefined,conduct:undefined})===
-    JSON.stringify({...next,stems:undefined,counterpoint:undefined,conduct:undefined});
+    JSON.stringify({...plan,stems:undefined,counterpoint:undefined,conduct:undefined,projections:undefined})===
+    JSON.stringify({...next,stems:undefined,counterpoint:undefined,conduct:undefined,projections:undefined});
   source=text;plan=next;
   clocks.forEach((grid,i)=>{
     if(grid){decks[i].grid=grid;if(!matched)transport.setGrid(i,grid);}
@@ -220,6 +233,7 @@ window.addEventListener('pagehide',event=>{
   takeControls?.suspend(event.persisted);
   transport.pause();
   if(event.persisted)return;
+  stageControls?.dispose();
   deckJobs.dispose();
   cancelAnimationFrame(renderId);
   clearTimeout(toast);
@@ -232,6 +246,7 @@ const editor=installCarbonEditor(engine.carbon,example,()=>{hardware?.flush();re
   const frame=snapshot();
   return (plan.master?frame.b:frame.a).beat<0?0:frame.phase;
 },monitor);
+if(hasStage)stageControls=installCarbonStage(art);
 async function measure(buffer,current){
   const a=buffer.getChannelData(0),b=buffer.numberOfChannels>1?buffer.getChannelData(1):a;
   const n=min(3600,a.length), bars=new Float32Array(n);
@@ -424,7 +439,8 @@ function draw(){
   const keys=frame.harmony;
   if(keys?.outputA!==lastKeys?.outputA||keys?.outputB!==lastKeys?.outputB)dirty=true;
   lastKeys=keys;
-  if(dirty||(!reduced&&!$('studio').open&&!$('alignment').open&&!$('tonality').open)){
+  if(stageControls)stageControls.draw(frame,master);
+  else if(dirty||(!reduced&&!$('studio').open&&!$('alignment').open&&!$('tonality').open)){
     const pose=reduced?{...frame,stems:undefined,...(keys?{mix:.5}:{}),merge:0,flash:0,scatter:.1,pull:.5,a:{...frame.a,beat:0,bass:0,energy:0,hit:0,air:0},b:{...frame.b,beat:0,bass:0,energy:0,hit:0,air:0}}:frame;
     art.draw(pose,plan.decks.map(d=>d.ink),plan.stems,stemInk);
   }
@@ -465,7 +481,7 @@ function draw(){
     drawStrip(i,transport.state(i));
     if(plan.stems && !v.rack.hidden)drawStemRack(i,frame);
   }
-  if((frame.a.playing||frame.b.playing)&&!renderId)renderId=requestAnimationFrame(draw);
+  if((frame.a.playing||frame.b.playing||stageControls?.active)&&!renderId)renderId=requestAnimationFrame(draw);
 }
 function resize(){
   art.resize();
@@ -497,10 +513,10 @@ for(let i=0;i<2;i++){
     v[key].setAttribute('aria-label',label+' deck '+letter);
   v.local.onchange=e=>{if(e.target.files[0])load(i,e.target.files[0]);e.target.value='';};
   v.load.onclick=()=>v.local.click();
-  v.cue.onclick=()=>transport.seek(i,0);
+  v.cue.onclick=()=>{transport.seek(i,0);stageControls?.strike('cue');};
   v.play.onclick=()=>toggle(i);
-  v.seek.oninput=()=>transport.seek(i,Number(v.seek.value));
-  v.loop.onclick=()=>transport.setLoop(i,!transport.state(i).loop);
+  v.seek.oninput=()=>{transport.seek(i,Number(v.seek.value));stageControls?.strike('jog');};
+  v.loop.onclick=()=>{transport.setLoop(i,!transport.state(i).loop);stageControls?.strike('loop');};
   const trim=()=>matched?transport.state(transport.trimDeck(i)).speed:transport.state(i).rate;
   v.slower.onclick=()=>transport.setRate(i,trim()-.01);
   v.faster.onclick=()=>transport.setRate(i,trim()+.01);
@@ -535,7 +551,7 @@ function mix(value){
   manual=value;
   transport.refresh();change();
 }
-$('mix').oninput=()=>mix(Number($('mix').value)/1000);
+$('mix').oninput=()=>{mix(Number($('mix').value)/1000);stageControls?.strike('fader');};
 $('auto').onclick=()=>mix(manual<0?Number($('mix').value)/1000:-1);
 let previous=72;
 function volume(n){
@@ -551,7 +567,7 @@ function volume(n){
 $('volume').oninput=e=>volume(+e.target.value);
 $('mute').onclick=()=>{if(transport.volume){previous=+$('volume').value;volume(0);}else volume(previous);};
 document.addEventListener('keydown',e=>{
-  if(e.target.closest('dialog')||takeControls?.restoring||$('studio').open||$('alignment').open||$('tonality').open||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,textarea,select')||e.target.closest('.hw'))return;
+  if(e.defaultPrevented||e.target.closest('dialog')||takeControls?.restoring||$('studio').open||$('alignment').open||$('tonality').open||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,textarea,select')||e.target.closest('.hw'))return;
   if(e.key===' ' && e.target.closest('button'))return;
   const button={' ':$('together'),a:views[0].play,b:views[1].play,m:$('auto'),c:matched&&plan.counterpoint&&$('sceneLock'),t:matched&&plan.timbre&&$('timbreLock'),h:matched&&plan.transition&&$('handoffLock'),k:matched&&plan.harmony&&$('keyLock'),l:matched&&$('beatLock'),p:matched&&plan.phrase&&$('phraseLock')}[e.key.toLowerCase()];
   if(button){e.preventDefault();hardware?.flush();button.click();}
@@ -587,7 +603,7 @@ document.addEventListener('drop',e=>{
   if(second){load(0,file);load(1,second);}else load(side(e),file);
 });
 setPlan();
-if(typeof ConductorHardware!=='undefined')hardware=ConductorHardware.install(transport,{
+if(typeof ConductorHardware!=='undefined')hardware=ConductorHardware.install(stageControls?.performanceTransport??transport,{
   take:takeControls,performance:performanceControls,draft:editor.surface,timbre:()=>plan.timbre,edit:adjustTimbre,playing:()=>transport.state(0).playing||transport.state(1).playing
 });
 resize();

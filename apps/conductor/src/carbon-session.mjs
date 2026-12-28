@@ -2,7 +2,7 @@
 // little endian), UTF-8 JSON, then any original A, B and take bytes.
 // CRC32 catches accidental damage. Audio decoding and grid checks belong to
 // the player's staging step, before either live deck is replaced.
-export function createCarbonSession(check, db){
+export function createCarbonSession(check, db, name='mleko.conductor.session'){
   const magic='MLEKOSES', version=1, prefix=20, maxHeader=128*1024;
   const MiB=1024*1024, maxFile=512*MiB, maxTake=256*MiB, maxTotal=1024*MiB;
   const encoder=new TextEncoder(), decoder=new TextDecoder('utf-8',{fatal:true});
@@ -145,7 +145,7 @@ export function createCarbonSession(check, db){
       const denied=err=>reject(new Error(err?.name==='QuotaExceededError'?
         'Insufficient space for this session. Export a session file instead.':
         'Device storage is unavailable. Use a session file instead.'));
-      try{open=(db===undefined?globalThis.indexedDB:db).open('mleko.conductor.session',1);}
+      try{open=(db===undefined?globalThis.indexedDB:db).open(name,1);}
       catch(error){denied(error);return;}
       open.onblocked=()=>{blocked=true;denied();};
       open.onupgradeneeded=()=>{

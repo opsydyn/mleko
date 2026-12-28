@@ -39,8 +39,8 @@
 </header>
 <main>
  <section id="stage" aria-label="Carbon performance">
-  <canvas id="carbon" aria-hidden="true"></canvas>
-  <div id="intro"><h1 id="title">Carbon</h1><p>Drop a track on either side.</p>
+  <canvas id="carbon" aria-hidden="true"></canvas>{{STAGE}}
+  <div id="intro"><h1 id="title">Carbon</h1>{{CAPTION}}<p>Drop a track on either side.</p>
     <div id="timbreTools" hidden>
       <button id="timbreLock" aria-pressed="true" aria-keyshortcuts="T" title="Compare with the original pitch shift (T)">
         <span class="switch"></span>Timbre
@@ -141,14 +141,15 @@
  <div id="toneTracks"></div>
  <footer><span id="tonePolicy"></span><button id="toneEdit">Edit harmony</button></footer>
 </dialog>
-{{EDITOR}}
+{{PROJECTOR}}{{EDITOR}}
 <script type="module">
 {{HARDWARE}}
 {{LIB}}
 const example={{SCORE}};
 const bytes=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
 const audioExamples={{DEMOS}};
-const engine=await makeEngine(bytes({{WASM}}),{events:[],kicks:[]});
+const binary=bytes({{WASM}});
+const engine=await makeEngine(binary,{events:[],kicks:[]});
 {{APP}}
 </script>
 </body>

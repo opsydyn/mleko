@@ -3,7 +3,7 @@
 export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmonic, handoff) {
   const source = reserve(Uint8Array, 16384);
   const text = reserve(Uint8Array, 512);
-  const wire = reserve(Float64Array, 1096);
+  const wire = reserve(Float64Array, 1119);
   const state = reserve(Float64Array, 21);
   const relayModes = ['', 'auto','space','impact','blend','fixed'];
   const timelines = new WeakMap();
@@ -16,6 +16,24 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
   const roles = ['vocals','drums','bass','harmony'];
   const motions = ['none','veil','sparks','rings','threads'];
   const records = new WeakMap();
+  // Wire order matches carbon_visual.blood. Resolve deck names once per
+  // compiled score so independent editor previews never change live inputs.
+  const projectionTargets = Object.freeze(['silk.fold','silk.width','silk.opacity',
+    'ring.bend','ring.twist','ring.ripple','ring.opacity','ring.morph','ring.scatter','ring.abstract','backdrop.q13']);
+  const deckPorts = ['energy','bass','air','hit','vocals','drums','sub','harmony','buildup','drop','breakdown'];
+  const ports = new WeakMap();
+  const visual = reserve(Float64Array, 37);
+  function projectionSources(plan) {
+    let names=ports.get(plan.decks);
+    if(!names){
+      names=Object.freeze([...plan.decks.flatMap(d=>deckPorts.map(name=>d.name+'.'+name)),
+        'mix.position','mix.pull','mix.scatter','mix.flash','key.tension','key.change',
+        'handoff.progress','handoff.vocals','handoff.drums','handoff.bass','handoff.harmony',
+        'gesture.fader','gesture.cue','gesture.loop','gesture.jog']);
+      ports.set(plan.decks,names);
+    }
+    return names;
+  }
   let current = null, installed = null;
 
   function check(raw) {
@@ -37,7 +55,7 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
     if (error) return fail(label,decoder.decode(bytes.subarray(0,error-1)).length);
     // Successful compiles clear the extension tags of shorter records.
     // Keep a private copy of just the occupied part of the wire.
-    const length=wire.view[1079]?1096:wire.view[1062]?1079:wire.view[1033]?1062:wire.view[934]?937+6*wire.view[936]:wire.view[869]?934:wire.view[864]?869:wire.view[852]?864:wire.view[654]?660+3*wire.view[659]:
+    const length=wire.view[1096]?1119:wire.view[1079]?1096:wire.view[1062]?1079:wire.view[1033]?1062:wire.view[934]?937+6*wire.view[936]:wire.view[869]?934:wire.view[864]?869:wire.view[852]?864:wire.view[654]?660+3*wire.view[659]:
       wire.view[62]?462+3*wire.view[63]:328+2*wire.view[60];
     const data = wire.view.slice(0,length);
     if (data[0]!==1) throw Error('Unsupported Carbon record');
@@ -126,7 +144,15 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
       rows.forEach(Object.freeze);
       Object.freeze(rows);
     }
-    const plan = Object.freeze({ok:true,kind:'carbon',title:label,decks,master,cycle,keys,routes,reactions,lock,pace,phrase,harmony,transition,timbre,stems,counterpoint,conduct:conductor,...(relay?{relay}:{}),...(performance?{performance}:{})});
+    let projections;
+    if(data[1096]){
+      const names=projectionSources({decks});
+      projections=Object.freeze(projectionTargets.flatMap((target,i)=>{
+        const k=1097+2*i;
+        return data[k]?[Object.freeze({target,by:names[data[k]-1],depth:data[k+1]})]:[];
+      }));
+    }
+    const plan = Object.freeze({ok:true,kind:'carbon',title:label,decks,master,cycle,keys,routes,reactions,lock,pace,phrase,harmony,transition,timbre,stems,counterpoint,conduct:conductor,...(relay?{relay}:{}),...(performance?{performance}:{}),...(projections?{projections}:{})});
     records.set(plan,data);
     installed=data;
     return plan;
@@ -154,6 +180,21 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
     refreshViews();
     if (installed!==data) { wire.view.set(data); installed=data; }
     return data.length;
+  }
+  function project(plan,signals={}) {
+    const length=install(plan);
+    if(!plan.projections)return {};
+    const names=projectionSources(plan);
+    for(let i=0;i<names.length;i++){
+      const v=signals[names[i]]??0;
+      if(!Number.isFinite(v))throw RangeError('Expected a finite signal for '+names[i]);
+      visual.view[i]=v;
+    }
+    const n=wasm.mleko_carbon_visual_frame(wire.ptr,length,visual.ptr,visual.size,output.ptr,output.size);
+    if(n!==projectionTargets.length)throw RangeError('Invalid visual projection');
+    const result={};
+    for(let i=0;i<n;i++)if(output.view[i]>=0)result[projectionTargets[i]]=output.view[i];
+    return result;
   }
   function pace(beat,plan=current) {
     const length=install(plan);
@@ -299,5 +340,5 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
     const start=deck.grid.secondsAt(rule.at),end=deck.grid.secondsAt(rule.at+rule.length);
     return start>=-1e-8 && end>start && end<=deck.duration+1e-8?rule:null;
   }
-  return Object.freeze({loopFor,captureBeat:wasm.mleko_carbon_capture_beat,loopBeat:wasm.mleko_carbon_loop_beat,check,compile,frame,conduct,stemFrame,relayPlan,relayFrame,pace,align,arrangement,harmonic,handoff,get current(){return current;}});
+  return Object.freeze({project,projectionSources,projectionTargets,loopFor,captureBeat:wasm.mleko_carbon_capture_beat,loopBeat:wasm.mleko_carbon_loop_beat,check,compile,frame,conduct,stemFrame,relayPlan,relayFrame,pace,align,arrangement,harmonic,handoff,get current(){return current;}});
 }

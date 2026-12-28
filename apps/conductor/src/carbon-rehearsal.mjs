@@ -110,6 +110,16 @@ export function installRehearsal({read,monitor,core,warn,record,commit,follow,re
   stageButton.onclick=()=>{stageEnabled=!stageEnabled;showStage();};
   function paintStage(){
     if(stage.hidden||!stage.clientWidth||!frame?.a)return;
+    if(typeof createCarbonStageArt==='function'){
+      // The editor and the expanded projector share one rendered field.
+      // Mirror its pixels on the other score pages during an audition.
+      const live=document.getElementById('carbon');
+      if(!live.width||!live.height)return;
+      const w=stage.clientWidth,h=stage.clientHeight;
+      if(stage.width!==w||stage.height!==h){stage.width=w;stage.height=h;}
+      stage.getContext('2d').drawImage(live,0,0,w,h);
+      return;
+    }
     if(!visual)visual=createCarbonArt(stage,keyName);
     const size=[stage.clientWidth,stage.clientHeight,devicePixelRatio].join(',');
     const plan=monitor.activePlan;
@@ -315,6 +325,7 @@ export function installRehearsal({read,monitor,core,warn,record,commit,follow,re
       await monitor.start(score());
       if(id!==revision)return;
       startup=false;monitor.update(score());tick();sync();
+      studio.dispatchEvent(new Event('mleko:monitor'));
     }catch(error){if(id===revision)failure(error);}
   }
   function refresh(){

@@ -101,6 +101,7 @@ export function createScoreMonitor({transport,decks,busy,engine,prepareStems,not
     active.player.refresh();
   }
   return {start,stop,probe,update,override,
+    get grids(){return active?.grids;},
     get splits(){return active?.splits;},
     get snapshot(){return active?.player?probe(active.plan):undefined;},
     get activePlan(){return active?.plan;}};

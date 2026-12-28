@@ -1,3 +1,61 @@
+# Conductor · Stage
+
+[Open Stage](dist/Carbon-Stage.html) · [Starting score](Stage.mleko) · [Handoff score](StageRelay.mleko) · [Patch panel](evidence/ConductorStagePatch.png) · [Phone](evidence/ConductorStagePhonePatch.png) · [Signal reference](COMPILER.md#carbon-stage)
+
+Stage connects the two decks to the visual instruments through the same applied `.mleko` score. The standalone player bundles its own Blood/WASM runtime, the Effect Knobs controls, two demo recordings and the original Moiré, Ice, Taffeta and Phantom Midway source files. It runs offline.
+
+![Stage recording a performance](evidence/ConductorStageLive.png)
+
+## First performance
+
+1. Open **Carbon-Stage.html** in a desktop browser. Press **Play both** to start with the bundled pair, or drop your own recordings onto the two decks.
+2. Watch Deck A’s low band fold the fabric and Deck B’s harmony widen it. Press an occupied cue pad to scatter the central figure. Turning the cue pads into visual triggers leaves their audio behavior intact.
+3. Press **Patch** under the picture. Select a bank, then click or drag an output jack to an input. Touch and keyboard selection work too. Connect **Hands → Fader** to **ring.ripple** to turn a crossfader move into a wave. Adjust **Depth** or type an exact amount. **Unplug** restores the visual score’s default.
+4. The preview follows the draft connections while the live score keeps playing. Use **Audition** to hear other draft changes on their own preview transport. **Apply score** commits the draft. Closing the editor discards unapplied changes unless you have explicitly saved a draft. On narrow screens **Source** opens the same editable text.
+5. Press **Expand** or **F** to project the scene. The space bar controls playback. Use **F**, **Escape** or **Back to decks** to return. **Reduce motion** freezes the image while the audio and meters continue.
+
+```mleko
+    project(silk.fold, by: dawn.bass, depth: 0.92)
+    project(ring.morph, by: key.tension, depth: 0.95)
+    project(ring.scatter, by: gesture.cue, depth: 1)
+```
+
+These statements belong inside `carbon(...)`. Edit the existing lines in Stage to avoid duplicate targets. Source paths follow the names of the two decks. Visual-only edits preserve the moving audio clock, queue and manual fader.
+
+## Switch the visual lead
+
+Drop **StageRelay.mleko** onto Stage, apply the score and start both decks from the beginning. Handoff chooses a pair of matching drops when both tracks have reliable grids and enough shared material. If the combination has no qualifying pair, it keeps looking. Use **Phrases** to inspect the available matches.
+
+During a relay, drums change the fold, harmony twists the membrane, vocals open the fabric and bass steers the morph. Transfer signals measure how far the incoming stem has faded in. Reversing the lead automatically reverses the measurement. Once the incoming deck takes the clock, its own section cues drive the scene. With just one deck playing, that deck owns the visual beat.
+
+![Expanded view during a handoff](evidence/ConductorStageExpanded.png)
+
+## Save the work
+
+- **Save .mleko** exports editable music and visual rules. The visual modules are bundled with the player. A Stage score can be loaded on another copy of Stage.
+- **Session** saves the applied score, setup and latest take. Stage has a separate local slot. Portable sessions include any local source recordings. You can import previous Take sessions. Earlier players cannot compile new projection statements.
+- **REC** captures the protected stereo master as a 24-bit WAV, excluding the private cue. The take contains audio only. It does not record video or a timeline of individual live gestures. The existing limit is 15 minutes or 256 MiB.
+
+## Rendering and verification
+
+Stage uses two isolated instances of the same WASM build. The visual instance links Moiré and its three dependencies, evaluates the weave, membrane and section choreography, and projects sampled 3D surfaces into a Canvas 2D compositor. This release uses a custom backdrop driven by the sparkle register. It does not run Midway’s original composite shader. The deck envelopes stand in for the visual score’s stereo field, so the fabric is a musical response to the decks. Use the dedicated meters for stereo measurements. The full Taffeta pearl sampler remains in the standalone visual instrument.
+
+[Editor and playback checks](evidence/conductor-stage-player.json) · [Pixel and handoff checks](evidence/conductor-stage-visuals.json) · [Stereo comparison](evidence/conductor-stage-mix.json) · [Clean build](evidence/conductor-stage-build.log)
+
+The browser checks use muted Chromium with networking disabled. They exercise the packaged controls, WAV recording, recall, gesture timing and the visual framebuffer. The stereo comparison renders the demo pair with both adaptive and fixed stem routing. The frame counts are observations of a software-rendered test run. Physical GPU, DAC and speaker tests remain deferred.
+
+To reproduce, use Blood 0.0.19, Node 24, Python with Playwright, and Chromium. Install the local TypeScript dependencies only if you wish to change hardware components. The checked bundle is included.
+
+```sh
+sha256sum --quiet -c CHECKSUMS.sha256
+BLOOD_NO_VERDICT_CACHE=1 ./build.sh
+./verify-stage.sh
+```
+
+For comparison with the original Phase 6 executable, pass its directory to `./verify-stage.sh ../mleko-prism-carbon-take`. The default compares with the Take build in this kit. Earlier release notes and evidence follow. Each historical report carries the identifier of its own build.
+
+---
+
 # Conductor · Take
 
 [Standalone player](dist/Carbon-Take.html) · [Starting score](Take.mleko) · [Session controls](evidence/ConductorTakeSession.png) · [Phone layout](evidence/ConductorTakePhone.png) · [Roadmap](ROADMAP.md)

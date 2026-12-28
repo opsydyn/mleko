@@ -38,6 +38,8 @@ import { createMilkCatalogue } from '../src/milk/catalogue.mjs';
 import { createMilkSource } from '../src/milk/source.mjs';
 import { createMilkCore } from '../src/milk/core.mjs';
 import { createScoreLinker } from '../src/modules.mjs';
+import { stageArtBundle } from './stage-art.mjs';
+import { createStageSignals } from '../src/carbon-stage-signals.mjs';
 import { makeEngine } from '../src/engine.mjs';
 process.chdir(fileURLToPath(new URL('../',import.meta.url)));
 const text = path => readFileSync(path,'utf8');
@@ -49,9 +51,10 @@ const extraStyles=['rehearsal','patch','scene-tools','assist','selector'].map(na
 const track = JSON.parse(text('assets/track.json'));
 const wasm = readFileSync('dist/mleko.wasm');
 const engine = await makeEngine(wasm,track);
-for(const name of ['Carbon','Lock','Phrase','Harmony','Handoff','Timbre','Stems','Counterpoint','Conductor','Relay','Cue','Take']){
+for(const name of ['Carbon','Lock','Phrase','Harmony','Handoff','Timbre','Stems','Counterpoint','Conductor','Relay','Cue','Take','Stage']){
 const matched=name!=='Carbon';
-const take=name==='Take';
+const stage=name==='Stage';
+const take=name==='Take'||stage;
 const cue=name==='Cue'||take;
 const hardware=name==='Conductor'||name==='Relay'||cue;
 const source=text((name==='Relay'?'StemRelay':name)+'.mleko');
@@ -59,7 +62,11 @@ const plan = engine.compile(source);
 if(!plan.ok || plan.kind!=='carbon') throw Error(plan.message ?? 'Missing Carbon score');
 const parts={
   HARDWARE:hardware?text('hardware/controls.js').replace(/<\/script/gi,'<\\/script'):'',
-  CSS:text('src/carbon.css')+'\n'+text('src/carbon-editor.css')+'\n'+text('src/carbon-matches.css')+'\n'+text('src/carbon-keys.css')+'\n'+text('src/carbon-handoff.css')+'\n'+text('src/carbon-timbre.css')+'\n'+text('src/carbon-stems.css')+'\n'+text('src/carbon-counterpoint.css')+'\n'+text('src/carbon-conductor.css')+(hardware?'\n'+text('src/carbon-hardware.css')+'\n'+text('src/carbon-panel.css')+'\n'+text('src/carbon-studio.css')+'\n'+text('src/carbon-routing-hardware.css')+'\n'+text('src/carbon-banks.css')+'\n'+text('src/carbon-inspector.css')+'\n'+extraStyles:'')+(cue?'\n'+text('src/carbon-cue.css'):'')+(take?'\n'+text('src/carbon-take.css'):''),
+  CSS:text('src/carbon.css')+'\n'+text('src/carbon-editor.css')+'\n'+text('src/carbon-matches.css')+'\n'+text('src/carbon-keys.css')+'\n'+text('src/carbon-handoff.css')+'\n'+text('src/carbon-timbre.css')+'\n'+text('src/carbon-stems.css')+'\n'+text('src/carbon-counterpoint.css')+'\n'+text('src/carbon-conductor.css')+(hardware?'\n'+text('src/carbon-hardware.css')+'\n'+text('src/carbon-panel.css')+'\n'+text('src/carbon-studio.css')+'\n'+text('src/carbon-routing-hardware.css')+'\n'+text('src/carbon-banks.css')+'\n'+text('src/carbon-inspector.css')+'\n'+extraStyles:'')+(cue?'\n'+text('src/carbon-cue.css'):'')+(take?'\n'+text('src/carbon-take.css'):'')+
+    (stage?'\n'+text('src/carbon-stage.css')+'\n'+text('src/carbon-stage-patch.css'):''),
+  STAGE:stage?'<div id="stageExpand"></div>':'',
+  CAPTION:stage?'<span id="stageCaption"></span>':'',
+  PROJECTOR:stage?'<div id="projector" role="dialog" aria-label="Expanded Stage" aria-modal="true" tabindex="-1" hidden><button id="projectorBack" type="button" aria-keyshortcuts="F Escape">Back to decks</button></div>':'',
   EDITOR:text('src/carbon-editor.html'),
   WORDMARK:text('assets/wordmark.svg'),
   SCORE:inline(source),
@@ -69,8 +76,9 @@ const parts={
     createChroma,createEcho,createVariations,createRefrainDetector,readEnsemble,createMotionClock,
     createStyleClock,readEntityScore,detectStructure,arrangeSections,createMilkCatalogue,
     createMilkSource,createMilkCore,'const milkCore=createMilkCore();',createScoreLinker,
-    makeEngine,hardware?extensions:''].join('\n'),
-  APP:'const matched='+matched+';\n'+(take?text('src/carbon-take.js')+'\n':'')+(cue?text('src/carbon-cue.js')+'\n':'')+text('src/carbon-stems.js')+'\n'+text('src/carbon-counterpoint.js')+'\n'+text('src/carbon-conduct-ui.js')+'\n'+text('src/carbon-app.js')+'\n'+text('src/carbon-matches.js')+'\n'+text('src/carbon-keys.js')+'\n'+text('src/carbon-handoff-ui.js'),
+    makeEngine,hardware?extensions:'',
+    ...(stage?[stageArtBundle(),createStageSignals,text('src/carbon-stage-patch.mjs').replace(/^export /gm,'')]:[])].join('\n'),
+  APP:'const matched='+matched+';\n'+(stage?text('src/carbon-stage.js')+'\n':'')+(take?text('src/carbon-take.js')+'\n':'')+(cue?text('src/carbon-cue.js')+'\n':'')+text('src/carbon-stems.js')+'\n'+text('src/carbon-counterpoint.js')+'\n'+text('src/carbon-conduct-ui.js')+'\n'+text('src/carbon-app.js')+'\n'+text('src/carbon-matches.js')+'\n'+text('src/carbon-keys.js')+'\n'+text('src/carbon-handoff-ui.js'),
 };
 const notices=['LICENSE','licenses/blood/LICENSE','licenses/blood/THIRD-PARTY-NOTICES.md']
   .map(text).join('\n').replaceAll('--','- -');

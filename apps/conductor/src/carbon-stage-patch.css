@@ -1,0 +1,108 @@
+/* The two player keys and visual bank use the same hardware faces as the
+   rest of the desk. Only the Stage build includes this sheet. */
+#stageExpand{display:flex;align-items:center;gap:6px;width:152px;height:34px}
+#stageExpand .spKey{flex:1}
+.spKey{min-width:0;height:34px}
+@media(forced-colors:none){
+ #studio .spKey button,#stageExpand button{color:var(--button-ink)}
+}
+@media(min-width:836px){
+ .withHardware #studio .ce-body{grid-template-columns:clamp(422px,45%,630px) minmax(0,1fr)}
+ #studio #scoreSelect .selectKeys{grid-template-columns:1.14fr 1.03fr .82fr .89fr 1.03fr 1.09fr}
+ #studio #scoreSelect .selectKey[data-view=conduct]{grid-column:span 2!important}
+}
+@media(max-width:835px){
+ #studio #scoreSelect .selectKey:is([data-view=conduct],[data-view=source]){grid-column:auto!important}
+}
+#studio[data-panel=stage] :is(.monitorStage,.stageSwitch){display:none}
+#studio[data-panel=stage] [data-projection]{
+ text-decoration:underline #9ed5ea59;text-underline-offset:4px
+}
+#studio[data-panel=stage] [data-projection].is-selected{
+ background:#7aeac728;box-shadow:0 0 0 2px #7aeac728
+}
+.withHardware #studio #ce-stage{
+ container-type:inline-size;min-width:0;padding:12px clamp(9px,1.4vw,18px);
+}
+#ce-stage .spTop{display:grid;grid-template-columns:minmax(0,1fr) 82px;gap:9px}
+#stageMonitor{
+ position:relative;isolation:isolate;overflow:hidden;min-width:0;
+ height:clamp(137px,30cqi,169px);
+ border:2px solid #030711;border-radius:7px;background:#060c17;
+ box-shadow:0 1px #ffffff26,0 -2px 4px #060910
+}
+#stageMonitor canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
+#ce-stage .spDepth{
+ display:grid;justify-items:center;align-content:space-between;gap:4px;
+ min-width:0;padding:4px;background:linear-gradient(#28364a,#131e2e);
+ box-shadow:inset 0 1px #ffffff12,0 2px 3px #02040b;border-radius:6px
+}
+#studio #ce-stage .spDepth label{
+ font:600 11px/1.2 var(--ce-mono);letter-spacing:.06em;text-transform:uppercase
+}
+#ce-stage .spDial{width:clamp(45px,10.2cqi,59px);aspect-ratio:1;--knob-track:#455570}
+#ce-stage .spDial[inert]{opacity:.44}
+#studio #ce-stage .spDepth input{
+ appearance:textfield;min-width:0;height:24px;text-align:center;
+ padding:0 2px;border-radius:4px;background:#060c14;border:1px solid #050813;
+ box-shadow:inset 0 1px 4px #0007,0 1px #ffffff15;
+ color:var(--knob-accent);font:600 13px var(--ce-mono)
+}
+#ce-stage .spDepth input::-webkit-inner-spin-button{appearance:none}
+#ce-stage .spDepth .spKey{height:30px;width:100%}
+#ce-stage .spAddress{
+ display:block;min-width:0;overflow-wrap:anywhere;
+ margin:8px 0 9px;padding:6px 10px;border-radius:4px;
+ color:#9cf0d5;background:#080e18;box-shadow:inset 0 2px 4px #02050c,0 1px #ffffff1a;
+ font:600 13px/1.25 var(--ce-mono)
+}
+#ce-stage .spBanks{
+ display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:8px
+}
+#ce-stage .spBoard{
+ position:relative;isolation:isolate;
+ display:grid;grid-template-columns:minmax(0,.97fr) minmax(45px,42%) minmax(0,1.14fr);padding:8px 8px 15px;
+ border-radius:7px;border:1px solid #03070f;
+ background:radial-gradient(#7492ae32 .8px,transparent 1px) 0 0/10px 10px,#080e19;
+ box-shadow:inset 0 3px 8px #01040abf,0 1px #ffffff24
+}
+#ce-stage :is(.spOut,.spIn){
+ display:grid;align-content:space-evenly;grid-auto-rows:minmax(34px,1fr);row-gap:2px
+}
+#ce-stage .spIn{grid-column:3}
+#studio #ce-stage .spRow{
+ display:flex;justify-content:space-between;align-items:center;
+ gap:4px;min-width:0;padding:1px 5px;border-radius:4px;cursor:pointer;
+ background:linear-gradient(#1c2739,#141e2e);box-shadow:inset 0 1px #ffffff0f,0 1px 2px #0007;
+ color:var(--wire);font:600 12px/1.15 var(--ce-mono);letter-spacing:-.03em
+}
+#studio #ce-stage .spOut .spRow{padding-right:2px;font:600 13px/1.1 var(--ce-ui)}
+#studio #ce-stage .spIn .spRow{padding-left:2px}
+#studio #ce-stage .spRow:is(:hover,:focus-within,.spSelected){
+ background:color-mix(in srgb,var(--wire) 12%,#141d2a);box-shadow:inset 0 0 0 1px var(--wire)
+}
+#ce-stage .spSocket{flex:0 0 30px;aspect-ratio:1;scroll-margin-block:145px 78px}
+#ce-stage .spLegend{min-width:0;overflow-wrap:anywhere}
+#ce-stage .spIn .spLegend{text-align:right}
+#ce-stage .spSocket [data-held]{outline:2px solid #ffeddb;outline-offset:1px}
+#ce-stage .spSocket [data-port]:focus-visible{outline:2px solid #86ffe0;outline-offset:1px}
+#ce-stage .spHelp{margin-top:7px;font:12px/1.4 var(--ce-ui);color:var(--ce-dim)}
+@container(max-width:515px){
+ #ce-stage .spBoard{grid-template-columns:116px minmax(30px,1fr) 135px}
+ #studio #ce-stage .spRow{font-size:11.5px}
+}
+@container(max-width:355px){
+ #ce-stage .spBoard{grid-template-columns:97px minmax(30px,1fr) 124px;padding-inline:4px}
+ #studio #ce-stage .spRow{font-size:11px;gap:2px}
+ #studio #ce-stage .spOut .spRow{font-size:11px}
+ #ce-stage .spSocket{flex-basis:27px}
+ #ce-stage .spTop{grid-template-columns:minmax(0,1fr) 71px;gap:5px}
+ #ce-stage .spAddress{font-size:12px}
+ #ce-stage .spBanks{gap:4px}
+}
+@media (min-width:836px) and (max-height:895px){
+ #ce-stage #stageMonitor{height:140px}
+ #ce-stage .spDial{width:45px}
+ #ce-stage :is(.spOut,.spIn){grid-auto-rows:minmax(29px,1fr)}
+ #ce-stage .spSocket{flex-basis:27px}
+}

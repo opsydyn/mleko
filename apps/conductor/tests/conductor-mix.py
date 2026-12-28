@@ -16,13 +16,14 @@ from playwright.sync_api import sync_playwright
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--reference',type=Path,help='Also compare both renders with an earlier packaged player')
 target=parser.add_mutually_exclusive_group()
+target.add_argument('--stage',action='store_true',help='Compare Stage with the original Take player')
 target.add_argument('--take',action='store_true',help='Use Take with its recorder idle and compare with Cue')
 target.add_argument('--cue', action='store_true', help='Use Cue with its default routing, compare to standard Conductor')
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[1]
-name='Take' if args.take else 'Cue' if args.cue else 'Conductor'
+name='Stage' if args.stage else 'Take' if args.take else 'Cue' if args.cue else 'Conductor'
 player = (root / ('dist/Carbon-'+name+'.html')).read_bytes()
-score = (root / ('Cue.mleko' if args.take else 'Conductor.mleko')).read_text()
+score = (root / ('Take.mleko' if args.stage else 'Cue.mleko' if args.take else 'Conductor.mleko')).read_text()
 seconds = 20
 errors = []
 

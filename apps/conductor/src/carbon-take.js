@@ -2,7 +2,7 @@
 // transport state and optional local device slot separate from the DSL.
 function installTakeSurface(){
   const io=transport.takeIO();
-  const session=createCarbonSession(engine.carbon.check);
+  const session=createCarbonSession(engine.carbon.check,undefined,hasStage?'mleko.conductor.stage':undefined);
   let slot=null,storage=false,operation='',message='',error=null;
   let take=null,preview=null,closed=false,epoch=0;
   const sync=()=>{if(!closed)hardware?.syncTake();};
@@ -119,6 +119,7 @@ function installTakeSurface(){
     monitor?.stop(false);
     io.install(checked,playback);
     source=saved.source;plan=checked;
+    stageControls?.reset();
     manual=saved.manual;reduced=saved.reduced;previous=saved.previous*100;
     prepared.forEach((deck,i)=>{decks[i]=deck;hardware?.resetDeck(i);});
     if(manual>=0)$('mix').value=round(manual*1000);
@@ -188,7 +189,7 @@ function installTakeSurface(){
         await updateSlot();
         message='Session saved in this browser';
       }else{
-        download(blob,'Conductor-Take.mleko-session');
+        download(blob,hasStage?'Conductor-Stage.mleko-session':'Conductor-Take.mleko-session');
         message='Exported the score, deck setup and audio';
       }
       return true;

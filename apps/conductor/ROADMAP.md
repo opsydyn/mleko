@@ -10,8 +10,8 @@ Conductor is an independent prototype. These milestones describe the standalone 
 | 4 | Implement adaptive stem-aware handoff. | Implemented in Stem Relay |
 | 5 | Add hot cues, beat loops, monitoring and professional metering. | Implemented in Cue |
 | 6 | Introduce session persistence and performance recording. | Implemented in Take |
-| 7 | Unify Conductor with the visual instrument and patching engine. | Next |
-| 8 | Add MIDI, OSC and desktop audio integration. | Planned |
+| 7 | Unify Conductor with the visual instrument and patching engine. | Implemented in Stage |
+| 8 | Add MIDI, OSC and desktop audio integration. | Next |
 | 9 | Run endurance tests on physical GPU and audio hardware. | Deferred |
 
 ## Phase 2 scope
@@ -39,3 +39,7 @@ The [comparison report](evidence/ConductorRealtime.html) covers browser playback
 ## Phase 6 verification
 
 [Take](Take.mleko) records the protected stereo main as 24-bit PCM. Its portable sessions and optional local slot preserve both sources, the applied score and the last completed recording. [Automated checks](verify-take.sh) include live and accelerated renders, cross-profile restore, interrupted saves and six handoff recalls. Physical device verification remains deferred.
+
+## Phase 7 verification
+
+[Stage](Stage.mleko) connects the two decks to the Moiré visual archive with 37 typed signals and 11 visual inputs. [Stage Relay](StageRelay.mleko) follows each incoming stem independently. The [verification script](verify-stage.sh) exercises compiler diagnostics, the Effect Knobs panel, audible playback timing, session recall, all 11 rendered outputs and stereo parity with Take. The visual integration uses a Canvas 2D compositor and sampled 3D geometry. Dedicated GPU testing remains open.

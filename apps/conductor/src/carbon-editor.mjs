@@ -1,7 +1,7 @@
 // Blood owns validation. Locate the editable values in a checked draft by
 // token boundaries, never by searching inside titles or comments.
 export function carbonSyntax(source) {
-  const parts=[], words=[], keys=[], routes=[], reactions=[], decks=[], pace=[], pairs=[], cues=[], overrides=[], scenes=[];
+  const parts=[], words=[], keys=[], routes=[], projections=[], reactions=[], decks=[], pace=[], pairs=[], cues=[], overrides=[], scenes=[];
   const roles=['vocals','drums','bass','harmony'],motions=['veil','sparks','rings','threads'];
   const stems=Array(8).fill(null),sidechains=Array(8).fill(null),relays=Array(4).fill(null);
   const hotcues=[Array(4).fill(null),Array(4).fill(null)],beatloops=[null,null];
@@ -14,7 +14,7 @@ export function carbonSyntax(source) {
     if(text[0]==='#')kind='comment';
     else if(/^["\d]|^(auto|preserve|compatible|exact|gradual|linear|exchange|blend|impact|space|fixed|native_key|matched_key|none|veil|sparks|rings|threads|both|rest|[A-G]b?_(major|minor)|true|false|peach|ice|rose|gold|cream|lime|orange)$/.test(text))kind='value';
     else if(/^(Deck|beat|ms|s|bpm|st)$/.test(text))kind='unit';
-    else if(/^(score|source|local|carbon|at|duck|echo|on|pace|lock|pair|phrase|cue|harmony|key|transition|hotcue|beatloop|relay|timbre|stem|sidechain|counterpoint|scene|conduct|arrange)$/.test(text))kind='command';
+    else if(/^(score|source|local|carbon|at|duck|echo|project|on|pace|lock|pair|phrase|cue|harmony|key|transition|hotcue|beatloop|relay|timbre|stem|sidechain|counterpoint|scene|conduct|arrange)$/.test(text))kind='command';
     else if(/^\w/.test(text))kind='field';
     const token={text,kind,start:m.index,end:m.index+text.length};
     parts.push(token);
@@ -25,7 +25,7 @@ export function carbonSyntax(source) {
   for(let i=0;i<words.length;i++){
     const cmd=word(i);
     const on=cmd==='on' && word(i+2)==='.' && word(i+4)==='{';
-    if(!on && (word(i+1)!=='(' || !['at','carbon','local','duck','echo','lock','pace','phrase','pair','cue','harmony','key','transition','hotcue','beatloop','relay','timbre','stem','sidechain','counterpoint','scene','conduct','arrange'].includes(cmd)))continue;
+    if(!on && (word(i+1)!=='(' || !['at','carbon','local','duck','echo','project','lock','pace','phrase','pair','cue','harmony','key','transition','hotcue','beatloop','relay','timbre','stem','sidechain','counterpoint','scene','conduct','arrange'].includes(cmd)))continue;
     const begin=i;
     const stmt={start:words[i].start,kind:cmd};
     // Each target uses the local deck's declaration order, even when
@@ -34,6 +34,10 @@ export function carbonSyntax(source) {
     if(cmd==='stem'||cmd==='sidechain'){
       const d=decks.findIndex(deck=>deck.name===word(i+2)),r=roles.indexOf(word(i+4));
       if(d>=0 && r>=0)stmt.slot=d*4+r;
+      if(words[i+4])words[i+4].kind='value';
+    }
+    if(cmd==='project'){
+      stmt.target=word(i+2)+'.'+word(i+4);
       if(words[i+4])words[i+4].kind='value';
     }
     if(cmd==='at'||cmd==='pace'||cmd==='scene')stmt.beat=words[i+2];
@@ -59,7 +63,8 @@ export function carbonSyntax(source) {
         if(['relay','hotcue','beatloop'].includes(cmd))words[i-1].kind='field';
         if(word(i-1)==='by'){
           stmt.signal=words[i+3];
-          if(cmd==='sidechain' && stmt.signal)stmt.signal.kind='value';
+          if((cmd==='sidechain'||cmd==='project') && stmt.signal)stmt.signal.kind='value';
+          if(cmd==='project')stmt.by.kind='field';
         }
         if(cmd==='local' && ['tempo','origin'].includes(word(i-1)) && word(i+1)!=='auto')
           stmt[word(i-1)+'Unit']=words[i+2];
@@ -82,6 +87,7 @@ export function carbonSyntax(source) {
       if(d>=0 && cmd==='hotcue' && Number.isInteger(slot) && slot>=0 && slot<4)hotcues[d][slot]=stmt;
     }
     else if(cmd==='at')keys.push(stmt);
+    else if(cmd==='project')projections.push(stmt);
     else if(cmd==='counterpoint')counterpoint=stmt;
     else if(cmd==='conduct')conduct=stmt;
     else if(cmd==='arrange'){
@@ -309,6 +315,24 @@ export function carbonSyntax(source) {
     const after=hotcues[i].filter(Boolean).at(-1)??keys[0];
     return insertAfter(after,'hotcue('+decks[i].name+', pad: '+(slot+1)+', at: '+beatText(beat)+'beat)');
   }
+  // Replace the two source identifiers separately. A comment or a line
+  // break between them is part of the user's score, even on a repatch.
+  function setProjection(target,patch){
+    const rule=projections.find(p=>p.target===target);
+    if(patch===null)return removeStatement(rule);
+    if(!rule){
+      if(!patch.by)return source;
+      const after=projections.at(-1)??reactions.at(-1)??routes.at(-1)??keys.at(-1);
+      return insertAfter(after,'project('+target+', by: '+patch.by+', depth: '+(patch.depth??0.8)+')');
+    }
+    const edits=[];
+    if(patch.by){
+      const [bank,signal]=patch.by.split('.');
+      edits.push([rule.by,bank],[rule.signal,signal]);
+    }
+    if(patch.depth!==undefined)edits.push([rule.depth,patch.depth]);
+    return replace(edits);
+  }
   function setBeatLoop(i,patch){
     const rule=beatloops[i];
     if(patch===null)return removeStatement(rule);
@@ -424,7 +448,7 @@ export function carbonSyntax(source) {
     if(oldUnit)changes.push([oldUnit,'']);
     return replace(changes);
   }
-  return {hotcues,beatloops,setPad,setBeatLoop,parts,keys,routes,reactions,decks,header,lock,pace,phrase,pairs,cues,harmony,overrides,setHarmony,addOverride,removeOverride,
+  return {projections,setProjection,hotcues,beatloops,setPad,setBeatLoop,parts,keys,routes,reactions,decks,header,lock,pace,phrase,pairs,cues,harmony,overrides,setHarmony,addOverride,removeOverride,
     roles,stems,sidechains,setStem,setSidechain,
     counterpoint,scenes,setCounterpoint,setScene,insertScene,removeScene,
     conduct,arrangements,sections,choices,setConduct,setArrange,
@@ -437,6 +461,9 @@ export function installCarbonEditor(core,example,current,apply,getPhase,monitor)
   const $=id=>document.getElementById('ce-'+id);
   const code=$('code'),highlight=$('highlight'),plot=$('plot'),routes=$('routing');
   const fields=['mix','pull','scatter'], inks=['#7adffc','#ff976f','#c2a1ff'];
+  const stage=typeof installStagePatch==='function'?installStagePatch({
+    core,dialog,read:()=>({draft,syntax}),commit:text=>checkedEdit(text),focus:followPatch
+  }):null;
   const views=[...dialog.querySelectorAll('[data-view]')],lanes=[...dialog.querySelectorAll('[data-lane]')];
   const harmonyTab=views.find(el=>el.dataset.view==='harmony'),harmonies=$('harmony');
   const handoffTab=views.find(el=>el.dataset.view==='handoff'),handoff=$('handoff');
@@ -456,12 +483,13 @@ export function installCarbonEditor(core,example,current,apply,getPhase,monitor)
   const pad=x=>String(x).padStart(2,'0');
   const round=x=>Math.round(x*1000)/1000;
   const label=(key)=>key[0].toUpperCase()+key.slice(1);
-  const filename=()=>draft?.performance&&draft?.title==='Take'?'Carbon-Take.mleko':draft?.performance?'Carbon-Cue.mleko':draft?.relay?'Carbon-Relay.mleko':draft?.conduct?'Carbon-Conductor.mleko':draft?.counterpoint?'Carbon-Counterpoint.mleko':((draft?.title??'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64)||'Carbon')+
+  const filename=()=>draft?.projections||draft?.title==='Stage'?'Carbon-Stage.mleko':draft?.performance&&draft?.title==='Take'?'Carbon-Take.mleko':draft?.performance?'Carbon-Cue.mleko':draft?.relay?'Carbon-Relay.mleko':draft?.conduct?'Carbon-Conductor.mleko':draft?.counterpoint?'Carbon-Counterpoint.mleko':((draft?.title??'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64)||'Carbon')+
     (draft?.stems?'-Stems':draft?.timbre?'-Timbre':draft?.transition?'-Handoff':draft?.harmony?'-Harmony':draft?.phrase?'-Phrase':draft?.lock?'-Lock':'')+'.mleko';
   // Keep marker references in source order. The playback plan can sort the
   // same events by beat, and a checked edit can move every token offset.
   const selectedMarker={cue:-1,key:-1};
   function bankFocus(view){
+    if(view==='stage')return stage?.selected()??syntax.projections[0]??syntax.keys.at(-1);
     if(view==='patch')return syntax.routes[0]??syntax.reactions[0]??syntax.keys.at(-1);
     if(view==='phrases')return syntax.cues[selectedMarker.cue]??syntax.phrase??syntax.lock;
     if(view==='harmony')return syntax.overrides[selectedMarker.key]??syntax.harmony??syntax.lock;
@@ -493,6 +521,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase,monitor)
     routes.hidden=view!=='routing';
     $('patch').hidden=view!=='patch';
     if(view==='patch')patch?.();
+    stage?.show(view);
     phrases.hidden=view!=='phrases';
     routes.parentElement.scrollTop=0;
     if(view==='routing' && draft?.ok)routing();
@@ -537,7 +566,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase,monitor)
   function render(){
     syntax=carbonSyntax(last);
     const frag=document.createDocumentFragment();
-    const marked=new Map([...syntax.routes,...syntax.reactions,syntax.phrase,...syntax.pairs,...syntax.cues,syntax.harmony,...syntax.overrides,
+    const marked=new Map([...syntax.routes,...syntax.reactions,...syntax.projections,syntax.phrase,...syntax.pairs,...syntax.cues,syntax.harmony,...syntax.overrides,
       syntax.transition,syntax.onTension,syntax.onResolve,...syntax.relays,syntax.timbre,...syntax.stems,...syntax.sidechains,syntax.counterpoint,...syntax.scenes,
       syntax.conduct,...syntax.arrangements].filter(Boolean).map(t=>[t.start,t]));
     let parent=frag,end=-1;
@@ -548,6 +577,10 @@ export function installCarbonEditor(core,example,current,apply,getPhase,monitor)
         parent=document.createElement('span');
         end=rule.end;
         if(syntax.routes.includes(rule)||syntax.reactions.includes(rule))parent.dataset.patch=rule.start;
+        else if(rule.kind==='project'){
+          parent.dataset.projection=rule.start;
+          parent.classList.toggle('is-selected',stage?.selected()===rule);
+        }
         else if(rule.kind==='cue'||rule.kind==='key'){
           const slot=(rule.kind==='cue'?syntax.cues:syntax.overrides).indexOf(rule);
           parent.dataset.marker=rule.kind;
@@ -597,6 +630,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase,monitor)
       'Changes stay in the editor until you apply the score. Saving exports the rules without audio.':
       (draft.line?'Line '+draft.line+', column '+draft.column+' · ':'')+draft.message;
     dialog.classList.toggle('ce-invalid',!draft.ok);
+    stage?.refresh();
     if(!draft.ok){
       if(narrow.matches && dialog.dataset.panel!=='source')panel('source');
       return;
@@ -768,7 +802,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase,monitor)
   const checkedEdit=text=>change(text,{requireValid:true});
   const read=()=>({text:last,syntax,draft,index,lane,sectionIndex});
   const assist=typeof installScoreAssist==='function'?installScoreAssist({
-    read,replace:text=>change(text),current
+    read,replace:text=>change(text),current,visual:stage?core:null
   }):null;
   function followPatch(rule){
     if(!rule || narrow.matches || !draft?.ok)return;
@@ -776,8 +810,9 @@ export function installCarbonEditor(core,example,current,apply,getPhase,monitor)
     code.scrollTop=Math.max(0,line-4)*parseFloat(getComputedStyle(code).lineHeight);
     code.scrollLeft=0;
     sync();
-    for(const row of highlight.querySelectorAll('[data-patch]'))
-      row.classList.toggle('is-selected',+row.dataset.patch===rule.start);
+    const tag=rule.kind==='project'?'projection':'patch';
+    for(const row of highlight.querySelectorAll('[data-'+tag+']'))
+      row.classList.toggle('is-selected',+row.dataset[tag]===rule.start);
   }
   const patch=typeof installPatchBay==='function'?installPatchBay({
     read:()=>draft?.ok?draft:undefined,syntax:()=>syntax,commit:checkedEdit,focus:followPatch
@@ -1529,6 +1564,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase,monitor)
     assist?.open();rehearsal?.open();
     code.scrollLeft=code.scrollTop=dialog.scrollTop=routes.parentElement.scrollTop=0;
     code.setSelectionRange(0,0);sync();
+    if(view==='stage' && draft.ok && stage)panel('stage');
     if(view==='handoff' && draft.ok && !handoffTab.hidden)panel('handoff');
     if(view==='timbre' && draft.ok && !timbreTab.hidden)panel('timbre');
     if(view==='stems' && draft.ok && !stemTab.hidden)panel('stems');
@@ -1555,7 +1591,28 @@ export function installCarbonEditor(core,example,current,apply,getPhase,monitor)
   $('open').onclick=()=>$('file').click();
   $('file').onchange=e=>{openFile(e.target.files[0]);e.target.value='';};
   code.onscroll=sync;
-  code.oninput=()=>change(code.value);
+  // Chromium can send one beforeinput for a multi-line edit, then hundreds
+  // of input events before yielding to the audio scheduler. Keep native
+  // text insertion, but check, highlight and store one undo entry per paste.
+  let bulkTimer=null;
+  function flushBulk(){
+    if(bulkTimer===null)return;
+    clearTimeout(bulkTimer);
+    bulkTimer=null;
+    if(dialog.open && code.value!==last)change(code.value);
+  }
+  code.addEventListener('beforeinput',event=>{
+    flushBulk();
+    if(event.isComposing)return;
+    if(event.inputType==='insertFromPaste'||event.data?.includes('\n')||event.data?.length>512)
+      bulkTimer=setTimeout(flushBulk,0);
+  });
+  for(const name of ['keydown','pointerdown','click','focusout'])
+    dialog.addEventListener(name,flushBulk,true);
+  code.oninput=event=>{
+    if(bulkTimer===null)change(code.value);
+    else event.stopPropagation(); // Completion needs a fully checked draft.
+  };
   code.onkeyup=code.onclick=()=>{
     if(!draft?.ok)return;
     const at=last.includes('\r') ?

@@ -1,5 +1,44 @@
 # Mleko compiler and signal routing
 
+## Carbon Stage
+
+A `project` statement in the `carbon` block binds a normalized performance signal to one visual control. The compiler checks both paths, the named arguments, depth and uniqueness. Use one statement per target. An output may feed more than one target. Depth is a decimal from 0 to 1 inclusive.
+
+```mleko
+    project(silk.width, by: dusk.harmony, depth: 0.9)
+    project(ring.scatter, by: gesture.cue, depth: 1)
+    project(ring.abstract, by: handoff.progress, depth: 0.6)
+```
+
+The example names `dawn` and `dusk` stand for the two declared deck names. A deck named `handoff` is ambiguous for the bass path and must be renamed before adding projections. Existing scores without projections stay valid.
+
+| Source group | Fields | Meaning |
+| --- | --- | --- |
+| Each deck | `energy`, `bass`, `air`, `hit` | Measured energy, low band, high band and attack strength at the current source time |
+| Each deck | `vocals`, `drums`, `sub`, `harmony` | Measured separated level times routed gain after stem decisions, solo, mute and ducking, before the deck fader. `sub` addresses the bass stem independently of the low band. |
+| Each deck | `buildup`, `drop`, `breakdown` | Current section envelope on that deck |
+| `mix` | `position`, `pull`, `scatter`, `flash` | Fader position and the effective score controls after reactions |
+| `key` | `tension`, `change` | Handoff tension, or the largest active correction divided by the score limit with a minimum denominator of one semitone. A change to a confident output key generates a 900 ms pulse. |
+| `handoff` | `progress`, `vocals`, `drums`, `bass`, `harmony` | Overall transition progress and the incoming stem weights, including reversed transitions |
+| `gesture` | `fader`, `cue`, `loop`, `jog` | Retriggerable 550 ms pulses on manual movement, cue launch, loop toggle and a platter or waveform seek |
+
+Deck inputs are silent when that deck is stopped. Missing stem separation or an inactive relay contributes zero. The meter and visual path sample audible rows outside the audio scheduler. The gesture envelope uses elapsed wall time to settle on a paused transport. Live gestures do not write score automation by themselves. Recorded automation lanes continue to drive the `mix` ports.
+
+| Target | Response |
+| --- | --- |
+| `silk.fold`, `silk.width`, `silk.opacity` | Taffeta fabric fold, spread and light |
+| `ring.bend`, `ring.twist`, `ring.ripple`, `ring.opacity` | Ice membrane shape and intensity. Opacity also controls the 3D figure. |
+| `ring.morph`, `ring.scatter`, `ring.abstract` | Draw the current form toward Corona, launch the prism swarm, or increase abstraction. Section choreography supplies the underlying pose. A third shape blends over the current transition. |
+| `backdrop.q13` | Light and sparkle intensity in the Stage compositor |
+
+The player links `Moire.mleko`, `Ice.mleko`, `Taffeta.mleko` and `Midway.mleko` from its embedded archive. Their geometry and section logic are available offline. The Carbon editor edits the routes and their source signals. To author different entity definitions, edit the linked visual module in the kit and run `node tools/pack-carbon.mjs` to refresh the archive. Stage uses a software compositor and the Midway section cues. It does not evaluate the original MilkDrop composite shader.
+
+### Native record
+
+The optional projection extension begins at 1096 in a 1119-element Float64 Carbon record. A tag of 1 is followed by 11 pairs of one-based source identifier and depth in canonical target order. A zero identifier is disconnected. Earlier scores retain their shorter layouts.
+
+`mleko_carbon_visual_frame` receives this checked record, 37 input readings and 11 output slots. For each connected target it clamps the input to the unit interval and multiplies by depth. The returned -1 sentinel means inherit from the visual instrument. An explicit depth of zero overrides the modulation while leaving the underlying section choreography in place. The function returns 11 on success and 0 on an invalid record. Output writes are atomic. The adapter exposes `engine.carbon.projectionTargets`, `projectionSources(plan)`, and `project(plan, signals)`.
+
 ## Carbon Take
 
 [Take.mleko](Take.mleko) runs through the same typed Carbon compiler as Cue. The session container and the performance WAV are separate from the score. The player starts with a fresh, unrecorded session. Loading a score cannot arm the recorder, replace a stored session, change headphone routing or access a local audio path.

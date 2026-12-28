@@ -89,7 +89,10 @@ function installCueSurface(){
       }
       const release=state.loop && (at<rule.at || at>=rule.at+rule.length)
         ? strike=>write(carbonSyntax(source).setBeatLoop(i,{enabled:false}),strike):null;
-      return transport.fire(i,Math.max(0,time),release);
+      return transport.fire(i,Math.max(0,time),release).then(played=>{
+        if(played)stageControls?.strike('cue');
+        return played;
+      });
     }
     if(action!=='length' && action!=='loop')throw Error('Unknown performance control');
     if(action==='loop' && state.loop)return write(syntax.setBeatLoop(i,{enabled:false}));
@@ -105,6 +108,7 @@ function installCueSurface(){
   function act(action,i=0,value){
     try{
       const result=perform(action,i,value);
+      if(action==='loop')stageControls?.strike('loop');
       refresh();
       return result?.catch(error=>notify(error.message));
     }catch(error){notify(error.message);}

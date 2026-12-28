@@ -1,6 +1,6 @@
 // Local editing aids. The same checked text and undo stack drive the controls,
 // the source pane and recovery. Only the Blood compiler decides validity.
-export function installScoreAssist({read,replace,current}){
+export function installScoreAssist({read,replace,current,visual}){
   const el=id=>document.getElementById('ce-'+id);
   const dialog=document.getElementById('studio'),code=el('code'),ink=el('highlight');
   const stack=code.parentNode;
@@ -209,6 +209,7 @@ export function installScoreAssist({read,replace,current}){
     conduct:'every fade confidence enabled',arrange:'priority vocals drums bass harmony',
     at:'mix pull scatter',duck:'by depth',echo:'by delay send',on:'pull scatter flash mix'
   };
+  if(visual)parameters.project='by depth';
   function candidates(text,syntax,start,end){
     const prefix=syntax.parts.filter(t=>t.end<=start && t.kind!=='comment' && !/^\s/.test(t.text)).map(t=>t.text);
     const prev=prefix.at(-1),field=prefix.at(-2);
@@ -220,6 +221,12 @@ export function installScoreAssist({read,replace,current}){
     const cmd=inside?prefix[open-1]:brace>prefix.lastIndexOf('}')?
       (prefix[brace-4]==='on'?'on':prefix.slice(0,brace).lastIndexOf('transition')>prefix.slice(0,brace).lastIndexOf('carbon')?'transition':''):'';
     const arg=prefix[open+1];
+    if(cmd==='project' && visual){
+      const sources=visual.projectionSources({decks:decks.map(name=>({name}))});
+      const names=prefix.slice(open).includes('by')?sources:visual.projectionTargets;
+      if(prev==='.')return names.filter(n=>n.startsWith(field+'.')).map(n=>n.split('.')[1]);
+      if(prev==='('||prev===':'&&field==='by')return [...new Set(names.map(n=>n.split('.')[0]))];
+    }
     if(prev==='.'){
       if(['sidechain','stem'].includes(cmd))return roles;
       if(['echo','duck'].includes(cmd))return ['energy','bass','air','hit'];
@@ -277,6 +284,8 @@ export function installScoreAssist({read,replace,current}){
       source:' '+a+' : Deck = local(ink: ice, trim: 1)',carbon:'(master: '+a+', cycle: 16beat) { }',
       local:'(ink: ice, trim: 1)',score:' "Carbon" { }'
     };
+    const free=visual?.projectionTargets.find(t=>!syntax.projections.some(p=>p.target===t));
+    if(free)names.project='('+free+', by: '+a+'.energy, depth: 0.8)';
     const existing=/^\s*\(/.test(text.slice(end));
     return Object.keys(names).map(name=>existing?name:name+names[name]);
   }

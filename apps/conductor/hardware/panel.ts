@@ -1,3 +1,4 @@
+import { mountStage } from "./stage.ts";
 // Conductor's performance panel. The score owns enabled states and DSP
 // values, the transport owns actual synchronisation and the live clock.
 import { mountSelector } from "./selector.ts";
@@ -129,6 +130,7 @@ export function mountPanel(score:Score){
     const lcd=yield* BrowserHost.mountEffect(ClockDisplay,current,find(".clockDisplay"),{key:"panel-clock",head:false});
     const light=yield* BrowserHost.mountEffect(SyncLight,{lit:false,color:"#80ead2"},find(".syncReading i"),{key:"sync-light",head:false});
     yield* mountSelector();
+    yield* mountStage();
     for(const [n,end] of document.querySelectorAll("#performancePanel .panelEnd, #scoreSelect .panelEnd").entries()){
       for(const k of [0,1]){
         const slot=document.createElement("div");
