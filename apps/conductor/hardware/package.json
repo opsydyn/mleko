@@ -1,0 +1,16 @@
+{
+  "name": "mleko-conductor-controls",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {"build": "tsc --noEmit && node bundle.mjs"},
+  "dependencies": {
+    "@opsydyn/effect-knobs": "file:vendor/effect-knobs.tgz",
+    "@opsydyn/foldkit-viz": "1.0.1",
+    "@pleat/core": "file:vendor/pleat-core.tgz",
+    "@pleat/ui": "file:vendor/pleat-ui.tgz",
+    "effect": "4.2.1"
+  },
+  "devDependencies": {"esbuild":"0.25.12","typescript":"5.9.3"},
+  "overrides": { "@effect/ui": "npm:effect@4.2.1" }
+}

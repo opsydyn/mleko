@@ -32,7 +32,7 @@
 <header id="top">
  <div id="brand">{{WORDMARK}}<span class="tag">Blood &nbsp; / &nbsp; WASM</span></div>
  <div class="controls">
-  <div id="level"><button id="mute" title="Mute" aria-label="Mute"><svg><use href="#i-volume"/></svg></button><input type="range" min="0" max="100" value="72" id="volume" aria-label="Master volume"></div>
+  <div id="level"><button id="mute" title="Mute" aria-label="Mute"><svg><use href="#i-volume"/></svg></button><input type="range" min="0" max="100" value="72" step=".1" id="volume" aria-label="Master volume"></div>
   <button id="motion" aria-label="Reduce motion" title="Reduce motion"><svg><use href="#i-wave"/></svg><span>Reduce motion</span></button>
   <button id="edit"><svg><use href="#i-code"/></svg>Edit score</button>
  </div>
@@ -143,6 +143,7 @@
 </dialog>
 {{EDITOR}}
 <script type="module">
+{{HARDWARE}}
 {{LIB}}
 const example={{SCORE}};
 const bytes=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));

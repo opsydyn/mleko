@@ -91,7 +91,7 @@ function buildStemRack(v,i){
     row.style.setProperty('--part',stemInk[k]);
     row.innerHTML='<button class="stemEdit" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+stemPaths[k]+'"/></svg>'+name+'</button>'+
       '<span class="stemAssignment"></span><span class="stemLevel" aria-hidden="true"><i></i></span>'+
-      '<input type="range" min="0" max="100" step="1" value="100">'+
+      '<input type="range" min="0" max="100" step=".1" value="100">'+
       '<button class="stemMute">M</button><button class="stemSolo">S</button>'+
       '<button class="stemWav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button>';
     rack.append(row);
@@ -105,7 +105,7 @@ function buildStemRack(v,i){
     const mute=control('.stemMute','Mute'),solo=control('.stemSolo','Solo');
     const gain=control('input','Level'),wav=control('.stemWav','Download dry 32-bit WAV');
     open.onclick=()=>editor.open('stems',index);
-    gain.oninput=()=>editLiveStem(index,{gain:Number(gain.value)/100});
+    gain.oninput=()=>editLiveStem(index,{gain:round(Number(gain.value)*10)/1000});
     solo.onclick=()=>editLiveStem(index,{solo:!plan.stems[index].solo});
     mute.onclick=()=>editLiveStem(index,{mute:!plan.stems[index].mute});
     wav.onclick=()=>exportStem(i,k);
@@ -124,7 +124,6 @@ function syncStemRacks(){
   document.body.classList.toggle('expandedStems',visible);
   for(const [i,v] of views.entries()){
     v.rack.hidden=!visible;
-    for(const button of v.rack.querySelectorAll('button'))button.hidden=!visible;
     if(!visible)continue;
     const ready=!!decks[i]?.split;
     const anySolo=stems.some(s=>s.deck===i&&s.solo);
@@ -137,7 +136,7 @@ function syncStemRacks(){
       motion.title=open.title;
       mute.setAttribute('aria-pressed',s.mute);
       solo.setAttribute('aria-pressed',s.solo);
-      gain.value=round(100*s.gain);
+      gain.value=round(1000*s.gain)/10;
       gain.style.setProperty('--gain',gain.value+'%');
       gain.setAttribute('aria-valuetext',gain.value+' percent');
       gain.title=s.role+' · '+gain.value+'%';
@@ -145,6 +144,7 @@ function syncStemRacks(){
       if(!ready)row.querySelector('i').style.transform='scaleX(0)';
     }
   }
+  hardware?.sync();
 }
 function drawStemRack(i,frame){
   if(!frame.stems)return;

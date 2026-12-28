@@ -42,11 +42,13 @@ const wasm = readFileSync('dist/mleko.wasm');
 const engine = await makeEngine(wasm,track);
 for(const name of ['Carbon','Lock','Phrase','Harmony','Handoff','Timbre','Stems','Counterpoint','Conductor']){
 const matched=name!=='Carbon';
+const hardware=name==='Conductor';
 const source=text(name+'.mleko');
 const plan = engine.compile(source);
 if(!plan.ok || plan.kind!=='carbon') throw Error(plan.message ?? 'Missing Carbon score');
 const parts={
-  CSS:text('src/carbon.css')+'\n'+text('src/carbon-editor.css')+'\n'+text('src/carbon-matches.css')+'\n'+text('src/carbon-keys.css')+'\n'+text('src/carbon-handoff.css')+'\n'+text('src/carbon-timbre.css')+'\n'+text('src/carbon-stems.css')+'\n'+text('src/carbon-counterpoint.css')+'\n'+text('src/carbon-conductor.css'),
+  HARDWARE:hardware?text('hardware/controls.js').replace(/<\/script/gi,'<\\/script'):'',
+  CSS:text('src/carbon.css')+'\n'+text('src/carbon-editor.css')+'\n'+text('src/carbon-matches.css')+'\n'+text('src/carbon-keys.css')+'\n'+text('src/carbon-handoff.css')+'\n'+text('src/carbon-timbre.css')+'\n'+text('src/carbon-stems.css')+'\n'+text('src/carbon-counterpoint.css')+'\n'+text('src/carbon-conductor.css')+(hardware?'\n'+text('src/carbon-hardware.css'):''),
   EDITOR:text('src/carbon-editor.html'),
   WORDMARK:text('assets/wordmark.svg'),
   SCORE:inline(source),

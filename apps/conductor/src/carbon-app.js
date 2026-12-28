@@ -9,6 +9,7 @@ let source=example,plan=engine.compile(source);
 if(!plan.ok)throw Error(plan.message);
 const context=new AudioContext();
 const art=createCarbonArt($('carbon'),keyName);
+let hardware;
 let manual=-1,reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let renderId=0,dirty=true,toast,forecast,keyPreview,bridgePreview,displayed,lastKeys;
 const views=[],decks=[null,null],loading=[0,0],busy=[false,false];
@@ -351,6 +352,7 @@ function draw(){
   }
   dirty=false;
   if(manual<0)$('mix').value=round(frame.mix*1000);
+  hardware?.balance();
   const amount=round(frame.mix*100);
   $('mix').setAttribute('aria-valuetext',(plan.counterpoint?.enabled?'Balance ':'Fader ')+amount+'% toward B');
   const steps=$('steps').children;
@@ -443,10 +445,33 @@ function mix(value){
 }
 $('mix').oninput=()=>mix(Number($('mix').value)/1000);
 $('auto').onclick=()=>mix(manual<0?Number($('mix').value)/1000:-1);
+// A quick tap after a fader drag can lose the browser's compatibility click
+// during a viewport change. Commit a clean tap once, leaving scrolling alone.
+if(typeof ConductorHardware!=='undefined'){
+  const auto=$('auto');
+  let start;
+  auto.addEventListener('touchstart',e=>{
+    start=e.touches.length===1?e.touches[0]:null;
+  },{passive:true});
+  const moved=t=>Math.hypot(t.clientX-start.clientX,t.clientY-start.clientY)>10;
+  auto.addEventListener('touchmove',e=>{
+    if(start && (e.touches.length!==1 || moved(e.touches[0])))start=null;
+  },{passive:true});
+  auto.addEventListener('touchcancel',()=>{start=null;});
+  auto.addEventListener('touchend',e=>{
+    const end=e.changedTouches[0];
+    const tap=start && !e.touches.length && end.identifier===start.identifier && !moved(end);
+    start=null;
+    if(!tap || !e.cancelable || !auto.contains(document.elementFromPoint(end.clientX,end.clientY)))return;
+    e.preventDefault();
+    auto.click();
+  },{passive:false});
+}
 let previous=72;
 function volume(n){
   transport.volume=n/100;
   $('volume').value=n;
+  hardware?.sync();
   $('volume').style.setProperty('--v',n+'%');
   $('mute').title=n?'Mute':'Unmute';
   $('mute').setAttribute('aria-label',$('mute').title);
@@ -455,7 +480,7 @@ function volume(n){
 $('volume').oninput=e=>volume(+e.target.value);
 $('mute').onclick=()=>{if(transport.volume){previous=+$('volume').value;volume(0);}else volume(previous);};
 document.addEventListener('keydown',e=>{
-  if($('studio').open||$('alignment').open||$('tonality').open||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,textarea,select'))return;
+  if($('studio').open||$('alignment').open||$('tonality').open||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,textarea,select')||e.target.closest('.hw'))return;
   if(e.key===' ' && e.target.closest('button'))return;
   const button={' ':$('together'),a:views[0].play,b:views[1].play,m:$('auto'),c:matched&&plan.counterpoint&&$('sceneLock'),t:matched&&plan.timbre&&$('timbreLock'),h:matched&&plan.transition&&$('handoffLock'),k:matched&&plan.harmony&&$('keyLock'),l:matched&&$('beatLock'),p:matched&&plan.phrase&&$('phraseLock')}[e.key.toLowerCase()];
   if(button){e.preventDefault();button.click();}
@@ -486,7 +511,9 @@ document.addEventListener('drop',e=>{
   if($('studio').open){put($('ce-message'),'Close the editor before dropping audio.');return;}
   if(second){load(0,file);load(1,second);}else load(side(e),file);
 });
-setPlan();resize();
+setPlan();
+if(typeof ConductorHardware!=='undefined')hardware=ConductorHardware.install();
+resize();
 new ResizeObserver(resize).observe($('stage'));
 new ResizeObserver(resize).observe(views[0].canvas);
 await Promise.all([load(0),load(1)]);

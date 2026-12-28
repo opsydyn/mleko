@@ -31,6 +31,11 @@ for i,run in enumerate(runs):
     del run['history']
 laps=json.loads((e/'conductor-laps.json').read_text())
 require(len(laps)==6 and all(x['seconds']==1800 and x['curveError']<1e-8 for x in laps),'simulated wraps')
+hardware=read('conductor-hardware')
+touch=read('conductor-touch')
+require(hardware['mounts']==26 and hardware['live']['locked'] and not hardware['live']['misses']
+        and hardware['live']['stopped']==0 and hardware['unintendedStarts']==0,'Effect Knobs controls')
+require(len(touch['faderWidths'])==6 and touch['autoTaps']==24 and touch['touchGain']==.7 and not touch['stats']['misses'],'touch control')
 files=read('conductor-files')
 mix=read('conductor-mix')
 recovery=read('conductor-recovery')
@@ -44,7 +49,7 @@ require(len(ui['sizes'])>=29 and not ui['stats']['misses'] and ui['droppedFiles'
 require(cold['extraStartupMs']>=240 and all(x['tiles']['minMarginMs']>0 and x['stats']['misses']==0
         for x in [cold,soak]),'cold start and live schedule')
 require(all(mix[m]['clippedFrames']==0 for m in ['adaptive','fixed']) and mix['matchedClockRows']==2000,'stereo output')
-summary=dict(wraps=sum(x['wraps'] for x in laps),blood=int(blood[1]),node=int(node[1]),mix=mix,files=len(files['drops']),sizes=len(ui['sizes']),
+summary=dict(controls=hardware['mounts'],touch=len(touch['faderWidths']),wraps=sum(x['wraps'] for x in laps),blood=int(blood[1]),node=int(node[1]),mix=mix,files=len(files['drops']),sizes=len(ui['sizes']),
              delay=cold['extraStartupMs'],recovery=recovery,player=player,runs=runs)
 page=(root/'tools/endurance.html').read_text()
 raw=json.dumps(summary,separators=(',',':'),allow_nan=False).replace('<',r'\u003c')

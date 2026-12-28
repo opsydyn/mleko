@@ -4,6 +4,8 @@ cd "$(dirname "$0")"
 mkdir -p evidence
 python3 -B tests/conductor-audio.py
 python3 -B tests/conductor-player.py
+python3 -B tests/conductor-hardware.py
+python3 -B tests/conductor-touch.py
 if [ "${1:-}" = "--soak" ]; then
   python3 -B tests/conductor-soak.py
   python3 -B tests/conductor-soak.py --cold

@@ -705,7 +705,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
   stem('by').onchange=e=>editStem(syntax.setSidechain(stemSlot,Number(e.target.value)),true);
   for(const [key,title] of [['gain','Level'],['depth','Visual depth'],['duck','Duck depth']]){
     const input=document.createElement('input'),slider=document.createElement('input');
-    const opts={min:0,max:1,step:.01},id='ce-stem-'+key;
+    const opts={min:0,max:1,step:key==='gain' ? .001 : .01},id='ce-stem-'+key;
     Object.assign(input,opts,{type:'number',id});
     Object.assign(slider,opts,{type:'range',id:id+'-range'});
     slider.setAttribute('aria-label',title);

@@ -11,7 +11,7 @@ main #stemToggle svg:last-child{width:14px}
 .expandedStems .deckControls{margin-top:10px}
 .stemRack{margin:6px 0 0;padding:4px 0;border-block:1px solid #243149;display:grid}
 .stemRow{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:31px}
-.stemRow button{font-size:11px;padding:0;width:25px;min-height:24px;border-radius:6px;color:#b4bfd0;font-family:var(--mono);border-color:#2c394f}
+.stemRow > button{font-size:11px;padding:0;width:25px;min-height:24px;border-radius:6px;color:#b4bfd0;font-family:var(--mono);border-color:#2c394f}
 .stemRow .stemEdit{justify-content:start;width:94px;gap:9px;border:0;font:500 13px Arial;color:var(--ink)}
 .stemRow .stemEdit svg{width:18px;stroke:var(--part);stroke-width:1.6}
 .stemRow .stemWav{border:0}
@@ -25,7 +25,7 @@ main #stemToggle svg:last-child{width:14px}
 .stemRow input::-moz-range-thumb{width:10px;height:10px;border:0;border-radius:50%;background:var(--part)}
 .stemRow.muted :is(input,.stemAssignment,.stemEdit){opacity:.48}
 .stemRow :is(button.stemMute,button.stemSolo)[aria-pressed=true]{background:var(--part);color:var(--bg)}
-.stemRow button.stemMute[aria-pressed=true]{background:#ff927e}
+.stemRow > button.stemMute[aria-pressed=true]{background:#ff927e}
 @media(max-height:810px) and (min-width:941px){
  .expandedStems #stage{min-height:312px}
  .expandedStems .strip{height:26px;margin-top:6px}

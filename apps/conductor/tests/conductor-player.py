@@ -63,7 +63,7 @@ with sync_playwright() as pw, pw.chromium.launch(
         p.wait_for_timeout(60)
         size=js("""()=>{
           const out=[];
-          for(const e of document.querySelectorAll('main button,#top button,.strip,.track,#mix,.stemRow input')){
+          for(const e of document.querySelectorAll('main button,#top button,.strip,.track,#mix,.stemRow input,.hw [role=slider]')){
             if(!e.offsetWidth)continue;
             const r=e.getBoundingClientRect(),b=e.closest('.deck,#master,#top,#stage,main').getBoundingClientRect();
             if(r.left<b.left-1||r.right>b.right+1||r.width<1||r.height<1)out.push(e.className||e.id);
