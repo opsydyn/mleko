@@ -32,6 +32,72 @@
       </div>
     </div>
 
+    <div class="blTools" id="adToolbar">
+      <button
+        id="adGrid"
+        aria-expanded="false"
+        aria-controls="adSettings"
+        title="Edit the beat grid for this score"
+      >
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 16 16"
+          stroke="currentColor"
+          fill="none"
+          stroke-width="1.5"
+        >
+          <path d="M1 3v10M5.5 6v4M10 6v4M14.5 3v10" />
+        </svg>
+        <span id="adGridLabel">Beat grid</span>
+      </button>
+      <output id="adTempo"></output><span id="adMeter"></span>
+      <span class="blSpace"></span>
+      <button id="adDormant" title="Select next inactive or overlapping key" hidden></button>
+      <label
+        >Snap
+        <select
+          id="adSnap"
+          title="Use this grid for new keys and snap while dragging. Hold Alt to move freely."
+        >
+          <option value="s">Off</option>
+          <option value="quarter">¼ beat</option>
+          <option value="beat">Beat</option>
+          <option value="bar">Bar</option>
+          <option value="phrase">Phrase</option>
+        </select>
+      </label>
+    </div>
+    <div id="adSettings" hidden>
+      <div class="blTools">
+        <label
+          >Beats / bar <input id="adBeats" type="number" min="1" max="16" step="1"
+        /></label>
+        <label
+          >Bars / phrase <input id="adBars" type="number" min="1" max="64" step="1"
+        /></label>
+        <label
+          >Beat zero
+          <input
+            id="adOrigin"
+            type="number"
+            placeholder="Auto"
+            min="0"
+            max="86400"
+            step="any"
+          />
+          s</label
+        >
+        <button id="adHere" title="Use the current playhead as beat zero">Set here</button>
+        <label
+          >Tempo
+          <input id="adBpm" type="number" placeholder="Auto" min="20" max="400" step="any" />
+          BPM</label
+        >
+        <button id="adReset">Reset grid</button>
+      </div>
+      <p id="adConfidence"></p>
+    </div>
     <div id="blPlot">
       <canvas
         id="blChart"
@@ -113,31 +179,73 @@
     <div id="blEdit">
       <div class="blTools blSelection">
         <select id="blSelect" aria-label="Selected key or section rule"></select>
-        <div id="blAt" class="blTools">
-          <label
-            >Time <input id="blTime" type="number" min="0" max="86400" step="any" /> s</label
-          >
-          <label
-            >Curve
-            <select id="blCurve" title="Transition from this key to the next">
-              <option value="smooth">Smooth</option>
-              <option value="linear">Linear</option>
-              <option value="hold">Hold</option>
-            </select>
-          </label>
-        </div>
-        <div id="blOn" class="blTools">
-          <label
-            >Attack <input id="blAttack" type="number" min="0" max="64" step="any"
-          /></label>
-          <label
-            >Release
-            <input id="blRelease" type="number" min="0" max="64" step="any" /> beats</label
-          >
-        </div>
+        <output id="adPosition"></output>
         <span class="blSpace"></span>
         <button id="blSource" title="Show selected mix in .mleko">&lt;/&gt; Source</button>
         <button id="blRemove" title="Remove selected key or reaction">Delete</button>
+      </div>
+      <div id="blAt" class="blTools">
+        <label
+          >Anchor
+          <select id="adUnit">
+            <option value="s">Seconds</option>
+            <option value="beat">Beat</option>
+            <option value="bar">Bar</option>
+            <option value="phrase">Phrase</option>
+            <optgroup label="Section">
+              <option value="buildup">Buildup</option>
+              <option value="drop">Drop</option>
+              <option value="breakdown">Breakdown</option>
+            </optgroup>
+          </select>
+        </label>
+        <label id="adAbsolute"
+          >At <input id="blTime" type="number" min="0" max="86400" step="any" /><span
+            id="adSuffix"
+          ></span
+        ></label>
+        <div class="blTools" id="adSection">
+          <select id="adPick" aria-label="Section occurrence">
+            <option value="first">First</option>
+            <option value="number">Number</option>
+            <option value="last">Last</option>
+          </select>
+          <input
+            id="adOccurrence"
+            aria-label="Section number"
+            type="number"
+            min="1"
+            max="1024"
+            step="1"
+          />
+          <label
+            >Offset
+            <input
+              id="adOffset"
+              type="number"
+              min="-1024"
+              max="1024"
+              step="any"
+              title="Negative beats lead the section. Positive beats follow it."
+            />
+            beats</label
+          >
+        </div>
+        <label
+          >Curve
+          <select id="blCurve" title="Transition from this key to the next">
+            <option value="smooth">Smooth</option>
+            <option value="linear">Linear</option>
+            <option value="hold">Hold</option>
+          </select>
+        </label>
+      </div>
+      <div id="blOn" class="blTools">
+        <label>Attack <input id="blAttack" type="number" min="0" max="64" step="any" /></label>
+        <label
+          >Release
+          <input id="blRelease" type="number" min="0" max="64" step="any" /> beats</label
+        >
       </div>
       <div id="blWeights"></div>
       <label id="blPower" for="blAmount"

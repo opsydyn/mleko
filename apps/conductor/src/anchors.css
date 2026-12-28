@@ -1,0 +1,253 @@
+/* A clock belongs to the score. The snap setting belongs to this editor. */
+#adToolbar {
+  border-top: var(--hair);
+  gap: 12px;
+  padding: 8px 0 11px;
+}
+#blendWorkspace #adGrid {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #95e3ed;
+  border-color: #76e6f737;
+  padding-inline: 9px;
+}
+#blendWorkspace #adGrid[aria-expanded='true'] {
+  background: #76e6f71f;
+}
+#adTempo,
+#adPosition,
+#adMeter {
+  font: var(--small);
+  white-space: nowrap;
+}
+#adTempo,
+#adPosition {
+  color: #ace8e9;
+}
+#adMeter {
+  color: var(--soft);
+}
+#adPosition {
+  margin-left: 4px;
+}
+#blendWorkspace #adDormant,
+#adPosition:not([data-state='key']) {
+  color: #f2c697;
+}
+#blendWorkspace #adDormant {
+  font: var(--small);
+  background: transparent;
+  border-color: #d5a96744;
+}
+#blendWorkspace #adSnap,
+#blendWorkspace #adGrid,
+#blendWorkspace #adDormant {
+  height: 29px;
+}
+#adSettings {
+  padding: 12px;
+  background: #131d2e;
+  border: var(--hair);
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+#adSettings p {
+  margin: 8px 0 0;
+  color: #aab8cd;
+  font-size: 12px;
+  line-height: 1.55;
+}
+#blendWorkspace #adSettings .blTools {
+  gap: 11px 16px;
+}
+#blendWorkspace #adSettings input[type='number'] {
+  background: #0b101e;
+  width: 72px;
+}
+#blendWorkspace #adSettings :is(#adBeats, #adBars) {
+  width: 52px;
+}
+#blendWorkspace #adSettings ::placeholder {
+  color: #95adc1;
+}
+#blendWorkspace #adSettings #adReset {
+  margin-left: auto;
+}
+#blendWorkspace #blSelect {
+  font-size: 13px;
+  max-width: min(100%, 242px);
+}
+#blAt,
+#blOn {
+  margin-top: 11px;
+  gap: 20px;
+}
+#blendWorkspace #blRules {
+  margin-bottom: 11px;
+  padding: 9px 0;
+}
+#blendWorkspace #blReadout {
+  padding-block: 11px;
+}
+#blendWorkspace #blWeights {
+  margin-block: 12px 9px;
+}
+#blendWorkspace #blPlot {
+  flex-basis: clamp(153px, 20vh, 218px);
+}
+#blendWorkspace #adOccurrence {
+  width: 66px;
+}
+#blendWorkspace #adOffset {
+  width: 89px;
+}
+#blAt label {
+  gap: 8px;
+}
+#blendWorkspace .blPin[data-anchor='beat']::before {
+  border-radius: 50%;
+  border-color: #b7ecfa;
+}
+#blendWorkspace .blPin[data-anchor='bar']::before {
+  transform: none;
+  border-color: #b7ecfa;
+}
+#blendWorkspace .blPin[data-anchor='phrase']::before {
+  transform: none;
+  width: 15px;
+  height: 12px;
+  border-color: #ceee83;
+  border-radius: 4px;
+}
+#blendWorkspace .blPin[data-anchor='section']::before {
+  border-color: #fec98f;
+}
+#blendWorkspace .blPin[aria-pressed='true']::before {
+  border-color: white;
+  box-shadow:
+    0 0 0 3px #f224744d,
+    0 0 14px #eb3f72c9;
+}
+@container (max-width:760px) {
+  #adMeter {
+    display: none;
+  }
+  #adToolbar {
+    gap: 7px;
+  }
+  #adPosition {
+    margin-left: 0;
+  }
+  .blSelection #adPosition {
+    flex-basis: 100%;
+    order: 4;
+  }
+  #blendWorkspace #blSelect {
+    font-size: 12px;
+    max-width: min(54%, 230px);
+  }
+  #blendWorkspace #blAt {
+    gap: 8px;
+  }
+}
+@container (max-width:490px) {
+  #blendWorkspace #blPlot {
+    flex-basis: 186px;
+  }
+  #blendWorkspace #adToolbar {
+    row-gap: 7px;
+    column-gap: 5px;
+  }
+  #blendWorkspace #adToolbar .blSpace {
+    display: none;
+  }
+  #blendWorkspace #adToolbar #adDormant {
+    order: 4;
+  }
+  #blendWorkspace #adToolbar label {
+    margin-left: auto;
+  }
+  #blendWorkspace #adGrid {
+    padding-inline: 6px;
+    gap: 4px;
+  }
+  #blendWorkspace #adGrid svg {
+    display: none;
+  }
+  #blendWorkspace #adSnap {
+    max-width: 85px;
+  }
+  #blendWorkspace #adPick {
+    padding-inline: 4px;
+  }
+  #blendWorkspace #adOccurrence {
+    width: 53px;
+  }
+  #blendWorkspace #adOffset {
+    width: 72px;
+  }
+  #blendWorkspace .blSelection {
+    gap: 6px;
+  }
+  #blendWorkspace #blSelect {
+    max-width: calc(100% - 135px);
+  }
+  #blAt,
+  #adSection {
+    flex-wrap: wrap;
+  }
+  #blendWorkspace #adSection {
+    order: 4;
+    flex-basis: 100%;
+  }
+  #adPosition {
+    font-size: 10px;
+    white-space: normal;
+  }
+}
+@media (min-width: 846px) and (max-width: 1360px) {
+  nav {
+    padding-inline: 14px;
+    gap: clamp(6px, 1vw, 14px);
+  }
+  nav .label {
+    display: none;
+  }
+  #tools {
+    gap: 12px;
+  }
+}
+@media (min-width: 846px) and (max-width: 1008px) {
+  nav {
+    gap: 6px;
+    padding-inline: 8px;
+  }
+  nav [data-score] {
+    font-size: 11px;
+  }
+  #tools {
+    gap: 7px;
+  }
+  nav #open span {
+    display: none;
+  }
+}
+@media (max-width: 845px) {
+  nav {
+    padding-inline: 9px;
+    gap: 0;
+    justify-content: space-between;
+  }
+  nav [data-score] {
+    font-size: clamp(8px, 2.4vw, 12px);
+  }
+}
+@media (max-width: 365px) {
+  nav {
+    padding-inline: 5px;
+  }
+  nav [data-score] {
+    font-size: clamp(7.5px, 2.35vw, 10px);
+  }
+}

@@ -1,3 +1,27 @@
+# Prism · Relay
+
+[Launch Relay](dist/Relay.html) · [Compare key moments](dist/Relay-Guide.html) · [Read Relay.mleko](Relay.mleko) · [Download the editable project](dist/Relay.zip) · [Read the language reference](COMPILER.md#adaptive-anchors)
+
+Open **Relay.html** in a WebGL 2 browser. The player runs offline, separately from the main app. At desktop widths of 1200 px and up it opens the timeline paused one phrase into the demo. On smaller screens select **Timeline**. Press play or drop a local recording on Stage. The visuals can flash. **Reduce motion** holds the composite still.
+
+![Relay at the four-beat lead before the first drop](evidence/RelayLead.png)
+
+## Try a musical transition
+
+1. **Find the drop.** Select the key four beats before the first drop. In the demo it lands at 12.528 s. The mix holds until 14.320 s, when Relay switches to 80% Metal and 20% Techno. The [comparison](dist/Relay-Guide.html) shows how the same score follows a shorter intro.
+2. **Change the lead.** Set **Offset** to −8 or drag the key left. It remains attached to that drop. **Source** jumps to the corresponding `before drop(1) by 8beat` line. Change the offset in the text, place the caret on that line and choose **Blends** to see it move back. Comments and other statements stay intact.
+3. **Build a phrase.** Choose **Snap**, then double-click the chart or use **Add key**. Use **Anchor** to select seconds, beats, bars, phrases or a specific buildup, drop or breakdown. Dragging respects the grid. Hold Alt to move freely. A missing section leaves its key inactive and editable. Use **Inactive** to find it.
+4. **Align the grid.** Open **Beat grid**. The scan estimates pulse, tempo changes and sections from sound. Use **Set here** at a known downbeat if the pulse is off, or lock the BPM. You choose the meter and phrase size. Relay uses four beats per bar and four bars per phrase. `at 1phrase` lands 16 beats after beat zero. The meter and phrase length apply to all style keys in this score. The Stage readout counts bars from 1, so that first phrase boundary reads **BAR 005**. It follows the active score until you preview the draft.
+5. **Preview and keep it.** **Preview on stage** auditions the draft. **Apply project** commits it. Invalid edits leave the running performance intact. **Save project** downloads Relay and its three imported scores. Reopen with **Open score** and reattach the recording. The same source resolves against each new track. Genre metadata stays opt-in.
+
+## Build and verification
+
+Run `./build.sh` with the Blood compiler and Node available. It builds the standalone players and runs the native and JavaScript tests. Run `./verify-ui.sh` for the offline UI suites with Python Playwright, Chromium and FFmpeg for the excerpt checks. The editable project ZIP and screenshot guides are produced during UI verification.
+
+[Build log](evidence/build.log) · [Clock accuracy](evidence/clock-reference.json) · [Timeline round trips](evidence/adaptive.json) · [Ten intro trims](evidence/adaptive-excerpts.json) · [Timing engine](engine/grid.blood) · [Visual editor](src/anchor-editor.mjs)
+
+The following Cascade walkthrough demonstrates the existing seconds-based workflow, which also runs in this build.
+
 # Prism · Blend studio
 
 Open [Cascade.html](dist/Cascade.html) in a desktop browser with WebGL 2 and select **Timeline**. The player runs offline with the bundled Night Current excerpt or a recording dropped onto Stage. Cascade is an example of a Prism score with a five-key arc and three reactions. Switch to **Prism** for a blank timeline that follows the sound. This build is separate from the main app. The stage can flash and move quickly. **Reduce motion** holds the composite still.

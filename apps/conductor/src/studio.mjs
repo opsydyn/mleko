@@ -155,7 +155,7 @@ export function createScoreStudio({
     if (text.length > 65536) code.textContent = text;
     else {
       const tokens =
-        /#[^\r\n]*|"[^"\r\n]*"|\b(?:score|source|import|from|with|let|bind|on|as|entity|repeat|conduct|choreograph|envelope|styles|at|mix|curve|linear|smooth|hold|attack|release|amount|neutral|trance|techno|metal|buildup|drop|breakdown)\b|\b[A-Z]\w*\b|\b\d+(?:\.\d+)?(?:beat|ms|samples|s)?\b/g;
+        /#[^\r\n]*|"[^"\r\n]*"|\b(?:score|source|import|from|with|let|bind|on|as|entity|repeat|conduct|choreograph|envelope|styles|grid|beats|bars|origin|tempo|auto|before|after|by|last|at|mix|curve|linear|smooth|hold|attack|release|amount|neutral|trance|techno|metal|buildup|drop|breakdown)\b|\b[A-Z]\w*\b|\b\d+(?:\.\d+)?(?:beat|bar|phrase|bpm|ms|samples|s)?\b/g;
       const fragment = document.createDocumentFragment();
       let offset = 0;
       for (const match of text.matchAll(tokens)) {
@@ -544,5 +544,10 @@ export function createScoreStudio({
       }
     }
   });
-  return { sync, pending, conflict, agents: scene.agents };
+  function openTimeline(index) {
+    if (panel.open || blendMode.hidden) return;
+    open(modes.blends);
+    if (index >= 0) blend.select(index);
+  }
+  return { sync, pending, conflict, openTimeline, agents: scene.agents };
 }

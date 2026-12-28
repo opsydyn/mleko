@@ -266,11 +266,27 @@ function draw(t, wall) {
             : 'Live'
           : 'Arc';
   by('pitch').textContent = sampleReady(last) ? padName(last) : 'Listening';
-  const steps = live ? engine.listening[3] : floor(tick);
-  by('bar').textContent = live
-    ? min(9, engine.listening[4]) + ' / 9 CUTS'
-    : 'BAR ' + String(89 + floor(tick / 4)).padStart(3, '0');
-  many.forEach((v, i) => v.classList.toggle('lit', i === (live ? steps - 1 : steps) % 4));
+  // The display follows the applied score or the audition. Keep the
+  // original Ice excerpt numbering and sampler counter for other scores.
+  const grid = window.parent.mleko.styleGrid;
+  const meter = grid?.adaptive ? grid.beats : 4;
+  if (many.length !== meter) {
+    const strip = many[0].parentNode;
+    while (many.length > meter) many.pop().remove();
+    while (many.length < meter) many.push(strip.appendChild(document.createElement('i')));
+  }
+  let steps, label;
+  if (grid?.adaptive) {
+    steps = floor(grid.beatAt(t) + 1e-8);
+    label = steps < 0 ? 'PRE-ROLL' : 'BAR ' + String(1 + floor(steps / meter)).padStart(3, '0');
+  } else {
+    steps = live ? engine.listening[3] - 1 : floor(tick);
+    label = live
+      ? min(9, engine.listening[4]) + ' / 9 CUTS'
+      : 'BAR ' + String(89 + floor(tick / 4)).padStart(3, '0');
+  }
+  if (by('bar').textContent !== label) by('bar').textContent = label;
+  many.forEach((v, i) => v.classList.toggle('lit', steps >= 0 && i === steps % meter));
   by('elapsed').textContent = textWhen(t);
   by('seek').value = round(pos * 1000);
   ctx = baseCtx;

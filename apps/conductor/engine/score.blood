@@ -7,6 +7,7 @@ struct Patch {
     parts: Vec<Part> = []
     routes: Routing = Routing {}
     styles: Vec<StyleRow> = []
+    style_grid: StyleGrid = StyleGrid {}
     styles_at: u64 = 0
     stage: bool = false
     fabric: bool = false
@@ -393,7 +394,7 @@ fn parse(source: [u8]) -> Patch fails { Problem } {
             group = 0
             if patch.styles.len() > 0 { fail Problem { at: start, message: "Duplicate styles block" } }
             patch.styles_at = start
-            p.styles(mut patch.styles)?
+            patch.style_grid = p.styles(mut patch.styles)?
         } else if p.take("envelope")? {
             group = 0
             if patch.routes.release > 0.0 { fail Problem { at: start, message: "Duplicate envelope" } }

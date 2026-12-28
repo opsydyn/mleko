@@ -1,3 +1,5 @@
+import { createAnchorEditor } from '../src/anchor-editor.mjs';
+import { createStyleClock } from '../src/style-clock.mjs';
 import { createBlendSource } from '../src/blend-source.mjs';
 import { createBlendEditor } from '../src/blend-editor.mjs';
 import { createStyleMixer } from '../src/style-mixer.mjs';
@@ -75,6 +77,7 @@ for (const name of [
   'Moire',
   'Prism',
   'Cascade',
+  'Relay',
   'Alloy',
 ]) {
   const project = loadProject(engine, name + '.mleko');
@@ -110,6 +113,7 @@ const replacements = {
     createGenreProfile,
     createStyleMixer,
     createBlendSource,
+    createAnchorEditor,
     createBlendEditor,
     createMilkCatalogue,
     createMilkSource,
@@ -156,6 +160,7 @@ const replacements = {
     createScenePreview,
     createSceneEditor,
     createScoreStudio,
+    createStyleClock,
     makeEngine,
   ].join('\n'),
   ENGINE:
@@ -248,7 +253,9 @@ const inputs = {
     '\n' +
     text('src/blend.css') +
     '\n' +
-    text('src/blend-studio.css'),
+    text('src/blend-studio.css') +
+    '\n' +
+    text('src/anchors.css'),
   BLENDS: text('src/blend.html'),
   SCENE: text('src/scene.html'),
   SCORES: inline(scores),
@@ -267,6 +274,7 @@ const player = (initial) =>
   });
 mkdirSync('dist', { recursive: true });
 writeFileSync('dist/Mleko.html', player('Moire'));
+writeFileSync('dist/Relay.html', player('Relay'));
 writeFileSync('dist/Cascade.html', player('Cascade'));
 writeFileSync('dist/Prism.html', player('Prism'));
 console.log(

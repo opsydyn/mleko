@@ -2,12 +2,16 @@
 set -eu
 cd "$(dirname "$0")"
 mkdir -p evidence
+python3 -B tests/adaptive.py >evidence/adaptive.json
+node tools/relay-report.mjs
+node tools/check-clock.cjs >evidence/clock-reference.json
 python3 -B tests/blends.py >evidence/blends.json
 node tools/blend-report.mjs
 python3 -B tests/blend-guide.py >evidence/blend-pixels.json
 python3 -B tests/genre.py >evidence/genre.json
 python3 -B tests/genre-render.py >evidence/genre-render.json
 if command -v ffmpeg >/dev/null 2>&1; then
+  node tests/adaptive-excerpts.mjs >evidence/adaptive-excerpts.json
   python3 -B tests/genre-formats.py >evidence/genre-formats.json
 fi
 python3 -B tests/scene.py >evidence/scene.json

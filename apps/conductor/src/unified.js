@@ -54,6 +54,12 @@ function recording(view, file) {
   }
 }
 let generation = 0;
+let welcome = initialScore === 'Relay';
+function cancelWelcome() {
+  welcome = false;
+}
+document.addEventListener('pointerdown', cancelWelcome, { once: true, capture: true });
+document.addEventListener('keydown', cancelWelcome, { once: true, capture: true });
 async function connect() {
   const id = ++generation;
   const stage = views.get('stage'),
@@ -78,6 +84,18 @@ async function connect() {
     files.weave = file;
     genres.attach(input);
     stage.installSignals(input);
+    // Only the standalone Relay example opens in the editor. Show an actual
+    // resolved phrase on the bundled excerpt, without starting transport.
+    if (
+      welcome &&
+      selected === 'Relay' &&
+      !file &&
+      !stage.playing &&
+      matchMedia('(min-width:1200px)').matches
+    ) {
+      cancelWelcome();
+      studio.openTimeline(plan.styles.findIndex((r) => r.unit === 'phrase'));
+    }
   } catch (error) {
     if (generation === id && active === 'stage')
       notify('Stereo analysis unavailable. ' + error.message);
@@ -390,6 +408,10 @@ try {
     agents: studio.agents,
     genre: genres.profile,
     styleFrame,
+    get styleGrid() {
+      const plan = auditionPlan ?? engine.current;
+      return plan?.styles ? engine.styleTimeline(plan) : null;
+    },
     lib,
     scores,
     track,

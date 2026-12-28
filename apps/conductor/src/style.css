@@ -181,6 +181,8 @@ h1 {
   letter-spacing: 0.02em;
 }
 .meter {
+  max-width: 108px;
+  margin-left: auto;
   justify-content: end;
   gap: 4px;
   margin-top: 8px;

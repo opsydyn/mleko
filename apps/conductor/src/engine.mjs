@@ -1,5 +1,6 @@
 // Fixed Wasm workspace. Views are refreshed if the compiler grows memory.
 // The visual front end adds typed geometry. Blood owns the audio and clock.
+import { createStyleClock } from './style-clock.mjs';
 import { createScoreLinker } from './modules.mjs';
 import { readEntityScore } from './entity/score.mjs';
 import { detectStructure, arrangeSections } from './choreography/structure.mjs';
@@ -28,15 +29,12 @@ export async function makeEngine(binary, data, defaults = {}) {
   const output = reserve(Uint8Array, 512);
   // Compile into a transaction buffer, never the active render slots.
   const partIndex = reserve(Uint32Array, 1025);
-  const wire = reserve(Float64Array, 1324);
-  // A checked draft owns a copy of its style program. Neither inspecting nor
-  // auditioning one writes to the live route or geometry buffers.
-  const stylePrograms = new WeakMap();
+  const wire = reserve(Float64Array, 1328);
+  const styleClock = createStyleClock(wasm, reserve, refreshViews, styleSections);
   const styleCode = reserve(Float64Array, 604);
   const styleInput = reserve(Float64Array, 4),
     styleOutput = reserve(Float64Array, 4);
   const sectionTypes = ['at', 'buildup', 'drop', 'breakdown'];
-  const curves = ['linear', 'smooth', 'hold'];
   let installedStyle,
     sectionCache = new WeakMap();
   const routes = reserve(Float64Array, 624);
@@ -70,6 +68,7 @@ export async function makeEngine(binary, data, defaults = {}) {
   // A second listener shares only the short-lived input buffers. Its
   // observations never write the performance clock, cuts or last kick.
   const probe = {
+    opening: reserve(Float64Array, 3600),
     listen: reserve(Float64Array, 328),
     pulse: reserve(Uint32Array, 2),
     plan: reserve(Float64Array, 17),
@@ -95,6 +94,7 @@ export async function makeEngine(binary, data, defaults = {}) {
   let beatStarts = [];
   function setStructure(map) {
     structure = map;
+    styleClock.reset(map);
     sectionCache = new WeakMap();
     unlayeredEvents =
       current?.conduct && !current.swarm?.timeline
@@ -220,27 +220,7 @@ export async function makeEngine(binary, data, defaults = {}) {
     if (project) record.imports = project.imports;
     if (linked) {
       const ext = wire.view.subarray(96, 720);
-      const n = wire.view[720];
-      if (n) {
-        if (!Number.isInteger(n) || n < 1 || n > 67) throw Error('Unsupported style program');
-        const program = wire.view.slice(720, 721 + 9 * n);
-        stylePrograms.set(record, program);
-        record.styles = Object.freeze(
-          Array.from({ length: n }, (_, i) => {
-            const [k, time, trance, techno, metal, neutral, amount, a, release] =
-              program.subarray(1 + 9 * i);
-            return Object.freeze({
-              kind: sectionTypes[k],
-              trance,
-              techno,
-              metal,
-              neutral,
-              amount,
-              ...(k ? { attack: a, release } : { time, curve: curves[a] }),
-            });
-          })
-        );
-      }
+      styleClock.compile(record, wire.view);
       if (ext[0] !== 1) throw Error('Unsupported signal program');
       const targets = controls.filter((_, i) => ext[6 + i] !== 0);
       const conflict = visual.conduct?.outputs.find((out) => targets.includes(out.target));
@@ -497,7 +477,17 @@ export async function makeEngine(binary, data, defaults = {}) {
       bpm[i] = s[0];
       hits[i] = Number(s[10] === at + 1);
     }
-    return detectStructure(power, low, air, bpm, hits);
+    return detectStructure(power, low, air, bpm, hits, (start, end, first, next) => {
+      refreshViews();
+      const out = probe.opening;
+      let j = 0;
+      for (let i = start; i < end; i++) {
+        out.view[j++] = power[i];
+        out.view[j++] = low[i];
+        out.view[j++] = air[i];
+      }
+      return wasm.mleko_confirm_grid(out.ptr, j, first, next) === 1;
+    });
   }
   function frame(sample) {
     if (!current?.rows) throw Error('No active stage');
@@ -728,7 +718,8 @@ export async function makeEngine(binary, data, defaults = {}) {
     return sectionCache.get(score);
   }
   function blendAt(time, weights, score = current) {
-    const program = stylePrograms.get(score);
+    if (!score?.styles) return weights;
+    const { program, timeline } = styleClock.resolve(score);
     if (!program) return weights;
     const events = styleSections(score);
     let lo = 0,
@@ -746,13 +737,25 @@ export async function makeEngine(binary, data, defaults = {}) {
       installedStyle = program;
     }
     styleInput.view.set([weights.other, weights.trance, weights.techno, weights.metal]);
+    let elapsed = 0,
+      duration = 0;
+    if (live) {
+      if (timeline.adaptive) {
+        const start = timeline.beatAt(e.time);
+        duration = timeline.beatAt(e.end) - start;
+        elapsed = Math.min(duration, Math.max(0, timeline.beatAt(time) - start));
+      } else {
+        elapsed = ((time - e.time) * e.bpm) / 60;
+        duration = ((e.end - e.time) * e.bpm) / 60;
+      }
+    }
     const written = wasm.mleko_style_at(
       styleCode.ptr,
       program.length,
       time,
       live ? sectionTypes.indexOf(e.kind) : 0,
-      live ? ((time - e.time) * e.bpm) / 60 : 0,
-      live ? ((e.end - e.time) * e.bpm) / 60 : 0,
+      elapsed,
+      duration,
       styleInput.ptr,
       4,
       styleOutput.ptr,
@@ -967,6 +970,10 @@ export async function makeEngine(binary, data, defaults = {}) {
     scan,
     setStructure,
     styleSections,
+    styleTimeline(score = current) {
+      if (!score?.ok) throw Error('Expected a checked score');
+      return styleClock.resolve(score).timeline;
+    },
     blendAt,
     musicalBeat: (time) => musicClock(time).beat,
     get sections() {

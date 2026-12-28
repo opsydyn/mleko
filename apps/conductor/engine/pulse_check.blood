@@ -1,0 +1,68 @@
+namespace mleko
+
+// The live listener has little history at the start of an excerpt. A short
+// first estimate can follow a syncopated subdivision. Compare both candidate
+// rates against the opening itself, including onsets outside the hit gate.
+fn pulse_rise(x: [f64], i: u64) -> f64 {
+    std.num.max(0.0, x[i+6]-x[i])
+}
+
+fn pulse_support(rows: [f64], bpm: f64) -> f64 {
+    let count = rows.len()/3-2
+    let score = 0.0
+    for mult in [1.0f64, 2.0] {
+        let delay = 6000.0*mult/bpm
+        let lag = delay.to_u64()
+        if lag+24 >= count { return 0.0 }
+        let mix = delay-lag.to_f64()
+        let n = count-lag-1
+        for lane in 0..3u64 {
+            let sx = 0.0
+            let sy = 0.0
+            let xx = 0.0
+            let yy = 0.0
+            let xy = 0.0
+            for frame in 0..n {
+                let i = frame*3+lane
+                let j = i+lag*3
+                let a = pulse_rise(rows,i)
+                let b = (1.0-mix)*pulse_rise(rows,j) + mix*pulse_rise(rows,j+3)
+                sx += a
+                sy += b
+                xx += a*a
+                yy += b*b
+                xy += a*b
+            }
+            let variance = (xx-sx*sx/n.to_f64())*(yy-sy*sy/n.to_f64())
+            if variance > 1e-18 {
+                score += (xy-sx*sy/n.to_f64())/std.f64.sqrt(variance)
+            }
+        }
+    }
+    score/6.0
+}
+
+// Up to twelve seconds at 100 Hz, interleaved full, low and high-band RMS.
+// A weak or inconclusive result retains the local estimate.
+@export("mleko_confirm_grid")
+pub fn confirm_grid(rows: [f64], first: f64, next: f64) -> u32 {
+    if rows.len() < 450 || rows.len() > 3600 || rows.len()%3 != 0 ||
+       !(first >= 20.0 && first <= 400.0 && next >= 20.0 && next <= 400.0) { return 0 }
+    for value in rows { if !(value >= 0.0 && value <= 1000.0) { return 0 } }
+    let evidence = pulse_support(rows, next)
+    if evidence > 0.18 && evidence > pulse_support(rows, first)+0.1 { 1 } else { 0 }
+}
+
+test "only prefer the later estimate when opening energy changes support it" {
+    let features: [f64; 1500] = [0.0; 1500]
+    assert confirm_grid(features,160.0,120.0) == 0
+    for i in 0..10u64 {
+        for k in 0..3u64 { features[150*i+6+k] = 0.2 }
+    }
+    assert confirm_grid(features,160.0,120.0) == 1
+    assert confirm_grid(features,120.0,160.0) == 0
+    assert confirm_grid(features,120.0,120.0) == 0
+    assert confirm_grid(features[0..1499],160.0,120.0) == 0
+    features[1499] = -1.0
+    assert confirm_grid(features,160.0,120.0) == 0
+}

@@ -1,3 +1,4 @@
+import { createAnchorEditor } from './anchor-editor.mjs';
 // The text draft is the only persistent edit model. Use Blood's checked
 // program even for the graph during a drag, so it matches playback on seek.
 export function createBlendEditor({ code, edit, createBlendSource, profile, stage, audition }) {
@@ -50,6 +51,23 @@ export function createBlendEditor({ code, edit, createBlendSource, profile, stag
     future = [];
   const row = () => doc?.rows[index];
   const engine = () => state.base.engine;
+  const timeline = () => engine().styleTimeline(state.result);
+  const position = (i) => timeline().entries[i]?.time;
+  const anchors = createAnchorEditor({
+    context: () => ({
+      grid: timeline(),
+      sections,
+      index,
+      doc,
+      row: row(),
+      draft: state.draft,
+      cursor,
+    }),
+    update,
+    select,
+    clock,
+    commitGrid: (g) => commit(() => doc.setGrid(g)),
+  });
   const apply = (t, w) => engine().blendAt(t, w, plan);
   const mixAt = (t) => profile.previewAt(t, apply);
   const tell = (message) => ($('blNote').textContent = message);
@@ -101,11 +119,6 @@ export function createBlendEditor({ code, edit, createBlendSource, profile, stag
     $('blendUndo').disabled = !past.length;
     $('blendRedo').disabled = !future.length;
     $('blendAdd').disabled = doc.rows.filter((r) => r.kind === 'at').length >= 64;
-    selector.replaceChildren(
-      ...doc.rows.map(
-        (r, i) => new Option(r.kind === 'at' ? 'Key · ' + clock(r.time, 3) : 'On ' + r.kind, i)
-      )
-    );
     auditionDraft();
     layout();
     inspect();
@@ -129,7 +142,7 @@ export function createBlendEditor({ code, edit, createBlendSource, profile, stag
     const pos = (n) => source.slice(0, n).replace(/\r\n?/g, '\n').length;
     const i = doc.rows.findIndex((r) => pos(r.start) <= caret && caret <= pos(r.end));
     if (i < 0) return;
-    const time = doc.rows[i].time;
+    const time = position(i);
     if (time != null && (at(time) < 0 || at(time) > 1)) {
       start = time - span / 2;
       layout();
@@ -190,24 +203,17 @@ export function createBlendEditor({ code, edit, createBlendSource, profile, stag
     drag = pending = null;
     plan = state.result;
     auditionDraft();
-    inspect();
     layout();
+    inspect();
+  }
+  function update(edits) {
+    commit(
+      () => doc.update(index, edits),
+      () => doc.updateIndex(index, edits)
+    );
   }
   function change(field, value) {
-    commit(
-      () => doc.update(index, { [field]: value }),
-      field === 'time'
-        ? (rows) =>
-            rows.reduce(
-              (best, r, i) =>
-                r.kind === 'at' &&
-                Math.abs(r.time - value) < Math.abs((rows[best]?.time ?? Infinity) - value)
-                  ? i
-                  : best,
-              index
-            )
-        : index
-    );
+    update({ [field]: value });
   }
   // Coalesce pointer events. A continuous gesture contributes one undo step.
   function trial(field, value) {
@@ -242,18 +248,21 @@ export function createBlendEditor({ code, edit, createBlendSource, profile, stag
     }
   }
   function add(t) {
-    const time = clean(t);
-    const duplicate = doc.rows.findIndex((r) => r.time === time);
-    if (duplicate >= 0) {
-      select(duplicate);
+    const { anchor, seconds } = anchors.newPosition(t);
+    const duplicate = timeline().entries.find(
+      (e) => e.status === 'key' && Math.abs(e.time - seconds) < 1e-7
+    );
+    if (duplicate) {
+      select(duplicate.index);
       tell('A key already exists here. Seek to another time first.');
       return;
     }
-    const mix = mixAt(time);
+    const mix = mixAt(seconds);
     const amounts = Object.fromEntries(names.map((k) => [k, Math.round(100 * weight(mix, k))]));
+    const next = { kind: 'at', ...anchor, ...amounts, amount: 1, curve: 'smooth' };
     commit(
-      () => doc.add({ kind: 'at', time, ...amounts, amount: 1, curve: 'smooth' }),
-      (rows) => rows.findIndex((r) => r.time === time)
+      () => doc.add(next),
+      () => doc.addIndex(next)
     );
   }
   function rule(kind) {
@@ -281,7 +290,7 @@ export function createBlendEditor({ code, edit, createBlendSource, profile, stag
     const r = row();
     if (move) {
       const event = sections.find((e) => e.kind === r.kind);
-      const time = r.time ?? event?.time;
+      const time = r.kind === 'at' ? position(i) : event?.time;
       if (time != null) {
         jump(time);
         if (at(time) < 0 || at(time) > 1) {
@@ -328,6 +337,7 @@ export function createBlendEditor({ code, edit, createBlendSource, profile, stag
         r.kind +
         '.';
     }
+    anchors.inspect();
   }
   function paintFader(field, value) {
     const input = $('bl' + title(field));
@@ -415,34 +425,40 @@ export function createBlendEditor({ code, edit, createBlendSource, profile, stag
     layout();
     inspect();
   };
+  $('adSnap').onchange = draw;
   seek.oninput = () => jump(+seek.value);
   seek.ondblclick = (e) => add(timeAt(e.clientX));
-  function makePin(r, i) {
+  function makePin(r, i, second) {
     const b = button('Key at ' + r.time + ' seconds · drag to retime or use arrow keys');
     b.className = 'blPin';
     b.dataset.index = i;
-    b.style.left = at(r.time) * 100 + '%';
+    b.style.left = at(second) * 100 + '%';
+    anchors.pin(b, r, second);
     b.onpointerdown = (e) => {
       if (e.button || drag) return;
       select(i, false);
-      drag = { b, id: e.pointerId, x: e.clientX, time: r.time };
+      drag = { b, id: e.pointerId, x: e.clientX };
       b.setPointerCapture(e.pointerId);
     };
     b.onpointermove = (e) => {
       if (drag?.b !== b || drag.id !== e.pointerId) return;
       if (!drag.moved && Math.abs(e.clientX - drag.x) < 3) return;
       drag.moved = true;
-      drag.time = timeAt(e.clientX);
-      b.style.left = at(drag.time) * 100 + '%';
-      $('blTime').value = drag.time;
-      trial('time', drag.time);
+      const pos = anchors.place(timeAt(e.clientX), r, e.altKey);
+      drag.pos = pos;
+      b.style.left = clamp(at(pos.seconds), 0, 1) * 100 + '%';
+      $(pos.field === 'offset' ? 'adOffset' : 'blTime').value = pos.value;
+      $('adPosition').textContent =
+        pos.seconds < 0 ? 'Before track start' : clock(pos.seconds, 3);
+      trial(pos.field, pos.value);
     };
     b.onpointerup = (e) => {
       if (drag?.b !== b || drag.id !== e.pointerId) return;
-      const { time, moved } = drag;
+      const { pos } = drag;
       drag = null;
-      if (moved) change('time', time);
-      jump(row().time);
+      if (pos) change(pos.field, pos.value);
+      const time = position(index);
+      if (time != null) jump(time);
     };
     b.onlostpointercapture = () => {
       if (drag?.b === b) restore();
@@ -454,8 +470,7 @@ export function createBlendEditor({ code, edit, createBlendSource, profile, stag
       if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
       e.preventDefault();
       select(i, false);
-      const n = (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 1 : 0.1);
-      change('time', clean(clamp(r.time + n, 0, 86400)));
+      update(anchors.nudge(r, e.key === 'ArrowRight' ? 1 : -1, e.shiftKey));
       $('blPins').querySelector('[aria-pressed=true]')?.focus();
     };
     return b;
@@ -463,10 +478,13 @@ export function createBlendEditor({ code, edit, createBlendSource, profile, stag
   function layout() {
     styles = profile.styles;
     length = styles.at(-1)?.time ?? 0;
-    const full = Math.max(length || 30, ...doc.rows.map((r) => r.time || 0));
+    const grid = timeline();
+    const full = Math.max(length || 30, ...grid.entries.map((e) => e.time || 0));
+    selector.replaceChildren(...doc.rows.map((r, i) => new Option(anchors.label(r), i)));
     span = full / zoom;
     start = clamp(start, 0, full - span);
     sections = engine().styleSections(state.result);
+    anchors.setup();
     pan.hidden = zoom === 1;
     pan.max = full - span;
     pan.value = start;
@@ -487,10 +505,11 @@ export function createBlendEditor({ code, edit, createBlendSource, profile, stag
     ].join(' ');
     $('blendDuration').textContent = length ? ' / ' + clock(length) : '';
     $('blPins').replaceChildren();
-    doc.rows.forEach((r, i) => {
-      if (r.kind === 'at' && at(r.time) >= 0 && at(r.time) <= 1)
-        $('blPins').append(makePin(r, i));
-    });
+    for (const entry of grid.entries) {
+      const { time, index: i } = entry;
+      if (entry.status === 'key' && at(time) >= 0 && at(time) <= 1)
+        $('blPins').append(makePin(doc.rows[i], i, time));
+    }
     $('blSpans').replaceChildren();
     for (const e of sections) {
       const left = Math.max(0, at(e.time)),
@@ -534,6 +553,7 @@ export function createBlendEditor({ code, edit, createBlendSource, profile, stag
   function paintCursor() {
     if (!doc) return;
     cursor = profile.position;
+    anchors.tick(cursor);
     const left = at(cursor);
     $('blPlayhead').hidden = left < 0 || left > 1;
     $('blPlayhead').style.left = clamp(left, 0, 1) * 100 + '%';
@@ -647,8 +667,8 @@ export function createBlendEditor({ code, edit, createBlendSource, profile, stag
     g.setLineDash([3, 4]);
     g.strokeStyle = '#0a1422ca';
     g.lineWidth = 1.4;
-    for (const r of plan.styles ?? []) {
-      if (r.kind !== 'at') continue;
+    for (const r of engine().styleTimeline(plan).entries) {
+      if (r.status !== 'key') continue;
       const x = at(r.time) * w;
       g.beginPath();
       g.moveTo(x, top);
@@ -657,12 +677,14 @@ export function createBlendEditor({ code, edit, createBlendSource, profile, stag
     }
     g.restore();
     g.font = '11px Consolas, monospace';
+    anchors.ruler(g, w, top, bottom, start, span);
     const divisions = Math.max(2, Math.floor(w / 95));
     for (let i = 0; i <= divisions; i++) {
       const x = (w * i) / divisions;
       g.textAlign = i === 0 ? 'left' : i === divisions ? 'right' : 'center';
       g.fillStyle = '#b8c5dc';
       g.fillText(clock(start + (span * i) / divisions, span < 4 ? 2 : 1), x, 12);
+      if (timeline().adaptive) continue;
       g.fillStyle = '#ffffff38';
       g.fillRect(x, 19, 1, bottom - 19);
       if (i < divisions)
@@ -672,5 +694,5 @@ export function createBlendEditor({ code, edit, createBlendSource, profile, stag
   new ResizeObserver(() => {
     if (frame) draw();
   }).observe(plot);
-  return { show, hide, forget, reveal, key, selectSource };
+  return { show, hide, forget, reveal, key, selectSource, select };
 }

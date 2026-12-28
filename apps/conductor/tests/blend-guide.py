@@ -1,4 +1,4 @@
-"""Confirm the offline gallery and compare the stage in the two 14.32 s shots."""
+"""Navigate both offline galleries and compare rendered stage pixels."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 import json
@@ -21,7 +21,7 @@ with sync_playwright() as pw, pw.chromium.launch(
     expect(p.locator('article:visible h2')).to_have_text('The applied drop')
     p.keyboard.press('ArrowLeft')
     expect(p.locator('article:visible h2')).to_have_text('The six-second key')
-    result = p.evaluate("""()=>{
+    pixel_diff = """()=>{
       const W=390,H=280, canvas=document.createElement('canvas');
       canvas.width=W; canvas.height=H;
       const ctx=canvas.getContext('2d',{willReadFrequently:true});
@@ -39,8 +39,26 @@ with sync_playwright() as pw, pw.chromium.launch(
       const avg=v=>+(v.reduce((x,y)=>x+y,0)/v.length).toFixed(2);
       return {pixels:W*H,meanAbsRGB:+(sum/(3*W*H)).toFixed(2),dropRedMinusGreen:avg(red),
               draftGreenMinusRed:avg(green)};
-    }""")
+    }"""
+    result = p.evaluate(pixel_diff)
     assert result['meanAbsRGB'] > 10, result
     assert min(result['dropRedMinusGreen'], result['draftGreenMinusRed']) > 0, result
+    p.goto('about:blank')
+    p.set_content((root/'dist/Relay-Guide.html').read_text())
+    p.wait_for_function("()=>[...document.images].every(i=>i.complete && i.naturalWidth)")
+    labels = ['Phrase', 'Lead-in', 'Impact', 'Source', 'Grid', 'Mobile']
+    if json.loads((root/'evidence/adaptive.json').read_text()).get('shorterIntro'):
+        labels.insert(3, 'Shorter intro')
+    for label in labels:
+        expect(p.locator('[aria-pressed=true]')).to_have_text(label)
+        expect(p.locator('article:visible')).to_have_count(1)
+        p.keyboard.press('ArrowRight')
+    p.get_by_role('button', name='Impact').click()
+    expect(p.locator('article:visible h2')).to_have_text('The first drop')
+    p.keyboard.press('ArrowLeft')
+    expect(p.locator('article:visible h2')).to_have_text('Four beats before')
+    result['relaySlides'] = len(labels)
+    result['relayLeadToDropMeanAbsRGB'] = p.evaluate(pixel_diff)['meanAbsRGB']
+    assert result['relayLeadToDropMeanAbsRGB'] > 1, result
     assert not errors, errors
     print(json.dumps(result, indent=2))
