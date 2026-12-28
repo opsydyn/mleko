@@ -1,10 +1,10 @@
-export async function compiler(binary,autonomous=false){
+export async function compiler(binary,autonomous=false,memory=false){
   const {instance:{exports:w}}=await WebAssembly.instantiate(binary,{});
   w.__wasm_call_ctors?.();
   const alloc=n=>w.blood_alloc(n,16)>>>0;
   const src=alloc(16384),plan=alloc(106*4),msg=alloc(256);
   const decoder=new TextDecoder();
-  const parse=autonomous?w.mleko_autonomy_compile:w.mleko_ensemble_compile;
+  const parse=memory?w.mleko_memory_compile:autonomous?w.mleko_autonomy_compile:w.mleko_ensemble_compile;
   return (source,slots)=>{
     if(typeof source!=='string')throw Error('Missing score');
     const bytes=new TextEncoder().encode(source);
@@ -17,7 +17,11 @@ export async function compiler(binary,autonomous=false){
       throw Error('Line '+line+' · '+decoder.decode(error.subarray(0,error.indexOf(0))));
     }
     const data=new Uint32Array(w.memory.buffer,plan,106),tasks=[];
-    if(autonomous)return decodePolicy(data,slots);
+    if(autonomous){
+      const plan=decodePolicy(data,slots);
+      if(memory)plan.memory={days:data[17],capacity:data[18],approved:!!data[19],recall:data[20]};
+      return plan;
+    }
     for(let i=0;i<data[0];i++){
       const [kind,primary,fallback,a,b,...flags]=data.slice(2+13*i,15+13*i);
       const role=['Draft','Review','Final'][kind];

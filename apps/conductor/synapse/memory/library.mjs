@@ -1,0 +1,143 @@
+import {stage} from '../stage.mjs';
+
+const $=id=>document.getElementById(id);
+const text=(id,value)=>$(id).textContent=value;
+const terms=s=>new Set((s.toLowerCase().match(/[\p{L}\p{N}]+/gu)??[])
+  .filter(t=>t.length>2&&!['the','and','for','was','are','with','that','from','this','use','can'].includes(t)));
+const overlap=(a,b)=>[...a].filter(t=>b.has(t)).length;
+export function library({engine,palette,request,sync,context}){
+  const selected=new Map();
+  let records=[],focus,source,shown=[],dirty=true,frame,active=false,requestId=0;
+  const draw=stage($('atlas'),engine,id=>{if(id)inspect(id)});
+  const feedback=s=>text('feedback',s);
+  function update(){
+    const {ready,policy,task,attached}=context();
+    $('browse').disabled=!policy;
+    $('related').disabled=!ready||!$('brief').value.trim();
+    text('browse','Discoveries · '+(ready?selected.size:attached)+' attached');
+    $('remember').hidden=!task?.output||task.role==='Plan';
+  }
+  function reset(){selected.clear();update()}
+  function map(){
+    const q=terms($('search').value);
+    const ranked=records.map(n=>[n,overlap(q,n.words)]).filter(([,v])=>!q.size||v)
+      .sort((a,b)=>b[1]-a[1]).map(([n])=>n);
+    $('matches').replaceChildren(...ranked.map(n=>{
+      const b=document.createElement('button');
+      b.textContent=(selected.has(n.id)?'✓ ':'')+n.title;
+      b.setAttribute('aria-pressed',String(n===focus));b.onclick=()=>inspect(n.id);
+      return b;
+    }));
+    const center=focus??ranked[0];
+    shown=center?[center,...ranked.filter(n=>n!==center).sort((a,b)=>
+      overlap(center.words,b.words)-overlap(center.words,a.words)).slice(0,5)]:[];
+    text('mapLabel',records.length?ranked.length+' MATCHES · '+shown.length+' ON MAP':'YOUR LIBRARY IS EMPTY');
+    dirty=true;
+  }
+  function paint(now){
+    if(!$('library').open)return;
+    if(records.some(n=>n.expires<=Date.now())){
+      records=records.filter(n=>n.expires>Date.now());
+      for(const [id,n] of selected)if(n.expires<=Date.now())selected.delete(id);
+      if(focus&&focus.expires<=Date.now())inspect(records[0]?.id);
+      else map();
+      update();
+    }
+    const still=context().still;
+    if(dirty||!still&&now-frame>45){
+      const nodes=shown.map((n,index)=>({
+        index,agent:n.id,caption:n.title,type:selected.has(n.id)?'result':n.share?'think':'context',
+        age:5000,load:0,parent:index&&overlap(shown[0].words,n.words)?shown[0].id:null
+      }));
+      draw(nodes,palette,now,.7,focus?.id,still);frame=now;dirty=false;
+    }
+    requestAnimationFrame(paint);
+  }
+  function inspect(id){
+    focus=records.find(n=>n.id===id);
+    $('newDiscovery').hidden=true;$('inspect').hidden=!focus;
+    feedback('');map();
+    if(!focus)return;
+    const {policy,ready}=context();
+    text('noteTitle',focus.title);text('contents',focus.body);
+    text('sourceNote',focus.origin+' · '+(focus.share?'Shareable':'Local only'));
+    text('expires','Expires '+new Date(focus.expires).toLocaleString());
+    const attached=selected.has(id);
+    text('attach',attached?'Detach from next run':'Attach to next run');
+    $('attach').disabled=!ready||!policy.approved||!focus.share||!attached&&
+      (selected.size>=policy.recall||focus.created+policy.days*86400000<=Date.now());
+    if(!policy.approved)feedback('Local access. Edit the score to allow approved sharing.');
+    else if(!focus.share)feedback('Saved as local only. This record cannot be attached.');
+    else if(!ready)feedback('Attach discoveries before starting a run.');
+    else if($('attach').disabled)feedback('Check the recall limit and retention window.');
+  }
+  function create(task){
+    source=task?.id;
+    $('inspect').hidden=true;$('newDiscovery').hidden=false;
+    $('heading').value=task?.name??'';
+    $('bodyNote').value=task?.output.slice(0,2000)??'';
+    const {policy}=context();
+    $('share').checked=false;$('share').disabled=!policy.approved;
+    $('storeNote').disabled=records.length>=policy.capacity;
+    text('retention','Saved locally for '+policy.days+' days. '+records.length+' / '+policy.capacity+' records.');
+    feedback($('storeNote').disabled?'Library full. Forget a record first.':task?.output.length>2000?'Only the first 2,000 characters are shown. Review before saving.':'');
+    $('heading').focus();
+  }
+  async function load(){
+    const id=++requestId;
+    const rows=await request('/memories');
+    if(id!==requestId)return;
+    records=rows.map(n=>({...n,words:terms(n.title+' '+n.body)}));
+    for(const key of selected.keys())if(!records.some(n=>n.id===key))selected.delete(key);
+    update();
+  }
+  async function open(task){
+    try{
+      await load();
+      text('access',context().policy.approved?'APPROVED SHARING':'LOCAL ONLY');
+      $('search').value='';
+      $('library').showModal();
+      inspect(records[0]?.id);
+      if(task||!records.length)create(task);
+      requestAnimationFrame(paint);
+    }catch(e){text('notice',e.message)}
+  }
+  async function change(fields){
+    if(active)return;
+    active=true;$('libraryGrid').inert=true;
+    try{
+      const {score,revision}=context();
+      await request('/command',{...fields,revision,score});
+      await sync();await load();$('search').value='';inspect(records[0]?.id);
+      feedback(fields.action==='forget'?'Discovery removed.':'Discovery saved.');
+    }catch(e){feedback(e.message)}
+    finally{active=false;$('libraryGrid').inert=false}
+  }
+  $('browse').onclick=()=>open();
+  $('remember').onclick=()=>open(context().task);
+  $('leave').onclick=()=>$('library').close();
+  $('library').onclose=()=>{
+    records=[];shown=[];focus=null;$('matches').replaceChildren();$('newDiscovery').reset();
+    for(const id of ['contents','noteTitle','sourceNote','expires'])text(id,'');
+  };
+  $('newNote').onclick=()=>create();
+  $('newDiscovery').onsubmit=e=>{
+    e.preventDefault();
+    change({action:'remember',title:$('heading').value,body:$('bodyNote').value,share:$('share').checked,task:source});
+  };
+  $('search').oninput=()=>{focus=null;map();inspect(shown[0]?.id)};
+  $('related').onclick=()=>{
+    $('search').value=$('brief').value;
+    $('search').oninput();
+    feedback('Ranked locally by words shared with the objective. Nothing attached automatically.');
+  };
+  $('attach').onclick=()=>{
+    if(selected.has(focus.id))selected.delete(focus.id);else selected.set(focus.id,focus);
+    inspect(focus.id);update();
+  };
+  $('forget').onclick=()=>$('deletion').showModal();
+  $('keep').onclick=()=>$('deletion').close();
+  $('removeNote').onclick=()=>{$('deletion').close();change({action:'forget',id:focus.id})};
+  new ResizeObserver(()=>dirty=true).observe($('atlas'));
+  return {update,reset,selection:()=>[...selected.values()]};
+}

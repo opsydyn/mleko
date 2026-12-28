@@ -220,7 +220,7 @@ pub fn ensemble_compile(source: [u8], mut plan: [u32], mut text: [u8]) -> u32 {
 
 // Autonomy policy ABI: budget, calls, rounds, timeout, sharing, then
 // (role, fixed charge) for each configured slot. Zero means no permission.
-fn autonomy_parse(source: [u8], mut policy: [u32]) fails { Problem } {
+fn autonomy_parse(source: [u8], mut policy: [u32], memory: bool) fails { Problem } {
     let code = std.text.from_utf8_slice(source) catch {
         std.Malformed { at } => { fail Problem { at, message: "Invalid UTF-8" } }
     }
@@ -241,6 +241,22 @@ fn autonomy_parse(source: [u8], mut policy: [u32]) fails { Problem } {
     p.expect("sharing")?
     if p.take("team")? { policy[4] = 1 }
     else { p.expect("isolated")? }
+    // Additional words are present only for the Memory console.
+    if memory {
+        p.expect("memory")?
+        p.expect("{")?
+        p.expect("retain")?
+        policy[17] = p.number(1.0,365.0,true)?.to_u32()
+        p.expect("days")?
+        p.expect("capacity")?
+        policy[18] = p.number(1.0,200.0,true)?.to_u32()
+        p.expect("access")?
+        if p.take("approved")? { policy[19] = 1 }
+        else { p.expect("local")? }
+        p.expect("recall")?
+        policy[20] = p.number(0.0,5.0,true)?.to_u32()
+        p.expect("}")?
+    }
     let seen: [bool; 5] = [false; 5]
     while p.take("allow")? {
         let i = 5+(p.number(1.0,6.0,true)?.to_u64()-1)*2
@@ -268,7 +284,20 @@ fn autonomy_parse(source: [u8], mut policy: [u32]) fails { Problem } {
 pub fn autonomy_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
     if policy.len() < 17 || text.len() < 100 { return 1 }
     for i in 0u64..17 { policy[i] = 0 }
-    autonomy_parse(source, mut policy) catch {
+    autonomy_parse(source, mut policy, false) catch {
+        Problem { at, message } => {
+            copy_text(message, mut text)
+            return at.to_u32()+1
+        }
+    }
+    0
+}
+
+@export("mleko_memory_compile")
+pub fn memory_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
+    if policy.len() < 21 || text.len() < 100 { return 1 }
+    for i in 0u64..21 { policy[i] = 0 }
+    autonomy_parse(source, mut policy, true) catch {
         Problem { at, message } => {
             copy_text(message, mut text)
             return at.to_u32()+1

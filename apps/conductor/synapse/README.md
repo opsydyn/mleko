@@ -97,3 +97,7 @@ The scheduler runs on the browser thread in cooperative batches, so background t
 ## Synapse Autonomy
 
 [Autonomy](autonomy/README.md) lets planner agents propose and revise a task graph inside a typed policy. Build Synapse first, then run `npm run synapse:autonomy`.
+
+## Synapse Memory
+
+[Memory](memory/README.md) adds an opt-in local discovery library to Autonomy. Build Synapse first, then run `npm run synapse:memory`.

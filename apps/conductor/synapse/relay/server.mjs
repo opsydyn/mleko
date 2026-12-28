@@ -29,6 +29,9 @@ export function consoleServer(relay,port,name,close){
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(html);return;
     }
     if(req.headers.authorization!=='Bearer '+token)return send(401);
+    if(relay.library&&req.method==='GET'&&req.url==='/memories'){
+      try{return send(200,relay.library.list())}catch{return send(503)}
+    }
     const match=/^\/state\?from=(\d{1,5})$/.exec(req.url);
     if(req.method==='GET'&&match)return send(200,relay.snapshot(Number(match[1])));
     if(req.url!=='/command'||req.method!=='POST'||req.headers.origin!==origin||

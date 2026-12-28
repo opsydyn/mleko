@@ -1,3 +1,4 @@
+import {library} from '../memory/library.mjs';
 import {makeSynapse,Timeline} from '../model.mjs';
 import {stage} from '../stage.mjs';
 import {compiler} from './compiler.mjs';
@@ -11,7 +12,8 @@ const save=(name,text)=>{
   a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
 let data,compile,plan,trace,selected,online=false,busy=false,pending,dirty=true;
-const product=AUTONOMY?'Autonomy':'Ensemble';
+let memory;
+const product=MEMORY?'Memory':AUTONOMY?'Autonomy':'Ensemble';
 let score=ENSEMBLE,base=0,generation=0,still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ready=()=>data.state==='Ready';
 const agent=i=>data.agents[i-1];
@@ -70,6 +72,7 @@ function render(){
     b.lastChild.textContent=setup?agent(item.slot).name:item.state;
     b.setAttribute('aria-pressed',String(selected===item.id));
   }
+  memory?.update();
   if(!t)return;
   set('operator',t.name);set('state',t.state);
   set('provider',agent(t.slot).name+' · '+agent(t.slot).label);
@@ -100,6 +103,7 @@ async function sync(){
       base=performance.now()-trace.end;
     }
     data=next;
+    if(reset)memory?.reset();
     if(!online)set('notice','');
     online=true;
     if(ready()&&(reset||!plan))preview();
@@ -135,13 +139,21 @@ function action(action){
     set('question',action==='clear'?'Discard all results?':'Cancel remaining work?');
     set('details',action==='clear'?'Save outputs and activity first.':'Running calls will be aborted locally. Providers may still charge for them.');
   }
+  if(MEMORY&&action==='start'){
+    const notes=memory.selection();
+    cmd.memories=notes.map(n=>n.id);
+    $('details').textContent+=notes.length?'\n\nThese discoveries go to EVERY selected provider in this run.\n\n'+notes.map(n=>n.title+'\n'+n.body).join('\n\n'):'\n\nNo saved discoveries will be sent.';
+  }
   pending=cmd;$('confirm').showModal();
 }
 async function boot(){
   if(!/^[a-f0-9]{64}$/.test(token))throw Error('Use the private link printed by the server.');
   const bytes=Uint8Array.from(atob(WASM),c=>c.charCodeAt(0));
-  compile=await compiler(bytes,AUTONOMY);
+  compile=await compiler(bytes,AUTONOMY,MEMORY);
   const engine=await makeSynapse(bytes),palette=engine.compile(SCORE);
+  if(MEMORY)memory=library({engine,palette,request,sync,context:()=>({
+    policy:ready()?plan?.memory:data.memory,task:current(),score,ready:ready(),revision:data.revision,attached:data.attached,still
+  })});
   const draw=stage($('space'),engine,name=>{
     const t=tasks().find(t=>t.name===name);
     if(t){selected=t.id;render()}
@@ -165,7 +177,7 @@ async function boot(){
   $('apply').onclick=()=>{
     try{
       compile($('code').value,data.agents.length);
-      score=$('code').value;preview();render();$('editor').close();
+      score=$('code').value;preview();memory?.reset();render();$('editor').close();
     }catch(e){set('issue',e.message)}
   };
   $('close').onclick=()=>$('editor').close();

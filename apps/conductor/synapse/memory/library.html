@@ -1,0 +1,32 @@
+<dialog id="library">
+<div class="topline"><h2>Discovery library</h2><button id="leave">Back to team</button></div>
+<div id="libraryGrid">
+<section>
+<div id="mapBox"><canvas id="atlas" aria-label="Related discoveries"></canvas>
+<span id="mapLabel" class="micro"></span></div>
+<p>Links show shared keywords. Select a node to explore its neighbours.</p>
+<div class="topline"><input id="search" type="search" placeholder="Find discoveries by keyword" aria-label="Search memories"><button id="related">Match objective</button></div>
+<div id="matches"></div>
+</section>
+<section>
+<div class="topline"><span class="micro" id="access"></span><button id="newNote">New note</button></div>
+<div id="inspect">
+<h2 id="noteTitle"></h2>
+<p id="sourceNote"></p><div id="contents"></div>
+<p id="expires"></p>
+<button id="attach">Attach to next run</button>
+<button id="forget">Forget discovery</button>
+</div>
+<form id="newDiscovery" hidden>
+<label>Title<input required maxlength="64" id="heading"></label>
+<label>Discovery<textarea id="bodyNote" required maxlength="2000" placeholder="Keep only the details you want to reuse."></textarea></label>
+<label><input type="checkbox" id="share"> Eligible for sharing on selected runs</label>
+<p id="retention"></p>
+<button id="storeNote">Save discovery</button>
+</form>
+<p id="feedback" role="status"></p>
+</section>
+</div>
+</dialog>
+<dialog id="deletion"><h2>Forget this discovery?</h2><p>This removes the local record. Previously sent copies and generated outputs remain.</p>
+<div class="actions"><button id="keep">Keep</button><button id="removeNote">Forget</button></div></dialog>

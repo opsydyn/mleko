@@ -168,7 +168,8 @@ export function stage(canvas,engine,choose){
     for(const n of points){
       if(nodes.length>9&&!n.chosen)continue;
       c.font=(w<570?'11':'13')+'px system-ui';c.textBaseline='middle';
-      const text=(n.agent.length>17?n.agent.slice(0,15)+'…':n.agent)+(n.status?' · '+n.status:'');
+      const label=n.caption??n.agent;
+      const text=(label.length>17?label.slice(0,15)+'…':label)+(n.status?' · '+n.status:'');
       const len=c.measureText(text).width+29;
       const x=max(6,min(w-len-6,n.x-len/2)),y=min(h-17,n.y+n.r*1.35+15);
       n.box=[x,y,len];
