@@ -490,6 +490,10 @@ fn parse_carbon(source: [u8], mut plan: [f64]) -> str fails { Problem } {
     for slot in 320..328u64 { plan[slot] = -1.0 }
     for slot in 459..462u64 { plan[slot] = -1.0 }
     for slot in 860..864u64 { plan[slot] = -1.0 }
+    for slot in 1080..1084u64 {
+        plan[slot] = -1.0
+        plan[slot+8] = -1.0
+    }
     p.carbon_source(mut plan[4..10])?
     p.carbon_source(mut plan[10..16])?
     p.expect("carbon")?
@@ -596,6 +600,8 @@ fn parse_carbon(source: [u8], mut plan: [f64]) -> str fails { Problem } {
         }
         else if p.take("duck")? { p.carbon_route(false, mut plan)? }
         else if p.take("echo")? { p.carbon_route(true, mut plan)? }
+        else if p.take("hotcue")? { p.carbon_performance(mut plan,false)? }
+        else if p.take("beatloop")? { p.carbon_performance(mut plan,true)? }
         else if p.take("relay")? {
             if relay_at == 0 { relay_at = start }
             p.carbon_relay_rule(mut plan,mut relay_starts)?
@@ -707,14 +713,15 @@ pub fn carbon_compile(source: [u8], mut plan: [f64], mut text: [u8]) -> u32 {
         copy_text("Carbon score buffers too small", mut text)
         return 1
     }
-    let next: [f64; 1079] = [0.0; 1079]
+    let next: [f64; 1096] = [0.0; 1096]
     let title = parse_carbon(source,mut next) catch {
         Problem { at, message } => {
             copy_text(message,mut text)
             return at.to_u32()+1
         }
     }
-    let size = if next[1062] > 0.0 { 1079u64 }
+    let size = if next[1079] > 0.0 { 1096u64 }
+        else if next[1062] > 0.0 { 1079u64 }
         else if next[1033] > 0.0 { 1062u64 }
         else if next[934] > 0.0 { 937+6*next[936].to_u64() }
         else if next[869] > 0.0 { 934u64 }
@@ -737,6 +744,7 @@ pub fn carbon_compile(source: [u8], mut plan: [f64], mut text: [u8]) -> u32 {
     if plan.len() > 1033 && size <= 1033 { plan[1033] = 0.0 }
     // Legacy Conductor hosts can reserve a guard slot beyond 1062.
     // Only a destination large enough to hold a relay could have its tag.
+    if plan.len() >= 1096 && size <= 1079 { plan[1079] = 0.0 }
     if plan.len() >= 1079 && size <= 1062 { plan[1062] = 0.0 }
     for i in 0..size { plan[i] = next[i] }
     copy_text(title,mut text)

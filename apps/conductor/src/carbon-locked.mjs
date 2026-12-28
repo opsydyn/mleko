@@ -1,3 +1,5 @@
+import {createCarbonPhones} from './carbon-phones.mjs';
+import {createCarbonMeter} from './carbon-meter.mjs';
 import {createCarbonOutput} from './carbon-transport.mjs';
 import { createConductorReader } from './carbon-conductor.mjs';
 import {createCarbonClock} from './carbon-clock.mjs';
@@ -21,6 +23,14 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
   const slots=i=>i===null?[0,1]:[i];
   let run=null,timer=null,resume,volume=.72,plan=borrowed?.plan??engine.carbon.current;
   let misses=0, rendered=0, launches=0;
+  let phones=borrowed?.phones,meter;
+  function enablePerformance(){
+    if(!phones && !disposed && !borrowed){
+      phones=createCarbonPhones(context,output);
+      meter=createCarbonMeter(context,output.ceiling);
+    }
+    return {phones,meter};
+  }
   const current=()=>context.currentTime;
   const active=row=>row.playA||row.playB;
   function rowAt(at=current()){
@@ -114,6 +124,23 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
         });
       }else v.difference=correction(v.sum);
     }
+    // Monitor the entire time-stretched deck before routing, solo, duck,
+    // echo or master gain. Sum the existing PCM tiles without copying audio.
+    if(phones){
+      v.cue=context.createGain();
+      v.cue.gain.value=0;
+      phones.connect(decks.indexOf(d),v.cue);
+      if(compare){
+        v.cueDelta=context.createGain();
+        v.cueDelta.gain.value=Number(plan.timbre.enabled);
+        v.cueDelta.connect(v.cue);
+      }
+    }
+    const region=plan.performance && engine.carbon.loopFor(plan.performance[decks.indexOf(d)].loop,d);
+    if(region){
+      const frame=beat=>Math.round(d.grid.secondsAt(beat)*sampleRate);
+      v.beatLoop={start:frame(region.at),end:frame(region.at+region.length)};
+    }
     v.compare=compare;
     const taps=[v.delay,context.createDelay(8)].map(delay=>{
       const gain=context.createGain();
@@ -188,7 +215,7 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
       const v=run.voices[i];if(!v)continue;
       const time=i?row.timeB:row.timeA, rate=i?row.rateB:row.rateA;
       const play=i?row.playB:row.playA;
-      const end=play?(decks[i].loop?1:Math.max(0,Math.min(1,(decks[i].duration-time)/(.014*rate)))):0;
+      const end=play?(decks[i].loop||v.beatLoop?1:Math.max(0,Math.min(1,(decks[i].duration-time)/(.014*rate)))):0;
       const method=prime?'setValueAtTime':'linearRampToValueAtTime';
       if(v.low&&!refreshMix)v.low.gain[method](row.handoff?(i?row.handoff.bassB:row.handoff.bassA):0,at);
       v.dry.gain[method]((i?f.gainB:f.gainA)*end,at);
@@ -222,7 +249,7 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     const label=(key,n)=>key<0?key:12*Math.floor(key/12)+(key+12+Math.round(n))%12;
     return {...keys,shiftA,shiftB,manualTune:true,outputA:label(keys.a.key,shiftA),outputB:label(keys.b.key,shiftB)};
   }
-  function renderTile(i,rows){
+  function renderTile(i,rows,region){
     const d=decks[i],compare=comparing();
     // A stem score opened over an old recording needs one initial split.
     // Never leak the unsplit mix through a solo or mute while it is pending.
@@ -235,7 +262,7 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     }
     const pcm=d.stretch.render(positions,!!plan.phrase?.enabled && !!plan.lock?.enabled,
       shifts.some(n=>n!==0)?shifts:undefined,!!rows[0].handoff || !!d.tune,compare?plan.timbre:undefined,compare,
-      plan.stems?d.split.parts:undefined,true);
+      plan.stems?d.split.parts:undefined,true,region);
     return pcm.parts??[pcm];
   }
   // A Web Audio source is one-shot. Its sample storage is safe to recycle
@@ -249,12 +276,12 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     const nodes=[];
     streams.forEach(([l,r,dl,dr],k)=>{
       const part=v.parts?.[k];
-      nodes.push(attach(v,l,r,part?.bus??v.sum));
-      if(v.compare)nodes.push(attach(v,dl,dr,part?.delta??v.difference));
+      nodes.push(attach(v,l,r,part?.bus??v.sum,v.cue));
+      if(v.compare)nodes.push(attach(v,dl,dr,part?.delta??v.difference,v.cueDelta));
     });
     return nodes;
   }
-  function attach(v,l,r,input){
+  function attach(v,l,r,input,cue){
     let chunk=spare.pop();
     if(chunk)reused++;
     else {chunk=context.createBuffer(2,l.length,sampleRate);created++;}
@@ -263,6 +290,7 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     const node=context.createBufferSource();
     node.buffer=chunk;
     const source=v.low??v.sum??node;
+    if(cue)node.connect(cue);
     if(input)node.connect(input);
     else if(v.low)node.connect(v.low);
     if(source===node||!v.connected){
@@ -290,8 +318,8 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
   function prepare(clock,voices){
     const began=current();
     const rows=Array.from({length:tile},()=>clock.next(1/fps));
-    const a=stage(voices[0],renderTile(0,rows));
-    const b=stage(voices[1],renderTile(1,rows));
+    const a=stage(voices[0],renderTile(0,rows,voices[0]?.beatLoop));
+    const b=stage(voices[1],renderTile(1,rows,voices[1]?.beatLoop));
     peakRender=Math.max(peakRender,current()-began);
     return {rows,a,b};
   }
@@ -317,6 +345,7 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     retired.delete(v);
     for(const node of v.sources)release(v,node);
     for(const p of v.parts??[]){p.bus.disconnect();p.delta?.disconnect();}
+    v.cue?.disconnect();v.cueDelta?.disconnect();
     v.low?.disconnect();v.difference?.disconnect();v.sum?.disconnect();
     for(const {gain,delay} of v.taps){gain.disconnect();delay.disconnect();}
     for(const node of [v.dry,v.wet,v.output])node.disconnect();
@@ -337,8 +366,10 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
       v.retired=true;
       v.untilRetired=at+fade+.080;
       retired.add(v);
-      output.hold(v.output.gain,at);
-      v.output.gain.linearRampToValueAtTime(0,at+fade);
+      for(const bus of [v.output,v.cue])if(bus){
+        output.hold(bus.gain,at);
+        bus.gain.linearRampToValueAtTime(0,at+fade);
+      }
       for(const node of v.sources)node.stop(at+fade);
       if(!v.sources.size)disconnect(v);
     }
@@ -437,8 +468,8 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
         project();
       }
       start=Math.max(start,current()+(!prior && plan.stems ? .070 : .035));
-      for(const v of voices)if(v){
-        const gain=v.output.gain;
+      for(const v of voices)if(v)for(const bus of [v.output,v.cue])if(bus){
+        const gain=bus.gain;
         gain.cancelScheduledValues(0);
         gain.setValueAtTime(0,start);
         gain.linearRampToValueAtTime(1,start+fade);
@@ -481,6 +512,7 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
       if(reaper!==null)clearTimeout(reaper);
       reaper=null;
       for(const v of retired)disconnect(v);
+      meter?.dispose();phones?.dispose();
       output.master.disconnect();
     }
   }
@@ -509,9 +541,12 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
   function fingerprint(score){
     let value=fingerprints.get(score);
     if(!value){
-      const {decks,keys,routes,reactions,title,stems,counterpoint,conduct,relay,...clock}=score;
+      const {decks,keys,routes,reactions,title,stems,counterpoint,conduct,relay,performance,...clock}=score;
       value={
-        audio:JSON.stringify([clock,!!stems,decks.map(d=>[d.tempo,d.origin]),
+        audio:JSON.stringify([clock,!!stems,[0,1].map(i=>{
+          const loop=performance?.[i].loop;
+          return loop?.enabled?loop:null;
+        }),decks.map(d=>[d.tempo,d.origin]),
           routes.filter(r=>r.kind==='echo').map(r=>[r.target,r.delay])]),
         relay:JSON.stringify(relay),
         parts:JSON.stringify([stems,counterpoint,conduct]),
@@ -521,7 +556,17 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     }
     return value;
   }
-  function configure(next,grids){
+  function configure(next,grids,strike){
+    // A pad outside a live loop releases the loop and starts at the new
+    // position in a single graph replacement, including both launch fades.
+    if(strike){
+      replace(()=>{
+        plan=next;
+        grids.forEach((g,i)=>{if(g)decks[i].grid=g;});
+        strike();
+      });
+      return;
+    }
     const old=fingerprint(plan),updated=fingerprint(next);
     const replan=old.audio===updated.audio && old.relay!==updated.relay;
     if(replan && plan.relay && next.relay && run?.clock.replan){
@@ -557,6 +602,7 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
       const at=current();
       for(const v of run?.voices??[])if(v?.compare){
         const targets=v.parts?v.parts.map(p=>p.delta):[v.difference];
+        if(v.cueDelta)targets.push(v.cueDelta);
         for(const {gain} of targets){
           const value=gain.value;
           output.hold(gain,at);
@@ -619,13 +665,34 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
       if(d.time>=d.duration)d.playing=false;
     });
   }
+  // One launch for a hot cue, including a previously stopped deck. A newer
+  // transport command or recording supersedes an asynchronous audio resume.
+  async function fire(i,time,releaseLoop){
+    const d=decks[i];
+    if(!d?.stretch||!(time>=0&&time<d.duration)||disposed)return false;
+    const ticket=++d.ticket;
+    if(context.state!=='running')await context.resume();
+    if(ticket!==d.ticket||disposed)return false;
+    const strike=()=>{
+      resume={strike:true};
+      d.time=time;
+      d.playing=true;
+    };
+    if(releaseLoop)releaseLoop(strike);
+    else replace(strike);
+    return true;
+  }
   function restartPair(){
     replace(()=>{
       resume=undefined;
       for(const d of decks){d.ticket++;d.time=0;}
     });
   }
+  function looping(){
+    return plan.performance?.some((p,i)=>engine.carbon.loopFor(p.loop,decks[i]));
+  }
   function cueHandoff(pair){
+    if(looping())return false;
     if(!pair||!engine.carbon.handoff?.ready(plan)||!decks.every(d=>d.grid?.reliable))return false;
     const m=decks[plan.master],f=decks[1-plan.master];
     const start=pair.leader-plan.transition.duration;
@@ -640,6 +707,7 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     return true;
   }
   function cuePair(pair){
+    if(looping())return false;
     if(!plan.phrase?.enabled || !plan.lock?.enabled || !decks.every(d=>d.grid?.reliable))return false;
     const m=decks[plan.master],f=decks[1-plan.master];
     const bias=plan.lock.offset>0.5?plan.lock.offset-1:plan.lock.offset;
@@ -675,9 +743,10 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
   function audition(score,grids,frame){
     if(run || borrowed)throw Error('Pause the live queue before audition.');
     const copies=decks.map((d,i)=>({...d,grid:grids[i],meter:undefined,playing:false,ticket:0}));
-    return createLockedTransport(context,frame,()=>{},engine,{decks:copies,output,plan:score});
+    return createLockedTransport(context,frame,()=>{},engine,{decks:copies,output,phones,plan:score});
   }
-  return {play,pause,dispose,seek,nudge,editReserve,audition,restartPair,cuePair,cueHandoff,load,setParts,stemSignals,configure,setLoop,setRate,setTune,performanceKeys,trimDeck,refresh,state,rowAt,preview,forecast,pump,enableMeters,levels,
+  return {enablePerformance,play,pause,dispose,fire,seek,nudge,editReserve,audition,restartPair,cuePair,cueHandoff,load,setParts,stemSignals,configure,setLoop,setRate,setTune,performanceKeys,trimDeck,refresh,state,rowAt,preview,forecast,pump,enableMeters,levels,
+    get manualClock(){return run?run.clock.manual:(looping()?'Loop':null);},
     get stats(){
       return {misses,rendered,launches,queued:run?.rows.length||0,peakQueue,
         leadMs:run?Math.max(0,(run.start+run.next/fps-current())*1000):0,

@@ -3,7 +3,7 @@
 export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmonic, handoff) {
   const source = reserve(Uint8Array, 16384);
   const text = reserve(Uint8Array, 512);
-  const wire = reserve(Float64Array, 1079);
+  const wire = reserve(Float64Array, 1096);
   const state = reserve(Float64Array, 21);
   const relayModes = ['', 'auto','space','impact','blend','fixed'];
   const timelines = new WeakMap();
@@ -37,7 +37,7 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
     if (error) return fail(label,decoder.decode(bytes.subarray(0,error-1)).length);
     // Successful compiles clear the extension tags of shorter records.
     // Keep a private copy of just the occupied part of the wire.
-    const length=wire.view[1062]?1079:wire.view[1033]?1062:wire.view[934]?937+6*wire.view[936]:wire.view[869]?934:wire.view[864]?869:wire.view[852]?864:wire.view[654]?660+3*wire.view[659]:
+    const length=wire.view[1079]?1096:wire.view[1062]?1079:wire.view[1033]?1062:wire.view[934]?937+6*wire.view[936]:wire.view[869]?934:wire.view[864]?869:wire.view[852]?864:wire.view[654]?660+3*wire.view[659]:
       wire.view[62]?462+3*wire.view[63]:328+2*wire.view[60];
     const data = wire.view.slice(0,length);
     if (data[0]!==1) throw Error('Unsupported Carbon record');
@@ -89,6 +89,12 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
       onTension:Object.freeze(data[860]<0?{}:{scatter:data[860],pull:data[861]}),
       onResolve:Object.freeze(data[862]<0?{}:{flash:data[862],merge:data[863]})
     }):undefined;
+    const performance=data[1079]?Object.freeze(decks.map((_,i)=>{
+      const k=1080+8*i;
+      const pads=Object.freeze(Array.from(data.subarray(k,k+4),v=>v<0?null:v));
+      const loop=data[k+4]?Object.freeze({at:data[k+5],length:data[k+6],enabled:!!data[k+7]}):null;
+      return Object.freeze({pads,loop});
+    })):null;
     const relay=data[1062]?Object.freeze(roles.map((role,i)=>{
       const k=1063+4*i;
       return Object.freeze({role,mode:relayModes[data[k]],at:data[k+1],window:data[k+2],fade:data[k+3]});
@@ -120,7 +126,7 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
       rows.forEach(Object.freeze);
       Object.freeze(rows);
     }
-    const plan = Object.freeze({ok:true,kind:'carbon',title:label,decks,master,cycle,keys,routes,reactions,lock,pace,phrase,harmony,transition,timbre,stems,counterpoint,conduct:conductor,...(relay?{relay}:{})});
+    const plan = Object.freeze({ok:true,kind:'carbon',title:label,decks,master,cycle,keys,routes,reactions,lock,pace,phrase,harmony,transition,timbre,stems,counterpoint,conduct:conductor,...(relay?{relay}:{}),...(performance?{performance}:{})});
     records.set(plan,data);
     installed=data;
     return plan;
@@ -286,5 +292,12 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
     }
     return frame;
   }
-  return Object.freeze({check,compile,frame,conduct,stemFrame,relayPlan,relayFrame,pace,align,arrangement,harmonic,handoff,get current(){return current;}});
+  // Score beats are absolute to each local recording. A shorter replacement
+  // never silently retimes a saved loop, and weak grids remain playable.
+  function loopFor(rule,deck){
+    if(!rule?.enabled || !deck?.grid?.reliable)return null;
+    const start=deck.grid.secondsAt(rule.at),end=deck.grid.secondsAt(rule.at+rule.length);
+    return start>=-1e-8 && end>start && end<=deck.duration+1e-8?rule:null;
+  }
+  return Object.freeze({loopFor,captureBeat:wasm.mleko_carbon_capture_beat,loopBeat:wasm.mleko_carbon_loop_beat,check,compile,frame,conduct,stemFrame,relayPlan,relayFrame,pace,align,arrangement,harmonic,handoff,get current(){return current;}});
 }

@@ -187,10 +187,11 @@ export function mountPanel(score:Score){
         const scenes=id==="sceneLock" && byId("sceneLabel").textContent==="Scenes";
         const title=pair?(running?"Pause both":"Play both"):scenes?"Scenes":
           id==="auto"?button?.textContent?.trim()||label:label;
-        const hint=pair?title+" (Space)":id==="timbreEdit"?"Edit Timbre · "+button?.title:button?.title||title;
+        const held=on && button?.dataset.held;
+        const hint=held?title+" · Paused by "+held.toLowerCase():pair?title+" (Space)":id==="timbreEdit"?"Edit Timbre · "+button?.title:button?.title||title;
         return {
           shape:"Key" as const,ring:ink,label:title,hint,
-          legend:pair?title.toUpperCase():scenes?"SCENES":caption,
+          legend:held?(id==="phraseLock"?"PHR HOLD":"XFR HOLD"):pair?title.toUpperCase():scenes?"SCENES":caption,
           ...(pair?{icon:running?"pause" as const:"play" as const}:{}),
           ...(on!==undefined?{on}:{}),lit:!!(on||running),
           disabled:!button||button.matches(":disabled"),

@@ -202,7 +202,7 @@ export function installScoreAssist({read,replace,current}){
     local:'ink trim tempo origin',carbon:'master cycle',lock:'to pitch offset enabled',
     pace:'speed',phrase:'length search confidence enabled',pair:'weight',cue:'at',
     harmony:'mode limit confidence change enabled',key:'at value',
-    relay:'mode at window fade',
+    hotcue:'pad at',beatloop:'at length enabled',relay:'mode at window fade',
     transition:'to anticipate duration arrive harmony tension bass resolve enabled',
     timbre:'formants bass transients enabled',stem:'gain motion depth mute solo',
     sidechain:'by depth',counterpoint:'enabled',scene:'fade vocals drums bass harmony',
@@ -229,6 +229,8 @@ export function installScoreAssist({read,replace,current}){
     if(prev===':'){
       if((cmd==='scene'||cmd==='arrange')&&roles.includes(field))
         return [...decks,'both','rest',...(cmd==='arrange'?['auto','focus','other','scene']:[])];
+      if(cmd==='hotcue'&&field==='pad')return ['1','2','3','4'];
+      if(cmd==='beatloop'&&field==='length')return ['0.5beat','1beat','2beat','4beat','8beat','16beat'];
       if(cmd==='relay'&&field==='mode')return ['auto','space','impact','blend','fixed'];
       if(field==='by'||field==='to')return cmd==='sidechain'?decks:decks.filter(d=>d!==arg);
       const options={
@@ -241,7 +243,7 @@ export function installScoreAssist({read,replace,current}){
       return Object.hasOwn(options,field)?options[field]:[];
     }
     if(prev==='('){
-      if(['duck','echo','cue','stem','key','sidechain','transition','lock'].includes(cmd))return decks;
+      if(['duck','echo','cue','hotcue','beatloop','stem','key','sidechain','transition','lock'].includes(cmd))return decks;
       if(cmd==='pair')return sections;
       if(cmd==='relay')return roles;
       if(cmd==='arrange')return ['flow',...sections];
@@ -256,6 +258,8 @@ export function installScoreAssist({read,replace,current}){
       duck:'('+a+', by: '+b+'.bass, depth: 0.3)',
       echo:'('+a+', by: '+b+'.hit, delay: 0.5beat, send: 0.3)',
       on:' '+a+'.drop { pull: 0.8, scatter: 0.5, flash: 0.9 }',
+      hotcue:'('+a+', pad: '+(syntax.hotcues[0].indexOf(null)+1||1)+', at: 0beat)',
+      beatloop:'('+(syntax.beatloops[0]?b:a)+', at: 0beat, length: 4beat, enabled: false)',
       cue:'('+a+'.drop, at: 16beat)',pair:'(drop, weight: 1)',
       phrase:'(length: 16beat, search: 32beat, confidence: 0.65, enabled: true)',
       stem:'('+a+'.vocals, gain: 1, motion: veil, depth: 0.85, mute: false, solo: false)',

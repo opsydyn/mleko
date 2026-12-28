@@ -1,4 +1,65 @@
-# Conductor · Stem Relay
+# Conductor · Cue
+
+[Open the offline player](dist/Carbon-Cue.html) · [Starting score](Cue.mleko) · [Typed score editor](evidence/ConductorCueEditor.png) · [Phone layout](evidence/ConductorCuePhone.png) · [Roadmap](ROADMAP.md)
+
+Cue is the standalone Phase 5 instrument. Each deck has four hot cues, a beat loop and pre-fader listening. The center section controls the headphone feed and measures the protected stereo main mix. The release uses Blood/WASM, Web Audio and the existing Effect Knobs library. The main Mleko app stays separate.
+
+![Cue running a beat loop with Deck B selected for headphone preview](evidence/ConductorCueLive.png)
+
+## Try a short set
+
+1. Open **Carbon-Cue.html** in a current desktop browser. Press **Play both** with the bundled pair or drop two [local audio files](FILES.md). Use **Main** for ordinary stereo playback.
+2. Tap **4** on Deck A to store the preceding grid beat. Tap it again to play from there. **CLR** arms a single clear, then press the pad to erase. The first three pads start at beats 0, 8 and 16. White ticks mark saved cues. A weak beat grid shows **NO GRID**. Set the source tempo in **Edit score** to override the estimate.
+3. Press the number under **Beat loop** to repeat from the current grid beat. Use **÷2** and **×2** for half a beat through 16 beats. Press the number again to exit, or strike a pad outside the loop. The round transport's adjacent **Loop** key still repeats the entire recording.
+4. Select **PFL** on B. Start B to hear it in a phones route even when all B stems are out of the main mix. Start with phones level low. The main mute and master knob do not mute the independent pre-fader feed.
+5. Choose **Edit score** to see the new `hotcue` and `beatloop` statements. **Save .mleko** downloads the checked score including loop state, without recordings or headphone routing. Drop the saved file back and choose **Apply score**. [Language and timing details](COMPILER.md#carbon-cue) cover beat units and launch behaviour.
+
+Manual jumps establish a new phase while retaining tempo lock. **PHR HOLD** or **XFR HOLD** means automatic phrase jumps or handoff are suspended. Release the loop or pause both decks and restart after a manual strike to let the score take over. To hear predictive stem transfers, drop [StemRelay.mleko](StemRelay.mleko) on Cue and apply it. The demo starts in repeating adaptive mode, so a one-way transition cannot take over while you learn the pads.
+
+## Monitor routing
+
+| Output | 1 and 2 | 3 and 4 |
+| --- | --- | --- |
+| Main, default | Stereo master | Silent |
+| Cue | Stereo phones replace main on these outputs | Silent |
+| Split | Left mono phones, right mono master | Silent |
+| 4 CH | Stereo master | Stereo phones |
+
+Use **4 CH** only with an interface that exposes four channels and route 3 and 4 to its headphone output. Verify jack assignment at low level before connecting speakers. The button is disabled on stereo-only devices. **Split** needs a suitable breakout cable for separate destinations. **Cue** changes the signal at the speakers if they share outputs 1 and 2. **To main** blends from the selected pre-fader decks at 0% to the master at 100%. Two selected decks contribute equally. With neither selected, the pre-fader side is silent.
+
+## Read the master
+
+L and R show 400 ms RMS and estimated true peaks. Hold values are in dBTP. Hover over each row for numerical RMS, sample peak and true peak. **LUFS M** uses a 400 ms K-weighted window, **LUFS S** uses 3 seconds. **CORR** shows stereo correlation. Negative readings can indicate cancellation in mono. **Clips** counts separate channel excursions reaching 0 dBTP, including reconstructed peaks. **Reset** clears the held maxima and count. The meter stays on the master in every monitor mode.
+
+An inline AudioWorklet observes the output on a parallel branch. **SNAP** indicates periodic analyser snapshots, which may miss peaks during a long display stall. True peak uses 4× interpolation. The readings are engineering estimates. This release has no integrated loudness measurement or certification.
+
+## Phase 5 checks
+
+- The [player test](evidence/conductor-cue-player.json) drives the actual hardware with mouse, keyboard and touch, checks nine widths, edits and saves the score, reopens it and drops a shorter WAV. It checks clock progression, queued audio, meter decay and release of retired voices.
+- [Loop renders](evidence/conductor-cue-loops.json) measure marker spacing, pitch and waveform continuity on independent 120 and 128 BPM grids. Changing only audio just past the loop end produced zero measured leakage. The other deck matched its uninterrupted reference. The [grain test](tests/carbon-stretch.test.mjs) also checks both edges with pitch, timbre and separated stems.
+- [Monitor routing](evidence/conductor-cue-phones.json) checks mono, stereo and four-channel PCM. [Handoff monitoring](evidence/conductor-cue-tap.json) checks an incoming deck before, during and after the transfer, including a two-semitone change and four stems.
+- [Meter calibration](evidence/conductor-cue-meter.json) covers sample and inter-sample peaks, the snapshot fallback and an overload during a 480 ms interface stall. The [master comparison](evidence/conductor-cue-mix.json) compares adaptive and fixed arrangements to Phase 4's standard Conductor. The prior [live handoff](evidence/conductor-relay-live.json) also runs in both directions.
+- [Clean build](evidence/conductor-cue-build.log) includes 115 Blood tests, 654 JavaScript tests, lint and four-instrument parity. The supplied hardware bundle can be verified and used without installing dependencies.
+
+These browser checks used muted Chromium and local fixtures. The managed browser blocked direct file URLs, so the player test supplied the HTML bytes through a local Playwright response with the network disabled. Physical channel assignment, audio interface latency and listening quality are unverified. Beat detection and stem separation remain estimates.
+
+## Rebuild Cue
+
+Use Blood 0.0.19, Node 24, Python with Playwright, and Chromium. Check hashes before replacing any reports.
+
+```sh
+sha256sum --quiet -c CHECKSUMS.sha256
+BLOOD_NO_VERDICT_CACHE=1 ./build.sh
+./verify-cue.sh
+```
+
+For the earlier stereo baseline, run `./verify-cue.sh ../mleko-prism-carbon-relay` with the Phase 4 kit alongside. With no argument the script compares Cue to the standard player built in this tree. To rebuild the TypeScript controls when dependencies are installed, run `npm run build` in `hardware` before rebuilding the player.
+
+## Phase 4 reference
+
+The following release notes describe the earlier standalone players. Historical reports carry their own build identifiers.
+
+## Conductor · Stem Relay
 
 [Open the instrument](dist/Carbon-Relay.html) · [Read the score](StemRelay.mleko) · [Handoff map](evidence/ConductorRelayMap.png) · [Hardware editor](evidence/ConductorRelayEditor.png) · [Phone](evidence/ConductorRelayPhone.png)
 

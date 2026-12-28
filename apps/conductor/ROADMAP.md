@@ -8,8 +8,8 @@ Conductor is an independent prototype. These milestones describe the standalone 
 | 2 | Complete graphical routing, draft audition and score editing. | Implemented in Patchbay |
 | 3 | Harden real-time audio scheduling and memory management. | Implemented in the standalone browser player |
 | 4 | Implement adaptive stem-aware handoff. | Implemented in Stem Relay |
-| 5 | Add hot cues, beat loops, monitoring and professional metering. | Next |
-| 6 | Introduce session persistence and performance recording. | Planned |
+| 5 | Add hot cues, beat loops, monitoring and professional metering. | Implemented in Cue |
+| 6 | Introduce session persistence and performance recording. | Next |
 | 7 | Unify Conductor with the visual instrument and patching engine. | Planned |
 | 8 | Add MIDI, OSC and desktop audio integration. | Planned |
 | 9 | Run endurance tests on physical GPU and audio hardware. | Deferred |
@@ -31,3 +31,7 @@ The [comparison report](evidence/ConductorRealtime.html) covers browser playback
 ## Phase 4 verification
 
 [Stem Relay](StemRelay.mleko) uses four typed policies to transfer vocals, drums, bass and harmony. The [test instructions](README.md#rebuild-and-verify) cover both lead directions, rendered reference signals, local file changes, the hardware editor and legacy mix compatibility.
+
+## Phase 5 verification
+
+[Cue](Cue.mleko) adds two saved pad banks, independent beat loops, local pre-fader monitoring and a stereo master meter. The [verification script](verify-cue.sh) exercises the editor, rendered audio, device routing, timed loop boundaries, meter calibration and the previous handoff. Audio interface and listening tests remain deferred.

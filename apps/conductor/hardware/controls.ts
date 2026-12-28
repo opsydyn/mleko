@@ -3,6 +3,7 @@
 // the score editor, restore from mute and automatic crossfader movement.
 import { mountPanel, type Score, type Clock } from "./panel.ts";
 import { deckSurface, type Transport } from "./decks.ts";
+import { mountPerformance, type PerformancePort } from "./performance.ts";
 import { Knob, Fader, PushButton, capLength } from "@opsydyn/effect-knobs";
 import { BrowserHost } from "effect/ui/html";
 import { Effect, Fiber } from "effect";
@@ -25,8 +26,9 @@ function request(input: HTMLInputElement, value: number) {
   input.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
-export function install(transport: Transport,score:Score) {
+export function install(transport: Transport,score:Score & {performance?:PerformancePort}) {
   let panel: {sync():void,flush():void,clock(value:Clock):void}|undefined;
+  let performanceRack: {sync():void,frame(reduced:boolean):void,reset(i:number):void}|undefined;
   const surfaces: Array<{ frame: (reduced:boolean)=>void, reset: ()=>void }> = [];
   const refresh: Array<() => void> = [];
   let balance = () => {};
@@ -126,6 +128,10 @@ export function install(transport: Transport,score:Score) {
     }
     transport.enableMeters();
     for(const i of [0,1]) surfaces.push(yield* deckSurface(i,transport));
+    if(score.performance){
+      performanceRack=yield* mountPerformance(score.performance);
+      refresh.push(performanceRack.sync);
+    }
     panel=yield* mountPanel(score);
     document.body.classList.add("withHardware");
     surfaces.forEach(deck=>deck.frame(true));
@@ -136,9 +142,15 @@ export function install(transport: Transport,score:Score) {
   window.addEventListener("pagehide", event => {
     if (!event.persisted) Effect.runFork(Fiber.interrupt(fiber));
   });
-  return { syncPanel:()=>panel?.sync(), flush:()=>panel?.flush(),
+  return { syncMeter:()=>performanceRack?.sync(),syncPanel:()=>panel?.sync(), flush:()=>panel?.flush(),
     clock:(value:Clock)=>panel?.clock(value),
     sync: () => refresh.forEach(fn => fn()), balance: () => balance(),
-    frame: (reduced:boolean) => surfaces.forEach(deck=>deck.frame(reduced)),
-    resetDeck: (i:number) => surfaces[i]?.reset() };
+    frame: (reduced:boolean) => {
+      surfaces.forEach(deck=>deck.frame(reduced));
+      performanceRack?.frame(reduced);
+    },
+    resetDeck: (i:number) => {
+      surfaces[i]?.reset();
+      performanceRack?.reset(i);
+    } };
 }

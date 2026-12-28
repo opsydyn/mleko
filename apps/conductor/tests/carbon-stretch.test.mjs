@@ -146,3 +146,27 @@ test('Carbon render batches, seeks and shared memory growth keep deck overlap st
   const [block]=seam.render([.04,.06,0]);
   assert(block.every(v=>v===1));
 });
+
+test('Cue clamps both ends of every resampling window to the loop, including timbre and individual stems',()=>{
+  // A short cut is smaller than the read-ahead for a tuned grain.
+  const region={start:8701,end:14751};
+  const positions=Array.from({length:18},(_,i)=>(region.start+((960*i+17)%6050))/rate);
+  const policy={enabled:true,bass:.7,formants:.7,transients:.8};
+  function take(outside,shift){
+    const l=Float32Array.from({length:27500},(_,j)=>j<region.start || j>=region.end?
+      outside*Math.cos(j*.174):.3*Math.sin(j*.04));
+    const d=attach(audio(l));
+    const parts=[.2,.3,.1,.4].map(g=>{
+      const left=l.map(x=>x*g);
+      return {left,right:left};
+    });
+    return d.render(positions,true,positions.map(()=>shift),false,policy,true,parts,true,region);
+  }
+  for(const pitch of [-4,0,5]){
+    const a=take(0,pitch),b=take(1,pitch);
+    assert.ok(a[0].some(x=>Math.abs(x)>.1));
+    for(const [j,part] of [a,...a.parts].entries()){
+      for(let k=0;k<4;k++)assert.deepEqual(part[k],[b,...b.parts][j][k]);
+    }
+  }
+});

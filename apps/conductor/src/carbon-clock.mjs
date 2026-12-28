@@ -4,7 +4,11 @@ import { createConductorHistory } from './carbon-conductor.mjs';
 // describes one instant on the output clock. The follower is solved against
 // the inverse musical grid on every step. No accumulation of rounded BPMs.
 export function createCarbonClock(core,plan,tracks,resume) {
-  if(core.handoff?.ready(plan) && tracks.every(d=>d.grid?.reliable) &&
+  const loops=tracks.map((d,i)=>plan.performance&&core.loopFor(plan.performance[i].loop,d));
+  const looping=loops.some(Boolean);
+  // Manual repetition owns the two timelines until released. A phrase cut
+  // or a one-way handoff would otherwise consume the loop's source region.
+  if(!looping && !resume?.strike && core.handoff?.ready(plan) && tracks.every(d=>d.grid?.reliable) &&
      (tracks.every(d=>d.playing) || (resume?.phase==='landed' && tracks[plan.transition.to].playing)))
     return core.handoff.clock(core,plan,tracks,resume);
   const leader=plan.master, follower=1-leader;
@@ -17,8 +21,20 @@ export function createCarbonClock(core,plan,tracks,resume) {
   const limit=x=>Math.min(2,Math.max(.5,x));
   const pace=t=>enabled && m.grid && m.grid.reliable!==false
     ? core.pace(m.grid.beatAt(t),plan) : 1;
-  let shift=null,leaderWrapped=false;
-  const phrasing=enabled && plan.phrase?.enabled && core.arrangement;
+  let leaderWrapped=false;
+  function wrap(d,time){
+    const loop=loops[d===a?0:1];
+    if(!loop)return time;
+    const beat=d.grid.beatAt(time);
+    const at=core.loopBeat(beat,loop.at,loop.length);
+    return beat===at?time:Math.max(0,d.grid.secondsAt(at));
+  }
+  if(looping)for(const d of decks)if(d.playing)d.time=wrap(d,d.time);
+  // A deliberate pad strike establishes a new relative phase. Neither the
+  // requested sample nor the other deck moves to acquire the closest beat.
+  let shift=(looping||resume?.strike) && reliable && enabled && m.playing && f.playing
+    ? f.grid.beatAt(f.time)-m.grid.beatAt(m.time):null;
+  const phrasing=!looping && !resume?.strike && enabled && plan.phrase?.enabled && core.arrangement;
   let route=null,edit=0,index=0,review=Infinity;
   function phraseAt(clock,base){
     if(!route || clock>=review){
@@ -39,7 +55,9 @@ export function createCarbonClock(core,plan,tracks,resume) {
   }
   function advance(d,dt) {
     if(!d.playing)return false;
-    d.time+=dt;
+    const next=d.time+dt;
+    d.time=wrap(d,next);
+    if(d.time!==next)return true;
     if(d.time<d.duration)return false;
     if(d.loop)d.time%=d.duration;
     else {d.time=d.duration;d.playing=false;}
@@ -62,6 +80,10 @@ export function createCarbonClock(core,plan,tracks,resume) {
       }else{
         const beat=clock+shift;
         target={beat,time:f.grid.secondsAt(beat)};
+      }
+      if(target && loops[follower]){
+        const time=wrap(f,target.time);
+        if(time!==target.time)target={time,beat:f.grid.beatAt(time)};
       }
       if(target&&phrasing){
         phrase=phraseAt(clock,target.beat-clock);
@@ -97,12 +119,17 @@ export function createCarbonClock(core,plan,tracks,resume) {
     // marker where one of the measured tempos changes.
     const delta=dt*limit(m.speed*pace(m.time+.5*dt*m.rate));
     const crossed=advance(m,delta);
-    leaderWrapped=crossed && m.loop;
-    if(shift===null||crossed){
+    leaderWrapped=crossed && (m.loop||!!loops[leader]);
+    if(shift===null || (crossed&&!loops[leader])){
       advance(f,dt*f.rate);
       shift=null;
     }else{
-      const t=f.grid.secondsAt(m.grid.beatAt(m.time)+shift);
+      // Integrate the follower from the unwrapped leader. Preserve the
+      // relative phase across independent (even half-beat) loop boundaries.
+      const unwrapped=crossed?(leader?row.timeB:row.timeA)+delta:m.time;
+      const target=f.grid.secondsAt(m.grid.beatAt(unwrapped)+shift);
+      const t=wrap(f,target);
+      if(crossed || t!==target)shift=f.grid.beatAt(t)-m.grid.beatAt(m.time);
       if(t>=f.duration){
         if(f.loop)f.time=t%f.duration;
         else {f.time=f.duration;f.playing=false;}
@@ -119,6 +146,7 @@ export function createCarbonClock(core,plan,tracks,resume) {
     // A loop can be shorter than a beat. Never borrow beat zero from
     // the next pass while the clock still reports the outgoing source.
     if(leader?q.timeB<p.timeB:q.timeA<p.timeA)return p;
+    if(looping && (q.timeA<p.timeA || q.timeB<p.timeB))return p;
     const lerp=(x,y)=>Math.abs(y-x)>.025?x:x+(y-x)*u;
     const s={...p,timeA:lerp(p.timeA,q.timeA),timeB:lerp(p.timeB,q.timeB)};
     if(s.reason==='locked'){
@@ -139,5 +167,5 @@ export function createCarbonClock(core,plan,tracks,resume) {
       s.stemBeats=q.stemBeats;
     return s;
   }
-  return {next,interpolate};
+  return {next,interpolate,manual:looping?'Loop':resume?.strike?'Hot cue':null};
 }

@@ -4,6 +4,7 @@ export function carbonSyntax(source) {
   const parts=[], words=[], keys=[], routes=[], reactions=[], decks=[], pace=[], pairs=[], cues=[], overrides=[], scenes=[];
   const roles=['vocals','drums','bass','harmony'],motions=['veil','sparks','rings','threads'];
   const stems=Array(8).fill(null),sidechains=Array(8).fill(null),relays=Array(4).fill(null);
+  const hotcues=[Array(4).fill(null),Array(4).fill(null)],beatloops=[null,null];
   const sections=['flow','buildup','breakdown','drop'],arrangements=Array(4).fill(null);
   const nl=source.includes('\r\n')?'\r\n':'\n';
   const lex=/#[^\r\n]*|"[^"\r\n]*"?|\s+|[A-Za-z_]\w*|\d+(?:\.\d+)?|./gu;
@@ -13,7 +14,7 @@ export function carbonSyntax(source) {
     if(text[0]==='#')kind='comment';
     else if(/^["\d]|^(auto|preserve|compatible|exact|gradual|linear|exchange|blend|impact|space|fixed|native_key|matched_key|none|veil|sparks|rings|threads|both|rest|[A-G]b?_(major|minor)|true|false|peach|ice|rose|gold|cream|lime|orange)$/.test(text))kind='value';
     else if(/^(Deck|beat|ms|s|bpm|st)$/.test(text))kind='unit';
-    else if(/^(score|source|local|carbon|at|duck|echo|on|pace|lock|pair|phrase|cue|harmony|key|transition|relay|timbre|stem|sidechain|counterpoint|scene|conduct|arrange)$/.test(text))kind='command';
+    else if(/^(score|source|local|carbon|at|duck|echo|on|pace|lock|pair|phrase|cue|harmony|key|transition|hotcue|beatloop|relay|timbre|stem|sidechain|counterpoint|scene|conduct|arrange)$/.test(text))kind='command';
     else if(/^\w/.test(text))kind='field';
     const token={text,kind,start:m.index,end:m.index+text.length};
     parts.push(token);
@@ -24,7 +25,7 @@ export function carbonSyntax(source) {
   for(let i=0;i<words.length;i++){
     const cmd=word(i);
     const on=cmd==='on' && word(i+2)==='.' && word(i+4)==='{';
-    if(!on && (word(i+1)!=='(' || !['at','carbon','local','duck','echo','lock','pace','phrase','pair','cue','harmony','key','transition','relay','timbre','stem','sidechain','counterpoint','scene','conduct','arrange'].includes(cmd)))continue;
+    if(!on && (word(i+1)!=='(' || !['at','carbon','local','duck','echo','lock','pace','phrase','pair','cue','harmony','key','transition','hotcue','beatloop','relay','timbre','stem','sidechain','counterpoint','scene','conduct','arrange'].includes(cmd)))continue;
     const begin=i;
     const stmt={start:words[i].start,kind:cmd};
     // Each target uses the local deck's declaration order, even when
@@ -44,7 +45,7 @@ export function carbonSyntax(source) {
     }
     if(cmd==='pair'||cmd==='arrange')stmt.section=words[i+2];
     if(cmd==='arrange' && stmt.section)stmt.section.kind='value';
-    if(cmd==='key')stmt.deck=words[i+2];
+    if(['key','hotcue','beatloop'].includes(cmd))stmt.deck=words[i+2];
     if(cmd==='cue'){stmt.deck=words[i+2];stmt.section=words[i+4];}
     if(cmd==='duck'||cmd==='echo')stmt.target=word(i+2);
     if(on){stmt.deck=word(i+1);stmt.section=words[i+3];}
@@ -55,7 +56,7 @@ export function carbonSyntax(source) {
           words[i-1].kind='field';
           words[i+1].kind='value';
         }
-        if(cmd==='relay')words[i-1].kind='field';
+        if(['relay','hotcue','beatloop'].includes(cmd))words[i-1].kind='field';
         if(word(i-1)==='by'){
           stmt.signal=words[i+3];
           if(cmd==='sidechain' && stmt.signal)stmt.signal.kind='value';
@@ -74,6 +75,11 @@ export function carbonSyntax(source) {
     else if(cmd==='transition')transition=stmt;
     else if(cmd==='relay'){
       if(stmt.index>=0)relays[stmt.index]=stmt;
+    }
+    else if(cmd==='hotcue'||cmd==='beatloop'){
+      const d=decks.findIndex(t=>t.name===stmt.deck?.text),slot=Number(stmt.pad?.text)-1;
+      if(d>=0 && cmd==='beatloop')beatloops[d]=stmt;
+      if(d>=0 && cmd==='hotcue' && Number.isInteger(slot) && slot>=0 && slot<4)hotcues[d][slot]=stmt;
     }
     else if(cmd==='at')keys.push(stmt);
     else if(cmd==='counterpoint')counterpoint=stmt;
@@ -295,6 +301,23 @@ export function carbonSyntax(source) {
     ];
     return insertAfter(after,rule.join(nl+indentOf(after)));
   }
+  function setPad(i,slot,beat){
+    if(!hotcues[i] || !Number.isInteger(slot) || slot<0 || slot>3)return source;
+    const rule=hotcues[i][slot];
+    if(beat===null)return removeStatement(rule);
+    if(rule)return replace([[rule.at,beatText(beat)]]);
+    const after=hotcues[i].filter(Boolean).at(-1)??keys[0];
+    return insertAfter(after,'hotcue('+decks[i].name+', pad: '+(slot+1)+', at: '+beatText(beat)+'beat)');
+  }
+  function setBeatLoop(i,patch){
+    const rule=beatloops[i];
+    if(patch===null)return removeStatement(rule);
+    if(rule)return replace(['at','length','enabled'].filter(k=>patch[k]!==undefined)
+      .map(k=>[rule[k],beatText(patch[k])]));
+    const {at=0,length=4,enabled=false}=patch;
+    return insertAfter(hotcues[i].filter(Boolean).at(-1)??keys[0],
+      'beatloop('+decks[i].name+', at: '+beatText(at)+'beat, length: '+length+'beat, enabled: '+enabled+')');
+  }
   // Bind each relay to its role, irrespective of authoring order or leader.
   // Preview rules first. Handoff and Counterpoint keep their own enable keys.
   function setRelays(enabled){
@@ -401,7 +424,7 @@ export function carbonSyntax(source) {
     if(oldUnit)changes.push([oldUnit,'']);
     return replace(changes);
   }
-  return {parts,keys,routes,reactions,decks,header,lock,pace,phrase,pairs,cues,harmony,overrides,setHarmony,addOverride,removeOverride,
+  return {hotcues,beatloops,setPad,setBeatLoop,parts,keys,routes,reactions,decks,header,lock,pace,phrase,pairs,cues,harmony,overrides,setHarmony,addOverride,removeOverride,
     roles,stems,sidechains,setStem,setSidechain,
     counterpoint,scenes,setCounterpoint,setScene,insertScene,removeScene,
     conduct,arrangements,sections,choices,setConduct,setArrange,
@@ -433,7 +456,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase,monitor)
   const pad=x=>String(x).padStart(2,'0');
   const round=x=>Math.round(x*1000)/1000;
   const label=(key)=>key[0].toUpperCase()+key.slice(1);
-  const filename=()=>draft?.relay?'Carbon-Relay.mleko':draft?.conduct?'Carbon-Conductor.mleko':draft?.counterpoint?'Carbon-Counterpoint.mleko':((draft?.title??'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64)||'Carbon')+
+  const filename=()=>draft?.performance?'Carbon-Cue.mleko':draft?.relay?'Carbon-Relay.mleko':draft?.conduct?'Carbon-Conductor.mleko':draft?.counterpoint?'Carbon-Counterpoint.mleko':((draft?.title??'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64)||'Carbon')+
     (draft?.stems?'-Stems':draft?.timbre?'-Timbre':draft?.transition?'-Handoff':draft?.harmony?'-Harmony':draft?.phrase?'-Phrase':draft?.lock?'-Lock':'')+'.mleko';
   // Keep marker references in source order. The playback plan can sort the
   // same events by beat, and a checked edit can move every token offset.

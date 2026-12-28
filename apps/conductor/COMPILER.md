@@ -1,5 +1,40 @@
 # Mleko compiler and signal routing
 
+## Carbon Cue
+
+[Cue.mleko](Cue.mleko) stores musical positions on each declared Deck. They follow the recording's own beat map, including tempo changes. These statements are optional siblings of `lock`, `scene` and `relay` inside `carbon`.
+
+```mleko
+hotcue(dawn, pad: 1, at: 0beat)
+hotcue(dawn, pad: 2, at: 15.5beat)
+beatloop(dawn, at: 16beat, length: 4beat, enabled: true)
+beatloop(dusk, at: 12beat, length: 0.5beat, enabled: false)
+```
+
+| Value | Blood type and constraint |
+| --- | --- |
+| First argument | Local Deck reference. Declaration order fixes the physical bank even when the leader changes. |
+| `pad` | Integer 1 through 4, unique per deck. Removing the statement clears the pad. |
+| `at` | Absolute beat 0 through 65536, including fractions. Beat zero is the grid origin. |
+| `length` | 0.5, 1, 2, 4, 8 or 16 beats. One loop per deck. |
+| `enabled` | Boolean. An inactive loop retains its anchor and size. |
+
+The unit on a position or length is mandatory. The parser checks the complete score before publishing a new record. `cue(dawn.drop, at: 16beat)` still labels a section for matching. A hot cue launches a recording. The live editor rewrites the affected tokens or inserts or removes one statement. The usual draft, diagnostics, Apply and Save controls cover the new rules.
+
+### Clock and sound
+
+`mleko_carbon_capture_beat` floors the live position to the preceding beat, or half beat for a half-beat loop. An authored loop allows pre-roll, then repeats the half-open interval from `at` to `at + length`. `mleko_carbon_loop_beat` preserves fractional overshoot. The clock computes follower time from the leader's unwrapped increment, then applies each deck's loop independently and updates their relative phase. The inverse tempo map converts positions to seconds. Unreliable grids and regions outside the file bypass looping. The source survives file replacement.
+
+A hot cue starts that deck immediately on the next prepared launch. It preserves the other deck's scheduled position and takes the new relative phase as the starting point for tempo lock. Manual playback holds automatic phrase jumps and predictive handoff during that run. Stop both and restart to re-acquire the score. A loop takes the same priority until released. The two live buttons show **PHR HOLD** and **XFR HOLD** when the respective armed rule is held. The recorded phrase and relay rules stay intact. Pressing a pad outside its active loop disables the loop and launches the pad in one graph replacement. Disabled loop length changes and pad storage leave queued PCM intact.
+
+The clock schedules 100 rows per second. The stretch renderer uses 20 ms hops. Tuning and pitch-preserving grains read across hop boundaries. The renderer reflects window overhang at the cut for every source plane, then the native kernel blends the overlap. This keeps source audio past the cut out of the grain. Effects already in flight can still ring. Cueing has a scheduling lead and a fade, so it does not promise sample-accurate response to a physical button.
+
+### Monitoring and record layout
+
+The pre-fader tap combines the existing time-stretched reference and enabled timbre corrections before stem weights, deck automation or sends. Its voice envelope follows transport replacement and retirement. The protected stereo master feeds a separate meter branch before output selection. The phones mix has its own level and saturation guard, independent of main mute. Device settings and readings never enter the score.
+
+When present, the optional tag is slot 1079. Two eight-double rows begin at 1080 and 1088. Each has four pad beats (−1 means empty), loop present, start, length and enabled. The maximum record is 1096 doubles. Smaller legacy score records remain valid. The compiler clears the extension tag when reusing a sufficiently large buffer for a shorter score.
+
 ## Carbon Conductor
 
 [Conductor.mleko](Conductor.mleko) adds adaptive choices to a Counterpoint score. A single rule sets the decision interval, incoming fade, confidence threshold and bypass. Four more rules define the arrangement for each kind of section. They all live inside the same `carbon` block as the two decks' stem assignments and scenes.

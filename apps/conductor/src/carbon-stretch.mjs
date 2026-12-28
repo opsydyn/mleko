@@ -59,7 +59,10 @@ export function createCarbonStretch(wasm, reserve, refreshViews) {
     // Only the transport opts in. It copies each borrowed channel into a
     // Web Audio buffer before requesting another tile on this attachment.
     // Other callers retain ownership of their returned Float32Arrays.
-    function render(positions,phrase=false,shifts=undefined,glide=false,timbre=undefined,compare=false,parts=undefined,reuse=false) {
+    function render(positions,phrase=false,shifts=undefined,glide=false,timbre=undefined,compare=false,parts=undefined,reuse=false,region=undefined) {
+      if(region && !(Number.isInteger(region.start) && Number.isInteger(region.end) &&
+          region.start>=0 && region.start<region.end && region.end<=buffer.length))
+        throw RangeError('Invalid Carbon loop frame range');
       const count = positions?.length;
       if (!Number.isInteger(count) || count < 1 || count > 128)
         throw RangeError('Use 1 to 128 Carbon grain positions');
@@ -129,11 +132,28 @@ export function createCarbonStretch(wasm, reserve, refreshViews) {
         const speed = last === null ? 1 : (exact - last) / hop;
         const wrap = speed < 0.25 || speed > 2.25;
         const mode = last === null ? 0 : wrap ? (phrase?4:2) : !shift && next === centre && Math.abs(speed-1) < 1e-7 ? 3 : 1;
-        const lo = Math.max(0, first), hi = Math.min(stop, buffer.length);
+        // Grains straddle their 20 ms trigger and the tuning filter can
+        // read even further ahead. Keep all input planes inside the cut.
+        // Reflect the small overhang at each edge rather than splicing a
+        // discontinuity into a grain. Blood crossfades at the clock wrap.
+        const begin=region && centre>=region.start?region.start:0;
+        const end=region?.end??buffer.length;
+        const lo = Math.max(begin, first), hi = Math.min(stop, end);
         if (first < 0 || stop > buffer.length) source.view.fill(0);
         function sample(laneL,laneR) {
           source.view.set(laneL.subarray(lo,hi),lo-first);
           source.view.set(laneR.subarray(lo,hi),plane+lo-first);
+          if(region && (first<begin || stop>end)){
+            const reflect=idx=>{
+              const width=end-begin, period=width*2;
+              const offset=((idx-begin)%period+period)%period;
+              const frame=begin+(offset<width?offset:period-1-offset);
+              source.view[idx-first]=laneL[frame];
+              source.view[plane+idx-first]=laneR[frame];
+            };
+            if(centre>=region.start)for(let j=first;j<lo;j++)reflect(j);
+            for(let j=hi;j<stop;j++)reflect(j);
+          }
           if (shift && wasm.mleko_carbon_resample(raw.ptr,raw.size,bank.ptr,bank.size,
               pitch,exact-centre,tuned.ptr,tuned.size) !== 8 * hop)
             throw Error('Invalid Carbon resampling block');

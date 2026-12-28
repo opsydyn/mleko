@@ -39,7 +39,8 @@ function snapshot(row){
   return evaluate(a.time,b.time,a.playing,b.playing,a.rate,b.rate);
 }
 const monitor=typeof createScoreMonitor==='function'?createScoreMonitor({transport,decks,busy,engine,prepareStems,notify}):undefined;
-window.mleko=Object.freeze({engine,transport,snapshot,
+const performanceControls=typeof installCueSurface==='function'?installCueSurface():undefined;
+window.mleko=Object.freeze({engine,transport,snapshot,performance:performanceControls,
   get memory(){return deckJobs.memory(monitor?.splits);},
   get imports(){return deckJobs.stats;},
   get audition(){return monitor?.snapshot;},
@@ -68,6 +69,7 @@ function change(){
   forecast=preview?.phrase;
   keyPreview=preview?.harmony;
   bridgePreview=preview?.handoff;
+  performanceControls?.transportChanged();
   const both=playingPair();
   $('together').disabled=!decks.every(Boolean);
   const map=$('sceneMap');
@@ -161,7 +163,7 @@ function setPlan(){
   $('routes').replaceChildren(...links);
   change();
 }
-function apply(text,draft,live=false){
+function apply(text,draft,live=false,strike){
   const clocks=decks.map((d,i)=>d?.scan.gridFor(draft.decks[i],draft));
   const next=engine.compile(text);
   if(!next.ok)throw Error(next.message);
@@ -173,7 +175,7 @@ function apply(text,draft,live=false){
     if(grid){decks[i].grid=grid;if(!matched)transport.setGrid(i,grid);}
   });
   if(!live && !justStems)manual=-1;
-  if(matched)transport.configure(next,clocks);
+  if(matched)transport.configure(next,clocks,strike);
   else transport.refresh();
   setPlan();
   if(plan.stems)decks.forEach((d,i)=>{
@@ -183,6 +185,7 @@ function apply(text,draft,live=false){
   if(!live && plan.counterpoint?.enabled)notify((plan.conduct?.enabled?'Rules':'Scenes')+' applied · Following deck '+letters[plan.master]);
   else if(!live && justStems)notify('Stem settings applied');
   else if(!live)notify('Score applied · Auto mix is following deck '+letters[plan.master]);
+  if(!live && performanceControls)for(const i of [0,1])performanceControls.checkRegion(i);
 }
 function liveEdit(text){
   const draft=engine.carbon.check(text);
@@ -324,6 +327,7 @@ function load(i,file){
     decks[i]=deck;
     hardware?.resetDeck(i);
     transport.load(i,buffer,deck.grid,deck.split);
+    performanceControls?.checkRegion(i);
     return true;
   }).catch(()=>{
     if(!disposed)notify('Deck '+letters[i]+' could not read this track. Try WAV, MP3 or FLAC.');
@@ -355,6 +359,7 @@ function drawStrip(i,st){
     const px=event.time/st.duration*w;
     c.fillStyle='#f9edd7';c.beginPath();c.moveTo(px-4,0);c.lineTo(px+4,0);c.lineTo(px,6);c.fill();
   }
+  if(performanceControls)paintCues(c,w,h,i,d,st.duration);
   c.fillStyle='#fff3e4';c.fillRect(min(w-3,pos),0,3,h);
   v.seek.value=st.time;
   put(v.elapsed,fmt(st.time>=st.duration?round(st.duration):st.time));
@@ -564,7 +569,7 @@ document.addEventListener('drop',e=>{
 });
 setPlan();
 if(typeof ConductorHardware!=='undefined')hardware=ConductorHardware.install(transport,{
-  draft:editor.surface,timbre:()=>plan.timbre,edit:adjustTimbre,playing:()=>transport.state(0).playing||transport.state(1).playing
+  performance:performanceControls,draft:editor.surface,timbre:()=>plan.timbre,edit:adjustTimbre,playing:()=>transport.state(0).playing||transport.state(1).playing
 });
 resize();
 const layoutObserver=new ResizeObserver(resize);

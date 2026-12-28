@@ -22,7 +22,7 @@ const clock=(time:number)=>{
 };
 const signed=(v:number)=> (v>0?"+":"") + v.toFixed(Math.abs(v*100-Math.round(v*100))<1e-6?2:3);
 const text=(el:HTMLElement,value:string)=>{ if(el.textContent!==value)el.textContent=value; };
-const levelView=Html.component({
+export const levelView=Html.component({
   name:"DeckChannel", message:Schema.Never, model:Schema.Null,
   props:Schema.Struct({label:Schema.String,level:Schema.Number,peak:Schema.Number,over:Schema.Boolean})
 }).make({

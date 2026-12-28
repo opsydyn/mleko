@@ -36,7 +36,7 @@ export function createCarbonOutput(context){
     output.connect(master);
     return {dry,wet,delay,output};
   }
-  return {master,hold,voice};
+  return {master,ceiling,hold,voice};
 }
 
 // The audio clock owns both independent playheads. Blood evaluates the pair
