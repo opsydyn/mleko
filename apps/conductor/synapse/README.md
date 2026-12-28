@@ -105,3 +105,7 @@ The scheduler runs on the browser thread in cooperative batches, so background t
 ## Synapse Cognition
 
 [Run the separate Cognition console](cognition/README.md) to search local discoveries, compare conflicting guidance and review agent proposals under a typed score.
+
+## Synapse Reasoning
+
+[Run the standalone Reasoning console](reasoning/README.md) to explore questions, challenges and proposed tests and follow the evidence behind a conclusion.

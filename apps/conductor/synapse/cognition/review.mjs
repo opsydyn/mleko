@@ -22,7 +22,7 @@ export function inbox({context,request,sync,loadNotes}){
   }
   function permission(){
     const {policy}=context();
-    $('approve').disabled=working||!!check.conflicts.length&&(policy.cognition.block||!$('ack').checked);
+    $('approve').disabled=working||check.unavailable||!!check.conflicts.length&&(policy.cognition.block||!$('ack').checked);
     $('reject').disabled=working;
   }
   async function show(id){
@@ -38,10 +38,16 @@ export function inbox({context,request,sync,loadNotes}){
     }));
     set('claimTitle',active.title);set('claim',active.body);
     set('attribution',active.origin);set('evidence',active.quote);
+    if(REASONING){
+      const root=notes.find(n=>n.id===active.target);
+      set('relation',active.kind.toUpperCase()+(active.target?' → '+(root?.title??'Conclusion unavailable'):'')+
+        (active.kind==='experiment'?' · Plan only':''));
+    }
     check=assess(active,notes);
+    check.unavailable=!!active.target&&!notes.some(n=>n.id===active.target);
     explain($('judgement'),check,policy.cognition);
     $('risk').hidden=!check.conflicts.length||policy.cognition.block;
-    $('eligible').hidden=!policy.approved;
+    $('eligible').hidden=!policy.approved||REASONING&&active.kind!=='conclusion';
     $('ack').checked=$('mayShare').checked=false;
     set('reviewStatus',check.conflicts.length&&policy.cognition.block?
       'The score blocks approval while conflicts exist.':'Approval saves this note for '+policy.days+' days. Confidence is a heuristic, not a probability.');

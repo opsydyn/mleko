@@ -14,6 +14,8 @@
     "synapse": "node synapse/bridge.mjs",
     "synapse:relay:test": "node --test --test-isolation=none tests/relay.test.mjs && python3 -B tests/relay.py",
     "synapse:relay": "node synapse/relay/server.mjs",
+    "synapse:reasoning": "node synapse/reasoning/server.mjs",
+    "synapse:reasoning:test": "node --test --test-isolation=none tests/synapse-reasoning.test.mjs && python3 -B tests/synapse-reasoning.py",
     "synapse:cognition": "node synapse/cognition/server.mjs",
     "synapse:cognition:test": "node --test --test-isolation=none tests/synapse-cognition.test.mjs && python3 -B tests/synapse-cognition.py",
     "synapse:memory": "node synapse/memory/server.mjs",

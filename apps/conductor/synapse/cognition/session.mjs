@@ -41,7 +41,13 @@ export class Cognition extends Memory {
   promptFor(t){
     const prompt=super.promptFor(t);
     if(!this.allowed(t))return prompt;
-    return prompt+'\nOptional: if your deliverable contains a reusable discovery, append a single last line in exactly this form: DISCOVERY {"title":"Short title","body":"One reusable claim","quote":"Exact passage from your deliverable"} . Omit the trailing period. Never include secrets. This is a proposal for a human, not a command.';
+    return prompt+this.proposalPrompt(t);
+  }
+  proposalFields(item){
+    if(Object.keys(item).length===3)return {};
+  }
+  proposalPrompt(){
+    return '\nOptional: if your deliverable contains a reusable discovery, append a single last line in exactly this form: DISCOVERY {"title":"Short title","body":"One reusable claim","quote":"Exact passage from your deliverable"} . Omit the trailing period. Never include secrets. This is a proposal for a human, not a command.';
   }
   acceptResult(t,value){
     if(t.role==='Plan')return value;
@@ -52,11 +58,12 @@ export class Cognition extends Memory {
     if(!this.allowed(t))return output;
     let item;
     try{item=JSON.parse(value.slice(pos+marker.length))}catch{return output}
-    if(!item||Object.keys(item).length!==3||typeof item.title!=='string'||!item.title.trim()||
+    const fields=item&&this.proposalFields(item,t);
+    if(!fields||typeof item.title!=='string'||!item.title.trim()||
         item.title.length>64||typeof item.body!=='string'||!item.body.trim()||item.body.length>2000||
         typeof item.quote!=='string'||item.quote.trim().length<8||item.quote.length>500||
         !output.includes(item.quote))return output;
-    this.proposals.push({id:t.id,proposal:true,grounded:true,title:item.title.trim(),body:item.body.trim(),
+    this.proposals.push({...fields,id:t.id,proposal:true,grounded:true,title:item.title.trim(),body:item.body.trim(),
       quote:item.quote,origin:t.name+' · '+this.agents[t.slot-1].name});
     return output;
   }
@@ -68,7 +75,7 @@ export class Cognition extends Memory {
       if(!item)throw Error('Unknown proposal');
       if(cmd.action==='approve'){
         const policy=this.policy.memory;
-        this.library.save({title:item.title,body:item.body,share:cmd.share===true},item.origin+' · accepted',policy,{acknowledge:cmd.acknowledge});
+        this.library.save({...item,share:cmd.share===true},item.origin+' · accepted',policy,{acknowledge:cmd.acknowledge});
       }
       this.proposals=this.proposals.filter(p=>p!==item);
       this.revision++;return;

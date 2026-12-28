@@ -13,7 +13,7 @@ const save=(name,text)=>{
 };
 let data,compile,plan,trace,selected,online=false,busy=false,pending,dirty=true;
 let memory;
-const product=COGNITION?'Cognition':MEMORY?'Memory':AUTONOMY?'Autonomy':'Ensemble';
+const product=REASONING?'Reasoning':COGNITION?'Cognition':MEMORY?'Memory':AUTONOMY?'Autonomy':'Ensemble';
 let score=ENSEMBLE,base=0,generation=0,still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ready=()=>data.state==='Ready';
 const agent=i=>data.agents[i-1];
@@ -149,7 +149,7 @@ function action(action){
 async function boot(){
   if(!/^[a-f0-9]{64}$/.test(token))throw Error('Use the private link printed by the server.');
   const bytes=Uint8Array.from(atob(WASM),c=>c.charCodeAt(0));
-  compile=await compiler(bytes,AUTONOMY,MEMORY,COGNITION);
+  compile=await compiler(bytes,AUTONOMY,MEMORY,COGNITION,REASONING);
   const engine=await makeSynapse(bytes),palette=engine.compile(SCORE);
   if(MEMORY)memory=library({engine,palette,request,sync,context:()=>({
     policy:ready()?plan?.memory:data.memory,task:current(),score,ready:ready(),revision:data.revision,attached:data.attached,still,state:data.state,proposals:data.proposals

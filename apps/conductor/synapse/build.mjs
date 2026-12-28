@@ -30,12 +30,12 @@ const page=text('relay/index.html').replace('WORDMARK',()=>text('../assets/wordm
   .replace('/*JS*/',()=>relay.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'));
 write('../dist/Synapse-Relay.html',page);
 console.log('Built Synapse-Relay.html',page.length);
-for(const product of ['Ensemble','Autonomy','Memory','Cognition']){
-const autonomous=product!=='Ensemble',cognition=product==='Cognition',memory=product==='Memory'||cognition;
+for(const product of ['Ensemble','Autonomy','Memory','Cognition','Reasoning']){
+const autonomous=product!=='Ensemble',reasoning=product==='Reasoning',cognition=reasoning||product==='Cognition',memory=product==='Memory'||cognition;
 const ensemble=await build({
   absWorkingDir:process.cwd(),entryPoints:['ensemble/app.mjs'],bundle:true,format:'iife',platform:'browser',target:'es2022',
   minify:true,write:false,define:{WASM:JSON.stringify(read('synapse.wasm').toString('base64')),SCORE:JSON.stringify(text('Synapse.mleko')),
-    COGNITION:JSON.stringify(cognition),MEMORY:JSON.stringify(memory),AUTONOMY:JSON.stringify(autonomous),ENSEMBLE:JSON.stringify(text(product.toLowerCase()+'/'+product+'.mleko'))}
+    REASONING:JSON.stringify(reasoning),COGNITION:JSON.stringify(cognition),MEMORY:JSON.stringify(memory),AUTONOMY:JSON.stringify(autonomous),ENSEMBLE:JSON.stringify(text(product.toLowerCase()+'/'+product+'.mleko'))}
 });
 let template=text('ensemble/index.html');
 if(autonomous)template=template.replaceAll('Ensemble','Autonomy').replace('ENSEMBLE','AUTONOMY').replace('Delegate','Propose').replace('Review','Adapt').replace('Synthesise','Review &amp; deliver');
@@ -49,8 +49,14 @@ if(cognition)template=template.replaceAll('Memory','Cognition').replace('MEMORY'
   .replace('Links show shared keywords.', 'Links indicate related concepts. Coral marks possible conflicts.')
   .replace('Find discoveries by keyword','Search discoveries')
   .replace('<dialog id="editor">',()=>text('cognition/review.html')+'<dialog id="editor">');
+if(reasoning)template=template.replaceAll('Cognition','Reasoning').replace('COGNITION','REASONING')
+  .replace('Links indicate related concepts. Coral marks possible conflicts.', 'Links show evidence or related concepts. Coral marks challenges and possible conflicts.')
+  .replace('<p id="expires">','<div id="trail"></div><p id="expires">')
+  .replace('<label>Title', '<label>Record type<select id="kind"></select></label><label>Conclusion<select id="target"></select></label><label>Title')
+  .replace('<h2 id="claimTitle">','<p id="relation"></p><h2 id="claimTitle">')
+  .replace('This removes the local record.', 'This removes the local record and all its linked evidence, questions and plans.');
 const consoleHtml=template.replace('WORDMARK',()=>text('../assets/wordmark.svg'))
-  .replace('/*STYLE*/',()=>text('style.css')+text('relay/style.css')+(memory?text('memory/style.css'):'')+(cognition?text('cognition/style.css'):'')+'#details,#slots{white-space:pre-wrap}#start{width:100%;background:#83ecd9;color:#0b1528;font-weight:600}')
+  .replace('/*STYLE*/',()=>text('style.css')+text('relay/style.css')+(memory?text('memory/style.css'):'')+(cognition?text('cognition/style.css'):'')+(reasoning?text('reasoning/style.css'):'')+'#details,#slots{white-space:pre-wrap}#start{width:100%;background:#83ecd9;color:#0b1528;font-weight:600}')
   .replace('/*JS*/',()=>ensemble.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'));
 write('../dist/Synapse-'+product+'.html',consoleHtml);
 }

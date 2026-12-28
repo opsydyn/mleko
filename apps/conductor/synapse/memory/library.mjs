@@ -1,5 +1,6 @@
 import {indexNotes,assess} from '../cognition/intelligence.mjs';
 import {explain,inbox} from '../cognition/review.mjs';
+import {setup,fields,renderTrail} from '../reasoning/view.mjs';
 import {stage} from '../stage.mjs';
 
 const $=id=>document.getElementById(id);
@@ -24,6 +25,8 @@ export function library({engine,palette,request,sync,context}){
     $('remember').hidden=!task?.output||task.role==='Plan';
   }
   function reset(){selected.clear();update()}
+  const connected=(a,b)=>REASONING&&(a.target===b.id||b.target===a.id);
+  const rank=(a,b)=>connected(a,b)?101:related(a,b);
   function map(){
     const q=terms($('search').value);
     const query=$('search').value.trim();
@@ -38,7 +41,7 @@ export function library({engine,palette,request,sync,context}){
     }));
     const center=focus??ranked[0];
     shown=center?[center,...ranked.filter(n=>n!==center).sort((a,b)=>
-      related(center,b)-related(center,a)).slice(0,5)]:[];
+      rank(center,b)-rank(center,a)).slice(0,5)]:[];
     text('mapLabel',records.length?ranked.length+' MATCHES · '+shown.length+' ON MAP':'YOUR LIBRARY IS EMPTY');
     dirty=true;
   }
@@ -47,15 +50,20 @@ export function library({engine,palette,request,sync,context}){
     if(records.some(n=>n.expires<=Date.now())){
       records=records.filter(n=>n.expires>Date.now());
       for(const [id,n] of selected)if(n.expires<=Date.now())selected.delete(id);
-      if(focus&&focus.expires<=Date.now())inspect(records[0]?.id);
+      if(REASONING){
+        const roots=new Set(records.map(n=>n.id));
+        records=records.filter(n=>!n.target||roots.has(n.target));
+        index=indexNotes(records,context().policy.cognition);
+        inspect(records.some(n=>n.id===focus?.id)?focus.id:records[0]?.id);
+      }else if(focus&&focus.expires<=Date.now())inspect(records[0]?.id);
       else map();
       update();
     }
     const still=context().still;
     if(dirty||!still&&now-frame>45){
       const nodes=shown.map((n,index)=>({
-        index,agent:n.id,caption:n.title,type:check?.conflicts.some(c=>c.id===n.id)?'error':selected.has(n.id)?'result':n.share?'think':'context',
-        age:5000,load:0,parent:index&&related(shown[0],n)?shown[0].id:null
+        index,agent:n.id,caption:n.title,type:n.kind==='challenge'?'error':n.kind==='support'?'result':check?.conflicts.some(c=>c.id===n.id)?'error':selected.has(n.id)?'result':n.share?'think':'context',
+        age:5000,load:0,parent:index&&rank(shown[0],n)?shown[0].id:null
       }));
       draw(nodes,palette,now,.7,focus?.id,still);frame=now;dirty=false;
     }
@@ -68,17 +76,20 @@ export function library({engine,palette,request,sync,context}){
     if(!focus)return;
     const {policy,ready}=context();
     text('noteTitle',focus.title);text('contents',focus.body);
-    text('sourceNote',focus.origin+' · '+(focus.share?'Shareable':'Local only'));
+    text('sourceNote',(REASONING?focus.kind.toUpperCase()+' · ':'')+focus.origin+' · '+(focus.share?'Shareable':'Local only'));
     text('expires','Expires '+new Date(focus.expires).toLocaleString());
     const attached=selected.has(id);
     if(COGNITION){
       check=assess(focus,records);
       explain($('assessment'),check,policy.cognition);
     }
+    const held=REASONING&&renderTrail(focus,records,policy.reasoning,inspect);
     text('attach',attached?'Detach from next run':'Attach to next run');
     $('attach').disabled=!ready||!policy.approved||!focus.share||!attached&&
       (selected.size>=policy.recall||focus.created+policy.days*86400000<=Date.now());
-    if(COGNITION&&!attached&&(check.confidence<policy.cognition.confidence||policy.cognition.block&&check.conflicts.length)){
+    if(held&&!attached){
+      $('attach').disabled=true;feedback('Contested conclusion. The score holds recall.');
+    }else if(COGNITION&&!attached&&(check.confidence<policy.cognition.confidence||policy.cognition.block&&check.conflicts.length)){
       $('attach').disabled=true;feedback('The score prevents recall of this note.');
     }else if(!policy.approved)feedback('Local access. Edit the score to allow approved sharing.');
     else if(!focus.share)feedback('Saved as local only. This record cannot be attached.');
@@ -94,7 +105,7 @@ export function library({engine,palette,request,sync,context}){
   }
   function previewDraft(){
     const {policy}=context(),body=$('bodyNote').value.trim();
-    const result=assess({body,origin:'Manual'},records);
+    const result=assess({body,origin:'Manual',kind:REASONING?fields().kind:undefined},records);
     const blocked=policy.cognition.block&&result.conflicts.length>0;
     $('storeNote').disabled=blocked||records.length>=policy.capacity;
     preview.replaceChildren();
@@ -113,7 +124,8 @@ export function library({engine,palette,request,sync,context}){
     $('storeNote').disabled=records.length>=policy.capacity;
     text('retention','Saved locally for '+policy.days+' days. '+records.length+' / '+policy.capacity+' records.');
     feedback($('storeNote').disabled?'Library full. Forget a record first.':task?.output.length>2000?'Only the first 2,000 characters are shown. Review before saving.':'');
-    if(COGNITION)previewDraft();
+    if(REASONING)setup(records,focus,policy,previewDraft);
+    else if(COGNITION)previewDraft();
     $('heading').focus();
   }
   async function load(){
@@ -151,13 +163,14 @@ export function library({engine,palette,request,sync,context}){
   $('remember').onclick=()=>open(context().task);
   $('leave').onclick=()=>$('library').close();
   $('library').onclose=()=>{
+    if(REASONING){$('trail').replaceChildren();$('target').replaceChildren()}
     records=[];shown=[];focus=null;index=null;check=null;if(COGNITION){preview.replaceChildren();text('assessment','')}$('matches').replaceChildren();$('newDiscovery').reset();
     for(const id of ['contents','noteTitle','sourceNote','expires'])text(id,'');
   };
   $('newNote').onclick=()=>create();
   $('newDiscovery').onsubmit=e=>{
     e.preventDefault();
-    change({action:'remember',title:$('heading').value,body:$('bodyNote').value,share:$('share').checked,task:source});
+    change({action:'remember',...(REASONING?fields():{}),title:$('heading').value,body:$('bodyNote').value,share:$('share').checked,task:source});
   };
   $('search').oninput=()=>{focus=null;map();inspect(shown[0]?.id)};
   $('related').onclick=()=>{

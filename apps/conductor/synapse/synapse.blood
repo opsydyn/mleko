@@ -220,7 +220,7 @@ pub fn ensemble_compile(source: [u8], mut plan: [u32], mut text: [u8]) -> u32 {
 
 // Autonomy policy ABI: budget, calls, rounds, timeout, sharing, then
 // (role, fixed charge) for each configured slot. Zero means no permission.
-fn autonomy_parse(source: [u8], mut policy: [u32], memory: bool, cognition: bool) fails { Problem } {
+fn autonomy_parse(source: [u8], mut policy: [u32], memory: bool, cognition: bool, reasoning: bool) fails { Problem } {
     let code = std.text.from_utf8_slice(source) catch {
         std.Malformed { at } => { fail Problem { at, message: "Invalid UTF-8" } }
     }
@@ -278,6 +278,25 @@ fn autonomy_parse(source: [u8], mut policy: [u32], memory: bool, cognition: bool
         p.expect("human")?
         p.expect("}")?
     }
+    if reasoning {
+        p.expect("reasoning")?
+        p.expect("{")?
+        p.expect("questions")?
+        if p.take("on")? { policy[26] = 1 }
+        else { p.expect("off")? }
+        p.expect("challenges")?
+        if p.take("on")? { policy[27] = 1 }
+        else { p.expect("off")? }
+        p.expect("experiments")?
+        if p.take("propose")? { policy[28] = 1 }
+        else { p.expect("off")? }
+        p.expect("evidence")?
+        policy[29] = p.number(1.0,20.0,true)?.to_u32()
+        p.expect("contested")?
+        if p.take("hold")? { policy[30] = 1 }
+        else { p.expect("allow")? }
+        p.expect("}")?
+    }
     let seen: [bool; 5] = [false; 5]
     while p.take("allow")? {
         let i = 5+(p.number(1.0,6.0,true)?.to_u64()-1)*2
@@ -305,7 +324,7 @@ fn autonomy_parse(source: [u8], mut policy: [u32], memory: bool, cognition: bool
 pub fn autonomy_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
     if policy.len() < 17 || text.len() < 100 { return 1 }
     for i in 0u64..17 { policy[i] = 0 }
-    autonomy_parse(source, mut policy, false, false) catch {
+    autonomy_parse(source, mut policy, false, false, false) catch {
         Problem { at, message } => {
             copy_text(message, mut text)
             return at.to_u32()+1
@@ -318,7 +337,7 @@ pub fn autonomy_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 
 pub fn memory_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
     if policy.len() < 21 || text.len() < 100 { return 1 }
     for i in 0u64..21 { policy[i] = 0 }
-    autonomy_parse(source, mut policy, true, false) catch {
+    autonomy_parse(source, mut policy, true, false, false) catch {
         Problem { at, message } => {
             copy_text(message, mut text)
             return at.to_u32()+1
@@ -331,7 +350,20 @@ pub fn memory_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
 pub fn cognition_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
     if policy.len() < 26 || text.len() < 100 { return 1 }
     for i in 0u64..26 { policy[i] = 0 }
-    autonomy_parse(source, mut policy, true, true) catch {
+    autonomy_parse(source, mut policy, true, true, false) catch {
+        Problem { at, message } => {
+            copy_text(message, mut text)
+            return at.to_u32()+1
+        }
+    }
+    0
+}
+
+@export("mleko_reasoning_compile")
+pub fn reasoning_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
+    if policy.len() < 31 || text.len() < 100 { return 1 }
+    for i in 0u64..31 { policy[i] = 0 }
+    autonomy_parse(source, mut policy, true, true, true) catch {
         Problem { at, message } => {
             copy_text(message, mut text)
             return at.to_u32()+1

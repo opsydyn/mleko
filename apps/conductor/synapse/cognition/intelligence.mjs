@@ -114,6 +114,7 @@ export function assess(note,others){
   const own=sentences(note.body),conflicts=[],sources=new Set();
   for(const n of others){
     if(n.id===note.id&&note.id)continue;
+    if(['question','experiment'].includes(n.kind)||['question','experiment'].includes(note.kind))continue;
     const other=sentences(n.body);
     let reason;
     for(const a of own){
