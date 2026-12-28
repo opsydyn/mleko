@@ -169,7 +169,7 @@ export async function startBridge({http=8088,udp=9000,player=readFileSync(player
 
 async function main(args){
   const options={};
-  const player=args[0]==='--duplex'?'Duplex':args[0]==='--longplay'?'Longplay':args[0]==='--trace'?'Trace':'Port';
+  const player=args[0]==='--cinema'?'Cinema':args[0]==='--duplex'?'Duplex':args[0]==='--longplay'?'Longplay':args[0]==='--trace'?'Trace':'Port';
   if(player!=='Port'){
     args.shift();
     options.player=readFileSync(new URL('../dist/Carbon-'+player+'.html',import.meta.url));
@@ -177,7 +177,7 @@ async function main(args){
   for(let i=0;i<args.length;i+=2){
     const flag=args[i],value=args[i+1];
     if(!['--http','--udp'].includes(flag)||!/^\d+$/.test(value??''))
-      throw Error('Usage: node tools/port-osc.mjs [--trace|--longplay|--duplex] [--http 8088] [--udp 9000]');
+      throw Error('Usage: node tools/port-osc.mjs [--trace|--longplay|--duplex|--cinema] [--http 8088] [--udp 9000]');
     options[flag.slice(2)]=port(Number(value));
   }
   const bridge=await startBridge(options);

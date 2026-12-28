@@ -21,6 +21,23 @@ export function createCarbonSync(wasm,reserve,refreshViews){
     if(!length)throw RangeError('Invalid stereo take length or sample rate');
     return header.view.slice(0,length);
   }
+  // One reusable output row. Return values are copied before the next
+  // lookup so multiple renders and seeks can share this engine safely.
+  const film=reserve(Float64Array,3);
+  function video(frames,rate){
+    if(!Number.isSafeInteger(frames)||!Number.isSafeInteger(rate))
+      throw RangeError('Expected integer recording length and sample rate');
+    const count=wasm.mleko_sync_video_count(frames,rate);
+    if(!count)throw RangeError('Invalid recording length, sample rate or video duration');
+    function at(index){
+      refreshViews();
+      if(!Number.isSafeInteger(index)||!wasm.mleko_sync_video_frame(frames,rate,index,film.ptr,film.size))
+        throw RangeError('Video frame outside the recording');
+      const [sample,us,duration]=film.view;
+      return {sample,us,duration};
+    }
+    return Object.freeze({count,at});
+  }
   function timeline(data,totalFrames){
     if(!(data instanceof Float64Array)||!data.length||data.length%3||
        !Number.isSafeInteger(totalFrames)||totalFrames<=0)
@@ -65,5 +82,5 @@ export function createCarbonSync(wasm,reserve,refreshViews){
       return beat;
     };
   }
-  return Object.freeze({packet,offset,wavHeader,timeline});
+  return Object.freeze({packet,offset,wavHeader,timeline,video});
 }

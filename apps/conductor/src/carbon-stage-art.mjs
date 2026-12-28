@@ -155,10 +155,10 @@ export async function createCarbonStageArt(canvas, binary) {
     }
   }
 
-  function resize(){
-    const width=canvas.clientWidth,height=canvas.clientHeight;
+  function resize(fixed){
+    const width=fixed?.width??canvas.clientWidth,height=fixed?.height??canvas.clientHeight;
     if (!width || !height) {w=h=0;return;}
-    const d=min(2,devicePixelRatio||1, sqrt(3840*2160/(width*height)));
+    const d=fixed?.width?1:min(2,devicePixelRatio||1, sqrt(3840*2160/(width*height)));
     if(w===width && h===height && ratio===d)return;
     w=width;h=height;canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);
     c.setTransform(d,0,0,d,0,0);

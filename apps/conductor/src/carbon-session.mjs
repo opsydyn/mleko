@@ -2,8 +2,9 @@
 // (20 bytes, little endian), then UTF-8 JSON. v1 keeps the score inline.
 // v2 stores {size,crc} in source and follows the header with raw UTF-8
 // .mleko bytes. v3 adds the recorded score (only if different), sample
-// clock and optional chronological controller stream. The original deck
-// files A, B and stereo take come last in every version.
+// clock and optional chronological controller stream. v4 follows those
+// with the post-recording score (when distinct), visual rows and section
+// grids. The original decks A, B and stereo take come last in every version.
 // CRC32 catches accidental damage. Audio decoding and grid checks belong to
 // the player's staging step, before either live deck is replaced.
 export function createCarbonSession(check, db, name='mleko.conductor.session'){
@@ -115,7 +116,7 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
     }
     return value;
   }
-  async function readScore(body,expected){
+  async function readText(body,expected,what){
     // Preserve a leading BOM and carry partial characters across slices.
     const utf8=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}),parts=[];
     let actual;
@@ -123,10 +124,10 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
       actual=await checksum(body,bytes=>parts.push(utf8.decode(bytes,{stream:true})));
       parts.push(utf8.decode());
     }catch(error){
-      if(error instanceof TypeError)throw new Error('Damaged session score (invalid UTF-8)');
+      if(error instanceof TypeError)throw new Error('Damaged '+what+' (invalid UTF-8)');
       throw error;
     }
-    requireValue(actual===expected,'Damaged session score');
+    requireValue(actual===expected,'Damaged '+what);
     return parts.join('');
   }
   // Only the two canonical recorder headers are accepted. Check every
@@ -155,10 +156,50 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
     return {frames,sampleRate:rate,seconds:frames/rate,format:rf?'RF64':'RIFF'};
   }
 
+  const sceneWidth=24;
+  function validateScenes(rows,frames){
+    const why='Invalid recorded scenes';
+    requireValue(rows instanceof Float64Array && rows.length%sceneWidth===0 && rows[0]===0,why);
+    let last=-1;
+    for(let i=0;i<rows.length;i+=sceneWidth){
+      requireValue(integer(rows[i],0,frames-1) && rows[i]>last &&
+        valid(rows[i+1],0,1e6) && integer(rows[i+2],0,31) && integer(rows[i+3],0,1),why);
+      for(let j=4;j<sceneWidth;j++){
+        const v=rows[i+j];
+        requireValue(valid(v,0,1) || (j>=13 && v===-1),why);
+      }
+      last=rows[i];
+    }
+  }
+  function sectionGrids(grids){
+    const why='Invalid recorded section grids';
+    requireValue(Array.isArray(grids) && grids.length===2,why);
+    // Project just the timing and section data, never deck objects or PCM.
+    return Array.from(grids,grid=>{
+      requireValue(object(grid) && valid(grid.duration,0,1e6) && Array.isArray(grid.events),why);
+      return {duration:grid.duration,events:Array.from(grid.events,event=>{
+        requireValue(object(event),why);
+        const {kind,time,end,confidence}=event;
+        requireValue(['flow','buildup','breakdown','drop'].includes(kind) &&
+          valid(time,0,1e6) && valid(end,0,1e6) && valid(confidence,0,1),why);
+        return {kind,time,end,confidence};
+      })};
+    });
+  }
+  async function readGrids(body,expected){
+    const text=await readText(body,expected,'recorded section grids');
+    let grids;
+    try{grids=JSON.parse(text);}
+    catch{throw new Error('Invalid recorded section grids');}
+    return sectionGrids(grids);
+  }
+
   // The take has its own clock, independent of the current draft. Anchors
   // are (frame, beat, jump). Moves are (frame, lane, value) in input order.
   // Never sort simultaneous gestures, including a release and new touch.
-  function validateTable(rows,frames,moves){
+  function validateTable(rows,frames,kind){
+    if(kind==='scenes')return validateScenes(rows,frames);
+    const moves=kind==='moves';
     const why=moves?'Invalid recorded movements':'Invalid recorded clock';
     requireValue(rows instanceof Float64Array && rows.length%3===0 && (moves||rows[0]===0),why);
     let last=-1;
@@ -171,10 +212,10 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
       last=frame;
     }
   }
-  // Serialize binary64 triples explicitly in little-endian order. The
+  // Serialize binary64 rows explicitly in little-endian order. The
   // temporary buffer is reused after each Blob constructor snapshots it.
-  function writeTable(rows,frames,moves){
-    validateTable(rows,frames,moves);
+  function writeTable(rows,frames,kind){
+    validateTable(rows,frames,kind);
     const chunks=[],buffer=new ArrayBuffer(Math.min(rows.byteLength,MiB));
     const view=new DataView(buffer);
     let sum=0;
@@ -187,9 +228,11 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
     }
     return {blob:new Blob(chunks),desc:{size:rows.byteLength,crc:sum}};
   }
-  async function readTable(body,expected,frames,moves){
-    const why=moves?'Damaged recorded movements':'Damaged recorded clock';
-    requireValue(body.size%24===0 && (moves||body.size/24<=frames+1),why);
+  async function readTable(body,expected,frames,kind){
+    const width=kind==='scenes'?sceneWidth:3;
+    const why='Damaged recorded '+(kind==='moves'?'movements':kind);
+    const count=body.size/(width*8);
+    requireValue(Number.isInteger(count) && (kind==='moves'||count<=frames+(kind==='clock'?1:0)),why);
     const rows=new Float64Array(body.size/8);
     const raw=new Uint8Array(rows.buffer);
     let offset=0;
@@ -199,14 +242,14 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
       for(let i=0;i<rows.length;i++)rows[i]=view.getFloat64(i*8,true);
     }
     requireValue(sum===expected,why);
-    validateTable(rows,frames,moves);
+    validateTable(rows,frames,kind);
     return rows;
   }
   async function pack(input){
     const data=snapshot(input),parts=[];
     const sync=input.sync;
     const linked=sync!==undefined && sync!==null;
-    const version=linked?3:data.source.length>maxInline?2:1;
+    const version=sync?.cinema!=null?4:linked?3:data.source.length>maxInline?2:1;
     let size=0;
     function put(blob){
       size+=blob.size;
@@ -229,13 +272,30 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
       if(!same)validateScore(sync.source);
       const {frames,sampleRate}=info;
       const attached=same?null:await score(sync.source);
-      const clock=writeTable(sync.anchors,frames,false);
+      const clock=writeTable(sync.anchors,frames,'clock');
       put(clock.blob);
       data.sync={frames,sampleRate,source:attached,anchors:clock.desc};
       if(sync.moves!==undefined){
-        const moves=writeTable(sync.moves,frames,true);
+        const moves=writeTable(sync.moves,frames,'moves');
         put(moves.blob);
         data.sync.moves=moves.desc;
+      }
+      if(version===4){
+        requireValue(object(sync.cinema),'Invalid Cinema session');
+        const {score:film,rows,grids}=sync.cinema;
+        checkSource(film);
+        // The current draft and pre-punch score are already checked.
+        // Attach a third score only after subsequent edits made it distinct.
+        let ref;
+        if(film===input.source)ref='source';
+        else if(film===sync.source)ref='sync';
+        else {validateScore(film);ref=await score(film);}
+        const scenes=writeTable(rows,frames,'scenes');
+        put(scenes.blob);
+        const gridBody=new Blob([JSON.stringify(sectionGrids(grids))]);
+        requireValue(gridBody.size<=maxFile,'Recorded section grids too large');
+        put(gridBody);
+        data.sync.cinema={score:ref,rows:scenes.desc,grids:{size:gridBody.size,crc:await checksum(gridBody)}};
       }
     }
     async function attachment(blob,take=false){
@@ -267,7 +327,7 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
     const view=new DataView(await blob.slice(0,prefix).arrayBuffer());
     requireValue([...magic].every((c,i)=>view.getUint8(i)===c.charCodeAt(0)),'Choose a .mleko-session file');
     const version=view.getUint32(8,true);
-    requireValue(integer(version,1,3),'Unsupported session version');
+    requireValue(integer(version,1,4),'Unsupported session version');
     const count=view.getUint32(12,true);
     requireValue(count>0 && count<=maxHeader && count+prefix<=blob.size,'Invalid session header size');
     const bytes=new Uint8Array(await blob.slice(prefix,prefix+count).arrayBuffer());
@@ -277,7 +337,8 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
     catch{throw new Error('Invalid session header');}
     let cursor=prefix+count;
     requireValue(object(parsed),'Invalid session');
-    requireValue(version===3?object(parsed.sync):parsed.sync==null,'Invalid session version for recorded clock');
+    requireValue(version>=3?object(parsed.sync):parsed.sync==null,'Invalid session version for recorded clock');
+    requireValue(version===4?object(parsed.sync.cinema):parsed.sync?.cinema==null,'Invalid session version for recorded scenes');
     function next(desc,lo,hi,why,type=''){
       requireValue(object(desc) && integer(desc.size,lo,hi) && integer(desc.crc,0,0xffffffff) &&
         desc.size<=blob.size-cursor,why);
@@ -287,23 +348,32 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
     }
     async function score(desc){
       const body=await next(desc,1,maxScore,'Invalid session score attachment');
-      return readScore(body,desc.crc);
+      return readText(body,desc.crc,'session score');
     }
     if(version>=2)parsed.source=await score(parsed.source);
     else requireValue(typeof parsed.source==='string' && parsed.source.length<=maxInline,'Invalid session score');
     const data=snapshot(parsed),plan=validateScore(data.source);
     let syncPlan;
-    if(version===3){
+    if(version>=3){
       const {frames,sampleRate,source,anchors,moves}=parsed.sync;
       requireValue(object(data.take) && integer(frames,1,maxTotal) && integer(sampleRate,8000,384000) &&
         integer(data.take.size,50,blob.size) && frames<=(data.take.size-44)/6,'Invalid recorded take timing');
       const text=source===null?data.source:await score(source);
       syncPlan=text===data.source?plan:validateScore(text);
       const clock=await next(anchors,24,maxTotal,'Invalid recorded clock');
-      data.sync={source:text,anchors:await readTable(clock,anchors.crc,frames,false)};
+      data.sync={source:text,anchors:await readTable(clock,anchors.crc,frames,'clock')};
       if(moves!==undefined){
         const events=await next(moves,0,maxTotal,'Invalid recorded movements');
-        data.sync.moves=await readTable(events,moves.crc,frames,true);
+        data.sync.moves=await readTable(events,moves.crc,frames,'moves');
+      }
+      if(version===4){
+        const {score:ref,rows,grids}=parsed.sync.cinema;
+        const film=ref==='source'?data.source:ref==='sync'?text:await score(ref);
+        if(film!==data.source && film!==text)validateScore(film);
+        const sceneBody=await next(rows,sceneWidth*8,maxTotal,'Invalid recorded scenes');
+        const scenes=await readTable(sceneBody,rows.crc,frames,'scenes');
+        const gridBody=await next(grids,1,maxFile,'Invalid recorded section grids');
+        data.sync.cinema={score:film,rows:scenes,grids:await readGrids(gridBody,grids.crc)};
       }
     }
     async function attachment(desc,take=false){

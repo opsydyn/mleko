@@ -62,3 +62,9 @@ The [comparison report](evidence/ConductorRealtime.html) covers browser playback
 [Duplex](Duplex.mleko) links the 24-bit stereo recorder to Longplay’s gesture lanes. A version 3 session retains the applied score, recording-time score, sample-to-beat map, chronological movements and stereo take. The recorder plays back the captured performance through seeks and repeated loops. The gesture rack replays the edited beat-based score. Duplex supersedes the earlier Take duration, WAV size and session size cutoffs. The [format reference](COMPILER.md#linked-recording-in-duplex) covers RF64, storage requirements and compatibility.
 
 The [player checks](tests/conductor-duplex-player.py) exercise linked recording and session recall. The [offline endurance check](tests/conductor-duplex-endurance.py) crosses the former 15-minute and 256 MiB limits with deterministic stereo input. The [RF64 session check](tests/duplex-session-rf64.mjs) verifies export and recall beyond 4 GiB using repeated immutable test blocks. Physical Mac recording, controller latency, listening and GPU endurance remain open under phase 9.
+
+## Stage recording and movie export
+
+[Cinema](Cinema.mleko) records the visual controls, two deck envelopes, section maps, projection leader and motion state alongside Duplex audio and automation. Its [version 4 session](COMPILER.md#cinema-video-clock) keeps the recorded stage separate from later edits. **Movie** renders 1920 × 1080 at 60 fps and includes the original stereo PCM and a copy of the recorded score in a seekable Matroska file. **To disk** supports direct sequential writes and patches the seek table on completion.
+
+[Video checks](verify-cinema.sh) cover the Blood clock, section tracking, real WebCodecs exports and simulated multi-hour offsets. Real-time 60 fps display on physical hardware, long-run thermal performance and the native file picker remain unverified.

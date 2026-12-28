@@ -2,9 +2,10 @@
 // transport state and optional local device slot separate from the DSL.
 function installTakeSurface(){
   const io=transport.takeIO();
+  const cinema=typeof installCinema==='function'?installCinema():null;
   const duplex=typeof installDuplex==='function';
   const longplay=typeof installLongplay==='function';
-  const session=createCarbonSession(engine.carbon.check,undefined,duplex?'mleko.conductor.duplex':longplay?'mleko.conductor.longplay':
+  const session=createCarbonSession(engine.carbon.check,undefined,cinema?'mleko.conductor.cinema':duplex?'mleko.conductor.duplex':longplay?'mleko.conductor.longplay':
     typeof installTrace==='function'?'mleko.conductor.trace':typeof installPort==='function'?'mleko.conductor.port':
     hasStage?'mleko.conductor.stage':undefined);
   let slot=null,storage=false,operation='',message='',error=null;
@@ -21,6 +22,7 @@ function installTakeSurface(){
     const rate=live?r.sampleRate:take?.sampleRate??r.sampleRate;
     const offset=live?length:preview?.frame()??cue;
     const state=live?(writing?'L/R + SCORE':'STEREO'):take?.sync?'SYNCED':take?'STEREO':linked()?'L/R + SCORE':'STEREO';
+    cinema?.update(live,linked());
     put($('duplexMode'),state);
     put($('duplexFormat'),live?(r.storage==='opfs'?'DISK':'BUFFER'):(take?.format??'24 BIT'));
     put($('duplexTime'),elapsed((scrubbing?cursor.valueAsNumber:offset)/rate));
@@ -70,7 +72,7 @@ function installTakeSurface(){
       anchors:(take?.sync?.anchors.length??0)/3,moves:(take?.sync?.moves?.length??0)/3,
       queued:preview?.queued??0,
       frames:active?r.frames:take?.frames??0,mode:active?r.mode:take?.mode??r.mode,
-      limitSeconds:r.limitSeconds
+      limitSeconds:r.limitSeconds,film:cinema?.read()
     };
   }
   async function updateSlot(){
@@ -84,9 +86,9 @@ function installTakeSurface(){
     URL.revokeObjectURL(url);
     urls.get(url)?.();urls.delete(url);
   }
-  function download(blob,name){
+  function download(blob,name,remove){
     const url=URL.createObjectURL(blob);
-    urls.set(url,take?.pin?.());
+    urls.set(url,remove??take?.pin?.());
     const link=document.createElement('a');
     link.href=url;link.download=name;
     link.click();
@@ -96,7 +98,7 @@ function installTakeSurface(){
   function abortLink(){
     if(!writing)return;
     transport.observeTake(null);writing=null;
-    traceControls?.endLinked(false);
+    cinema?.disarm();traceControls?.endLinked(false);
   }
   function complete(result){
     const captured=writing;
@@ -104,13 +106,15 @@ function installTakeSurface(){
     if(captured){
       transport.observeTake(null);writing=null;
       try{
-        take.sync=captured.finish(result);
+        take.sync=captured.finish(result,cinema?.disarm());
         reader=createDuplexReader(engine,take.sync,take.frames);
       }finally{
         if(!traceControls.endLinked(true))error='Stereo saved. Use Parts to save the oversized score.';
       }
     }
-    message=take.sync?'Stereo and gestures ready · PLAY follows the take':'Take ready · 24-bit stereo WAV';
+    if(take.sync?.cinema)take.sync.cinema.score=source;
+    cinema?.set(take);
+    message=take.sync?.cinema?'Stage, stereo and score ready · Movie exports 1080p60':take.sync?'Stereo and gestures ready · PLAY follows the take':'Take ready · 24-bit stereo WAV';
     notify(error||message);
   }
   function stopPreview(){
@@ -118,7 +122,7 @@ function installTakeSurface(){
     if(!preview)return;
     const player=preview;
     preview=null;player.stop();cue=0;
-    stageControls?.reset();sync();refresh();
+    stageControls?.reset();sync();traceControls?.panelChanged();refresh();
   }
   async function replay(){
     if(preview){stopPreview();return;}
@@ -132,7 +136,7 @@ function installTakeSurface(){
       if(e){error=e.message;notify(error);sync();}
     });
     preview=player;
-    stageControls?.reset();sync();refresh();
+    stageControls?.reset();sync();traceControls?.panelChanged();refresh();
     try{await player.play(cue);}
     catch(e){if(preview===player){stopPreview();throw e;}}
   }
@@ -148,7 +152,9 @@ function installTakeSurface(){
     if(!preview)return;
     rail();
     if(!reader)return;
-    return reader(preview.frame());
+    const value=reader(preview.frame());
+    if(cinema)value.cinema=cinema.shot(value);
+    return value;
   }
   function snapshotSession(){
     hardware?.flush();
@@ -195,6 +201,7 @@ function installTakeSurface(){
     transport.enablePerformance().meter.reset();
     reader=restoredReader;cue=0;
     take=saved.take?{...saved.takeInfo,blob:saved.take,mode:'session',storage:'session',sync:saved.sync}:null;
+    cinema?.set(take);
     recorder.clear();
     setPlan();
     hardware?.sync();
@@ -204,10 +211,17 @@ function installTakeSurface(){
     return true;
   }
   async function act(action,file){
+    if(cinema&&action==='cancelMovie')return cinema.cancel();
     if(closed || stopping || operation || ($('studio').open&&action!=='stop') || (capturing()&&action!=='stop'))return false;
     if(action!=='stop' && (busy.some(Boolean)||!decks.every(Boolean)))return false;
     error=null;message='';
     try{
+      if(cinema&&(action==='movie'||action==='disk')){
+        if(!reader||!take?.sync?.cinema||preview)return false;
+        operation=action;
+        sync();
+        return await cinema.movie(take,reader,action==='disk',download);
+      }
       if(action==='record'){
         if(preview)return false;
         if(linked()){
@@ -216,10 +230,11 @@ function installTakeSurface(){
           writing=createDuplexMap(engine.sync,context.sampleRate,baseline);
           transport.observeTake(writing);
           traceControls.beginLinked(writing);
+          cinema?.arm();
         }
         await recorder.start();
         if(!closed && recorder.state.status==='recording'){
-          message=writing?'Recording stereo and gestures · STOP keeps both':'Recording the stereo master';
+          message=cinema&&writing?'Recording stage, stereo and gestures':writing?'Recording stereo and gestures · STOP keeps both':'Recording the stereo master';
           return true;
         }
         return false;
@@ -237,7 +252,7 @@ function installTakeSurface(){
       if(action==='play'){await replay();return true;}
       if(action==='wav'){
         if(!take)throw Error('Record a take first');
-        download(take.blob,duplex?'Conductor-Duplex.wav':'Conductor-Take.wav');return true;
+        download(take.blob,cinema?'Conductor-Cinema.wav':duplex?'Conductor-Duplex.wav':'Conductor-Take.wav');return true;
       }
       if(!['save','export','forget','restore','open'].includes(action))return false;
       const held=take?.sync&&traceControls?.read().recovery&&['save','export'].includes(action);
@@ -265,7 +280,7 @@ function installTakeSurface(){
         await updateSlot();
         message='Session saved in this browser';
       }else{
-        download(blob,duplex?'Conductor-Duplex.mleko-session':longplay?'Conductor-Longplay.mleko-session':traceControls?'Conductor-Trace.mleko-session':
+        download(blob,cinema?'Conductor-Cinema.mleko-session':duplex?'Conductor-Duplex.mleko-session':longplay?'Conductor-Longplay.mleko-session':traceControls?'Conductor-Trace.mleko-session':
           portControls?'Conductor-Port.mleko-session':hasStage?'Conductor-Stage.mleko-session':'Conductor-Take.mleko-session');
         message='Exported the score, deck setup and audio';
       }
@@ -297,11 +312,11 @@ function installTakeSurface(){
       if(capturing())void act('stop');
       return;
     }
-    closed=true;
+    cinema?.disarm();cinema?.cancel();closed=true;
     for(const url of urls.keys())revoke(url);
     urls.clear();transport.observeTake(null);writing=null;recorder.dispose();take=reader=null;
   }
-  return Object.freeze({act,read,stopPreview,seek,playback,rail,
+  return Object.freeze({act,read,cinema,stopPreview,seek,playback,rail,
     sample:frame=>reader?.(frame),
     get playing(){return !!preview;},get capturing(){return capturing();},suspend,transportChanged,
     get restoring(){return restoring();}});

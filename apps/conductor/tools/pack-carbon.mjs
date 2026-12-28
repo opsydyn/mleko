@@ -1,4 +1,8 @@
 import {createCarbonSync} from '../src/carbon-sync.mjs';
+import {createCinemaTape,createCinemaScene} from '../src/carbon-cinema.mjs';
+import {createCarbonMatroska} from '../src/carbon-matroska.mjs';
+import {renderCarbonFilm} from '../src/carbon-film.mjs';
+import {openCinemaOutput} from '../src/carbon-movie.mjs';
 import {createDuplexMap,createDuplexReader,createDuplexPlayback} from '../src/carbon-duplex.mjs';
 // Package a dedicated Carbon surface with the same compiler and audio analysis
 // as the rest of the offline studio. No server or import maps are required.
@@ -56,9 +60,10 @@ const extraStyles=['rehearsal','patch','scene-tools','assist','selector'].map(na
 const track = JSON.parse(text('assets/track.json'));
 const wasm = readFileSync('dist/mleko.wasm');
 const engine = await makeEngine(wasm,track);
-for(const name of ['Carbon','Lock','Phrase','Harmony','Handoff','Timbre','Stems','Counterpoint','Conductor','Relay','Cue','Take','Stage','Port','Trace','Longplay','Duplex']){
+for(const name of ['Carbon','Lock','Phrase','Harmony','Handoff','Timbre','Stems','Counterpoint','Conductor','Relay','Cue','Take','Stage','Port','Trace','Longplay','Duplex','Cinema']){
 const matched=name!=='Carbon';
-const duplex=name==='Duplex';
+const cinema=name==='Cinema';
+const duplex=name==='Duplex'||cinema;
 const longplay=name==='Longplay'||duplex;
 const trace=name==='Trace'||longplay;
 const port=name==='Port'||trace;
@@ -72,8 +77,8 @@ if(!plan.ok || plan.kind!=='carbon') throw Error(plan.message ?? 'Missing Carbon
 const parts={
   HARDWARE:hardware?text('hardware/controls.js').replace(/<\/script/gi,'<\\/script'):'',
   CSS:text('src/carbon.css')+'\n'+text('src/carbon-editor.css')+'\n'+text('src/carbon-matches.css')+'\n'+text('src/carbon-keys.css')+'\n'+text('src/carbon-handoff.css')+'\n'+text('src/carbon-timbre.css')+'\n'+text('src/carbon-stems.css')+'\n'+text('src/carbon-counterpoint.css')+'\n'+text('src/carbon-conductor.css')+(hardware?'\n'+text('src/carbon-hardware.css')+'\n'+text('src/carbon-panel.css')+'\n'+text('src/carbon-studio.css')+'\n'+text('src/carbon-routing-hardware.css')+'\n'+text('src/carbon-banks.css')+'\n'+text('src/carbon-inspector.css')+'\n'+extraStyles:'')+(cue?'\n'+text('src/carbon-cue.css'):'')+(take?'\n'+text('src/carbon-take.css'):'')+
-    (stage?'\n'+text('src/carbon-stage.css')+'\n'+text('src/carbon-stage-patch.css'):'')+(port?'\n'+text('src/carbon-port.css'):'')+(trace?'\n'+text('src/carbon-trace.css'):'' ),
-  TRACE:trace?text('src/carbon-trace.html').replace('<!--DUPLEX-->',duplex?text('src/carbon-duplex.html'):''):'',
+    (stage?'\n'+text('src/carbon-stage.css')+'\n'+text('src/carbon-stage-patch.css'):'')+(port?'\n'+text('src/carbon-port.css'):'')+(trace?'\n'+text('src/carbon-trace.css'):'' )+(cinema?text('src/carbon-cinema.css'):''),
+  TRACE:trace?text('src/carbon-trace.html').replace('<!--DUPLEX-->',duplex?text('src/carbon-duplex.html')+(cinema?text('src/carbon-cinema.html'):''):''):'',
   STAGE:stage?'<div id="stageExpand"></div>':'',
   CAPTION:stage?'<span id="stageCaption"></span>':'',
   PROJECTOR:stage?'<div id="projector" role="dialog" aria-label="Expanded Stage" aria-modal="true" tabindex="-1" hidden><button id="projectorBack" type="button" aria-keyshortcuts="F Escape">Back to decks</button></div>':'',
@@ -82,13 +87,13 @@ const parts={
   SCORE:inline(source),
   WASM:inline(wasm.toString('base64')),
   DEMOS:inline(['loop','last-ride'].map(name=>readFileSync('assets/'+name+'.mp3').toString('base64'))),
-  LIB:[...(take?[createCarbonSync,createCarbonSession,createCarbonRecorder,prepareCarbonRecall,createDuplexPlayback,createDuplexMap,createDuplexReader]:[]),...(cue?[createCarbonPhones,createCarbonMeter]:[]),createCarbonHandoff,createCarbonTonal,createCarbonHarmonic,createCarbonPhrase,createCarbonArrangement,createCarbonCore,createCarbonImports,createCarbonDeck,createCarbonDrift,createCarbonStretch,createCarbonSplit,createAbsence,createCarbonOutput,createCarbonTransport,createConductorHistory,createConductorReader,createCarbonClock,createLockedTransport,createCarbonArt,carbonSyntax,installCarbonEditor,
+  LIB:[...(cinema?[createCinemaTape,createCinemaScene,createCarbonMatroska,renderCarbonFilm,openCinemaOutput]:[]),...(take?[createCarbonSync,createCarbonSession,createCarbonRecorder,prepareCarbonRecall,createDuplexPlayback,createDuplexMap,createDuplexReader]:[]),...(cue?[createCarbonPhones,createCarbonMeter]:[]),createCarbonHandoff,createCarbonTonal,createCarbonHarmonic,createCarbonPhrase,createCarbonArrangement,createCarbonCore,createCarbonImports,createCarbonDeck,createCarbonDrift,createCarbonStretch,createCarbonSplit,createAbsence,createCarbonOutput,createCarbonTransport,createConductorHistory,createConductorReader,createCarbonClock,createLockedTransport,createCarbonArt,carbonSyntax,installCarbonEditor,
     createChroma,createEcho,createVariations,createRefrainDetector,readEnsemble,createMotionClock,
     createStyleClock,readEntityScore,detectStructure,arrangeSections,createMilkCatalogue,
     createMilkSource,createMilkCore,'const milkCore=createMilkCore();',createScoreLinker,
     makeEngine,hardware?extensions:'',...(trace?[createGesturePass,gestureParts]:[]),...(port?[createPortAudio,createPortInput,createPortRouter]:[]),
     ...(stage?[stageArtBundle(),createStageSignals,text('src/carbon-stage-patch.mjs').replace(/^export /gm,'')]:[])].join('\n'),
-  APP:'const matched='+matched+';\n'+(duplex?'function installDuplex(){return installTrace();}\n':'')+(longplay?'function installLongplay(){return installTrace();}\n':'')+(trace?text('src/carbon-trace.js')+'\n':'')+(port?text('src/carbon-port.js')+'\n':'')+(stage?text('src/carbon-stage.js')+'\n':'')+(take?text('src/carbon-take.js')+'\n':'')+(cue?text('src/carbon-cue.js')+'\n':'')+text('src/carbon-stems.js')+'\n'+text('src/carbon-counterpoint.js')+'\n'+text('src/carbon-conduct-ui.js')+'\n'+text('src/carbon-app.js')+'\n'+text('src/carbon-matches.js')+'\n'+text('src/carbon-keys.js')+'\n'+text('src/carbon-handoff-ui.js'),
+  APP:'const matched='+matched+';\n'+(cinema?text('src/carbon-cinema.js')+'\n':'')+(duplex?'function installDuplex(){return installTrace();}\n':'')+(longplay?'function installLongplay(){return installTrace();}\n':'')+(trace?text('src/carbon-trace.js')+'\n':'')+(port?text('src/carbon-port.js')+'\n':'')+(stage?text('src/carbon-stage.js')+'\n':'')+(take?text('src/carbon-take.js')+'\n':'')+(cue?text('src/carbon-cue.js')+'\n':'')+text('src/carbon-stems.js')+'\n'+text('src/carbon-counterpoint.js')+'\n'+text('src/carbon-conduct-ui.js')+'\n'+text('src/carbon-app.js')+'\n'+text('src/carbon-matches.js')+'\n'+text('src/carbon-keys.js')+'\n'+text('src/carbon-handoff-ui.js'),
 };
 const notices=['LICENSE','licenses/blood/LICENSE','licenses/blood/THIRD-PARTY-NOTICES.md']
   .map(text).join('\n').replaceAll('--','- -');

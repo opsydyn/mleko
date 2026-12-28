@@ -1,3 +1,66 @@
+# Conductor · Cinema
+
+[Open the standalone player](dist/Carbon-Cinema.html) · [Starting score](Cinema.mleko) · [Example take](evidence/ConductorCinemaRecorded.mleko-session) · [Recorded score](evidence/ConductorCinemaRecorded.mleko) · [Clock and file formats](COMPILER.md#cinema-video-clock)
+
+**Record a performance once and export its stage at 1920 × 1080, 60 fps.** Cinema captures gestures, stereo PCM and the inputs used to draw the live stage. After STOP it can render the whole performance frame by frame. Export speed depends on your computer. A slow encoder takes longer without changing the movie’s cadence.
+
+![A decoded picture from the Cinema export](evidence/ConductorCinemaFrame.png)
+
+## First take
+
+1. Open **Carbon-Cinema.html** in a current Chromium browser. If your browser restricts local files, run `python3 -m http.server 8088 --bind 127.0.0.1 --directory dist` in the extracted kit and visit `http://127.0.0.1:8088/Carbon-Cinema.html`. For OSC, follow the [bridge guide](OSC.md#cinema).
+2. Start with the two demos or drop your files onto the decks. Wait for analysis. Press **Replay** on Gestures to play the current score. Leave **Link** lit and press **REC**. The recorder can also start before the decks, preserving any opening silence.
+3. Select **ring.morph** and turn **Perform**. Use the fader, loop a passage or play your MIDI controller. Keep the player visible during capture. Press **STOP** on the top strip. The decks can keep playing.
+4. Press the recorder’s **PLAY** to check your take. Drag its slider to seek. **Replay** on Gestures plays the current editable score. You can edit that score without changing the recorded visuals or the score attached to your film.
+5. Save a portable **Session** before closing the player. For a long set choose **To disk** and select a new file. Keep the page open until the export finishes. **Cancel** during rendering keeps the take available to try again.
+
+| Output | What you get |
+| --- | --- |
+| **Movie** | A downloadable Matroska movie. Temporary browser storage holds the output until download. |
+| **To disk** | The same movie written progressively to a chosen destination, with a seek index finalized at the end. Available when the browser supports the save picker. |
+| **Session → Export session** | A portable `.mleko-session` with the stereo master, sampled stage, cue maps, original deck material, controller history and editable scores. You can render again after reloading. |
+| **WAV** | The original signed 24-bit stereo PCM. It automatically uses RF64 when ordinary WAV would overflow. |
+| **Edit score → Save .mleko** | The typed score by itself, including edits made after the recording. |
+
+![The stage, automation and film controls](evidence/ConductorCinemaRender.png)
+
+For a quick test, drop the [example session](evidence/ConductorCinemaRecorded.mleko-session) onto the player, confirm the replacement, then press **PLAY** or **Movie**. The session references both built-in deck recordings. The accompanying [automation file](evidence/ConductorCinemaRecorded.mleko) can also be opened on its own.
+
+## What the movie contains
+
+The first video picture and first stereo sample share time zero. The [Blood clock](engine/carbon_sync.blood) calculates each picture’s timestamp and corresponding sample from integer ratios. At 48 kHz, one frame spans 800 samples per channel. At 44.1 kHz it spans 735. At other rates the clock distributes fractional samples across frames and clips the final picture to the audio end. It never advances by adding rounded frame durations.
+
+The player records the active projection leader, mix, both decks’ energy, air, bass and hit signals, eleven visual controls, motion setting and section timing. It also keeps the Duplex clock for loops, pauses and seeks. The [stage recorder](src/carbon-cinema.mjs) samples these inputs during performance. On export the same Blood/WASM stage renders a fresh picture for each frame, interpolating continuous measurements and applying gestures on the recorded clock. The stage is rendered at full size even when the player is small. This captures the visual performance without recording menus or requiring screen access. Exact live screen pixels, browser animations and every intermediate analysis state are not archived. Long pauses in browser scheduling can reduce the detail of the captured envelopes.
+
+The [WebCodecs encoder](src/carbon-film.mjs) requests VP9 at 20 Mb/s, falling back to VP8 when supported. Both are lossy video codecs. It limits work to six pictures per batch and checks for missing output. The [Matroska writer](src/carbon-matroska.mjs) interleaves the original uncompressed stereo and embeds the post-STOP `Cinema.mleko` score as an attachment. An edit to the applied score later leaves that attachment unchanged. The attachment is readable text, including comments and controller mappings. Review it before sharing a movie. For exact chronological movements on repeated beats, keep the session.
+
+Use a Matroska-capable player such as VLC or mpv. To inspect your movie and extract the score with FFmpeg, run these commands from a directory where the destination filename is unused.
+
+```sh
+ffprobe -v error -show_streams -show_format Conductor-Cinema.mkv
+ffmpeg -v error -dump_attachment:t:0 Cinema.mleko -i Conductor-Cinema.mkv -map 0:a -f null -
+```
+
+## Long performances
+
+There is no fixed movie length or 4 GiB file cutoff. At the target bitrate plus 48 kHz PCM, budget roughly **10 GB of movie space per hour**, subject to content and encoder settings. Choose a filesystem that can store files above 4 GiB. Allow another 1.04 GB per hour of temporary stereo storage and space for session copies. At 60 visual measurements per second, the scene table uses about 41 MB per hour, plus the clock, controller movements, deck preparation and working memory. Available RAM, disk space and browser quotas determine the practical duration. Exporting to disk avoids staging a second browser copy of the movie.
+
+Capture needs AudioWorklet. Movie export needs WebCodecs with a supported encoder. Use the session to move to a compatible machine. Storage errors can stop a capture. Movie failures and cancelled renders keep the completed take. There is no crash recovery for unsaved work. Each session can embed up to 512 MiB per original deck file. The existing 64 MiB per score limit and Parts recovery still apply. Older v1–v3 sessions open for their original functions. Record a new linked take to capture visual inputs for Cinema.
+
+## Verification
+
+Before regenerating evidence, check the kit with `sha256sum --quiet -c CHECKSUMS.sha256`. Build with Blood 0.0.19 and Node 24 using `BLOOD_NO_VERDICT_CACHE=1 ./build.sh`. Run [verify-cinema.sh](verify-cinema.sh) with Python, Playwright, Chromium, FFmpeg and ffprobe installed. Set `CINEMA_EXPORT` to a new .mkv path to retain the short automated export. The tests run locally with muted audio and virtual controls. The secure test origin serves the exact HTML from disk. Direct file navigation is blocked in the test environment.
+
+- [Browser verification](evidence/conductor-cinema-player.json) records a real take, exercises repeated beats and a seek, exports the session, edits the live score, restores local and portable copies, cancels a render and retries. FFmpeg checks the decoded pictures and compares the stereo and score byte for byte. [Phone layout](evidence/ConductorCinemaPhone.png)
+- [Compatibility check](evidence/conductor-cinema-compat.json) opens the packaged v4 take in a fresh browser with VP9 and private storage disabled. It checks frame count, duration and exact stereo in the VP8 download.
+- [One-minute recording](evidence/conductor-cinema-local.json) runs in wall-clock time. WebCodecs renders the whole take through a real browser file handle. The test supplies a private file in place of the operating system’s destination picker. The 60.44-second performance included 235 controller moves. All 3,627 pictures and their stereo packets passed timestamp checks. PCM matched exactly. Export took about 150 seconds on this shared CPU while other tests ran.
+- [Four-hour simulation](evidence/conductor-cinema-long.json) checks all 900,001 frame timestamps, byte offsets through the 4 GiB boundary, 150,002 gesture events and the last 41 audio frames. Marker data substitutes for actual encoded video and PCM. It tests timing and file handling independently of codec speed.
+- [Build](evidence/conductor-cinema-build.log) and [focused tests](evidence/conductor-cinema-tests.log) cover compilation, native validation, scene reconstruction, versioned sessions, slow writes, quota errors and instrument parity.
+
+Physical Mac audio, MIDI, GPU acceleration, the system file picker and a full multi-hour wall-clock recording remain unverified. The following sections document earlier standalone releases. Their evidence belongs to those original builds.
+
+---
+
 # Conductor · Duplex
 
 [Open the player](dist/Carbon-Duplex.html) · [Starting score](Duplex.mleko) · [Recorded gestures](evidence/ConductorDuplexRecorded.mleko) · [Replay](evidence/ConductorDuplexReplay.png) · [Phone](evidence/ConductorDuplexPhone.png)

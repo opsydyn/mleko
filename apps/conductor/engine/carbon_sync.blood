@@ -149,3 +149,63 @@ test "Duplex clock interpolation holds the previous beat until a discontinuity" 
     rows[6] = 4294967296.0
     assert sync_validate(rows,4294967310.0) == 0
 }
+
+// Cinema uses an exact integer ratio for the delivered PCM clock and every
+// output frame. Splitting off whole seconds keeps conversion to microseconds
+// inside u64 even for the largest RF64 recording accepted by sync_frames.
+fn sync_micros(ticks: u64, rate: u64) -> u64 {
+    ticks/rate*1000000+(ticks%rate*1000000+rate/2)/rate
+}
+
+@export("mleko_sync_video_count")
+pub fn sync_video_count(frames: f64, rate: f64) -> f64 {
+    if !sync_frames(frames) || frames == 0.0 || !sync_rate(rate) { return 0.0 }
+    let n = frames.to_u64()
+    let hz = rate.to_u64()
+    // The WebCodecs boundary represents microseconds as JS integers.
+    if sync_micros(n,hz) > 9007199254740991u64 { return 0.0 }
+    ((n*60+hz-1)/hz).to_f64()
+}
+
+// Return the containing audio sample, absolute PTS and duration, in that
+// order. Rounding absolute endpoints avoids accumulating 1/3 us per frame.
+// Only the final interval ends at the actual audio tail.
+@export("mleko_sync_video_frame")
+pub fn sync_video_frame(frames: f64, rate: f64, index: f64, mut out: [f64]) -> u32 {
+    let count = sync_video_count(frames,rate)
+    if out.len() < 3 || !carbon_valid(index,count-1.0) { return 0 }
+    let i = index.to_u64()
+    let hz = rate.to_u64()
+    let start = sync_micros(i,60)
+    let end = if index+1.0 == count { sync_micros(frames.to_u64(),hz) }
+        else { sync_micros(i+1,60) }
+    out[0] = (i*hz/60).to_f64()
+    out[1] = start.to_f64()
+    out[2] = (end-start).to_f64()
+    1
+}
+
+test "Cinema rounds exact film endpoints and clips the last frame to the stereo tail" {
+    let row: [f64;3] = [0.0;3]
+    assert sync_video_count(44100.0,44100.0) == 60.0
+    assert sync_video_count(44101.0,44100.0) == 61.0
+    assert sync_video_frame(44101.0,44100.0,1.0,mut row) == 1
+    assert row[0] == 735.0 && row[1] == 16667.0 && row[2] == 16666.0
+    assert sync_video_frame(44101.0,44100.0,60.0,mut row) == 1
+    assert row[0] == 44100.0 && row[1] == 1000000.0 && row[2] == 23.0
+    assert sync_video_frame(44101.0,44100.0,61.0,mut row) == 0
+    assert sync_video_frame(44101.0,44100.0,0.0,mut row[0..2]) == 0
+    assert row[0] == 44100.0
+}
+
+test "Cinema keeps fractional samples and large timestamps precise" {
+    let row: [f64;3] = [0.0;3]
+    assert sync_video_frame(32000.0,32000.0,2.0,mut row) == 1
+    assert row[0] == 1066.0 && row[1] == 33333.0 && row[2] == 16667.0
+    assert sync_video_frame(4608000001.0,48000.0,5760000.0,mut row) == 1
+    assert row[0] == 4608000000.0 && row[1] == 96000000000.0 && row[2] == 21.0
+    assert sync_video_count(1501199875790151.0,8000.0) == 0.0
+    assert sync_video_count(0.0,8000.0) == 0.0
+    assert sync_video_count(1.0,8000.5) == 0.0
+    assert sync_video_frame(32000.0,32000.0,-1.0,mut row) == 0
+}

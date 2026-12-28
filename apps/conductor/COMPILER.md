@@ -128,6 +128,23 @@ The [clock adapter](src/carbon-sync.mjs) uses `mleko_sync_offset` to round each 
 
 Playback reads PCM in half-second windows with about two seconds of lookahead. Both the audible clock and the Stage cursor use the same launch time and recorded sample rate. The reader evaluates the recorded score at the mapped beat, then applies the most recent performed value on each touched lane. This preserves sample positions across tempo changes, repeated beats and transport jumps. Display refresh and the controller’s timestamp resolution still bound what can be seen and measured.
 
+### Cinema video clock
+
+[Cinema.mleko](Cinema.mleko) uses the same typed gesture lanes as Duplex. With **Link** on, **REC** also captures the stage inputs and both section maps. **STOP** fixes the recording’s audio length and captures the score after committing the pass. The [Cinema controller](src/carbon-cinema.js) renders the movie after recording, so the encoder can take longer than real time without losing frames to an encoding deadline. The captured stage measurements have their own cadence. A version 4 session retains those measurements for rendering and contains no video bitstream.
+
+The [Blood clock](engine/carbon_sync.blood) exposes `mleko_sync_video_count` and `mleko_sync_video_frame`. The [WASM adapter](src/carbon-sync.mjs) provides `engine.sync.video(N, R)`, where N is the number of delivered stereo sample frames and R is the integer sample rate in Hz. The clock accepts positive N through 1,501,199,875,790,151 and R from 8,000 to 384,000. It rejects any duration whose rounded microsecond timestamp exceeds 2⁵³ − 1.
+
+| Clock result | Definition |
+| --- | --- |
+| `count` | Number of pictures, `ceil(60 × N / R)` |
+| `at(i).sample` | Sample used to evaluate the scene, `floor(i × R / 60)` |
+| `at(i).us` | Presentation time in microseconds, `round(i × 1,000,000 / 60)` |
+| `at(i).duration` | Next presentation time minus this one. For the final picture the endpoint is `round(N × 1,000,000 / R)`. |
+
+Indices are integers from zero through `count − 1`. Blood uses 64-bit integer arithmetic and rounds each absolute endpoint separately. For example, 44,101 stereo frames at 44,100 Hz yield 61 pictures. The last starts at 1,000,000 µs and lasts 23 µs. At unusual rates a sub-microsecond tail can round to zero. The movie writer gives that last picture a minimum duration of 1 µs and keeps the original PCM length.
+
+The [video exporter](src/carbon-film.mjs) renders a dedicated 1920 × 1080 stage at 60 fps using WebCodecs with VP9 or VP8. The [Matroska writer](src/carbon-matroska.mjs) pairs each picture with the original signed 24-bit stereo PCM from its start sample to the next picture’s start, exclusive. The last packet ends at N. Both tracks use microsecond timestamps. The movie includes the post-recording score as a UTF-8 `Cinema.mleko` attachment. Save the session as well to retain the exact gesture history, deck inputs and scene measurements for later rendering.
+
 ### Session format
 
 A `.mleko-session` contains a 20-byte prefix, UTF-8 JSON metadata and contiguous binary attachments. The numeric prefix fields are unsigned 32-bit little-endian values.
@@ -135,24 +152,45 @@ A `.mleko-session` contains a 20-byte prefix, UTF-8 JSON metadata and contiguous
 | Offset | Field |
 | --- | --- |
 | 0–7 | ASCII `MLEKOSES` |
-| 8–11 | Version 1, 2 or 3 |
+| 8–11 | Version 1, 2, 3 or 4 |
 | 12–15 | Metadata length in bytes, up to 128 KiB |
 | 16–19 | CRC32 of the metadata |
 
-The [session codec](src/carbon-session.mjs) reads all three versions. For an unlinked session it writes version 1 with the score inline through 16,385 UTF-16 code units, or version 2 with the exact UTF-8 score bytes following the metadata. For a linked take it writes version 3. Each attached score or table has a `{size,crc}` descriptor. Sizes are byte counts. The binary bodies appear in the following order.
+The [session codec](src/carbon-session.mjs) reads versions 1 through 4. For an unlinked session it writes version 1 with the score inline through 16,385 UTF-16 code units, or version 2 with the exact UTF-8 score bytes following the metadata. A linked take writes version 3 without a scene recording and version 4 with one. Earlier versions remain playable. Movie export needs a version 4 capture. Older readers limited to versions 1–3 cannot open a version 4 session. Each attached score or table has a `{size,crc}` descriptor. Sizes are byte counts. The binary bodies appear in the following order.
 
 | Body | Meaning |
 | --- | --- |
-| `source` | Applied score, including edits made since the recording. Attached in versions 2 and 3. |
+| `source` | Applied score, including edits made since the recording. Attached in versions 2–4. |
 | `sync.source` | Score at the start of linked recording. A null descriptor reuses the applied score. On restore the field always contains the recorded text for a linked take. |
-| `sync.anchors` | Master beat map for the recorded sample frames. Required in version 3. |
-| `sync.moves` | Optional chronological controller movements in version 3. |
+| `sync.anchors` | Master beat map for the recorded sample frames. Required in versions 3 and 4. |
+| `sync.moves` | Optional chronological controller movements in versions 3 and 4. |
+| `sync.cinema.score` | Post-recording score in version 4. The string `"source"` reuses the applied score and `"sync"` reuses the pre-recording score. A descriptor supplies separate UTF-8 bytes when the post-recording score differs from both. |
+| `sync.cinema.rows` | Version 4 scene table, 192 bytes per measurement. |
+| `sync.cinema.grids` | Version 4 section maps for decks A and B as a separate UTF-8 JSON attachment. |
 | Deck A file, deck B file, completed take | Audio attachments in all versions. Null deck files select the bundled examples. Null entries consume no bytes. A linked session requires the take. |
 
-Version 3 binds `sync.frames` and `sync.sampleRate` to the actual WAV header. Both tables use consecutive triples of little-endian binary64 values, 24 bytes per row.
+Versions 3 and 4 bind `sync.frames` and `sync.sampleRate` to the actual WAV header. The anchor and movement tables use consecutive triples of little-endian binary64 values, 24 bytes per row.
 
 - An anchor is `[frame, beat, jump]`. Frame zero comes first. Frames are strictly increasing integers through the optional endpoint at `frames`. Beats range from 0 to 1,000,000. A jump of 0 interpolates the preceding interval. A jump of 1 holds the previous beat until the discontinuity.
 - A movement is `[frame, targetIndex, value]`. Integer frames are nondecreasing from zero through `frames - 1`. The lane index follows `core.gestureTargets(plan)` in the range 0–20. Values are finite and normalized to 0–1. Equal-frame events retain input order. For playback the last event on that lane at that frame takes effect. The beat editor’s snap grid does not quantize this table.
+
+#### Version 4 scene data
+
+The [scene reader](src/carbon-cinema.mjs) consumes 24 consecutive little-endian binary64 values per row. Column numbers start at zero. All numbers must be finite.
+
+| Columns | Meaning and range |
+| --- | --- |
+| 0 | Integer stereo sample position in `[0, N)`. The first row starts at zero and positions increase strictly. |
+| 1 | Leader beat from 0 to 1,000,000. |
+| 2 | Integer flags from 0 to 31. Bits 0 and 1 mark A and B playing. Bit 2 enables reduced motion. Bit 3 selects the master beat for the leader. Bit 4 is reserved. |
+| 3 | Section grid index, 0 for A or 1 for B. |
+| 4 | Mix position from 0 to 1. |
+| 5–8, 9–12 | A and B respectively. Each stores energy, bass, air and hit from 0 to 1. |
+| 13–23 | Values from 0 to 1 or −1 for an omitted projection. The [projection order](src/carbon-core.mjs) is silk fold, width, opacity, then ring bend, twist, ripple, opacity, morph, scatter, abstract, then backdrop q13. |
+
+The grids attachment contains exactly two `{duration,events}` objects in deck order. Each event has `{kind,time,end,confidence}`. Duration, time and end use beats from 0 to 1,000,000. Kinds are `flow`, `buildup`, `drop` and `breakdown`. Confidence ranges from 0 to 1. The JSON attachment has its own CRC32 and a 512 MiB limit. At 60 measurements per second the scene table needs about 39.6 MiB per hour.
+
+For each picture the reader finds the latest measurement at or before the selected sample. It interpolates continuous values only when the next row keeps the same flags and leader and advances by less than 0.35 beat without reversing. Recorded gesture values override their corresponding measured controls at the mapped sample. A stalled display can leave gaps in the measurements, so movie frames can differ from what appeared on screen.
 
 On restore, the codec checks the sizes, UTF-8, score compilation, checksums, WAV layout and table values before installation. CRC32 detects accidental damage. It provides no sender authentication or encryption.
 

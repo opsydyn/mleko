@@ -29,7 +29,7 @@ export function createDuplexMap(clock,rate,source){
   function move(at,id,value){
     events.put(clock.offset(0,rate,Math.max(0,at)),id,value);
   }
-  function finish({startFrame,frames,sampleRate,corrections=[]}){
+  function finish({startFrame,frames,sampleRate,corrections=[]},cinema){
     if(rate!==sampleRate||!Number.isSafeInteger(startFrame)||!Number.isSafeInteger(frames)||frames<1)
       throw Error('The take has no valid audio clock.');
     const raw=map.all();
@@ -66,15 +66,17 @@ export function createDuplexMap(clock,rate,source){
     }
     // MIDI and OSC messages can interleave. A timestamp inside a skipped
     // hardware interval resolves to the nearest preceding delivered sample.
-    for(let j=0;j<queued.length;j+=3){
-      const t=queued[j];
+    function position(t){
       let lo=0,hi=pieces.length;
       while(lo+1<hi){
         const mid=Math.floor((lo+hi)/2);
         if(pieces[mid].at<=t)lo=mid;else hi=mid;
       }
       const p=pieces[lo];
-      const frame=Math.min((pieces[lo+1]?.offset??Infinity)-1,p.offset+t-p.at);
+      return Math.min((pieces[lo+1]?.offset??Infinity)-1,p.offset+t-p.at);
+    }
+    for(let j=0;j<queued.length;j+=3){
+      const frame=position(queued[j]);
       if(frame>=0&&frame<frames){queued[j]=frame;order.push(j);}
     }
     order.sort((a,b)=>queued[a]-queued[b]);
@@ -89,7 +91,9 @@ export function createDuplexMap(clock,rate,source){
       moves[cursor++]=queued[n+1];
       moves[cursor++]=queued[n+2];
     }
-    return {source,anchors:anchors.all(),moves};
+    const record={source,anchors:anchors.all(),moves};
+    if(cinema)record.cinema=cinema.finish(position,frames);
+    return record;
   }
   return {point,move,finish,initial(id,value){held.set(id,value);}};
 }

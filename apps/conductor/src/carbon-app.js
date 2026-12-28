@@ -426,7 +426,7 @@ function drawPhase(frame,row){
 }
 // Only the visual compositor and its gesture readbacks follow a take.
 // Never feed the frozen score back into the live mixer or deck transports.
-function takeFrame({plan:score,beat,values,frame}){
+function takeFrame({plan:score,beat,values,frame,cinema}){
   const pair=decks.map((d,i)=>{
     const at=max(0,min(d.buffer.duration,d.grid.secondsAt(beat)));
     return {...input(i,at,true,1),beat};
@@ -435,7 +435,7 @@ function takeFrame({plan:score,beat,values,frame}){
   const mixed=engine.carbon.frame({a,b,mix:values['mix.position']??-1},score);
   const levels=decks.flatMap(d=>Array.from(d.split?.at(max(0,min(d.buffer.duration,d.grid.secondsAt(beat))))??[0,0,0,0]));
   const stems=score.stems?{levels,...engine.carbon.stemFrame(levels,score,beat,true,undefined,values)}:undefined;
-  return {...mixed,a,b,stems,gestures:{beat,values},takePlan:score,takeFrame:frame};
+  return {...mixed,a,b,stems,gestures:{beat,values},takePlan:score,takeFrame:frame,cinema};
 }
 function draw(){
   renderId=0;

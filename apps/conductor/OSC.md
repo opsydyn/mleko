@@ -2,6 +2,10 @@
 
 The optional Node bridge lets a controller, DAW or show-control tool on this computer send OSC over UDP. The player runs in a browser. The bridge handles small control messages and never receives the audio tracks or recording.
 
+## Cinema
+
+Run `node tools/port-osc.mjs --cinema` in the kit and open the printed local address. [Cinema](Cinema.mleko) uses Duplex’s mappings. With **Link** enabled, **REC** captures controller changes alongside the stereo output and stage. After **STOP**, choose **Movie** or **To disk** to export. The movie contains no control traffic or device identifiers. It includes the recorded score, which may contain OSC paths.
+
 ## Duplex
 
 Run `node tools/port-osc.mjs --duplex` from the extracted kit. Put the player flag before any port options. Open the printed local address, enable OSC under **I/O**, and leave **Link** lit on the Gestures panel. The [Duplex score](Duplex.mleko) uses the assignments below.

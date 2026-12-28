@@ -116,3 +116,7 @@ The [recorder transport](take.ts) owns the existing Effect Knobs LCD and **REC**
 **Link** starts enabled. **REC** arms the protected stereo main and the gesture pass together. Use the deck transport to start playback if needed. **STOP** keeps both. With Link off, **REC** captures stereo and **Write** manages the gesture pass independently.
 
 The strip shows elapsed hours, minutes and seconds, storage mode and PCM size while recording. **Disk** is a private temporary file, and **Buffer** uses browser-managed chunks. A completed take shows its length and RIFF or RF64 format. Drag the cursor to cue a sample position or seek during playback. Recorder **Play** pauses both decks and streams the captured main through the monitor path. Gestures **Replay** starts the current score on the decks. Use [the session export](../COMPILER.md#session-format) to preserve both versions of the performance.
+
+## Cinema movie controls
+
+[Cinema](../src/carbon-cinema.html) uses the existing Effect Knobs push buttons through the [Port key mount](port.ts). **Movie** becomes **Cancel** during export. **To disk** appears only where the browser can provide a writable file handle. Progress and status belong to the player. The player owns the encoder and releases its outputs. The controls library has no video or filesystem dependencies.

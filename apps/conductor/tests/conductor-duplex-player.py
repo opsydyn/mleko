@@ -1,11 +1,13 @@
 """Linked real-time stereo and MIDI session through an offline copy of the packed player."""
 from pathlib import Path
-import hashlib, io, json, math, shutil, wave
+import sys, hashlib, io, json, math, shutil, wave
 from playwright.sync_api import sync_playwright
 from conductor_midi import emulate
 
 root=Path(__file__).resolve().parents[1]
-html=(root/'dist/Carbon-Duplex.html').read_bytes()
+cinema='--cinema' in sys.argv
+name='Cinema' if cinema else 'Duplex'
+html=(root/('dist/Carbon-'+name+'.html')).read_bytes()
 evidence=root/'evidence'
 evidence.mkdir(exist_ok=True)
 url='https://duplex.test/player'
@@ -36,9 +38,9 @@ with sync_playwright() as pw,pw.chromium.launch(executable_path=shutil.which('ch
     def download(name):
         with page.expect_download() as job:key(name)
         return job.value.path().read_bytes()
-    def photo(name):
+    def photo(tag):
         page.mouse.move(1,1)
-        page.screenshot(path=evidence/('ConductorDuplex'+name+'.png'),full_page=True)
+        page.screenshot(path=evidence/('Conductor'+name+tag+'.png'),full_page=True)
     open_player()
     assert js('mleko.trace.read().linked')
     trace('link')
@@ -116,7 +118,7 @@ with sync_playwright() as pw,pw.chromium.launch(executable_path=shutil.which('ch
     assert min(report['stereoRms'])>.002 and max(report['muteRms'])<1e-5,report
     edited=js('mleko.source')
     report['scoreSHA256']=digest(edited.encode())
-    (evidence/'ConductorDuplexRecorded.mleko').write_text(edited)
+    (evidence/('Conductor'+name+'Recorded.mleko')).write_text(edited)
     key('play')
     wait('mleko.take.read().playing && mleko.take.read().seconds>.15 && mleko.stage.last.takeFrame>0')
     def playback():
@@ -145,6 +147,14 @@ with sync_playwright() as pw,pw.chromium.launch(executable_path=shutil.which('ch
     photo('Replay')
     key('stop')
     assert not js('mleko.take.read().playing')
+    if cinema:
+        # Also retain a clean, immediately playable session for this take.
+        with page.expect_download() as job:
+            assert js('mleko.take.act("export")')
+        session=job.value.path().read_bytes()
+        assert session[:8]==b'MLEKOSES' and int.from_bytes(session[8:12],'little')==4
+        (evidence/'ConductorCinemaRecorded.mleko-session').write_bytes(session)
+        report['sessionSHA256']=digest(session)
     # Live score edits must not change the take's frozen plan.
     before=js('mleko.take.sample(0).values["silk.width"]')
     page.click('#edit')
@@ -157,7 +167,7 @@ with sync_playwright() as pw,pw.chromium.launch(executable_path=shutil.which('ch
     assert js('mleko.engine.carbon.gestureFrame(mleko.plan,0)["silk.width"]')==.25
     key('session')
     saved=download('export')
-    assert saved[:8]==b'MLEKOSES' and int.from_bytes(saved[8:12],'little')==3
+    assert saved[:8]==b'MLEKOSES' and int.from_bytes(saved[8:12],'little')==(4 if cinema else 3)
     report['sessionBytes']=len(saved)
     key('save')
     wait('mleko.take.read().slot && !mleko.take.read().busy')
@@ -175,15 +185,23 @@ with sync_playwright() as pw,pw.chromium.launch(executable_path=shutil.which('ch
     wait('!takeSession.open && !mleko.take.read().busy')
     assert download('wav')==raw
     report['portable']=True
+    if cinema:
+        from conductor_cinema import verify_movie
+        verify_movie(page,report,photo,pcm,edited,evidence)
     report['widths']=[]
     for width in [1512,1280,1091,1080,860,790,616,615,510,390,360,320]:
         page.set_viewport_size(dict(width=width,height=1000))
         page.wait_for_timeout(90)
         result=js("""()=>({width:innerWidth,over:Math.max(traceRack.scrollWidth-traceRack.clientWidth,
           duplexRail.scrollWidth-duplexRail.clientWidth,takeRack.scrollWidth-takeRack.clientWidth)})""")
+        if cinema:
+            film=js('''()=>({width:filmStrip.scrollWidth-filmStrip.clientWidth,
+                           height:filmStrip.offsetHeight,label:filmProgress.offsetWidth})''')
+            assert film['width']<=1 and film['height']<168 and film['label']>130,film
+            result['film']=film
         assert result['over']<=1,result
         report['widths'].append(result)
-        if width==390: page.locator('#traceRack').screenshot(path=evidence/'ConductorDuplexPhone.png')
+        if width==390: page.locator('#traceRack').screenshot(path=evidence/('Conductor'+name+'Phone.png'))
     # Punch in while the operator holds a manual fader and Read is off.
     # REC must not silently return the fader to the score.
     trace('read')
@@ -212,4 +230,4 @@ with sync_playwright() as pw,pw.chromium.launch(executable_path=shutil.which('ch
     report['stereoOnly']=True
     assert not report['errors'] and not report['requests'],report
     print('Restored and verified',len(report['widths']),'widths')
-(evidence/'conductor-duplex-player.json').write_text(json.dumps(report,indent=2,allow_nan=False)+'\n')
+(evidence/('conductor-'+name.lower()+'-player.json')).write_text(json.dumps(report,indent=2,allow_nan=False)+'\n')

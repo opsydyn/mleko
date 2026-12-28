@@ -70,6 +70,13 @@ function installCarbonStage(visual){
     signals.strike(kind,performance.now());
     refresh();
   }
+  function measure(){
+    const sample=snapshot();
+    const leader=sample.a.playing!==sample.b.playing?Number(sample.b.playing):(sample.handoff?.leader??plan.master);
+    const {params}=signals.read(plan,sample,performance.now());
+    portControls?.project(params);
+    takeControls.cinema.observe(sample,leader,params);
+  }
   function draw(frame,master){
     if(failed)return;
     const panel=isPanel(),draft=panel?editor.surface()?.plan:undefined;
@@ -78,24 +85,26 @@ function installCarbonStage(visual){
     const sample=audition||frame;
     // A single running deck owns the visual beat, even when the paused
     // side is still the leader in the two-deck arrangement.
-    const leader=sample.a.playing!==sample.b.playing?Number(sample.b.playing):
-      (audition?sample.leader:master);
+    const shot=sample.cinema;
+    const leader=shot?.leader??(sample.a.playing!==sample.b.playing?Number(sample.b.playing):
+      (audition?sample.leader:master));
     const score=draft??monitor?.activePlan??sample.takePlan??plan;
-    const grid=audition?monitor.grids?.[leader]:decks[leader]?.grid;
+    const grid=shot?.grid??(audition?monitor.grids?.[leader]:decks[leader]?.grid);
     const now=performance.now();
     const visible=expanded()||panel||audition||!studio.open;
     if(!visible || !canvas.clientWidth || !canvas.clientHeight)return;
     // Keep the output quiet when the user requests reduced motion.
     // The audio meter continues to run independently.
-    if(reduced&&!dirty&&last)return;
+    if(reduced&&!dirty&&last&&!shot)return;
     if(!dirty&&now-clock<1000/(panel?30:60)-1)return;
     clock=now;
     try{
-      const {values,params}=signals.read(score,sample,now);
+      const {values,params}=shot?{values:sample.gestures.values,params:shot.params}:signals.read(score,sample,now);
       const automation=draft&&!audition?engine.carbon.gestureFrame(score,frame.gestures?.beat??0):sample.gestures?.values;
       if(automation)for(const name of engine.carbon.projectionTargets)if(name in automation)params[name]=automation[name];
       if(!draft&&!audition&&!sample.takePlan)portControls?.project(params);
-      visual.draw(sample,params,reduced,{grid,leader});
+      if(!shot)takeControls?.cinema?.observe(sample,leader,params);
+      visual.draw(shot?.sample??sample,params,reduced||shot?.reduced,{grid,leader});
       draws++;
       last={values,params,takeFrame:sample.takeFrame,gestureBeat:sample.gestures?.beat,visual:visual.last,preview:!!draft,audition:!!audition};
       const count=plan.projections?.length??0;
@@ -113,7 +122,7 @@ function installCarbonStage(visual){
     transport[name](...args);
     strike('jog');
   };
-  return Object.freeze({draw,strike,expand,close,reset:signals.reset,performanceTransport,
+  return Object.freeze({draw,measure,strike,expand,close,reset:signals.reset,performanceTransport,
     get expanded(){return expanded();},get info(){return visual.info;},
     get draws(){return draws;},get last(){return last;},
     get active(){

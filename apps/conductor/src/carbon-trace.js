@@ -79,6 +79,14 @@ function installTrace(){
     }
     if(cells.has('link'))face('link','Link','Record gesture lanes with the stereo master',mint,linked,
       writing||takeControls?.capturing||takeControls?.playing);
+    if(cells.has('movie')){
+      const film=takeControls.cinema.read();
+      const locked=!film.ready||!film.capable||writing&&!recovery||takeControls.capturing||takeControls.playing;
+      face('movie',film.active?'Cancel':'Movie',film.active?'Cancel movie export':'Download 1080p60 movie with stereo and score',
+        film.active?rose:ice,film.active,locked&&!film.active);
+      cells.get('disk').hidden=!film.direct;
+      face('disk','To disk','Stream movie directly to a local file',mint,undefined,locked||film.active||!film.direct);
+    }
     face('read','Read','Play score gestures',mint,reading,writing);
     face('write',recovery?'Parts':writing?'Keep':'Write',recovery?'Download next score part':writing?'Write this pass to the score':'Arm gesture recording',rose,writing,!!paired);
     face('replay',writing?(playingPair()?'Pause':'Play'):'Replay',writing?'Play or pause both decks':'Release overrides and restart both decks with gestures',ice);
@@ -236,9 +244,13 @@ function installTrace(){
     if(heads[id]?.disabled||takeControls?.restoring||$('studio').open)return;
     if(previousSource!==source)onScore();
     try{
+      if(id==='movie'||id==='disk'){
+        void takeControls.act(takeControls.cinema.read().active?'cancelMovie':id);
+        return;
+      }
       if(id==='link'){
         linked=!linked;keys();takeControls?.rail();
-        message(linked?'REC captures stereo and score gestures. STOP keeps both.':'REC captures stereo only. Write captures gestures separately.');
+        message(linked&&cells.has('movie')?'REC captures stage, stereo and gestures. STOP keeps the performance.':linked?'REC captures stereo and score gestures. STOP keeps both.':'REC captures stereo only. Write captures gestures separately.');
       }
       if(id==='write'){
         if(!pass)takeControls?.stopPreview();
