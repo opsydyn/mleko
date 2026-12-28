@@ -1,4 +1,36 @@
-# Mleko · Conductor Patchbay
+# Conductor · Score selector review
+
+[Open the standalone player](dist/Carbon-Conductor.html) · [Desktop](evidence/ConductorSelectorScenes.png) · [Phone](evidence/ConductorSelectorPhone.png) · [Keyboard focus](evidence/ConductorSelectorFocus.png) · [Audition](evidence/ConductorSelectorStage.png)
+
+Choose **Edit score → Scenes**. The upper key selects the panel. **Enable** beside Counterpoint controls whether the draft uses written scenes. Opening a bank leaves its enable state alone. The mint lamp marks the current selection. The separate focus outline shows what Enter or Space will select next.
+
+![The current Patchbay tabs and proposed bank keys at the same width](evidence/ConductorSelectorReview.png)
+
+## Review
+
+In Patchbay, the thin underline and flat labels make the selector look like page navigation. Ten labelled hardware keys give each bank a fixed position and a visible press. Loading a score without a particular bank dims that key. It keeps its position and keyboard navigation skips it. This lets you reach for Scenes in the same place every time. The desktop bank adds 33 pixels of height at the 1512-pixel reference width. Narrow layouts reflow and include Source.
+
+Tab enters and leaves the selector as a group. Arrow keys move focus, Home and End reach the outer keys, and Enter or Space selects a bank. Moving focus alone leaves automation recording in its current panel. Switching panels retains the existing score editor behaviour.
+
+This review is a separate build of Patchbay. It uses the original Effect Knobs library and the same Blood/WASM module. No Phase 3 audio work is included.
+
+## Verification for this build
+
+[Selector](evidence/conductor-selector.json) · [Enable switches](evidence/conductor-modes.json) · [Inspectors](evidence/conductor-inspector.json) · [Studio controls](evidence/conductor-surface.json)
+
+The four reports above include the review player’s SHA-256. Chromium ran offline with muted output and simulated touch. These checks cover 13 widths from 320 to 1512 pixels, all banks, keyboard focus, programmatic selection, reduced scores, recovery, inspector cues and draft edits. They do not test a physical touchscreen. Earlier illustrations and reports in the Patchbay reference below can still show the original tabs. Check report hashes before comparing results.
+
+To reproduce the selector tests from the kit, install Playwright and Chromium and run the following commands. The comparison script accepts the original Patchbay HTML as its only argument.
+
+```sh
+sha256sum --quiet -c CHECKSUMS.sha256
+python3 -B tests/conductor-selector.py
+python3 -B tests/conductor-modes.py
+python3 -B tests/conductor-inspector.py
+python3 -B tests/conductor-surface.py
+```
+
+## Patchbay reference
 
 Conductor listens to two local recordings and arranges their estimated vocals, drums, bass and harmony. Write the rules for a buildup, drop or breakdown in a typed `.mleko` score. Blood/WASM chooses the parts on the musical grid. Web Audio and the animated strands follow the same choices.
 
@@ -38,7 +70,7 @@ Recovery holds **one unapplied score**. If you see a recovery banner, choose **R
 
 ## Try a handoff
 
-In the standalone player, choose **Edit score → Open score** and load **Console.mleko** from this kit. Keep the two included tracks for this example. Its cues match those recordings. You can edit each bank from its controls or type directly into the highlighted source. On phones, use the **Source** tab.
+In the standalone player, choose **Edit score → Open score** and load **Console.mleko** from this kit. Keep the two included tracks for this example. Its cues match those recordings. You can edit each bank from its controls or type directly into the highlighted source. On phones, use the **Source** key.
 
 | Bank | What to try |
 | --- | --- |
@@ -60,7 +92,7 @@ The player starts on the original Conductor arrangement. Opening Handoff shows a
 
 ## Write an arrangement
 
-Open **Edit score** and choose **Stems**, **Scenes** or **Conductor**. Press **Rules** on the front panel to go straight to the current section. The pads and knobs edit a draft. The highlighted `.mleko` text updates after every committed change. Edit the text directly to update the controls. On a narrow screen, use the **Source** tab.
+Open **Edit score** and choose **Stems**, **Scenes** or **Conductor**. Press **Rules** on the front panel to go straight to the current section. The pads and knobs edit a draft. The highlighted `.mleko` text updates after every committed change. Edit the text directly to update the controls. On a narrow screen, use the **Source** key.
 
 | Bank | What to try |
 | --- | --- |

@@ -2,6 +2,10 @@
 
 Conductor reuses the public `JogWheel`, `Knob`, `Fader`, `Pad`, `PushButton`, `Meter`, `Lcd`, `Led`, `Screw`, `Port` and `Cables` components of `@opsydyn/effect-knobs`. No changes to the shared package are needed. Keep that package focused on audio hardware. Use Effect UI or local components for general interface elements such as editors, file pickers, dialogs and navigation.
 
+## Score selector
+
+[selector.ts](selector.ts) uses the existing PushButton Key in a toolbar. The [layout](../src/carbon-selector.css) sizes and spaces the hosts. The ten keys stay in source order. A mobile Source key gives access to the code. The retained original controls own the checked draft and all existing panel entry points. The selector observes the original controls for selection and availability. Only the mounted toolbar is exposed to the user. Finalization disconnects the observer and returns the originals to their position. Arrow navigation moves focus independently of activation.
+
 ## Score editor
 
 [studio.ts](studio.ts) mounts the editor controls through Effect UI's BrowserHost. The editor uses public Pad, Knob and PushButton exports. The mounting code, mapping of the four instrument parts and responsive grid belong to this standalone instrument. The shared library is unchanged.
@@ -16,7 +20,7 @@ Conductor reuses the public `JogWheel`, `Knob`, `Fader`, `Pad`, `PushButton`, `M
 - The Conductor bank has 32 pads. The scene bank has 16 and the sidechain bank has eight. Colours distinguish the eight policies. The text next to each part describes its assignment. The sidechain source must be a different, declared stem. Disabled sources cannot write to the draft.
 - The editor keeps its precise numerical controls. During a drag the knob and readout move together. Release submits one change for Blood to check. Pointer cancellation restores the previous value. A scene start must follow the previous start and fade, and must leave space for its own fade. Eight-decimal timing is preserved when bounding the range. A fixed start disables its dial.
 - [routing.ts](routing.ts) binds the audio and visual route parameters. Token offsets move during typing, so controls follow the parameter and its occurrence. The form reattaches existing hosts after each rebuild. Fixed-slot matrices keep their own stable hosts when rows change. Hosts and scoped listeners are removed with the Effect scope.
-- [Studio layout](../src/carbon-studio.css) switches the adaptive matrix axes on compact surfaces. [Routing layout](../src/carbon-routing-hardware.css) groups signal keys and the corresponding send controls. File buttons, tab navigation and precise text editing stay local.
+- [Studio layout](../src/carbon-studio.css) switches the adaptive matrix axes on compact surfaces. [Routing layout](../src/carbon-routing-hardware.css) groups signal keys and the corresponding send controls. File buttons and precise text editing stay local.
 
 ## Performance controls
 
@@ -29,7 +33,7 @@ The review separated functions a player needs under their hands from those used 
 | Shared controls | Master mute, dual transport, Stems and Auto used a different interaction from the decks. | These four actions use the same key component as the lock bank. A single press forwards one action to the existing handler. |
 | Routing | The adaptive decision and its settings shared a strip of text buttons. | Rules or Scenes and Phrases use hardware keys. Four local pads keep their live audio traces, source labels and forward or reverse cycling. |
 | Editor | On/off controls were inconsistent with the front panel. | The editor uses matching enable keys for Beat Lock, Phrase, Key Lock, Timbre, Handoff, Scenes and Adaptive. They act only on the draft. |
-| Utilities | File handling and navigation need distinct roles. | Load, Save, Reduce motion, Edit score, tab navigation, text fields and export use conventional local controls. The stage, routing pads and key map stay specific to this instrument. |
+| Utilities | File handling and navigation need distinct roles. | Load, Save, Reduce motion, Edit score, text fields and export use conventional local controls. The stage, routing pads and key map stay specific to this instrument. |
 
 The default performance count is 12 keys and three knobs. The LCD, status light, screws, hidden controls and optional editor views are excluded. The 44 deck and mixer elements below are counted separately.
 

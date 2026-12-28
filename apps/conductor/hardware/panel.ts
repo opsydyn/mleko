@@ -1,5 +1,6 @@
 // Conductor's performance panel. The score owns enabled states and DSP
 // values, the transport owns actual synchronisation and the live clock.
+import { mountSelector } from "./selector.ts";
 import { mountInspector } from "./inspector.ts";
 import { mountRehearsal } from "./rehearsal.ts";
 import { mountRouting } from "./routing.ts";
@@ -89,12 +90,12 @@ const routingKeys:KeySpec[]=[
 ];
 const editorKeys:KeySpec[]=[
   ["ce-lock-enabled","BEAT LOCK","#7be9ce","Beat lock"],
-  ["ce-phrase-enabled","PHRASE","#ccacff","Phrase lock"],
-  ["ce-harmony-enabled","KEY LOCK","#ffd38c","Key lock"],
-  ["ce-timbre-enabled","TIMBRE","#7be9ce","Timbre"],
-  ["ce-conduct-enabled","ADAPTIVE","#ff98c6","Adaptive"],
-  ["ce-scene-enabled","SCENES","#ff98c6","Counterpoint"],
-  ["ce-handoff-enabled","HANDOFF","#b39eff","Handoff"]
+  ["ce-phrase-enabled","ENABLE","#ccacff","Enable phrase matching"],
+  ["ce-harmony-enabled","ENABLE","#ffd38c","Enable key lock"],
+  ["ce-timbre-enabled","ENABLE","#7be9ce","Enable timbre"],
+  ["ce-conduct-enabled","ENABLE","#ff98c6","Enable adaptive rules"],
+  ["ce-scene-enabled","ENABLE","#ff98c6","Enable Counterpoint"],
+  ["ce-handoff-enabled","ENABLE","#b39eff","Enable predictive handoff"]
 ];
 
 export function mountPanel(score:Score){
@@ -127,7 +128,8 @@ export function mountPanel(score:Score){
     let current:Clock={lead:"A",beat:"01",cycle:"16",bpm:"---.-",reason:""};
     const lcd=yield* BrowserHost.mountEffect(ClockDisplay,current,find(".clockDisplay"),{key:"panel-clock",head:false});
     const light=yield* BrowserHost.mountEffect(SyncLight,{lit:false,color:"#80ead2"},find(".syncReading i"),{key:"sync-light",head:false});
-    for(const [n,end] of face.querySelectorAll(".panelEnd").entries()){
+    yield* mountSelector();
+    for(const [n,end] of document.querySelectorAll("#performancePanel .panelEnd, #scoreSelect .panelEnd").entries()){
       for(const k of [0,1]){
         const slot=document.createElement("div");
         end.append(slot);

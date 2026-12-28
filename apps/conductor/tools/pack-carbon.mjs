@@ -39,7 +39,7 @@ const inline = data => JSON.stringify(data).replaceAll('<','\\u003c');
 
 const extensionFiles=['monitor','rehearsal','patch','assist'];
 const extensions=extensionFiles.map(name=>text('src/carbon-'+name+'.mjs').replace(/^export /gm,'')).join('\n');
-const extraStyles=['rehearsal','patch','scene-tools','assist'].map(name=>text('src/carbon-'+name+'.css')).join('\n');
+const extraStyles=['rehearsal','patch','scene-tools','assist','selector'].map(name=>text('src/carbon-'+name+'.css')).join('\n');
 const track = JSON.parse(text('assets/track.json'));
 const wasm = readFileSync('dist/mleko.wasm');
 const engine = await makeEngine(wasm,track);

@@ -19,7 +19,7 @@ writeFileSync("controls.js","/*!\n"+notices.replaceAll("*/","* /")+"\n*/\n"+js);
 console.log("Effect UI controls bundled", js.length, "bytes");
 // The source kit can repack a player offline even without node_modules.
 // Never silently use an older compiled control after a local edit.
-const inputs=["controls.ts","decks.ts","panel.ts","studio.ts","scene-tools.ts","patch.ts","rehearsal.ts","banks.ts","inspector.ts","routing.ts","bundle.mjs","tsconfig.json","package.json","package-lock.json",
+const inputs=["controls.ts","decks.ts","panel.ts","studio.ts","selector.ts","scene-tools.ts","patch.ts","rehearsal.ts","banks.ts","inspector.ts","routing.ts","bundle.mjs","tsconfig.json","package.json","package-lock.json",
   "vendor/effect-knobs.tgz","vendor/pleat-core.tgz","vendor/pleat-ui.tgz","controls.js"];
 writeFileSync("bundle.sha256",inputs.map(name=>
   createHash("sha256").update(readFileSync(name)).digest("hex")+"  "+name+"\n"
