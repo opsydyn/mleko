@@ -79,6 +79,8 @@ export function createScoreLinker(wasm, reserve, refreshViews, compileUnit) {
       edges.push({
         role: roles[row[0]],
         path: relative(filename, text.slice(start, stop), start),
+        start,
+        stop,
         at,
         end,
         option: row[4] ? { name: word(key), at: value, value: word(value) } : null,
@@ -86,8 +88,10 @@ export function createScoreLinker(wasm, reserve, refreshViews, compileUnit) {
     }
     return edges;
   }
-  function imports(text, filename = 'main.mleko') {
-    return declarations(text, filename).map(({ role, path }) => ({ role, path }));
+  function imports(text, filename = 'main.mleko', ranges = false) {
+    return declarations(text, filename).map(({ role, path, start, stop }) =>
+      ranges ? { role, path, start, stop } : { role, path }
+    );
   }
 
   // A fragment retains the physical source and UTF-16 range that produced it.

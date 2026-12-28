@@ -51,6 +51,40 @@ For an in-memory project pass `{ filename, files }` as the second argument to `e
 
 `mleko_imports` takes three pointer/count pairs for UTF-8 header bytes, 22 u32 values and diagnostic bytes. The table starts with the edge count. Each seven-word row gives role (1 stage, 2 weave, 3 scene), directive start, path start, path end, option key start, option value start and directive end. `mleko_inspect` extends the six arguments of `mleko_compile` with a u32 table pointer and count. The table starts with a row count followed by pairs of byte offset and group tag, ending at the score's closing brace. Both exports return zero on success or a one-based error position. The player supplies 512 diagnostic bytes and room for 512 statement rows. The final plan keeps the original ABI v3 or v4.
 
+## Studio projects
+
+[Score studio](src/studio.mjs) edits an entry and the unique files reached by its imports. The files are ordinary scores. The project needs no manifest or new DSL syntax. The host resolves the entry as the one selected score that reaches all the others. The current score and the draft are separate. A failed check returns a source-mapped diagnostic and leaves the performance unchanged.
+
+[The draft model](src/drafts.mjs) is available in Node and in the offline host. The following example changes only the stage reference and writes a new four-file project. Run the snippet in a Node ES module from the kit root.
+
+```js
+import { readFileSync as read, writeFileSync } from 'node:fs';
+import { makeEngine } from './src/engine.mjs';
+import { createScoreDraft } from './src/drafts.mjs';
+import { createScoreArchive } from './src/archive.mjs';
+import { loadProject } from './tools/project.mjs';
+
+const engine = await makeEngine(read('dist/mleko.wasm'), JSON.parse(read('assets/track.json')));
+const project = loadProject(engine, 'Moire.mleko');
+const options = {
+  filename: project.filename,
+  files: { ...project.files, 'Lacquer.mleko': read('Lacquer.mleko', 'utf8') }
+};
+const plan = engine.compile(project.source, options);
+const draft = createScoreDraft(engine, project.source, options, plan);
+draft.swap('Ice.mleko', 'Lacquer.mleko', 'stage');
+const preview = draft.check();
+if (!preview.ok) throw Error(preview.message);
+console.log(plan.repeats, preview.repeats, preview.rows); // 5 3 64
+writeFileSync('Moire-Lacquer.zip', createScoreArchive().pack(draft.project()));
+```
+
+- `draft.edit(path, text)` and `draft.reset(path?)` change the in-memory draft. `draft.changed()` returns its edited paths. `draft.snapshot()` returns source and compile options with all candidate sources. `draft.project()` checks the draft and returns only reachable files for export. The UI flags edits to detached files before committing or saving.
+- `draft.choices(path, role)` checks potential replacements in the available file set. The host iterates `draft.candidates` over separate event-loop turns. It shows only files that satisfy the full project, including its local bindings and overrides. Each direct import can be swapped independently. For a file used in two roles, specify the role. Nested files can be edited directly.
+- `engine.imports(text, filename, true)` requests UTF-16 `start` and `stop` indices inside the path quotes from Blood’s byte spans. A swap replaces that range alone. The emitted path is relative to the importing score. The standard two-argument API still returns role and path.
+- Studio rechecks after edits and before apply. `engine.check` uses preview buffers, and only the accepted `engine.compile` switches the current record. The studio stores one previous applied snapshot for undo and redo. An applied edit to a dependency shadows its library version only in this project. New project loads cannot overwrite pending changes.
+- [The archive reader](src/archive.mjs) accepts a single ordinary ZIP of UTF-8 `.mleko` files. It checks paths, duplicate entries, local headers, CRCs, data bounds and decompressed sizes. ZIP imports must resolve inside the archive before extra library choices become available. Folder names and original source bytes are retained. The format supports stored files and native raw Deflate decompression. Encrypted archives, links, multi-disk ZIPs and ZIP64 are unsupported. Limits are 4 MiB compressed archive size, 128 directory records including folders and files, 1024 bytes per path, 32 scores, 512 KiB per score and 2 MiB of source in total. The writer uses stored entries and fixed timestamps. No audio, textures, executable code or undo history are added to the ZIP.
+
 ## Compile a self-contained score
 
 ```js

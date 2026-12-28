@@ -2,6 +2,8 @@
 set -eu
 cd "$(dirname "$0")"
 mkdir -p evidence
+python3 -B tests/studio.py >evidence/studio.json
+python3 -B tests/studio-live.py >evidence/studio-live.json
 python3 -B tests/imports.py >evidence/imports.json
 python3 -B tests/composition.py >evidence/composition.json
 python3 -B tests/weave/provider.py >evidence/provider.json
@@ -9,4 +11,4 @@ python3 -B tests/browser.py >evidence/browser.json
 python3 -B tests/weave/browser.py >evidence/handoff.json
 python3 -B tests/weave/transport.py >evidence/audio.json
 node tools/report.mjs
-cat evidence/imports.json evidence/composition.json evidence/provider.json evidence/browser.json evidence/handoff.json evidence/audio.json
+cat evidence/studio.json evidence/studio-live.json evidence/imports.json evidence/composition.json evidence/provider.json evidence/browser.json evidence/handoff.json evidence/audio.json

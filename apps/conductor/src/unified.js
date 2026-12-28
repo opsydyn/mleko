@@ -2,6 +2,7 @@
 // performance surfaces keep independent DOM, playback and rendering lifecycles.
 const $ = (id) => document.getElementById(id);
 const sessions = new Map();
+const archive = createScoreArchive();
 const library = Object.freeze(
   Object.fromEntries(Object.entries(scores).map(([name, text]) => [name + '.mleko', text]))
 );
@@ -72,8 +73,9 @@ function update(plan) {
   const count = plan.imports?.length ?? 0;
   $('imports').hidden = !count;
   $('importCount').textContent = count + (count === 1 ? ' import' : ' imports');
-  $('imports').title = plan.imports?.map((link) => link.path).join(', ') ?? '';
-  if ($('modules').open) $('modules').close();
+  $('imports').title =
+    'Open score studio · ' + (plan.imports?.map((link) => link.path).join(', ') ?? '');
+  studio.sync();
   for (const b of document.querySelectorAll('[data-score]')) {
     const name = b.dataset.score;
     const edited = sessions.has(name);
@@ -91,10 +93,11 @@ function remember(code, tab) {
   source = code;
   selected = tab;
   if (!tab) return;
-  if (code === scores[tab]) sessions.delete(tab);
+  if (code === scores[tab] && !Object.keys(options.overrides ?? {}).length) sessions.delete(tab);
   else sessions.set(tab, { source: code, options });
 }
 function revision(code) {
+  if (studio.pending()) return studio.conflict();
   const plan = engine.compile(code, options);
   if (plan.ok) {
     remember(code, selected);
@@ -126,10 +129,11 @@ function example(tab) {
   return {
     ...sessions.get(tab)?.options,
     filename: tab + '.mleko',
-    files: Object.freeze(files),
+    files: Object.freeze({ ...files, ...sessions.get(tab)?.options.overrides }),
   };
 }
-function apply(code, settings = {}, tab = undefined) {
+function apply(code, settings = {}, tab = undefined, fromStudio = false) {
+  if (!fromStudio && studio.pending()) return studio.conflict();
   const prior = engine.current;
   // Edits from either view keep the project that supplied the live program.
   // A Stage edit can also supply a new texture map.
@@ -152,7 +156,8 @@ function apply(code, settings = {}, tab = undefined) {
   options = settings;
   if (tab === undefined) tab = prior.kind === plan.kind ? selected : null;
   remember(code, tab);
-  const target = plan.routes && (code === scores[tab] || !prior.routes) ? 'stage' : active;
+  const target =
+    !fromStudio && plan.routes && (code === scores[tab] || !prior.routes) ? 'stage' : active;
   display(plan.kind === 'hybrid' ? target : plan.kind);
   return plan;
 }
@@ -170,7 +175,7 @@ function ready(view, key = 'stage') {
 function attempt(code, settings, tab = null) {
   ++request;
   const plan = apply(code, settings, tab);
-  if (!plan.ok)
+  if (!plan.ok && !plan.conflict)
     notify(
       plan.file && plan.file !== settings.filename
         ? plan.message
@@ -239,6 +244,20 @@ $('file').onchange = $('folder').onchange = async (e) => {
       if (folder) notify('No .mleko files in this folder.');
       return;
     }
+    if (!folder && batch.some((f) => /\.zip$/i.test(f.name))) {
+      if (batch.length !== 1) throw Error('Open one project ZIP at a time.');
+      if (batch[0].size > 4 * 1024 * 1024) throw Error('Project ZIP exceeds 4 MiB.');
+      const zip = await archive.unpack(await batch[0].arrayBuffer());
+      if (ticket !== request) return;
+      // Resolve *only* within this archive. A broken ZIP must never silently
+      // substitute a same-named library instrument. After verifying the
+      // project, make the library available for explicit Studio swaps.
+      const filename = entryFile(Object.keys(zip), zip);
+      const plan = engine.check(zip[filename], { filename, files: zip });
+      if (!plan.ok) throw Error(plan.message);
+      attempt(zip[filename], { filename, files: Object.freeze({ ...library, ...zip }) });
+      return;
+    }
     if (batch.length > 32) throw Error('A project can contain up to 32 files.');
     const chosen = new Map();
     let size = 0;
@@ -269,72 +288,15 @@ $('file').onchange = $('folder').onchange = async (e) => {
   }
 };
 
-// Inspect the exact files used by the accepted score. All tokens reach the
-// DOM as text nodes, including user comments and embedded Milk shaders.
-function showCode(text) {
-  const pre = $('moduleCode');
-  pre.textContent = text;
-  if (text.length <= 65536) {
-    const tokens =
-      /#[^\r\n]*|"[^"\r\n]*"|\b(?:score|source|import|from|with|let|bind|on|as|entity|repeat)\b|\b[A-Z]\w*\b|\b\d+(?:\.\d+)?(?:beat|ms|samples|s)?\b/g;
-    let offset = 0;
-    const fragment = document.createDocumentFragment();
-    for (const match of text.matchAll(tokens)) {
-      const word = match[0];
-      const token = document.createElement('span');
-      token.className = word.startsWith('#')
-        ? 'comment'
-        : word.startsWith('"')
-          ? 'literal'
-          : /^[A-Z]/.test(word)
-            ? 'type'
-            : /^\d/.test(word)
-              ? 'number'
-              : 'keyword';
-      token.textContent = word;
-      fragment.append(text.slice(offset, match.index), token);
-      offset = match.index + word.length;
-    }
-    fragment.append(text.slice(offset));
-    pre.replaceChildren(fragment);
-  }
-  pre.scrollTop = pre.scrollLeft = 0;
-}
-$('imports').onclick = () => {
-  const list = $('moduleList');
-  const modules = [...engine.current.imports, { role: 'entry', path: options.filename }];
-  list.replaceChildren();
-  for (const { role, path } of modules) {
-    const button = document.createElement('button');
-    const tag = document.createElement('small');
-    const name = document.createElement('span');
-    tag.textContent = role;
-    name.textContent = path;
-    button.dataset.module = path;
-    button.title = path;
-    button.append(tag, name);
-    button.onclick = () => {
-      const text = role === 'entry' ? source : options.files[path];
-      for (const item of list.children) item.setAttribute('aria-pressed', String(item === button));
-      $('moduleName').textContent = path;
-      const count = text.split(/\r\n|\r|\n/).length - Number(/[\r\n]$/.test(text));
-      $('moduleInfo').textContent = count + (count === 1 ? ' line' : ' lines');
-      showCode(text);
-      $('moduleSave').onclick = () => {
-        const link = document.createElement('a');
-        link.download = path.split('/').pop();
-        link.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(link.href), 10000);
-      };
-    };
-    list.append(button);
-  }
-  list.firstElementChild.click();
-  list.scrollTop = list.scrollLeft = 0;
-  $('modules').showModal();
-};
-$('moduleClose').onclick = () => $('modules').close();
+// The studio owns drafts. The parent still owns the live engine and is the
+// only place where a checked composition is handed to the performance views.
+const studio = createScoreStudio({
+  archive,
+  createScoreDraft,
+  notify,
+  current: () => ({ engine, source, options, plan: engine.current }),
+  commit: (next) => apply(next.source, next.options, selected, true),
+});
 
 try {
   engine = await makeEngine(

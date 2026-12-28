@@ -29,6 +29,9 @@ import { createMilkCore, milkCore } from '../src/milk/core.mjs';
 import { createMilkRuntime } from '../src/milk/runtime.mjs';
 import { createMilkEquations } from '../src/milk/equations.mjs';
 import { createMilkShaders } from '../src/milk/shaders.mjs';
+import { createScoreArchive } from '../src/archive.mjs';
+import { createScoreDraft } from '../src/drafts.mjs';
+import { createScoreStudio } from '../src/studio.mjs';
 import { createScoreLinker } from '../src/modules.mjs';
 import { loadProject } from './project.mjs';
 import { makeEngine } from '../src/engine.mjs';
@@ -104,6 +107,9 @@ const replacements = {
     createMilkShaders,
     createMilkRuntime,
     createScoreLinker,
+    createScoreArchive,
+    createScoreDraft,
+    createScoreStudio,
     makeEngine,
   ].join('\n'),
   ENGINE:

@@ -21,12 +21,12 @@
           <button data-view="stage">Stage</button>
           <button data-view="weave">Weave</button>
         </div>
-        <button id="imports" aria-haspopup="dialog" aria-controls="modules" hidden>
+        <button id="imports" aria-haspopup="dialog" aria-controls="modules" aria-expanded="false" hidden>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="m2 8 10-5 10 5-10 5L2 8ZM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>
           <span id="importCount"></span>
         </button>
         <div id="openGroup" role="group" aria-label="Open local scores">
-          <button id="open" title="Select a .mleko score and its imported files together" aria-label="Open score">
+          <button id="open" title="Select a project ZIP or .mleko files together" aria-label="Open score">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M5 21V3h9l5 5v13zM14 3v6h5M8 14h8m-8 3h5"/></svg>
             <span>Open score</span>
           </button>
@@ -34,7 +34,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 19V5h7l2 3h7v3M3 19h16l3-8H6z"/></svg>
           </button>
         </div>
-        <input id="file" type="file" accept=".mleko" multiple hidden>
+        <input id="file" type="file" accept=".mleko,.zip" multiple hidden>
         <input id="folder" type="file" webkitdirectory multiple hidden>
       </div>
     </nav>
@@ -42,30 +42,45 @@
   <main>
     <iframe id="stage" title="Stage instrument" allow="fullscreen" inert></iframe>
     <iframe id="weave" title="Weave instrument" inert></iframe>
+    <dialog id="modules" aria-labelledby="moduleTitle">
+      <header>
+        <h2 id="moduleTitle">Score studio</h2>
+        <button id="projectSave" title="Save the checked draft and its imports as a ZIP (Ctrl or ⌘ S)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3v13m-5-5 5 5 5-5M4 15v6h16v-6"/></svg>
+          Save project
+        </button>
+        <button id="moduleClose" aria-label="Close score files" title="Close studio (Escape)" autofocus>
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4l12 12M4 16 16 4"/></svg>
+        </button>
+      </header>
+      <div id="moduleList" role="group" aria-label="Files in this score"></div>
+      <div class="module-bar">
+        <b id="moduleName" aria-live="polite"></b>
+        <span id="moduleInfo"></span>
+        <select id="moduleSwap" title="Replace this import in the draft" aria-label="Swap instrument" hidden></select>
+        <button id="moduleSave" title="Download this source file only">Save file</button>
+      </div>
+      <div id="sourcePane">
+        <pre id="lineNumbers" aria-hidden="true"></pre>
+        <div class="codePane">
+          <pre id="moduleCode" aria-hidden="true"></pre>
+          <textarea id="moduleEditor" wrap="off" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-labelledby="moduleName" aria-describedby="moduleStatus"></textarea>
+        </div>
+      </div>
+      <div role="status" id="studioCheck">
+        <button id="moduleStatus" type="button" disabled></button>
+      </div>
+      <footer>
+        <button id="moduleUndo" title="Return to the previous applied project" disabled>Undo apply</button>
+        <button id="moduleReset" title="Discard unapplied changes" disabled>Reset draft</button>
+        <button id="moduleApply" title="Apply all edited files (Ctrl or ⌘ Enter)">
+          <span>Apply project</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 5v10H4m5-5-5 5 5 5"/></svg>
+        </button>
+      </footer>
+    </dialog>
   </main>
   <div id="notice" role="status">Loading instruments…</div>
-  <dialog id="modules" aria-labelledby="moduleTitle">
-    <header>
-      <h2 id="moduleTitle">Score files</h2>
-      <button id="moduleClose" aria-label="Close score files" title="Close (Escape)" autofocus>
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4l12 12M4 16 16 4"/></svg>
-      </button>
-    </header>
-    <section>
-      <aside id="moduleList" aria-label="Files in this score"></aside>
-      <div class="module-source">
-        <div class="module-bar">
-          <b id="moduleName" aria-live="polite"></b>
-          <button id="moduleSave">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3v13m-5-5 5 5 5-5M4 15v6h16v-6"/></svg>
-            Save file
-          </button>
-        </div>
-        <pre id="moduleCode" tabindex="0" aria-labelledby="moduleName"></pre>
-        <footer><span id="moduleInfo"></span><span>Read-only</span></footer>
-      </div>
-    </section>
-  </dialog>
   <script type="module">
     {{LIBRARY}}
     const pages = { stage: {{STAGE}}, weave: {{WEAVE}} };

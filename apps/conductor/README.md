@@ -1,6 +1,25 @@
-# Mleko · Moiré and score imports
+# Mleko · Score studio
 
-Open [dist/Mleko.html](dist/Mleko.html) in a current desktop browser. The single HTML includes the Blood engine, the original project recording, the instruments and the score editors. Everything runs locally. No server, npm install or checkout of the main app is needed.
+Open [dist/Mleko.html](dist/Mleko.html) in a current desktop browser. Choose **3 imports** at the top of Moiré to open the studio. The stage and editor share one Blood/WASM engine. Everything runs locally. The standalone HTML includes the original project recording, the instruments and the compiler.
+
+## Try changing instruments during playback
+
+1. Start **Night Current** in Moiré. Choose **3 imports** and open the **Ice.mleko** tab.
+2. Choose **Swap stage → Lacquer.mleko**. The project is still playing Ice. Select **Moire.mleko** to see the changed import. The 64-groove override and the other two instruments stay in place.
+3. Choose **Apply project** or press **Ctrl/⌘ Enter**. The Stage track continues playing. Try **Dots** to compare Lacquer’s three echoes with Ice’s five. **Undo apply** and **Redo apply** alternate between the two most recent applied versions until another score is loaded or committed.
+4. Choose **Save project** or press **Ctrl/⌘ S** in the editor. Open the ZIP directly with **Open score** to recall the project. Its four files now include Lacquer in place of Ice. You can also save a valid draft before applying it.
+
+When the browser is narrower than 1050 pixels the editor uses the full width. **Escape** hides the panel and keeps drafts in memory. Reopen it with the imports button. Each file keeps its cursor and scroll position when you change tabs. The amber dots indicate unapplied changes.
+
+## Make coordinated edits
+
+Select any tab to edit that file. For example, set the surface to 72 lines in Moiré, change Ice’s echo count to four and increase Taffeta to 104 threads. The status shows the compiler’s result for the whole draft. Choose **Apply project** once to commit all three changes. Edits to imported sources in this panel belong to this composition. The original Ice and Taffeta tabs keep their own scores.
+
+Try changing `bind silk.width` to `bind song.width` in Taffeta. The compiler points to the incorrect Track at line 7. Select the message to return to the exact file and token. Playback continues with the last accepted score. **Reset draft** discards all pending edits. If a changed file becomes unlinked, reconnect it or select it and choose **Save file** then **Reset file** before saving the rest.
+
+**Save project** includes each reachable source exactly once, including nested imports. **Save file** downloads the selected source even if it has errors. The project ZIP contains scores only. Reopen your audio recording and any external textures separately. Stage keeps the main track running on apply, releases outstanding sample voices and reloads the visuals. The Weave editor stops its monitor on apply. Changes live in the current page until you save them. A local project should be saved before switching to another score.
+
+[Open the Lacquer example ZIP](dist/Moire-Lacquer.zip) · [See the studio in action](dist/Verification.html) · [Editor tests](evidence/studio.json) · [Live playback and ZIP tests](evidence/studio-live.json) · [Project format](COMPILER.md#studio-projects)
 
 ## Compose three instruments
 
@@ -14,11 +33,11 @@ import scene from "./Midway.mleko" with (buildup: spindle)
 
 [Ice](Ice.mleko) supplies the grooves, note memories and echo. [Taffeta](Taffeta.mleko) supplies stereo measurements, nine passages and their monitor controls. [Phantom Midway](Midway.mleko) supplies the original Milk preset, lighting, actors and cues. Moiré changes the surface to 64 grooves and redirects the buildup morph to its local Spindle. The entry retains the release and the eight signal bindings.
 
-**Hear an edit propagate.** Select Ice, choose **Edit score**, change `repeats: 5` to `repeats: 3` and apply. Return to Moiré and choose **Dots**. The pitch echoes now follow your edit. Choose **3 imports** to inspect the exact files used, including the entry. **Save file** downloads the selected source. The inspector is read-only. Edit an original in its own tab or use a text editor.
+**Hear an edit propagate.** Select Ice, choose **Edit score**, change `repeats: 5` to `repeats: 3` and apply. Return to Moiré and choose **Dots**. The pitch echoes now follow your edit. This applies while the composition inherits Ice from its tab. A private edit made to Ice inside Moiré takes precedence in that project.
 
-**Open a local project.** Choose **Open score** in the top bar and select `Moire.mleko`, `Ice.mleko`, `Taffeta.mleko` and `Midway.mleko` together in any order. For subfolders, use the adjacent folder icon in browsers with directory selection. Choose a folder with just one connected project. The full development kit contains other independent examples. Select the four files directly if working from the kit.
+**Open a local project.** Choose **Open score** in the top bar and select a project ZIP or choose `Moire.mleko`, `Ice.mleko`, `Taffeta.mleko` and `Midway.mleko` together in any order. For subfolders, use the adjacent folder icon in browsers with directory selection. Choose a folder with just one connected project. The full development kit contains other independent examples. Select the four files directly if working from the kit.
 
-The HTML embeds one copy of each bundled score. Files you select take precedence over matching bundled paths. For reproducible work, include all dependencies. The browser reads the selected files when opened. Reopen them after changing files on disk. Accepted example edits last until you close the page. A failed import keeps the previous performance running. Save the entry and any modified dependencies under their original relative paths.
+The HTML embeds one copy of each bundled score. When opening loose files, selected sources take precedence over matching bundled paths. A ZIP must include all dependencies. For reproducible work, include all dependencies. The browser reads the selected files when opened. Reopen them after changing files on disk. Accepted example edits last until you close the page. A failed import keeps the previous performance running. Save the entry and any modified dependencies under their original relative paths.
 
 This version inherits Ice's own five repeats, 0.74 decay and reverse panning. Moiré previously copied Midway's four repeats, 0.54 decay and alternating pan. Each instrument's own file is unchanged. The typed sparkle control takes precedence during Moiré playback, leaving the underlying Milk program intact.
 
