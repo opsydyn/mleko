@@ -13,7 +13,9 @@ namespace mleko
 // anticipation, duration, section, harmony, tension, bass, resolution
 // and enabled. Slots 860–863 hold scatter, pull, flash and merge (-1
 // means no cue). Timbre adds a tag, formants, bass, transients and
-// enabled at 864–868. Earlier record sizes stay unchanged.
+// enabled at 864–868. Stems adds a tag at 869, then eight rows of
+// (declared, gain, motion, depth, mute, solo, sender+1, duck) in
+// deck-major order. Earlier record sizes stay unchanged.
 fn Parser.carbon_source(mut p: Parser, mut row: [f64]) fails { Problem } {
     p.expect("source")?
     let start = p.at
@@ -56,6 +58,70 @@ fn Parser.deck_id(mut p: Parser) -> u64 fails { Problem } {
 fn Parser.carbon_amount(mut p: Parser, field: str) -> f64 fails { Problem } {
     p.argument(field)?
     p.number(0.0,1.0,false)?
+}
+
+fn Parser.carbon_stem_id(mut p: Parser) -> u64 fails { Problem } {
+    let deck = p.deck_id()?
+    p.expect(".")?
+    if p.take("vocals")? { return deck*4 }
+    if p.take("drums")? { return deck*4+1 }
+    if p.take("bass")? { return deck*4+2 }
+    if p.take("harmony")? { return deck*4+3 }
+    fail Problem { at: p.at, message: "Expected vocals, drums, bass or harmony" }
+}
+
+fn Parser.carbon_flag(mut p: Parser, field: str) -> f64 fails { Problem } {
+    p.argument(field)?
+    if p.take("false")? { return 0.0 }
+    if p.take("true")? { return 1.0 }
+    fail Problem { at: p.at, message: "Expected true or false" }
+}
+
+fn Parser.carbon_stem_rule(mut p: Parser, mut plan: [f64]) fails { Problem } {
+    p.expect("(")?
+    let start = p.at
+    let k = 870+8*p.carbon_stem_id()?
+    if plan[k] > 0.0 { fail Problem { at: start, message: "Duplicate stem on this deck" } }
+    plan[869] = 1.0
+    plan[k] = 1.0
+    p.expect(",")?
+    plan[k+1] = p.carbon_amount("gain")?
+    p.expect(",")?
+    p.argument("motion")?
+    if p.take("veil")? { plan[k+2] = 1.0 }
+    else if p.take("sparks")? { plan[k+2] = 2.0 }
+    else if p.take("rings")? { plan[k+2] = 3.0 }
+    else if p.take("threads")? { plan[k+2] = 4.0 }
+    else if !p.take("none")? {
+        fail Problem { at: p.at, message: "Expected veil, sparks, rings, threads or none" }
+    }
+    p.expect(",")?
+    plan[k+3] = p.carbon_amount("depth")?
+    p.expect(",")?
+    plan[k+4] = p.carbon_flag("mute")?
+    p.expect(",")?
+    plan[k+5] = p.carbon_flag("solo")?
+    p.expect(")")?
+}
+
+// Resolve declarations after parsing the entire block, so a route can
+// reference a stem below it. Keep the originating offset for diagnostics.
+fn Parser.carbon_sidechain(mut p: Parser, mut plan: [f64], mut locations: [u64]) fails { Problem } {
+    p.expect("(")?
+    let start = p.at
+    let target = p.carbon_stem_id()?
+    let k = 870+8*target
+    if plan[k+6] > 0.0 { fail Problem { at: start, message: "Use one sidechain per target stem" } }
+    locations[target] = start
+    p.expect(",")?
+    p.argument("by")?
+    let at = p.at
+    let sender = p.carbon_stem_id()?
+    if target == sender { fail Problem { at, message: "A stem cannot sidechain itself" } }
+    plan[k+6] = 1.0+sender.to_f64()
+    p.expect(",")?
+    plan[k+7] = p.carbon_amount("depth")?
+    p.expect(")")?
 }
 
 // Routes always read pre-mix measurements, never another effect's output.
@@ -404,6 +470,8 @@ fn parse_carbon(source: [u8], mut plan: [f64]) -> str fails { Problem } {
     let match_at = 0u64
     let harmony_at = 0u64
     let timbre_at = 0u64
+    let stem_at = 0u64
+    let sidechain_at: [u64;8] = [0;8]
     let key_at = 0u64
     let transition_at = 0u64
     let transition_cue_at = 0u64
@@ -445,6 +513,11 @@ fn parse_carbon(source: [u8], mut plan: [f64]) -> str fails { Problem } {
             timbre_at = start
             p.carbon_timbre_rule(mut plan)?
         }
+        else if p.take("stem")? {
+            if stem_at == 0 { stem_at = start }
+            p.carbon_stem_rule(mut plan)?
+        }
+        else if p.take("sidechain")? { p.carbon_sidechain(mut plan,mut sidechain_at)? }
         else if p.take("key")? {
             if key_at == 0 { key_at = start }
             p.carbon_key_rule(mut plan)?
@@ -472,9 +545,22 @@ fn parse_carbon(source: [u8], mut plan: [f64]) -> str fails { Problem } {
                 if transition_cue_at == 0 { transition_cue_at = start }
             } else { p.carbon_reaction(mut plan)? }
         }
-        else { fail Problem { at: p.at, message: "Expected lock, pace, harmony, timbre, key, phrase, pair, cue, transition, at, duck, echo or on" } }
+        else { fail Problem { at: p.at, message: "Expected lock, pace, harmony, timbre, stem, sidechain, key, phrase, pair, cue, transition, at, duck, echo or on" } }
     }
     if keys == 0 { fail Problem { at: p.at, message: "Write at least one key at 0beat" } }
+    if stem_at > 0 && plan[58] == 0.0 {
+        fail Problem { at: stem_at, message: "Stems require a lock rule" }
+    }
+    for i in 0..8u64 {
+        let k = 870+8*i
+        if plan[k] == 0.0 { plan[k+1] = 1.0 }
+        if plan[k+6] > 0.0 {
+            let sender = plan[k+6].to_u64()-1
+            if plan[k] == 0.0 || plan[870+8*sender] == 0.0 {
+                fail Problem { at: sidechain_at[i], message: "Declare both stems used by a sidechain" }
+            }
+        }
+    }
     if timbre_at > 0 && (plan[58] == 0.0 || harmony_at == 0) {
         fail Problem { at: timbre_at, message: "Timbre requires lock and harmony rules" }
     }
@@ -514,14 +600,15 @@ pub fn carbon_compile(source: [u8], mut plan: [f64], mut text: [u8]) -> u32 {
         copy_text("Carbon score buffers too small", mut text)
         return 1
     }
-    let next: [f64; 869] = [0.0; 869]
+    let next: [f64; 934] = [0.0; 934]
     let title = parse_carbon(source,mut next) catch {
         Problem { at, message } => {
             copy_text(message,mut text)
             return at.to_u32()+1
         }
     }
-    let size = if next[864] > 0.0 { 869u64 }
+    let size = if next[869] > 0.0 { 934u64 }
+        else if next[864] > 0.0 { 869u64 }
         else if next[852] > 0.0 { 864u64 }
         else if next[654] > 0.0 { 660+3*next[659].to_u64() }
         else if next[62] > 0.0 { 462+3*next[63].to_u64() }
@@ -535,6 +622,7 @@ pub fn carbon_compile(source: [u8], mut plan: [f64], mut text: [u8]) -> u32 {
     if plan.len() > 654 && size <= 654 { plan[654] = 0.0 }
     if plan.len() > 852 && size <= 852 { plan[852] = 0.0 }
     if plan.len() > 864 && size <= 864 { plan[864] = 0.0 }
+    if plan.len() > 869 && size <= 869 { plan[869] = 0.0 }
     for i in 0..size { plan[i] = next[i] }
     copy_text(title,mut text)
     0
@@ -551,6 +639,50 @@ fn carbon_valid(v: f64, maximum: f64) -> bool {
 fn carbon_lock_valid(plan: [f64]) -> bool {
     plan.len() >= 328 && plan[0] == 1.0 && carbon_valid(plan[1],1.0) &&
       plan[58] == 2.0-plan[1] && plan[59] >= 0.0 && plan[59] <= 1.0
+}
+
+// Evaluate both decks at a single instant. Freeze solo/mute and level
+// before reading sidechains so even reciprocal routes are order independent.
+@export("mleko_carbon_stem_frame")
+pub fn carbon_stem_frame(plan: [f64], levels: [f64], mut out: [f64]) -> u32 {
+    if plan.len() < 328 || plan[0] != 1.0 || levels.len() != 8 || out.len() < 16 { return 0 }
+    for i in 0..8u64 {
+        if !(levels[i] >= 0.0 && levels[i] <= 1.0) { return 0 }
+    }
+    if plan.len() <= 869 || plan[869] == 0.0 {
+        for i in 0..8u64 { out[i] = 1.0; out[8+i] = 0.0 }
+        return 16
+    }
+    if plan.len() < 934 || plan[869] != 1.0 || !carbon_lock_valid(plan) { return 0 }
+    let solo: [bool;2] = [false;2]
+    let base: [f64;8] = [0.0;8]
+    for i in 0..8u64 {
+        let k = 870+8*i
+        if !(carbon_valid(plan[k],1.0) && plan[k+1] >= 0.0 && plan[k+1] <= 1.0 &&
+             carbon_valid(plan[k+2],4.0) && plan[k+3] >= 0.0 && plan[k+3] <= 1.0 &&
+             carbon_valid(plan[k+4],1.0) && carbon_valid(plan[k+5],1.0) &&
+             carbon_valid(plan[k+6],8.0) && plan[k+7] >= 0.0 && plan[k+7] <= 1.0) { return 0 }
+        if plan[k+6] > 0.0 {
+            let sender = plan[k+6].to_u64()-1
+            if sender == i || plan[k] == 0.0 || plan[870+8*sender] != 1.0 { return 0 }
+        }
+        if plan[k+5] == 1.0 { solo[i/4] = true }
+    }
+    for i in 0..8u64 {
+        let k = 870+8*i
+        if plan[k+4] == 0.0 && (!solo[i/4] || plan[k+5] == 1.0) { base[i] = plan[k+1] }
+    }
+    for i in 0..8u64 {
+        let k = 870+8*i
+        let gain = base[i]
+        if plan[k+6] > 0.0 {
+            let sender = plan[k+6].to_u64()-1
+            gain *= 1.0-plan[k+7]*levels[sender]*base[sender]
+        }
+        out[i] = gain
+        out[8+i] = if plan[k+2] == 0.0 { 0.0 } else { levels[i]*gain*plan[k+3] }
+    }
+    16
 }
 
 // Choose the nearest beat at acquisition only. The transport retains
@@ -821,4 +953,26 @@ test "Carbon timbre appends strengths atomically, including an all-zero disabled
     assert plan[865] == 0.0 && plan[866] == 0.0 && plan[867] == 0.0 && plan[868] == 0.0
     assert carbon_compile(b"score",mut plan,mut text) > 0 && plan[864] == 1.0
     assert carbon_compile(old,mut plan,mut text) == 0 && plan[864] == 0.0
+}
+
+test "Carbon stems commit atomically and sidechains read the static level of a forward reference" {
+    let plan: [f64;934] = [0.0;934]
+    let text: [u8;128] = [0;128]
+    let src = b"score \"Set\" { source x : Deck = local(ink: ice, trim: 1) source y : Deck = local(ink: peach, trim: 1) carbon(master: y, cycle: 8beat) { sidechain(y.harmony, by: x.vocals, depth: 1) stem(x.vocals, gain: 0.5, motion: veil, depth: 0.5, mute: false, solo: true) stem(y.harmony, gain: 1, motion: none, depth: 1, mute: false, solo: false) lock(x, to: y, pitch: preserve, offset: 0beat) at(0beat, mix: 1, pull: 0, scatter: 0) } }"
+    let old = b"score \"Mix\" { source x : Deck = local(ink: ice, trim: 1) source y : Deck = local(ink: peach, trim: 1) carbon(master: x, cycle: 8beat) { at(0beat, mix: 0, pull: 0, scatter: 0) } }"
+    plan[0] = 123.0
+    assert carbon_compile(src,mut plan[0..933],mut text) > 0 && plan[0] == 123.0
+    assert carbon_compile(src,mut plan,mut text) == 0 && plan[869] == 1.0
+    assert plan[870] == 1.0 && plan[871] == 0.5 && plan[878] == 0.0 && plan[879] == 1.0
+    assert plan[932] == 1.0 && plan[933] == 1.0
+    let levels: [f64;8] = [0.5;8]
+    let out: [f64;16] = [0.0;16]
+    assert carbon_stem_frame(plan,levels,mut out) == 16
+    assert out[0] == 0.5 && out[1] == 0.0 && out[4] == 1.0 && out[7] == 0.75
+    assert out[8] == 0.125 && out[15] == 0.0
+    assert carbon_compile(b"score",mut plan,mut text) > 0 && plan[869] == 1.0
+    plan[932] = 9.0
+    assert carbon_stem_frame(plan,levels,mut out) == 0 && out[7] == 0.75
+    assert carbon_compile(old,mut plan,mut text) == 0 && plan[869] == 0.0
+    assert carbon_stem_frame(plan,levels,mut out) == 16 && out[7] == 1.0 && out[8] == 0.0
 }

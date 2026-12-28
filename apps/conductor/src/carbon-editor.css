@@ -223,3 +223,37 @@
   #studio .ce-tabs:has([data-view=timbre]:not([hidden])){grid-template-columns:repeat(4,1fr)}
   #studio .ce-tabs:has([data-view=handoff]:not([hidden])):has([data-view=timbre]:not([hidden])) [data-view=source]{grid-column:span 2}
 }
+
+/* The stem tab shares space with every optional Carbon panel. */
+#studio .ce-tabs:has([data-view=stems]:not([hidden])){gap:0;justify-content:space-between;padding-inline:11px}
+#studio .ce-tabs:has([data-view=stems]:not([hidden])) button{padding-inline:2px;font-size:12px}
+#studio .ce-tabs [data-view=stems][aria-pressed=true]{border-color:#d8bdff}
+#studio:is([data-panel=stems],[data-panel=source]) .ce-stem-rule.is-selected{background:#d8bdff18;box-shadow:0 0 0 3px #d8bdff18;border-radius:2px}
+#studio #ce-stems{--stem-ink:var(--ce-cyan)}
+#studio #ce-stems .ce-help{margin:7px 0 0;overflow-wrap:anywhere}
+#studio #ce-stem-add{margin-top:12px;border-color:var(--stem-ink);color:var(--stem-ink)}
+#studio .ce-stem-group{margin-top:16px;padding-top:16px;border-top:1px solid var(--ce-line)}
+#studio .ce-stem-title{display:flex;align-items:center;gap:9px;margin-bottom:12px}
+#studio .ce-stem-title label{font-size:15px;color:var(--ce-ink);margin-right:auto}
+#studio .ce-stem-title button{height:32px;min-height:32px;min-width:64px;font-size:13px;border-color:#465878}
+#studio #ce-stem-solo[aria-pressed=true]{background:var(--stem-ink);border-color:var(--stem-ink);color:#07101a}
+#studio #ce-stem-mute[aria-pressed=true]{background:#ffb2d9;border-color:#ffb2d9;color:#07101a}
+#studio .ce-stem-title select{width:50%}
+#studio #ce-stem-motion{width:37%}
+#studio #ce-stem-picture svg{stroke:#d8bdff;stroke-width:1.35;stroke-linecap:round;fill:none;width:60px}
+#studio #ce-stem-picture svg [hidden]{display:none}
+#studio .ce-stem-control{display:grid;grid-template-columns:minmax(0,1fr) 74px;align-items:center;gap:16px;margin-top:6px}
+#studio .ce-stem-control input[type=range]{margin:0;width:100%;min-width:0;cursor:pointer;accent-color:var(--stem-ink);height:28px}
+#studio #ce-stem-depth-range{accent-color:#d8bdff}
+#studio #ce-stem-duck-range{accent-color:#8be6c5}
+@media(max-width:515px),(min-width:836px) and (max-width:1150px){
+  #studio .ce-tabs:has([data-view=stems]:not([hidden])){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-inline:6px}
+  #studio .ce-tabs:has([data-view=stems]:not([hidden])) button{min-height:34px}
+  #studio .ce-tabs:has([data-view=handoff]:not([hidden])):has([data-view=timbre]:not([hidden])):has([data-view=stems]:not([hidden])) [data-view=source]{grid-column:auto}
+}
+@media(max-width:500px),(max-height:790px){
+  #studio .ce-stem-group{margin-top:12px;padding-top:12px}
+  #studio .ce-stem-title{margin-bottom:8px}
+  #studio .ce-stem-control{margin-top:4px}
+}
+

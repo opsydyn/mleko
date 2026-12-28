@@ -7,6 +7,7 @@ import { createCarbonPhrase } from './carbon-phrase.mjs';
 import { createCarbonArrangement } from './carbon-arrangement.mjs';
 import { createCarbonCore } from './carbon-core.mjs';
 import { createCarbonDrift } from './carbon-drift.mjs';
+import { createCarbonSplit } from './carbon-split.mjs';
 import { createCarbonStretch } from './carbon-stretch.mjs';
 import { createCarbonDeck } from './carbon-deck.mjs';
 import { createAbsence } from './absence.mjs';
@@ -628,6 +629,41 @@ export async function makeEngine(binary, data, defaults = {}) {
     return listener.view;
   }
   const deckProbes = [], deckAdapters = [], stretchFactories=[];
+  const splitters=[];
+  async function splitDeck(i,buffer,progress=()=>true){
+    if(i!==0 && i!==1)throw RangeError('Choose deck A or B');
+    const split=splitters[i]??=createCarbonSplit(wasm,reserve,refreshViews);
+    const result=await split(buffer,n=>progress(n*.94));
+    if(!result)return;
+    // 100 Hz pre-fader envelopes on source time. Meter the actual
+    // separated samples, so a seek or pitch glide needs no warm-up.
+    const frames=Math.ceil(buffer.length/480);
+    const levels=new Float32Array(frames*4);
+    for(let role=0;role<4;role++){
+      const {left,right}=result.parts[role];
+      let env=0;
+      for(let j=0;j<frames;j++){
+        const stop=Math.min(buffer.length,(j+1)*480);
+        let power=0;
+        for(let p=j*480;p<stop;p++)power+=left[p]*left[p]+right[p]*right[p];
+        const rms=Math.sqrt(power/(2*(stop-j*480)));
+        const v=Math.min(1,2.3*Math.sqrt(Math.max(0,rms-.0001)));
+        env=Math.max(v,env*(role===1 ? .82 : .92));
+        levels[j*4+role]=env;
+        if(j%1600===1599){
+          if(progress(.94+.015*(role+j/frames))===false)return;
+          await new Promise(resolve=>setTimeout(resolve,0));
+        }
+      }
+    }
+    if(progress(1)===false)return;
+    return {...result,levels,at(time){
+      const t=time*100,n=Math.floor(t),u=t-n;
+      if(!Number.isFinite(t)||t<0||n>=frames)return [0,0,0,0];
+      const b=Math.min(frames-1,n+1);
+      return [0,1,2,3].map(k=>levels[4*n+k]*(1-u)+levels[4*b+k]*u);
+    }};
+  }
   function stretchDeck(i,buffer){
     if(i!==0 && i!==1)throw RangeError('Choose deck A or B');
     const make=stretchFactories[i] ??= createCarbonStretch(wasm,reserve,refreshViews);
@@ -1329,7 +1365,7 @@ export async function makeEngine(binary, data, defaults = {}) {
     },
     scan,
     scanDeck,
-    stretchDeck,
+    stretchDeck,splitDeck,
     get carbon(){return carbonCore();},
     setStructure,
     styleSections,

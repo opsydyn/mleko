@@ -1,0 +1,68 @@
+.stems #intro h1{font-size:clamp(44px,min(4.6vw,7.3vh),88px)}
+.stems #routes{display:none}
+.stems #intro h1:after{content:'STEMS';display:inline-block;margin-left:14px;color:#e4b3ff;font:12px var(--mono);letter-spacing:.13em;vertical-align:middle}
+main #stemToggle{border:1px solid #4e4a67;color:#dec5ff;min-height:34px;font-size:13px;padding:0 13px;gap:8px}
+#stemToggle[aria-expanded=true]{background:#241e36}
+#stemToggle[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+main #stemToggle svg:last-child{width:14px}
+.expandedStems #master{min-height:211px;gap:clamp(14px,2.5vh,30px)}
+.expandedStems .strip{height:35px;margin-top:10px}
+.expandedStems #console{padding-block:16px}
+.expandedStems .deckControls{margin-top:10px}
+.stemRack{margin:6px 0 0;padding:4px 0;border-block:1px solid #243149;display:grid}
+.stemRow{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:31px}
+.stemRow button{font-size:11px;padding:0;width:25px;min-height:24px;border-radius:6px;color:#b4bfd0;font-family:var(--mono);border-color:#2c394f}
+.stemRow .stemEdit{justify-content:start;width:94px;gap:9px;border:0;font:500 13px Arial;color:var(--ink)}
+.stemRow .stemEdit svg{width:18px;stroke:var(--part);stroke-width:1.6}
+.stemRow .stemWav{border:0}
+.stemRow .stemWav svg{width:16px}
+.stemRow .stemEdit:hover,.stemRow .stemWav:hover{color:var(--part)}
+.stemAssignment{font:10px var(--mono);width:49px;letter-spacing:.04em;text-transform:uppercase;color:var(--part)}
+.stemLevel{height:9px;flex:1;min-width:0;background:#2a354849;mask:repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 5px)}
+.stemLevel i{display:block;width:100%;height:100%;background:var(--part);transform:scaleX(0);transform-origin:left}
+.stemRow input{appearance:none;min-width:0;width:23%;height:21px;cursor:pointer;margin:0 6px;background:linear-gradient(to right,var(--part) var(--gain),#3a455a var(--gain)) center / 100% 3px no-repeat}
+.stemRow input::-webkit-slider-thumb{appearance:none;width:10px;height:10px;border-radius:50%;background:var(--part)}
+.stemRow input::-moz-range-thumb{width:10px;height:10px;border:0;border-radius:50%;background:var(--part)}
+.stemRow.muted :is(input,.stemAssignment,.stemEdit){opacity:.48}
+.stemRow :is(button.stemMute,button.stemSolo)[aria-pressed=true]{background:var(--part);color:var(--bg)}
+.stemRow button.stemMute[aria-pressed=true]{background:#ff927e}
+@media(max-height:810px) and (min-width:941px){
+ .expandedStems #stage{min-height:312px}
+ .expandedStems .strip{height:26px;margin-top:6px}
+ .expandedStems .stemRow{min-height:27px}
+ .expandedStems #console{padding-block:10px}
+ .expandedStems .deckControls{margin-top:7px}
+ .expandedStems main .play{width:40px;height:40px}
+}
+@media(max-width:1250px){
+ .stemRow{gap:5px}
+ .stemAssignment{display:none}
+ .stems #intro h1:after{display:none}
+}
+@media(max-width:1060px){.stemRow .stemEdit{width:84px;gap:6px}}
+@media(max-width:940px){
+ .expandedStems #master{min-height:44px;gap:2.4vw}
+ .expandedStems #console{padding-top:9px}
+ .stems #master{gap:2.5vw}
+}
+@media(max-width:700px){
+ .stems #intro h1{font-size:36px}
+ .stems #master{gap:1.9vw}
+ .stems #stemToggle span,.stems #stemToggle svg:last-child{display:none}
+ .stems main #stemToggle{width:30px;min-height:31px;padding:0;flex-shrink:0}
+ .expandedStems .stemRow{display:grid;grid-template-columns:1fr 26px 26px;gap:0 3px;padding:4px 0}
+ .stemRow .stemEdit{font-size:12px;gap:5px;width:auto;grid-row:1;grid-column:1}
+ .stemRow .stemEdit svg{width:14px}
+ .stemRow input{grid-row:2;grid-column:1/3;width:calc(100% - 14px);margin:0 7px}
+ .stemRow .stemWav{grid-column:3;grid-row:2}
+ .stemLevel,.stemAssignment{display:none}
+ .stemMute{grid-column:2;grid-row:1}
+ .stemSolo{grid-column:3;grid-row:1}
+ .stems #together{padding:0 10px;font-size:12px}
+}
+@media(max-width:380px){
+ .stems #mixRow .tag{display:none}
+ .stemRow .stemEdit svg{display:none}
+ .stems #together{padding:0 8px}
+ .stems #auto{gap:3px;font-size:11px}
+}

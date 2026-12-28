@@ -1,59 +1,62 @@
-# Carbon · Timbre
+# Carbon · Stems
 
-[Play Carbon](dist/Carbon-Timbre.html) · [Listen to A/B comparisons](dist/Timbre-Report.html) · [Open the score](Timbre.mleko) · [Read the language reference](COMPILER.md#carbon-timbre)
+[Open the player](dist/Carbon-Stems.html) · [Compare estimates with known sources](dist/Stems-Report.html) · [Watch the silent preview](evidence/Stems.mp4) · [Read the score](Stems.mleko) · [Language reference](COMPILER.md#carbon-stems)
 
-Timbre helps a voice or instrument keep its colour as Carbon shifts a deck into key. It also helps a sustained bass note survive tempo changes under a louder sound. This standalone Blood/WASM prototype keeps the main Mleko app and previous builds separate.
+Stems separates each recording into four estimated parts. Play them together or solo one, let the voice on one deck make space in the other deck's accompaniment, and give every part a visual response of its own. This standalone Blood/WASM build leaves the main Mleko app and previous prototypes separate.
 
-![Carbon during a two-deck pitch glide](evidence/TimbreLive.png)
+![A transition between two decks with four live parts each](evidence/StemsLive.png)
 
-## First listen
+## Try it
 
-1. Open **dist/Timbre-Report.html** locally in Chromium. Start quietly. Choose a vowel and press **Play**. Press **A** for the original transposition and **B** for Timbre. They use the same pitch and playhead. Listen for how the vowel changes. Try the bass probe on headphones or speakers that reproduce 50 Hz.
-2. Open **dist/Carbon-Timbre.html**. Press **Play both**. In the example, *Night Current* leads for about seven seconds. The mix then crosses to *Last Ride* over 16 beats, landing on the paired drops. The two decks glide through a one-semitone change.
-3. During the overlap, press **T** or click **Timbre** under the title. The player fades the correction in or out over 18 ms without restarting either recording. The difference can be subtle at small shifts. In the player, **A** and **B** control individual decks.
-4. Drop a file on either side or drop two files together in deck order. The browser decodes and analyses them locally at 48 kHz. File support depends on the browser and available memory. If there is little evidence for a pitch change, Carbon may leave the pitch alone.
-5. Click the sliders beside **Timbre**. Adjust a control or edit the highlighted source. **Apply score** uses a valid draft. **Save .mleko** exports the rules without the recordings. Try lowering **Formants** on bright percussion or increasing **Transients** to back off the spectral correction on attacks.
+1. Download **dist/Carbon-Stems.html** and open it in a recent desktop Chromium browser that allows local HTML. Both example recordings, the score and the engine are embedded. Wait for the separation progress to finish, then press **Play both**.
+2. On deck A, click **S** beside **Drums**. Add **Bass** with its own **S**. Click the two buttons again to bring everything back. Solo works independently on each deck. **M** silences a part even if solo is on. The coloured sliders set the levels.
+3. Select **Harmony** on deck B. The example lowers its level in response to deck A's vocals. In the **Sidechain** menu, try deck A's drums instead. Increase **Duck depth** to hear the effect more clearly. **Apply score** commits the change.
+4. Select a motion for any part. Try swapping the bass rings and vocal veil. The source updates alongside the controls. Type in the source to update the controls in return. **Save .mleko** keeps the choreography, mix and routing without copying audio.
+5. Drop a local recording onto either deck, or two files together in A, B order. The player uses the decoded audio. The arrow beside a part downloads its dry, full-length 48 kHz stereo float WAV. Stack the four files at the same start time in a DAW to hear the original decode.
+6. **Stems** hides or restores the controls while the mix keeps playing. **T** toggles Timbre correction. **H** toggles the automated Handoff. **Reduce motion** disables the moving overlays.
 
-[Editor](evidence/TimbreEditor.png) · [Transition map](evidence/TimbreMap.png) · [Arrival](evidence/TimbreArrival.png) · [Phone](evidence/TimbrePhone.png) · [Phone editor](evidence/TimbrePhoneEditor.png)
+[Editor](evidence/StemsEditor.png) · [Phone layout](evidence/StemsPhone.png) · [Phone editor](evidence/StemsPhoneEditor.png) · [Arrival](evidence/StemsArrival.png)
 
-## Write the rule
+## A small example
 
-Place this inside a `carbon` block with `lock` and `harmony`. It works independently of `phrase` and `transition`. Beat and key lock must be on for the player to use it.
+Inside a Carbon block with a lock declaration, these rules let a vocal on A lower the accompaniment on B by up to 35% in linear gain. Each part also drives a separate layer. The [full score](Stems.mleko) uses all eight parts.
 
 ```mleko
-timbre(formants: 0.85, bass: 0.9, transients: 0.8, enabled: true)
+stem(dawn.vocals, gain: 1, motion: veil, depth: 0.85, mute: false, solo: false)
+stem(dusk.harmony, gain: 1, motion: threads, depth: 0.7, mute: false, solo: false)
+sidechain(dusk.harmony, by: dawn.vocals, depth: 0.35)
 ```
 
-The first three fields take numbers from 0 to 1. The optional final Boolean defaults to true. **Formants** restores part of the original spectral envelope. **Bass** controls the separate alignment of the low end within each deck. Handoff's `bass: exchange` still decides which deck carries the bass during a transition. **Transients** reduces the formant correction on short bursts. Older scores keep their sound and original record sizes. A score containing the rule computes the correction even in bypass so it is ready for a live comparison.
+The four available motions are **veil**, **sparks**, **rings** and **threads**. Choose **none** for audio only. Vocal, drum and bass estimates use spectral and stereo cues. Harmony contains the remaining sound. A centred instrument may be mistaken for a voice. Backing vocals, overlapping percussion, reverberation and mono recordings can be hard to separate. For long tracks, allow about 115 MB per stereo minute per deck, plus browser and export overhead.
 
-## What was measured
+## Listen and verify
 
-The [listening report](dist/Timbre-Report.html) embeds real output from the compiled Wasm renderer. It uses synthetic, stationary diagnostic signals. Both sides have identical endpoint fades and share one volume control. No separate loudness normalisation was applied.
+In the [listening lab](dist/Stems-Report.html), start at low volume. Select a role, press **Play** and use **1–4** to hear the synthetic mix, known source, estimate and residual error at the same instant. Compare mono with stereo. The residual reveals both missing sounds and spill from the other parts.
 
-| Test | Bypass | Timbre |
+| Part | Stereo signal-to-error ratio | Mono signal-to-error ratio |
 | --- | ---: | ---: |
-| Mean absolute resonance error, eight vowel probes | 351.2 Hz | 197.2 Hz |
-| Coherent amplitude of the shifted bass, relative to its input target | 48.8% | 92.1% |
+| Vocals | 15.1 dB | 5.4 dB |
+| Drums | 6.8 dB | 6.7 dB |
+| Bass | 19.2 dB | 19.2 dB |
+| Harmony | 15.6 dB | 7.3 dB |
 
-The [probe data](evidence/timbre-dsp.json) cover 96 and 145 Hz fundamentals at ±3 and ±5 semitones. The error compares three band centroids with known envelope peaks at 640, 1580 and 3100 Hz. All eight improved. The bass test shifts a 70 Hz tone down six semitones under 347 and 997 Hz tones as speed rises from 0.75× to 1.4×. The [additional low-frequency tests](tests/timbre-bass.test.mjs) isolate bass processing at full strength across 15 combinations of pitch, drift and glide.
+Higher is closer to the known source. These [controlled measurements](evidence/stems-dsp.json) use a vowel-like signal, short noise bursts, a low tone and independent upper tones. Both tests recombined to within 7.46 × 10⁻⁹ of full scale. The residual part accounts for all unassigned samples, so a good sum alone cannot establish isolation quality. Real recordings require a listening check.
 
-* In the [two-channel switching test](evidence/timbre-switch.json), both steady states matched their reference renders exactly. The peak deviation from the predicted 18 ms fade was below 0.00000012 of full scale. All 55 clock samples matched across four runs.
-* [Offline Chromium rendering](evidence/timbre-audio.json) measured at most one sample of separation between paired pulses at 48 kHz and a 0.44 cent maximum pitch gap on the test tones.
-* [Real-time playback](evidence/timbre-soak.json) ran for 22 seconds on the included recordings. The 588 scheduled stereo buffers included a reference and a correction for each deck. Both corrections contained audio. There were no missed, trimmed or gapped buffers in this run.
-* [Player checks](evidence/timbre-player.json) exercise 18 viewport sizes, local file drops, live switching, both lead directions, pause and resume, invalid drafts, control edits and score export. [Listening report checks](evidence/timbre-report.json) cover seven widths, the three embedded pairs, keyboard switching, seeking and measurement export.
+* [Playback and export](evidence/stems-player.json) covered 19 viewport sizes, bidirectional score edits, invalid drafts, switching, dropped audio and all four WAVs. The four exports summed to the browser's decoded reference within 3.73 × 10⁻⁹ of full scale.
+* [Offline audio](evidence/stems-audio.json) checked seven live edits. With 250 ms of silent input to settle the compressor and the launch offsets aligned, the neutral and two-semitone renders matched the unsplit reference within 1.2 × 10⁻⁷ of full scale. The test sidechain at depth 0.9 lowered the receiving accompaniment by 3.98 dB and released when the sender was muted.
+* [Real-time playback](evidence/stems-soak.json) tracked the two included recordings through a complete handoff over 22 seconds. The test checks for missed, trimmed and discontinuous buffers, changes in pitch interval and loss of beat lock.
+* [Pixel comparisons](evidence/stems-art.json) verified all four effects on both decks at phone and desktop sizes. The [preview timing data](evidence/stems-preview.json) record the eight light levels across 240 frames. The video steps the actual clock at 24 fps for export.
+* The [build log](evidence/stems-build.log) covers 106 Blood tests, 588 JavaScript tests and the shared engine parity checks. The browser tests used offline, muted Chromium. Physical audio hardware, sustained performance on other devices and subjective listening quality remain unverified.
 
-This is a whole-mix approximation. Dense material, noisy vowels, large shifts and fast bass changes can still sound different. The controlled measurements cannot predict how a specific recording will sound. Browser checks used muted Chromium. Physical audio hardware, listening quality and long sessions on other machines remain unverified.
+## Reproduce
 
-## Rebuild and test
-
-Use Blood 0.0.19 and Node 24. The browser tests also need Python 3, Playwright and Chromium on the path. Verify the checksums before rebuilding because test logs and screenshots change.
+Use Blood 0.0.19 and Node 24. The browser checks also need Python 3, Playwright and Chromium. The optional silent clip needs FFmpeg and FFprobe. Verify checksums before rebuilding because timings and captured frames can change.
 
 ```sh
 sha256sum --quiet -c CHECKSUMS.sha256
 BLOOD_NO_VERDICT_CACHE=1 ./build.sh
-./verify-timbre.sh --soak
+./verify-stems.sh --soak
+python3 -B tools/handoff-preview.py --stems
 ```
-
-The [build log](evidence/timbre-build.log) records 103 native tests, 571 JavaScript tests and the shared engine parity checks. The verification script regenerates the probes and the listening report. Omit `--soak` to skip real-time playback.
 
 [Project licence](LICENSE) · [Blood licence](licenses/blood/LICENSE) · [Third-party notices](licenses/blood/THIRD-PARTY-NOTICES.md)

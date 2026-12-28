@@ -140,8 +140,13 @@ pub fn carbon_stretch(src: [f32], speed: f64, mode: u32, mut tail: [f32], mut ds
     let ordinary = src.len() == 9600 && speed >= 0.25 && speed <= 2.25
     let tuned = src.len() == 15360 && speed >= 0.17 && speed <= 3.19
     if !(ordinary || tuned) || tail.len() != 1920 || dst.len() != 1920 || mode > 4 { return 0 }
-    let width = src.len()/2
     let pos = if mode == 1 { carbon_match(src,tail,speed) } else if tuned { 1440u64 } else { 960u64 }
+    carbon_overlap(src,pos,mode,mut tail,mut dst)
+    (pos+1).to_u32()
+}
+
+fn carbon_overlap(src: [f32], pos: u64, mode: u32, mut tail: [f32], mut dst: [f32]) {
+    let width = src.len()/2
     let fade = if mode == 1 { 959.0 } else if mode == 4 { 575.0 } else if mode == 2 { 95.0 } else { 0.0 }
     for j in 0..960u64 {
         let t = if fade > 0.0 { std.num.min(1.0,j.to_f64()/fade) } else { 1.0 }
@@ -154,7 +159,6 @@ pub fn carbon_stretch(src: [f32], speed: f64, mode: u32, mut tail: [f32], mut ds
             tail[a] = src[b+960]
         }
     }
-    (pos+1).to_u32()
 }
 
 test "Carbon keeps stereo polarity at an isolated transient" {

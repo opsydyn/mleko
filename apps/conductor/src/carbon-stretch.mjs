@@ -7,7 +7,14 @@ export function createCarbonStretch(wasm, reserve, refreshViews) {
   const output = reserve(Float32Array, 2 * hop);
   // Only shifted decks need the larger source window and resampling bank.
   let raw, tuned, bank, bankShift, pitch, spectrum, residual, bass;
-  function workspace(colour, low) {
+  let passes;
+  function workspace(colour, low, separate) {
+    if (separate && !passes) {
+      passes = {
+        history: Array.from({length:3},()=>reserve(Float32Array,6*hop)),
+        work:reserve(Float32Array,16*hop), dst:reserve(Float32Array,4*hop)
+      };
+    }
     if (colour && !spectrum) {
       spectrum = reserve(Float64Array, 11264);
       residual = reserve(Float32Array, 2 * hop);
@@ -39,6 +46,7 @@ export function createCarbonStretch(wasm, reserve, refreshViews) {
     // overlap histories persist between calls, including tile boundaries.
     const colourTail = new Float32Array(2 * hop);
     const lowTail = new Float32Array(4 * hop);
+    let histories;
     let last = null, next = null, pending = false;
     function reset() {
       last = next = null;
@@ -46,8 +54,9 @@ export function createCarbonStretch(wasm, reserve, refreshViews) {
       colourTail.fill(0);
       lowTail.fill(0);
       pending = false;
+      histories = undefined;
     }
-    function render(positions,phrase=false,shifts=undefined,glide=false,timbre=undefined,compare=false) {
+    function render(positions,phrase=false,shifts=undefined,glide=false,timbre=undefined,compare=false,parts=undefined) {
       const count = positions?.length;
       if (!Number.isInteger(count) || count < 1 || count > 128)
         throw RangeError('Use 1 to 128 Carbon grain positions');
@@ -69,7 +78,17 @@ export function createCarbonStretch(wasm, reserve, refreshViews) {
       const low = policy?.bass > 0;
       const colour = policy?.formants > 0;
       const process = colour && (pending || shifts?.some(s=>s!==0));
-      workspace(process,low);
+      // The fourth channel is the exact complementary signal after
+      // projection. Do not estimate independent lags or pitch curves.
+      if (parts && (parts.length!==4 || parts.some(p=>p.left.length!==buffer.length || p.right.length!==buffer.length)))
+        throw RangeError('Expected four stereo components aligned with the source');
+      workspace(process,low,!!parts);
+      let layers;
+      if (parts) {
+        histories ??= passes.history.map(h=>new Float32Array(h.size));
+        passes.history.forEach((h,j)=>h.view.set(histories[j]));
+        layers=parts.map(()=>Array.from({length:compare?4:2},()=>new Float32Array(count*hop)));
+      } else histories=undefined;
       if (low) bass.view.set(lowTail);
       else lowTail.fill(0);
       if (process) residual.view.set(colourTail);
@@ -96,11 +115,14 @@ export function createCarbonStretch(wasm, reserve, refreshViews) {
         const mode = last === null ? 0 : wrap ? (phrase?4:2) : !shift && next === centre && Math.abs(speed-1) < 1e-7 ? 3 : 1;
         const lo = Math.max(0, first), hi = Math.min(stop, buffer.length);
         if (first < 0 || stop > buffer.length) source.view.fill(0);
-        source.view.set(left.subarray(lo,hi),lo-first);
-        source.view.set(right.subarray(lo,hi),plane+lo-first);
-        if (shift && wasm.mleko_carbon_resample(raw.ptr,raw.size,bank.ptr,bank.size,
-            pitch,exact-centre,tuned.ptr,tuned.size) !== 8 * hop)
-          throw Error('Invalid Carbon resampling block');
+        function sample(laneL,laneR) {
+          source.view.set(laneL.subarray(lo,hi),lo-first);
+          source.view.set(laneR.subarray(lo,hi),plane+lo-first);
+          if (shift && wasm.mleko_carbon_resample(raw.ptr,raw.size,bank.ptr,bank.size,
+              pitch,exact-centre,tuned.ptr,tuned.size) !== 8 * hop)
+            throw Error('Invalid Carbon resampling block');
+        }
+        sample(left,right);
         const block = shift ? tuned : input;
         const ratio = wrap ? 1 : shift ? speed / pitch : speed;
         const pos = wasm.mleko_carbon_stretch(block.ptr,block.size,ratio,mode,
@@ -131,11 +153,34 @@ export function createCarbonStretch(wasm, reserve, refreshViews) {
           l.set(output.view.subarray(0,hop),at);
           r.set(output.view.subarray(hop),at);
         }
+        if (layers) {
+          const sums = compare ? [l,r,dl,dr] : [l,r];
+          for(let k=0;k<3;k++) {
+            sample(parts[k].left,parts[k].right);
+            const {history,work,dst}=passes, h=history[k];
+            if (!wasm.mleko_carbon_project(block.ptr,block.size,pos,low?bass.view[20159]:pos,mode,
+                low?policy.bass:0,Number(pending),spectrum?.ptr??0,spectrum?.size??0,
+                h.ptr,h.size,work.ptr,work.size,dst.ptr,dst.size))
+              throw Error('Invalid Carbon component projection');
+            for(let c=0;c<sums.length;c++){
+              const lane=layers[k][c];
+              lane.set(dst.view.subarray(c*hop,(c+1)*hop),at);
+              if (!compare && policy) for(let j=0;j<hop;j++)lane[at+j]+=dst.view[(c+2)*hop+j];
+            }
+          }
+          for(let c=0;c<sums.length;c++) {
+            const a=layers[0][c], b=layers[1][c], d=layers[2][c], rest=layers[3][c];
+            for(let j=at;j<at+hop;j++)rest[j]=sums[c][j]-a[j]-b[j]-d[j];
+          }
+        }
       }
+      if (layers) histories.forEach((v,i)=>v.set(passes.history[i].view));
       if (low) lowTail.set(bass.view.subarray(0,4 * hop));
       if (process) colourTail.set(residual.view);
       saved.set(tail.view);
-      return compare ? [l,r,dl,dr] : [l,r];
+      const result=compare ? [l,r,dl,dr] : [l,r];
+      if(layers)result.parts=layers;
+      return result;
     }
     return Object.freeze({hop,render,reset});
   };

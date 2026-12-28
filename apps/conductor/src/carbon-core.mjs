@@ -3,12 +3,14 @@
 export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmonic, handoff) {
   const source = reserve(Uint8Array, 16384);
   const text = reserve(Uint8Array, 512);
-  const wire = reserve(Float64Array, 869);
+  const wire = reserve(Float64Array, 934);
   const state = reserve(Float64Array, 19);
   const output = reserve(Float64Array, 16);
   const encoder = new TextEncoder(), decoder = new TextDecoder();
   const sections = ['flow','buildup','breakdown','drop'];
   const signals = ['', 'energy','bass','air','hit'];
+  const roles = ['vocals','drums','bass','harmony'];
+  const motions = ['none','veil','sparks','rings','threads'];
   const records = new WeakMap();
   let current = null, installed = null;
 
@@ -31,7 +33,7 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
     if (error) return fail(label,decoder.decode(bytes.subarray(0,error-1)).length);
     // Successful compiles clear the extension tags of shorter records.
     // Keep a private copy of just the occupied part of the wire.
-    const length=wire.view[864]?869:wire.view[852]?864:wire.view[654]?660+3*wire.view[659]:
+    const length=wire.view[869]?934:wire.view[864]?869:wire.view[852]?864:wire.view[654]?660+3*wire.view[659]:
       wire.view[62]?462+3*wire.view[63]:328+2*wire.view[60];
     const data = wire.view.slice(0,length);
     if (data[0]!==1) throw Error('Unsupported Carbon record');
@@ -86,11 +88,17 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
     const timbre=data[864]?Object.freeze({
       formants:data[865],bass:data[866],transients:data[867],enabled:data[868]===1
     }):undefined;
+    const stems=data[869]?Object.freeze(Array.from({length:8},(_,i)=>{
+      const k=870+8*i;
+      return Object.freeze({deck:Math.floor(i/4),role:roles[i%4],declared:data[k]===1,
+        gain:data[k+1],motion:motions[data[k+2]],depth:data[k+3],mute:data[k+4]===1,
+        solo:data[k+5]===1,by:data[k+6]-1,duck:data[k+7]});
+    })):undefined;
     for(const rows of [decks,keys,routes,reactions,pace]) {
       rows.forEach(Object.freeze);
       Object.freeze(rows);
     }
-    const plan = Object.freeze({ok:true,kind:'carbon',title:label,decks,master,cycle,keys,routes,reactions,lock,pace,phrase,harmony,transition,timbre});
+    const plan = Object.freeze({ok:true,kind:'carbon',title:label,decks,master,cycle,keys,routes,reactions,lock,pace,phrase,harmony,transition,timbre,stems});
     records.set(plan,data);
     installed=data;
     return plan;
@@ -131,6 +139,17 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
     if(!(target>-1e25))throw RangeError('Expected a Carbon lock and two valid beat positions');
     return target;
   }
+  function stemFrame(levels,plan=current) {
+    const length=install(plan);
+    if(levels?.length!==8)throw RangeError('Expected eight Carbon stem levels');
+    for(let i=0;i<8;i++){
+      if(!Number.isFinite(levels[i]))throw RangeError('Expected numeric Carbon stem levels');
+      state.view[i]=levels[i];
+    }
+    if(wasm.mleko_carbon_stem_frame(wire.ptr,length,state.ptr,8,output.ptr,output.size)!==16)
+      throw RangeError('Expected Carbon stem levels between zero and one');
+    return {gains:Array.from(output.view.subarray(0,8)),lights:Array.from(output.view.subarray(8))};
+  }
   function frame(input={},plan=current) {
     const length=install(plan);
     setDeck(0,input.a);
@@ -164,5 +183,5 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
     }
     return frame;
   }
-  return Object.freeze({check,compile,frame,pace,align,arrangement,harmonic,handoff,get current(){return current;}});
+  return Object.freeze({check,compile,frame,stemFrame,pace,align,arrangement,harmonic,handoff,get current(){return current;}});
 }

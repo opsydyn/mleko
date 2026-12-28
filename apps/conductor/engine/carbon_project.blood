@@ -1,0 +1,64 @@
+namespace mleko
+
+// A single stereo lag search, transient decision, resampling phase,
+// formant curve and low-band alignment govern the entire deck. Project
+// each separated source through those same linear operations. Independent
+// WSOLA searches would move each part to a different sample on a glide.
+@export("mleko_carbon_project")
+pub fn carbon_project(src: [f32], pos: u32, low_pos: u32, mode: u32, depth: f64,
+                      colour: u32, mut spectrum: [f64], mut history: [f32],
+                      mut work: [f32], mut dst: [f32]) -> u32 {
+    let width = src.len()/2
+    if (src.len() != 9600 && src.len() != 15360) || pos == 0 || low_pos == 0 ||
+       pos.to_u64()+1919 > width || low_pos.to_u64()+1919 > width || mode > 4 ||
+       !(depth >= 0.0 && depth <= 1.0) || colour > 1 ||
+       (colour > 0 && (width != 7680 || spectrum.len() != 11264)) ||
+       history.len() != 5760 || work.len() != 15360 || dst.len() != 3840 { return 0 }
+    let a = pos.to_u64()-1
+    let b = low_pos.to_u64()-1
+    carbon_overlap(src,a,mode,mut history[0..1920],mut dst[0..1920])
+
+    // The FFT leaves the master curve in the top of the same scratch
+    // array. Only its time and frequency buffers are overwritten.
+    if colour > 0 {
+        if !carbon_colour_frame(src,a,1.0,0.0,0.0,true,mut spectrum) { return 0 }
+    }
+    let low = a != b && depth > 0.0
+    if low {
+        for i in 0..src.len() { work[i] = src[i] }
+        for c in 0..2u64 {
+            bass_filter(mut work,c*width,width,false)
+            bass_filter(mut work,c*width,width,true)
+        }
+    }
+    let fade = if mode == 1 { 959.0 } else if mode == 4 { 575.0 } else if mode == 2 { 95.0 } else { 0.0 }
+    for j in 0..960u64 {
+        let w = if fade == 0.0 { 1.0 } else { smooth_step(j.to_f64()/fade) }
+        let lw = if mode == 3 { smooth_step(j.to_f64()/959.0) } else { w }
+        for c in 0..2u64 {
+            let k = c*960+j
+            let t = c*width+j
+            let z = c*4096+j+1088
+            let delta = (1.0-w)*history[k+1920].to_f64()+(1.0-lw)*history[k+3840].to_f64()
+            if colour > 0 { delta += w*spectrum[z] }
+            if low { delta += lw*depth*(work[t+b].to_f64()-work[t+a].to_f64()) }
+            dst[1920+k] = delta.to_f32()
+            history[1920+k] = if colour > 0 { spectrum[z+960].to_f32() } else { 0.0 }
+            history[3840+k] = if low { (depth*(work[t+b+960].to_f64()-work[t+a+960].to_f64())).to_f32() } else { 0.0 }
+        }
+    }
+    1
+}
+
+test "Stems project the selected stereo position and reject invalid offsets" {
+    let src: [f32;9600] = [0.0;9600]
+    let spectrum: [f64;1] = [0.0;1]
+    let state: [f32;5760] = [0.0;5760]
+    let work: [f32;15360] = [0.0;15360]
+    let dst: [f32;3840] = [0.0;3840]
+    src[970] = 0.75
+    src[5770] = -0.25
+    assert carbon_project(src,961,961,0,0.0,0,mut spectrum,mut state,mut work,mut dst) == 1
+    assert dst[10] == 0.75 && dst[970] == -0.25 && dst[1930] == 0.0
+    assert carbon_project(src,961,2882,0,0.0,0,mut spectrum,mut state,mut work,mut dst) == 0
+}

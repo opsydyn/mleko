@@ -8,13 +8,15 @@ from pathlib import Path
 import json
 import shutil
 import subprocess
+import sys
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1]
-video = root / 'evidence/Handoff.mp4'
+variant = 'Stems' if '--stems' in sys.argv else 'Handoff'
+video = root / ('evidence/'+variant+'.mp4')
 video.parent.mkdir(exist_ok=True)
 fps, count = 24, 240
-html = (root / 'dist/Carbon-Handoff.html').read_text()
+html = (root / ('dist/Carbon-'+variant+'.html')).read_text()
 row_at = 'function rowAt(at=current()){'
 loaded = 'await Promise.all([load(0),load(1)]);'
 assert html.count(row_at) == 1 and html.count(loaded) == 1
@@ -37,7 +39,7 @@ html = html.replace(loaded, loaded + """
     cancelAnimationFrame(renderId);
     renderId=0;
     const f=snapshot(r);
-    return [r.handoff.phase,r.handoff.leader,f.mix,f.merge||0,r.handoff.tempo];
+    return [r.handoff.phase,r.handoff.leader,f.mix,f.merge||0,r.handoff.tempo,...(f.stems?.lights??[])];
   };
 }
 """)
@@ -49,7 +51,7 @@ with sync_playwright() as pw, pw.chromium.launch(
     p.on('pageerror', lambda e: errors.append(str(e)))
     p.on('request', lambda req: errors.append(req.url[:90]))
     p.set_content(html)
-    p.wait_for_function('()=>!!window.renderAt',timeout=10000)
+    p.wait_for_function('()=>!!window.renderAt',timeout=30000)
     interval = p.evaluate('clipRange')
     begin = interval['end'] - 8.5
     assert 0 <= begin < interval['start'] < interval['end'] < 18
@@ -75,6 +77,13 @@ assert list(dict.fromkeys(r[0] for r in rows)) == ['waiting','mixing','landed']
 assert rows[0][1:3] == [0,0] and rows[-1][1:3] == [1,1]
 assert max(r[3] for r in rows) > .97 and rows[-1][3] == 0
 assert max(r[4] for r in rows)-min(r[4] for r in rows)>2
+if variant=='Stems':
+    assert all(len(row)==13 for row in rows)
+    assert all(max(row[j] for row in rows)-min(row[j] for row in rows)>.05 for j in range(5,13))
+    (root/'evidence/stems-preview.json').write_text(json.dumps(dict(
+        begin=begin,end=begin+count/fps,fps=fps,
+        fields=['phase','leader','mix','merge','tempo','aVocals','aDrums','aBass','aHarmony',
+                'bVocals','bDrums','bBass','bHarmony'],rows=rows),indent=2)+'\n')
 report=json.loads(subprocess.check_output([
     'ffprobe','-v','error','-show_streams','-show_frames','-show_entries',
     'stream=codec_name,codec_type,width,height,avg_frame_rate,duration,nb_frames:frame=best_effort_timestamp_time',

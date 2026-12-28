@@ -29,17 +29,19 @@ function snapshot(row){
     const r=row||transport.rowAt();
     const h=r.handoff??bridgePreview;
     return {...evaluate(r.timeA,r.timeB,r.playA,r.playB,r.rateA,r.rateB,h?{handoff:h}:r),
-      harmony:r.harmony??keyPreview,handoff:h};
+      harmony:r.harmony??keyPreview,handoff:h,
+      stems:transport.stemSignals(r.timeA,r.timeB,r.playA,r.playB)};
   }
   const a=transport.state(0),b=transport.state(1);
   return evaluate(a.time,b.time,a.playing,b.playing,a.rate,b.rate);
 }
 window.mleko=Object.freeze({engine,transport,snapshot,
   // A silent read of both timelines for deterministic previews and export.
-  frameAt:(timeA,timeB)=>evaluate(timeA,timeB,true,true,1,1),
+  frameAt:(timeA,timeB)=>({...evaluate(timeA,timeB,true,true,1,1),
+    stems:matched?transport.stemSignals(timeA,timeB,true,true):undefined}),
   get source(){return source;},
   get plan(){return plan;},get busy(){return busy.some(Boolean);},
-  deck(i){return decks[i]&&{name:decks[i].name,grid:decks[i].grid,sections:decks[i].scan.sections,keys:decks[i].scan.keys};}
+  deck(i){return decks[i]&&{name:decks[i].name,grid:decks[i].grid,sections:decks[i].scan.sections,keys:decks[i].scan.keys,separated:!!decks[i].split};}
 });
 function notify(msg){
   clearTimeout(toast);put($('notice'),msg);
@@ -57,6 +59,7 @@ function change(){
   bridgePreview=preview?.handoff;
   const both=playingPair();
   $('together').disabled=!decks.every(Boolean);
+  syncStemRacks();
   icon($('together'),both?'pause':'play');
   put($('together').lastElementChild,both?'Pause both':'Play both');
   $('motion').setAttribute('aria-pressed',reduced);
@@ -97,7 +100,7 @@ function setPlan(){
     views[i].root.setAttribute('aria-label','Deck '+letters[i]+' · '+d.name);
   }
   put($('title'),plan.title);
-  document.title=plan.title+(matched?(plan.timbre?' · Timbre':plan.transition?' · Handoff':plan.harmony?' · Harmony':plan.phrase?' · Phrase lock':' · Beat lock'):'')+' · Mleko';
+  document.title=plan.title+(matched?(plan.stems?' · Stems':plan.timbre?' · Timbre':plan.transition?' · Handoff':plan.harmony?' · Harmony':plan.phrase?' · Phrase lock':' · Beat lock'):'')+' · Mleko';
   if(matched){
     $('link').hidden=false;
     $('timbreTools').hidden=$('timbreLock').hidden=$('timbreEdit').hidden=!plan.timbre;
@@ -147,15 +150,19 @@ function apply(text,draft,live=false){
   const clocks=decks.map((d,i)=>d?.scan.gridFor(draft.decks[i],draft));
   const next=engine.compile(text);
   if(!next.ok)throw Error(next.message);
+  const justStems=plan.stems && next.stems &&
+    JSON.stringify({...plan,stems:undefined})===JSON.stringify({...next,stems:undefined});
   source=text;plan=next;
   clocks.forEach((grid,i)=>{
     if(grid){decks[i].grid=grid;if(!matched)transport.setGrid(i,grid);}
   });
-  if(!live)manual=-1;
+  if(!live && !justStems)manual=-1;
   if(matched)transport.configure(next,clocks);
   else transport.refresh();
   setPlan();
-  if(!live)notify('Score applied · Auto mix is following deck '+letters[plan.master]);
+  if(plan.stems)decks.forEach((d,i)=>{if(d && !d.split && !busy[i])prepareStems(i,d);});
+  if(!live && justStems)notify('Stem settings applied');
+  else if(!live)notify('Score applied · Auto mix is following deck '+letters[plan.master]);
 }
 function liveEdit(text){
   const draft=engine.carbon.check(text);
@@ -198,11 +205,16 @@ async function load(i,file){
       return true;
     });
     if(token!==loading[i]||!scan)return;
-    const grid=scan.gridFor(plan.decks[i],plan);
     const name=file?file.name.replace(/\.[^.]+$/,'')||file.name:['Night Current','Last Ride'][i];
     const bars=measure(buffer);
-    decks[i]={scan,grid,name,bars};
-    transport.load(i,buffer,grid);
+    const deck={scan,name,bars,buffer};
+    if(plan.stems){
+      deck.split=await splitTrack(i,deck,token);
+      if(!deck.split||token!==loading[i])return;
+    }
+    deck.grid=scan.gridFor(plan.decks[i],plan);
+    decks[i]=deck;
+    transport.load(i,buffer,deck.grid,deck.split);
   }catch(e){
     if(token===loading[i])notify('Deck '+letters[i]+' could not read this track. Try WAV, MP3 or FLAC.');
   }finally{
@@ -280,8 +292,8 @@ function draw(){
   if(keys?.outputA!==lastKeys?.outputA||keys?.outputB!==lastKeys?.outputB)dirty=true;
   lastKeys=keys;
   if(dirty||(!reduced&&!$('studio').open&&!$('alignment').open&&!$('tonality').open)){
-    const pose=reduced?{...frame,...(keys?{mix:.5}:{}),merge:0,flash:0,scatter:.1,pull:.5,a:{...frame.a,beat:0,bass:0,energy:0,hit:0,air:0},b:{...frame.b,beat:0,bass:0,energy:0,hit:0,air:0}}:frame;
-    art.draw(pose,plan.decks.map(d=>d.ink));
+    const pose=reduced?{...frame,stems:undefined,...(keys?{mix:.5}:{}),merge:0,flash:0,scatter:.1,pull:.5,a:{...frame.a,beat:0,bass:0,energy:0,hit:0,air:0},b:{...frame.b,beat:0,bass:0,energy:0,hit:0,air:0}}:frame;
+    art.draw(pose,plan.decks.map(d=>d.ink),plan.stems,stemInk);
   }
   dirty=false;
   if(manual<0)$('mix').value=round(frame.mix*1000);
@@ -310,6 +322,7 @@ function draw(){
     put(v.tempo,measured?Number(s.bpm.toFixed(1))+' BPM':'Free time');
     put(v.section,s.section==='flow'?'':s.section);
     drawStrip(i,transport.state(i));
+    if(plan.stems && !v.rack.hidden)drawStemRack(i,frame);
   }
   if((frame.a.playing||frame.b.playing)&&!renderId)renderId=requestAnimationFrame(draw);
 }
@@ -336,6 +349,7 @@ for(let i=0;i<2;i++){
   const v={root,canvas:root.querySelector('canvas')};
   for(const key of ['name','letter','tempo','original','section','load','local','seek','elapsed','duration','play','cue','loop','slower','speed','faster','sync'])
     v[key]=root.querySelector('.'+key);
+  buildStemRack(v,i);
   views.push(v);
   put(v.letter,letter);
   for(const [key,label] of Object.entries({seek:'Seek',cue:'Back to start of',loop:'Loop',load:'Load audio on',speed:'Reset speed for',slower:'Slow down',faster:'Speed up',sync:'Sync'}))

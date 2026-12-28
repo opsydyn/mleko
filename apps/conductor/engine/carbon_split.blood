@@ -1,0 +1,214 @@
+namespace mleko
+
+// Stereo HPSS, with a voiced-series mask and a separate low-frequency
+// class. A hop is 1024 stereo frames. Scratch is independent of song length:
+// [0..4096) Hann, then 11 packed stereo spectra (8192 values + 2048
+// magnitudes each), then one inverse transform, three masks, pitch salience
+// and the previous candidate. The 11-frame ring is centred 5 hops back.
+fn split_analyse(src: [f32], slot: u64, mut x: [f64]) -> bool {
+    for i in 0..4096u64 {
+        let a = src[i].to_f64()
+        let b = src[4096+i].to_f64()
+        if !(a >= -1e12 && a <= 1e12 && b >= -1e12 && b <= 1e12) { return false }
+        x[slot+i] = x[i]*a
+        x[slot+4096+i] = x[i]*b
+    }
+    carbon_fft(mut x[slot..slot+8192],-1.0)
+    for i in 0..2048u64 {
+        let j = (4096-i)%4096
+        let a = x[slot+i]
+        let b = x[slot+4096+i]
+        let c = x[slot+j]
+        let d = x[slot+4096+j]
+        x[slot+8192+i] = std.f64.sqrt(a*a+b*b+c*c+d*d)
+    }
+    true
+}
+
+// Mid/total energy, recovered from L + iR. Stereo agreement is evidence
+// for a centred voice, but a single central tone cannot establish a voice.
+fn split_centre(x: [f64], slot: u64, i: u64) -> f64 {
+    let j = 4096-i
+    let a = x[slot+i]
+    let b = x[slot+4096+i]
+    let c = x[slot+j]
+    let d = x[slot+4096+j]
+    let g = x[slot+8192+i]
+    smooth_step(((a*d+b*c)/(g*g+1e-24)-0.155)/0.255)
+}
+
+// Harmonic/percussive separation by soft temporal rank and local spectral
+// support. Broadband transients rise above their neighbours across bins.
+// A sustained partial, even with a small pitch wobble, stays horizontal.
+fn split_drums(mut x: [f64], slot: u64) {
+    let m = slot+8192
+    for i in 0..2048u64 {
+        let v = x[m+i]
+        let drum = 0.0
+        if v > 1e-10 {
+            let quiet = 0.0
+            for frame in 0..11u64 {
+                let base = 4096+10240*frame
+                if base != slot {
+                    let k = base+8192+i
+                    let ref_power = std.num.max(x[k],0.6*std.num.max(x[base+8192+std.num.max(1u64,i)-1],x[base+8192+std.num.min(i+1,2047u64)]))
+                    quiet += unit(1.0-ref_power/v)
+                }
+            }
+            let rise = smooth_step((quiet-2.6)/4.9)
+            if rise > 0.0 {
+                let support = 0.0
+                let lo = std.num.max(7u64,i)-7
+                let hi = std.num.min(2047u64,i+7)
+                for j in lo..=hi {
+                    if j+2 <= i || j >= i+2 { support += std.num.min(v,x[m+j]) }
+                }
+                let breadth = support/(v*(hi-lo-1).to_f64())
+                let scale = if i < 18 { 0.19 } else { 0.34 }
+                drum = rise*smooth_step((breadth-0.022)/scale)
+            }
+        }
+        x[126976+i] = drum
+    }
+}
+
+fn split_peak(x: [f64], freq: f64) -> f64 {
+    let k = 131072+freq.round().to_u64()
+    std.num.max(x[k],std.num.max(x[k-1],x[k+1]))
+}
+
+// Search a sub-bin grid for one voiced harmonic series. Score a set of
+// prominent narrow peaks spanning multiple formant regions. The density
+// term penalises octave errors where every other expected peak is absent.
+fn split_voice(mut x: [f64], slot: u64) {
+    let m = slot+8192
+    let map = 131072u64
+    let high = 0.0
+    let spread = 0.0
+    for i in 5..370u64 {
+        let a = x[m+i]*(1.0-x[126976+i])*split_centre(x,slot,i)
+        x[map+i] = a
+        if i > 18 { high = std.num.max(high,a); spread += a*a }
+    }
+    let prev = x[132096]
+    let best = 0.0
+    let pitch = 0.0
+    let belief = 0.0
+    if high > 1e-8 {
+        let strengths = map+512
+        for i in 8..367u64 {
+            let v = x[map+i]
+            let floor = 0.5*(x[map+i-3]+x[map+i+3])
+            x[strengths+i] = unit(std.f64.sqrt(positive(v-floor)/high)*1.6)
+        }
+        // 82–422 Hz, in steps of ~1 Hz. A little inertia favours the
+        // previous series during short weak passages, never during silence.
+        for step in 84..=432u64 {
+            let f = step.to_f64()/12.0
+            let total = 0.0
+            let support = 0.0
+            let body = 0.0
+            let air = 0.0
+            let harmonic = 1u64
+            while harmonic <= 36 {
+                let bin = std.num.max(8.0,harmonic.to_f64()*f)
+                if bin >= 365.0 { break }
+                let k = bin.floor().to_u64()
+                let v = x[strengths+k]+(x[strengths+k+1]-x[strengths+k])*(bin-k.to_f64())
+                total += v*v
+                support += v
+                if bin > 20.0 && bin < 88.0 { body += v }
+                if bin >= 88.0 { air += v }
+                harmonic += 1
+            }
+            let keep = if std.f64.abs(f-prev) < f*0.036 { 1.09 } else { 1.0 }
+            let score = keep*total*support/(harmonic.to_f64()+4.0)
+            if score > best {
+                best = score
+                pitch = f
+                belief = smooth_step((support-3.2)/3.0)*smooth_step((body-0.5)/1.15)*
+                    smooth_step((air-1.0)/2.0)*smooth_step((score-0.65)/2.35)
+            }
+        }
+    }
+    // A spectrally flat noise bed offers many accidental series.
+    // Penalise a diffuse spread of power across the search band.
+    let diffuse = spread/(351.0*high*high+1e-24)
+    belief *= 1.0-smooth_step((diffuse-0.067)/0.062)
+    x[132096] = if belief > 0.2 { pitch } else { 0.0 }
+    for i in 0..2048u64 {
+        let residual = 1.0-x[126976+i]
+        let vocal = 0.0
+        if belief > 0.0 && i > 5 && i < 620 {
+            let freq = i.to_f64()
+            let n = std.num.max(1.0,(freq/pitch).round())
+            let dist = std.f64.abs(freq-n*pitch)
+            let near = 1.0-smooth_step((dist-0.84)/(1.42+freq*0.003))
+            let presence = smooth_step((620.0-freq)/230.0)
+            // A narrow tone much louder than both adjacent overtones
+            // often belongs to a coincident instrument. For closely spaced
+            // series, limit the share of that peak sent to the voice.
+            let cap = 1.0
+            if n >= 3.0 && pitch < 17.0 && n*pitch < 348.0 {
+                let neighbours = split_peak(x,(n-1.0)*pitch)+split_peak(x,(n+1.0)*pitch)
+                let line = std.num.max(x[map+i],split_peak(x,n*pitch))
+                cap = unit((0.92*neighbours+0.10*high)/(line+1e-20))
+            }
+            vocal = belief*split_centre(x,slot,i)*near*presence*cap
+        }
+        x[124928+i] = residual*vocal
+        x[129024+i] = residual*(1.0-vocal)*smooth_step((17.0-i.to_f64())/7.0)
+    }
+}
+
+// Equal real masks on conjugate bins preserve relative channel phase.
+// Four 75%-overlapped Hann windows have squared sum 3/2. The inverse FFT
+// is unnormalised. The fourth class is the exact time-domain remainder.
+fn split_synth(mut x: [f64], slot: u64, role: u64, at: u64, mut dst: [f32]) {
+    let temp = 116736u64
+    let mask = 124928+role*2048
+    let active = false
+    for i in 0..4096u64 {
+        let v = x[mask+std.num.min(2047u64,std.num.min(i,4096-i))]
+        if v > 0.0 { active = true }
+        x[temp+i] = x[slot+i]*v
+        x[temp+4096+i] = x[slot+4096+i]*v
+    }
+    if active { carbon_fft(mut x[temp..temp+8192],1.0) }
+    for i in 0..4096u64 {
+        let a = role*8192+(i+at)%4096
+        if i >= 3072 { dst[a] = 0.0; dst[a+4096] = 0.0 }
+        if active {
+            let weight = x[i]/6144.0
+            dst[a] = (dst[a].to_f64()+weight*x[temp+i]).to_f32()
+            dst[a+4096] = (dst[a+4096].to_f64()+weight*x[temp+4096+i]).to_f32()
+        }
+    }
+}
+
+@export("mleko_carbon_split")
+pub fn carbon_split(src: [f32], tick: u32, mut x: [f64], mut dst: [f32]) -> u32 {
+    if src.len() != 8192 || x.len() != 132097 || dst.len() != 24576 { return 0 }
+    if tick == 0 {
+        for i in 0..4096u64 { x[i] = 0.5-0.5*std.f64.cos(6.283185307179586*i.to_f64()/4096.0) }
+        x[132096] = 0.0
+        for j in 0..24576u64 { dst[j] = 0.0 }
+    }
+    let current = tick.to_u64()
+    if !split_analyse(src,4096+(current%11)*10240,mut x) { return 0 }
+    if tick < 10 { return 1 }
+    let slot = 4096+((current-5)%11)*10240
+    split_drums(mut x,slot)
+    split_voice(mut x,slot)
+    let at = (current%4)*1024
+    for role in 0..3u64 { split_synth(mut x,slot,role,at,mut dst) }
+    1
+}
+
+test "Carbon splitting rejects invalid buffer lengths before writing" {
+    let src: [f32;1] = [0.0;1]
+    let x: [f64;1] = [1.0;1]
+    let dst: [f32;1] = [1.0;1]
+    assert carbon_split(src,0,mut x,mut dst) == 0
+    assert dst[0] == 1.0 && x[0] == 1.0
+}

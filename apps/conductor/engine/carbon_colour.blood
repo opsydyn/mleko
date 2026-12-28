@@ -111,6 +111,17 @@ fn carbon_envelope(mut x: [f64], pitch: f64, amount: f64) -> bool {
     for i in 1..700u64 {
         let gain = std.num.clamp(norm*x[10240+i],0.25,4.0)
         let delta = amount*x[8192+i]*(gain-1.0)/4096.0
+        x[10240+i] = delta
+    }
+    carbon_apply_envelope(mut x)
+    true
+}
+
+// The full mix chooses the curve. The component transforms can then
+// apply it without estimating four competing envelopes.
+fn carbon_apply_envelope(mut x: [f64]) {
+    for i in 1..700u64 {
+        let delta = x[10240+i]
         x[i] *= delta
         x[4096-i] *= delta
         x[4096+i] *= delta
@@ -120,12 +131,11 @@ fn carbon_envelope(mut x: [f64], pitch: f64, amount: f64) -> bool {
     x[4096] = 0.0
     for i in 700..3397u64 { x[i] = 0.0; x[4096+i] = 0.0 }
     carbon_fft(mut x,1.0)
-    true
 }
 
 // Centre the selected 40 ms grain on a flat-top window. At the edge of
 // the resampled neighbourhood the unavailable context is zero padded.
-fn carbon_colour_frame(src: [f32], pos: u64, pitch: f64, amount: f64, transients: f64, mut x: [f64]) -> bool {
+fn carbon_colour_frame(src: [f32], pos: u64, pitch: f64, amount: f64, transients: f64, reuse: bool, mut x: [f64]) -> bool {
     let total = 0.0
     let frame = 0.0
     let burst = 0.0
@@ -150,6 +160,11 @@ fn carbon_colour_frame(src: [f32], pos: u64, pitch: f64, amount: f64, transients
             frame = 0.0
         }
     }
+    if reuse {
+        carbon_fft(mut x,-1.0)
+        carbon_apply_envelope(mut x)
+        return true
+    }
     if total < 1e-12 || peak*48.0 > total { return false }
     let attack = smooth_step((burst/total-0.10)/0.20)
     let strength = amount*(1.0-transients*attack)
@@ -168,7 +183,7 @@ pub fn carbon_colour(src: [f32], position: u32, mode: u32, pitch: f64, amount: f
        dst.len() != 1920 || !(pitch >= 0.707 && pitch <= 1.415 && amount >= 0.0 &&
        amount <= 1.0 && transients >= 0.0 && transients <= 1.0) { return 0 }
     let active = src.len() == 15360 && pitch != 1.0 && amount > 0.0 &&
-        carbon_colour_frame(src,position.to_u64()-1,pitch,amount,transients,mut scratch)
+        carbon_colour_frame(src,position.to_u64()-1,pitch,amount,transients,false,mut scratch)
     let fade = if mode == 1 { 959.0 } else if mode == 4 { 575.0 } else if mode == 2 { 95.0 } else { 0.0 }
     for i in 0..960u64 {
         let w = if fade == 0.0 { 1.0 } else { smooth_step(i.to_f64()/fade) }

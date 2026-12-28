@@ -136,6 +136,9 @@ pub fn carbon_bass(src: [f32], speed: f64, mode: u32, pos: u32, amount: f64, mut
         let ideal = (960.0*speed).round().to_u64()+anchor-960
         wet = bass_lag(state,width,ideal,dry)
     }
+    // Expose the chosen start to the aligned component renderer. The
+    // filter occupies at most the first 19200 slots.
+    state[20159] = (wet+1).to_f64().to_f32()
     // A return to exact continuation needs one release hop only when
     // the previous grain had a correction. Steady unity stays bit exact.
     let fade = if mode == 1 || mode == 3 { 959.0 }

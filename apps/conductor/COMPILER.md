@@ -1,5 +1,54 @@
 # Mleko compiler and signal routing
 
+## Carbon Stems
+
+[Stems.mleko](Stems.mleko) gives both decks four independently playable and routable parts. Put `stem` and `sidechain` rules inside the same `carbon` block as a `lock` declaration. The lock may be disabled. Phrases, harmony, Timbre and transitions are optional.
+
+```mleko
+stem(dawn.vocals, gain: 1, motion: veil, depth: 0.85, mute: false, solo: false)
+stem(dusk.harmony, gain: 1, motion: threads, depth: 0.7, mute: false, solo: false)
+sidechain(dusk.harmony, by: dawn.vocals, depth: 0.35)
+```
+
+This lets vocals on deck A lower the harmonic accompaniment on B. The voice shapes a veil and the accompaniment controls the brightness and spread of threads. As the accompaniment gets quieter its threads fade. Swap the motion names to exchange the visual roles without touching the mix.
+
+| Stem argument in source order | Type and meaning |
+|---|---|
+| First argument | A declared deck name followed by `.vocals`, `.drums`, `.bass` or `.harmony`. |
+| `gain` | Linear level from 0 to 1. A gain of 1 preserves the isolated part's level. |
+| `motion` | One of `veil`, `sparks`, `rings`, `threads` or `none`. Controls the additional visual layer. |
+| `depth` | Visual amount from 0 to 1. Zero removes this layer while leaving audio alone. |
+| `mute` | Boolean. Mute overrides solo. |
+| `solo` | Boolean. If any part on a deck is soloed, only that deck's soloed parts pass. Multiple solos are allowed. |
+
+All fields are required. Declare each part at most once. Missing parts pass at unity with no additional motion, subject to the same solo rule. Each target can have one sidechain, with a different declared part as sender on either deck. Both ends must be declared somewhere in the block. The sidechain's `depth` is a maximum reduction in linear gain from 0 to 1. It does not change the stem's separate visual depth.
+
+### Routing and signal flow
+
+The host measures stereo RMS in 480-sample intervals of each estimated source. It uses a compressed 0–1 level with fast attack and a faster release on drums than on the other parts. Lookup interpolates at each deck's current source time. Stopped sources contribute zero. The meter is a control signal, not a calibrated dB readout.
+
+[Blood](engine/carbon.blood) first freezes each part's base gain after mute and solo. With input levels `L` and base gains `B`, a route from part `s` to part `t` gives `gain[t] = B[t] × (1 − depth × L[s] × B[s])`. Light strength is the target's level times its resulting gain times its visual depth. Motion `none` forces zero light. Reciprocal sidechains read the same frozen values, so evaluation order does not change the result. Levels are taken before the deck crossfader and Handoff gain. A running deck in a silent pre-roll can still control the other deck. Mute the sender to disconnect its influence.
+
+The [transport](src/carbon-locked.mjs) schedules gains on the 100 Hz clock and interpolates in Web Audio. A strip change retargets the current gain over 14 ms, then updates future automation without changing the queue, position or pitch. [The visual renderer](src/carbon-art.mjs) uses the corresponding lights and source beats. Mute, zero depth and reduced motion suppress the individual layers. The underlying Carbon field still follows the two deck analyses.
+
+### Separation and projection
+
+[The splitter](engine/carbon_split.blood) analyses 48 kHz decoded audio locally on import. Its 4096-point stereo transform advances by 1024 frames with a Hann window. An 11-frame neighbourhood distinguishes sustained partials from short, spectrally broad onsets. A centre-weighted harmonic series search over roughly 82–422 Hz estimates one prominent voice. The remaining low band rolls off from about 117 to 199 Hz. Symmetric masks and overlap-add produce three stereo estimates. The harmonic part is the original recording minus those three, including any unclassified sound. This makes recombination accurate even when attribution is ambiguous.
+
+[The host](src/carbon-split.mjs) yields during analysis. Wasm scratch stays bounded. Decoded PCM and the four source-length estimates live in browser memory. A minute of stereo source plus four stereo estimates uses about 115 MB before temporary buffers, exports or browser overhead. File support depends on the browser decoder, duration and available memory. No media leaves the browser.
+
+[The stretcher](src/carbon-stretch.mjs) chooses one stereo overlap location, resampling phase, bass correction and spectral gain curve on the full recording. [The projector](engine/carbon_project.blood) applies those decisions to the first three parts with independent overlap histories. Harmony takes the sample remainder of both the reference and correction. All four therefore stay aligned through fractional pitch changes and cuts. The playback queue uses a 110 ms launch margin for scores with stems. A deck's four buses meet before its bass exchange, crossfade, echo and output protection. The original 45 ms launch margin and single-mix renderer remain available on scores without stem rules.
+
+The download beside a part writes the unprocessed source estimate in a stereo 48 kHz IEEE float WAV, including both channels for mono inputs. No gain, mute, sidechain, effects, time stretch or pitch correction is baked into the file. Align all four WAVs at the same sample to recover the decoded source.
+
+### Editing and inspection
+
+Use **Edit score → Stems** or select a role name on a deck. Pick a deck and role, adjust its controls and apply the checked score. Changes from the front mixer are immediate. Saved scores retain settings and routing, with recordings kept separate. Open an older locked score and add its first stem from the panel to start separation.
+
+Inspect `mleko.plan.stems`, `mleko.snapshot().stems` or `mleko.frameAt(timeA,timeB).stems`. The arrays run in deck order A then B, each in the order vocals, drums, bass, harmony. `engine.splitDeck(index,buffer,progress)` returns a promise for the four stereo parts, level table and `at(seconds)` function. Returning false from the progress callback cancels the import. `engine.carbon.stemFrame(levels,plan)` evaluates audio gains and lights without playing sound.
+
+The [compiler adapter](src/carbon-core.mjs) reads presence at slot 869 and eight rows of eight fields from 870 through 933. Each row holds presence, gain, motion, depth, mute, solo, sender index plus one (zero for off) and sidechain depth. Older records retain their exact lengths. Failed checks leave the current score intact.
+
 ## Carbon Timbre
 
 [Timbre.mleko](Timbre.mleko) adds a shared sound policy for the two decks. Put one optional rule inside the `carbon` block of a score with `lock` and `harmony`. The rule may appear before those declarations. It works with or without phrase matching and Handoff.

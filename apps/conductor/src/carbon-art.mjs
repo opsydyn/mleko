@@ -35,7 +35,76 @@ export function createCarbonArt(canvas,keyName) {
   function ring(r,col,alpha,width,start=0,end=tau){
     c.globalAlpha=alpha;c.beginPath();c.arc(0,0,r,start,end);c.strokeStyle=col;c.lineWidth=width;c.stroke();
   }
-  function draw(frame,inks){
+  // Each layer is a deterministic function of the local beat and the
+  // current post-strip light level. Scrubbing never replays stale particles.
+  function drawPart(motion,ink,value,mag,beat,role){
+    if(value<.004 || motion==='none')return;
+    // A gentle power curve keeps quieter layers legible without
+    // creating a visible floor during silence.
+    value=pow(value,.68);
+    const p=beat*.43+role*1.7;
+    c.save();
+    c.strokeStyle=ink;c.fillStyle=ink;
+    if(motion==='veil'){
+      // Fine folded silk, hanging from the upper vocal contour.
+      c.rotate(.5*sin(p*.26));
+      const lines=compact?13:26;
+      for(let j=0;j<lines;j++){
+        const q=j/lines-.5;
+        c.globalAlpha=value*(.23+.18*cos(q*7));
+        c.lineWidth=.7;
+        c.beginPath();
+        for(let h=0;h<=80;h++){
+          const u=h/40-1;
+          const curl=sin(4.5*u+p+.9*q);
+          const z=cos(4.5*u+p+q);
+          const len=1.3-.28*u*u+q*.36;
+          const t=u*1.59+q*.3+curl*.15;
+          c.lineTo(mag*len*sin(t),-mag*(len*.68+value*.42*z)*cos(t)+mag*.24*q);
+        }
+        c.stroke();
+      }
+    }else if(motion==='sparks'){
+      // Trails radiate with percussion and contract between attacks.
+      c.rotate(p*.14);
+      const count=compact?46:128;
+      for(let j=0;j<count;j++){
+        const [a,b,d,k]=dust[j+role*173];
+        const age=(b+beat*(.35+.42*k))%1;
+        const t=tau*a+.4*age;
+        const len=mag*(.55+age*(.55+value*.85));
+        const tip=len+mag*value*(.048+.28*d*d)*(1-age);
+        const dx=cos(t),dy=.81*sin(t);
+        c.lineWidth=.6+1.4*k*value;
+        c.globalAlpha=min(1,2.1*value*(1-age)*(.6+.48*d));
+        c.beginPath();c.moveTo(len*dx,len*dy);c.lineTo(tip*dx,tip*dy);c.stroke();
+        c.fillRect(tip*dx-1,tip*dy-1,1+1.9*k,1+1.9*k);
+      }
+    }else if(motion==='rings'){
+      c.rotate(.3*sin(p*.65));
+      c.scale(1,.84+.08*cos(p));
+      for(let j=0;j<7;j++){
+        const q=j/7;
+        const radius=mag*(.55+value*.29+q*(.38+.33*value));
+        const theta=p*(.25+q*.3)+q*3;
+        ring(radius,ink,value*(.87-.64*q),j===1?2.15:.92,theta,theta+5.1-q*1.2);
+        ring(radius,ink,value*(.54-.26*q),1,theta-.75,theta-.66);
+      }
+    }else if(motion==='threads'){
+      // A sheaf of crossing elliptical orbits viewed at an angle.
+      for(let j=0;j<14;j++){
+        const q=j/13;
+        c.globalAlpha=value*(.15+.33*q);
+        c.lineWidth=q>.9?1.3:.6;
+        c.beginPath();
+        c.ellipse(0,0,mag*(1.04+.38*value+.13*q),mag*(.22+.47*q),
+                  .5*sin(p*.39)+q*(.5+value*.48),0,tau);
+        c.stroke();
+      }
+    }
+    c.restore();
+  }
+  function draw(frame,inks,settings,palette){
     if(!r)return;
     const {a,b,mix,scatter,pull,flash}=frame;
     const time=(a.beat+b.beat)*.15;
@@ -91,7 +160,8 @@ export function createCarbonArt(canvas,keyName) {
       const beat=s.beat, t=beat*.34+1.82*i;
       const air=s.air, pulse=s.hit, bass=s.bass;
       const mag=radius[i]*(1+.066*bass+.04*pulse-.12*duck);
-      const bright=(.78+strength*.48)*(.92+.24*s.energy);
+      const layers=settings && frame.stems && s.playing;
+      const bright=(.78+strength*.48)*(.92+.24*s.energy)*(layers ? .68 : 1);
       const orbit=1+scatter*.14+other.hit*pull*.055;
       const bend=.19+.135*pull*other.bass+.12*scatter;
       c.save();c.translate(px,py);c.scale(dir,1);c.rotate(-.32+.135*sin(t*.55));
@@ -99,7 +169,7 @@ export function createCarbonArt(canvas,keyName) {
       c.strokeStyle=sheen;
       // Parametric annulus with a folded, rippling cross-section. The
       // projection keeps the far edge translucent through the near one.
-      const count=compact?78:128;
+      const count=compact?78:layers?90:128;
       for(let k=0;k<count;k++){
         const f=k/count, z=f*tau, cz=cos(z), sz=sin(z);
         const width=.735+.295*cz+.045*sin(t+.71*z)*s.energy;
@@ -133,6 +203,12 @@ export function createCarbonArt(canvas,keyName) {
         const size=(.47+1.3*m*m*m)*min(1,r/80);
         c.globalAlpha=(.08+.72*k*k)*bright*(.8+.22*flash);
         c.fillRect(xx,yy,size,size);
+      }
+      if(layers){
+        for(let k=0;k<4;k++){
+          const index=4*i+k;
+          drawPart(settings[index].motion,palette[k],frame.stems.lights[index],mag,beat,k);
+        }
       }
       c.rotate(.32-.135*sin(t*.55));
       // The record label and orbital marker read the local fractional beat.

@@ -9,6 +9,7 @@ import { createCarbonPhrase } from '../src/carbon-phrase.mjs';
 import { createCarbonArrangement } from '../src/carbon-arrangement.mjs';
 import { createCarbonCore } from '../src/carbon-core.mjs';
 import { createCarbonDrift } from '../src/carbon-drift.mjs';
+import { createCarbonSplit } from '../src/carbon-split.mjs';
 import { createCarbonStretch } from '../src/carbon-stretch.mjs';
 import { createCarbonDeck } from '../src/carbon-deck.mjs';
 import { createAbsence } from '../src/absence.mjs';
@@ -44,7 +45,7 @@ const parts={
   SCORE:inline(source),
   WASM:inline(wasm.toString('base64')),
   TRACK:inline(track),
-  LIB:[createCarbonHandoff,createCarbonTonal,createCarbonHarmonic,createCarbonPhrase,createCarbonArrangement,createCarbonCore,createCarbonDeck,createCarbonDrift,createCarbonStretch,createAbsence,createRestTransport,createRestArt,restSyntax,installRestEditor,
+  LIB:[createCarbonHandoff,createCarbonTonal,createCarbonHarmonic,createCarbonPhrase,createCarbonArrangement,createCarbonCore,createCarbonDeck,createCarbonDrift,createCarbonStretch,createCarbonSplit,createAbsence,createRestTransport,createRestArt,restSyntax,installRestEditor,
     createChroma,createEcho,createVariations,createRefrainDetector,readEnsemble,createMotionClock,
     createStyleClock,readEntityScore,detectStructure,arrangeSections,createMilkCatalogue,
     createMilkSource,createMilkCore,'const milkCore=createMilkCore();',createScoreLinker,

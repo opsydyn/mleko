@@ -6,7 +6,9 @@ import {createCarbonClock} from './carbon-clock.mjs';
 // table, independent of animation timing. The wet/dry graph spans all tiles.
 export function createLockedTransport(context,evaluate,onChange,engine){
   const output=createCarbonOutput(context), sampleRate=48000, fps=100;
-  const fade=.008, lead=.045, tile=16, horizon=1.40;
+  // Extra launch margin for the first pair of projected 8-channel tiles.
+  const lead=()=>plan.stems?.length ? .110 : .045;
+  const fade=.008, tile=16, horizon=1.40;
   const decks=Array.from({length:2},()=>({
     grid:null,duration:0,stretch:null,playing:false,time:0,speed:1,loop:false,ticket:0
   }));
@@ -46,7 +48,7 @@ export function createLockedTransport(context,evaluate,onChange,engine){
   }
   // Changing a DelayNode's delayTime on an audible signal bends the pitch.
   // Feed two fixed taps in parallel. Move only the silent one, then fade.
-  function makeVoice(start){
+  function makeVoice(start,d){
     const v=output.voice(start,fade);
     if(engine.carbon.handoff?.ready(plan)&&plan.transition.bass==='exchange'){
       const low=context.createBiquadFilter();
@@ -57,13 +59,25 @@ export function createLockedTransport(context,evaluate,onChange,engine){
     }
     // Queue aligned correction and reference stems for immediate A/B.
     // They meet before bass exchange, ducking and the echo sends.
-    if (plan.timbre && plan.lock?.enabled && plan.harmony?.enabled) {
-      v.sum = context.createGain();
-      v.difference = context.createGain();
-      v.difference.gain.value = Number(plan.timbre.enabled);
-      v.difference.connect(v.sum);
+    const compare=!!(plan.timbre && plan.lock?.enabled && plan.harmony?.enabled);
+    if (compare || (plan.stems && d.split)) {
+      v.sum=context.createGain();
       if (v.low) v.sum.connect(v.low);
+      const correction=to=>{
+        const delta=context.createGain();
+        delta.gain.value=Number(plan.timbre.enabled);
+        delta.connect(to);
+        return delta;
+      };
+      if(plan.stems && d.split){
+        v.parts=d.split.parts.map(()=>{
+          const bus=context.createGain();
+          bus.connect(v.sum);
+          return {bus,delta:compare?correction(bus):null};
+        });
+      }else v.difference=correction(v.sum);
     }
+    v.compare=compare;
     const taps=[v.delay,context.createDelay(8)].map(delay=>{
       const gain=context.createGain();
       gain.gain.value=0;
@@ -92,7 +106,35 @@ export function createLockedTransport(context,evaluate,onChange,engine){
     }
     v.seconds=seconds;
   }
+  function stemSignals(ta,tb,pa,pb){
+    if(!plan.stems)return;
+    const levels=[...(pa && decks[0].split?.at(ta)||[0,0,0,0]),
+                  ...(pb && decks[1].split?.at(tb)||[0,0,0,0])];
+    return {levels,...engine.carbon.stemFrame(levels,plan)};
+  }
+  function scheduleParts(at,row,prime=false){
+    if(!plan.stems)return;
+    const {gains}=stemSignals(row.timeA,row.timeB,row.playA,row.playB);
+    run.voices.forEach((v,i)=>v?.parts?.forEach(({bus},k)=>{
+      bus.gain[prime?'setValueAtTime':'linearRampToValueAtTime'](gains[i*4+k],at);
+    }));
+  }
+  function refreshParts(){
+    if(!run)return;
+    const now=current(), at=Math.max(run.start,now+.014);
+    for(const v of run.voices)v?.parts?.forEach(({bus})=>{
+      const value=bus.gain.value;
+      output.hold(bus.gain,now);
+      bus.gain.setValueAtTime(value,now);
+    });
+    scheduleParts(at,rowAt(at));
+    for(let j=0;j<run.rows.length;j++){
+      const t=run.start+(run.base+j)/fps;
+      if(t>at+1e-8)scheduleParts(t,run.rows[j]);
+    }
+  }
   function automation(at,row,prime=false,refreshMix=false){
+    if(!refreshMix)scheduleParts(at,row,prime);
     const f=evaluate(row.timeA,row.timeB,row.playA,row.playB,row.rateA,row.rateB,row);
     for(let i=0;i<2;i++){
       const v=run.voices[i];if(!v)continue;
@@ -122,27 +164,34 @@ export function createLockedTransport(context,evaluate,onChange,engine){
   }
   function submit(i,rows,at){
     const v=run.voices[i];
-    if(!v||!(i?rows[0].playB:rows[0].playA))return;
+    // A stem score opened over an old recording needs one initial split.
+    // Never leak the unsplit mix through a solo or mute while it is pending.
+    if(!v||!(i?rows[0].playB:rows[0].playA) || (plan.stems&&!v.parts))return;
     const d=decks[i],positions=[],shifts=[];
     for(let j=0;j<rows.length;j+=2){
       const row=rows[j];
       positions.push(i?row.timeB:row.timeA);
       shifts.push((i?row.harmony?.shiftB:row.harmony?.shiftA)??0);
     }
-    const [l,r,dl,dr]=d.stretch.render(positions,!!plan.phrase?.enabled && !!plan.lock?.enabled,
-      shifts.some(n=>n!==0)?shifts:undefined,!!rows[0].handoff,v.sum ? plan.timbre : undefined,!!v.sum);
+    const pcm=d.stretch.render(positions,!!plan.phrase?.enabled && !!plan.lock?.enabled,
+      shifts.some(n=>n!==0)?shifts:undefined,!!rows[0].handoff,v.compare?plan.timbre:undefined,v.compare,
+      v.parts?d.split.parts:undefined);
     const skip=Math.max(0,current()-at);
-    schedule(v,l,r,at,skip,false);
-    if(v.sum)schedule(v,dl,dr,at,skip,true);
+    const streams=pcm.parts??[pcm];
+    streams.forEach(([l,r,dl,dr],k)=>{
+      const part=v.parts?.[k];
+      schedule(v,l,r,at,skip,part?.bus??v.sum);
+      if(v.compare)schedule(v,dl,dr,at,skip,part?.delta??v.difference);
+    });
   }
-  function schedule(v,l,r,at,skip,difference){
+  function schedule(v,l,r,at,skip,input){
     const chunk=context.createBuffer(2,l.length,sampleRate);
     chunk.copyToChannel(l,0);
     chunk.copyToChannel(r,1);
     const node=context.createBufferSource();
     node.buffer=chunk;
     const source=v.low??v.sum??node;
-    if(v.sum)node.connect(difference?v.difference:v.sum);
+    if(input)node.connect(input);
     else if(v.low)node.connect(v.low);
     if(source===node||!v.connected){
       source.connect(v.dry);
@@ -172,6 +221,7 @@ export function createLockedTransport(context,evaluate,onChange,engine){
     if(!active(rows.at(-1)))run.ended=true;
   }
   function disconnect(v){
+    for(const p of v.parts??[]){p.bus.disconnect();p.delta?.disconnect();}
     v.low?.disconnect();v.difference?.disconnect();v.sum?.disconnect();
     for(const {gain,delay} of v.taps){gain.disconnect();delay.disconnect();}
     for(const node of [v.dry,v.wet,v.output])node.disconnect();
@@ -202,9 +252,13 @@ export function createLockedTransport(context,evaluate,onChange,engine){
     if(!run.ended && index>=run.next){
       // After tab suspension recover in phase, without allocating a backlog
       // of expired audio. Both players resume at the last queued position.
-      misses++;capture(now);retire(now);launch(now+lead);return;
+      misses++;capture(now);retire(now);launch(now+lead());return;
     }
-    while(!run.ended && run.next<index+horizon*fps)extend();
+    while(!run.ended && run.next<index+horizon*fps){
+      extend();
+      // Refill incrementally to leave room for input and drawing.
+      if(plan.stems && run.next-index>38)break;
+    }
     const trim=Math.min(index-2-run.base,run.rows.length-2);
     if(trim>0){run.rows.splice(0,trim);run.base+=trim;}
     const point=rowAt(now);
@@ -221,7 +275,7 @@ export function createLockedTransport(context,evaluate,onChange,engine){
     const voices=decks.map(d=>{
       if(!d.playing)return null;
       d.stretch.reset();
-      return makeVoice(start);
+      return makeVoice(start,d);
     });
     run={clock,voices,start,base:0,next:0,rows:[],ended:false};
     extend();pump();
@@ -229,7 +283,7 @@ export function createLockedTransport(context,evaluate,onChange,engine){
   }
   function replace(edit){
     // Schedule old and replacement buses to cross at the same instant.
-    const now=current(),at=now+lead;
+    const now=current(),at=now+lead();
     if(run)capture(at);
     edit();
     const playing=decks.some(d=>d.playing);
@@ -237,7 +291,7 @@ export function createLockedTransport(context,evaluate,onChange,engine){
     launch(at);
     onChange();
   }
-  function load(i,buffer,grid){
+  function load(i,buffer,grid,split){
     if(!(buffer?.duration>0 && grid?.beatAt))throw TypeError('Missing recording or grid');
     const stretch=engine.stretchDeck(i,buffer);
     if(stretch.hop!==sampleRate*2/fps)throw Error('Incompatible Carbon grain length');
@@ -245,12 +299,24 @@ export function createLockedTransport(context,evaluate,onChange,engine){
     const set=()=>{
       resume=undefined;
       d.ticket++;
-      Object.assign(d,{grid,duration:buffer.duration,stretch,playing:false,loop:false,time:0,speed:1});
+      Object.assign(d,{grid,split,duration:buffer.duration,stretch,playing:false,loop:false,time:0,speed:1});
     };
     if(run)replace(set);
     else {set();onChange();}
   }
+  function setParts(i,split){
+    const install=()=>{decks[i].split=split;};
+    if(run && plan.stems)replace(install);
+    else install();
+  }
   function configure(next,grids){
+    if(plan.stems && next.stems &&
+        JSON.stringify({...plan,stems:undefined})===JSON.stringify({...next,stems:undefined})){
+      plan=next;
+      refreshParts();
+      onChange();
+      return;
+    }
     const timbreOnly = next.timbre && plan.timbre &&
       JSON.stringify({...plan,timbre:undefined})===JSON.stringify({...next,timbre:undefined});
     if(timbreOnly && ['formants','bass','transients'].every(k=>next.timbre[k]===plan.timbre[k])){
@@ -258,12 +324,15 @@ export function createLockedTransport(context,evaluate,onChange,engine){
       // delayed audio and queued PCM intact, even during a glide.
       plan=next;
       const at=current();
-      for(const v of run?.voices??[])if(v?.difference){
-        const value=v.difference.gain.value;
-        output.hold(v.difference.gain,at);
-        // Chrome needs a concrete start event even on the first ramp.
-        v.difference.gain.setValueAtTime(value,at);
-        v.difference.gain.linearRampToValueAtTime(Number(plan.timbre.enabled),at+.018);
+      for(const v of run?.voices??[])if(v?.compare){
+        const targets=v.parts?v.parts.map(p=>p.delta):[v.difference];
+        for(const {gain} of targets){
+          const value=gain.value;
+          output.hold(gain,at);
+          // Anchor the first ramp explicitly for Chromium.
+          gain.setValueAtTime(value,at);
+          gain.linearRampToValueAtTime(Number(plan.timbre.enabled),at+.018);
+        }
       }
       onChange();
       return;
@@ -364,7 +433,7 @@ export function createLockedTransport(context,evaluate,onChange,engine){
     const k=trimDeck(i);
     replace(()=>{decks[k].speed=Math.min(1.5,Math.max(.7,speed));});
   }
-  return {play,pause,seek,restartPair,cuePair,cueHandoff,load,configure,setLoop,setRate,trimDeck,refresh,state,rowAt,preview,forecast,pump,
+  return {play,pause,seek,restartPair,cuePair,cueHandoff,load,setParts,stemSignals,configure,setLoop,setRate,trimDeck,refresh,state,rowAt,preview,forecast,pump,
     get stats(){return {misses,rendered,queued:run?.rows.length||0};},
     get volume(){return volume;},
     set volume(x){

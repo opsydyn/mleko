@@ -15,6 +15,7 @@
         <button data-view="harmony" aria-pressed="false" hidden>Harmony</button>
         <button data-view="handoff" aria-pressed="false" hidden>Handoff</button>
         <button data-view="timbre" aria-pressed="false" hidden>Timbre</button>
+        <button data-view="stems" aria-pressed="false" hidden>Stems</button>
         <button data-view="source" aria-pressed="false">Source</button>
       </div>
       <fieldset id="ce-timeline">
@@ -45,6 +46,58 @@
         <p class="ce-help">Mix moves from deck A (0) to B (1). Pull joins the two shapes. Scatter spreads them apart.</p>
       </fieldset>
       <fieldset id="ce-routing" hidden></fieldset>
+      <fieldset id="ce-stems" hidden>
+        <div class="ce-fields">
+          <label>Deck<select id="ce-stem-deck"></select></label>
+          <label>Stem<select id="ce-stem-role"></select></label>
+        </div>
+        <div id="ce-stem-empty" hidden>
+          <p class="ce-help">Add a rule for this stem to control its sound and movement. Other stems keep playing.</p>
+          <button type="button" id="ce-stem-add">+ Add stem</button>
+        </div>
+        <div id="ce-stem-settings">
+          <div class="ce-stem-group">
+            <div class="ce-stem-title">
+              <label for="ce-stem-gain">Level</label>
+              <button type="button" id="ce-stem-mute" aria-pressed="false">Mute</button>
+              <button type="button" id="ce-stem-solo" aria-pressed="false">Solo</button>
+            </div>
+            <div id="ce-stem-gain-controls" class="ce-stem-control"></div>
+            <p class="ce-help" id="ce-stem-status">Solo isolates stems on this deck. Mute takes priority.</p>
+          </div>
+          <div class="ce-stem-group" id="ce-stem-picture">
+            <div class="ce-stem-title">
+              <label for="ce-stem-motion">Motion</label>
+              <svg viewBox="0 0 70 29" aria-hidden="true">
+                <g data-shape="veil"><path d="M1 18C15 21 22 -9 38 10S57 29 69 9M1 21C15 24 22 -4 38 13S57 26 69 6M1 15C15 18 22 -11 38 7S57 32 69 12"/></g>
+                <g data-shape="rings"><ellipse cx="35" cy="14.5" rx="10" ry="4"/><ellipse cx="35" cy="14.5" rx="21" ry="8.5"/><ellipse cx="35" cy="14.5" rx="32" ry="13"/></g>
+                <g data-shape="sparks"><path d="M3 14h8M19 7l4 3M30 2l2 4M41 6l1 -4M54 11l6 -3M58 15h8M53 20l5 4M40 22l1 5M28 22l-2 4M17 18l-7 3M31 15h8M35 11v8"/></g>
+                <g data-shape="threads"><path d="M1 5C20 5 46 24 69 24M1 24C20 24 46 5 69 5M1 9C20 9 46 20 69 20M1 20C20 20 46 9 69 9M1 14.5H69"/></g>
+              </svg>
+              <select id="ce-stem-motion">
+                <option value="veil">Veil</option>
+                <option value="sparks">Sparks</option>
+                <option value="rings">Rings</option>
+                <option value="threads">Threads</option>
+                <option value="none">None</option>
+              </select>
+            </div>
+            <label for="ce-stem-depth">Visual depth</label>
+            <div id="ce-stem-depth-controls" class="ce-stem-control"></div>
+          </div>
+          <div class="ce-stem-group">
+            <div class="ce-stem-title">
+              <label for="ce-stem-by">Sidechain</label>
+              <select id="ce-stem-by"></select>
+            </div>
+            <div id="ce-stem-duck-group">
+              <label for="ce-stem-duck">Duck depth</label>
+              <div id="ce-stem-duck-controls" class="ce-stem-control"></div>
+            </div>
+            <p class="ce-help" id="ce-stem-hint"></p>
+          </div>
+        </div>
+      </fieldset>
       <fieldset id="ce-timbre" hidden>
         <div class="ce-lock-bar">
           <strong>Timbre</strong>

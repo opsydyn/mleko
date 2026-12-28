@@ -1,6 +1,6 @@
 """Run the standalone Handoff player for 22 seconds with its bundled recordings."""
 import json, sys
-variant = 'Timbre' if '--timbre' in sys.argv else 'Handoff'
+variant = 'Stems' if '--stems' in sys.argv else 'Timbre' if '--timbre' in sys.argv else 'Handoff'
 from pathlib import Path
 import shutil
 
@@ -20,12 +20,12 @@ with sync_playwright() as pw, pw.chromium.launch(
       // Capture all scheduled two-channel PCM tiles, including the launch.
       // A trimmed prefix indicates lateness even without a full underrun.
       const audit=window.tileAudit={seconds:0,trimmed:0,rateChanges:0,starts:[]};
-      if(mleko.plan.timbre)audit.pcm=Array.from({length:4},()=>({energy:0,peak:0,frames:0,active:0}));
+      if(mleko.plan.timbre)audit.pcm=Array.from({length:mleko.plan.stems?16:4},()=>({energy:0,peak:0,frames:0,active:0}));
       const proto=AudioBufferSourceNode.prototype,start=proto.start;
       proto.start=function(when,offset=0,...args){
         const buffer=this.buffer;
         if(audit.pcm){
-          const meter=audit.pcm[audit.starts.length%4];
+          const meter=audit.pcm[audit.starts.length%audit.pcm.length];
           let energy=0, peak=0;
           for(let lane=0;lane<2;lane++){
             const samples=buffer.getChannelData(lane);
@@ -87,7 +87,7 @@ with sync_playwright() as pw, pw.chromium.launch(
       tiles.count=starts.length;
       tiles.gaps=0;
       // Timbre submits one aligned stereo difference stem per deck.
-      const width=mleko.plan.timbre ? 4 : 2;
+      const width=mleko.plan.stems ? 16 : mleko.plan.timbre ? 4 : 2;
       tiles.stems=width;
       for(let i=0;i<starts.length;i+=width){
         const x=starts[i],group=starts.slice(i,i+width),prev=starts[i-width];
@@ -113,9 +113,9 @@ assert data['maxGridPhaseError'] < 1e-6 and data['maxTempoDifference'] < 1e-5
 assert data['maxIntervalError'] < 1e-7
 assert data['maxBufferedRows'] < 180 and data['stats']['misses'] == 0
 tiles = data['tiles']
-assert tiles['stems'] == (4 if variant=='Timbre' else 2)
+assert tiles['stems'] == (16 if variant=='Stems' else 4 if variant=='Timbre' else 2)
 assert tiles['seconds'] >= 44 and not tiles['gaps'] and not tiles['trimmed'] and not tiles['rateChanges']
-if variant == 'Timbre':
+if variant in ('Stems','Timbre'):
     assert all(s['frames'] and s['active'] and s['peak']>0 for s in tiles['pcm']), tiles
 path = root / ('evidence/'+variant.lower()+'-soak.json')
 path.parent.mkdir(exist_ok=True)

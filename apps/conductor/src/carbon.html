@@ -88,6 +88,10 @@
  <section id="console" aria-label="Mixer">
   <div class="deck" id="deck0" data-i="0"></div>
   <div id="master">
+   <button id="stemToggle" aria-label="Show or hide stems" hidden aria-expanded="true" aria-controls="rack0 rack1" title="Show or hide the stem mixer">
+     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8v8m5-13v18m5-15v12m5-14v16m5-11v6"/></svg><span>Stems</span>
+     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+   </button>
    <button id="together" disabled><svg><use href="#i-play"/></svg><span>Play both</span></button>
    <div id="mixRow"><span class="tag">A</span><input aria-label="Crossfader from A to B" id="mix" type="range" min="0" max="1000" step="1" value="500"><span class="tag">B</span></div>
    <button id="auto" aria-pressed="true" title="Follow the crossfader curve in the score"><span class="switch"></span>Auto mix</button>
@@ -106,6 +110,7 @@
   <input type="range" min="0" max="1" step=".001" value="0" class="seek">
  </div>
  <div class="times"><span class="elapsed">0:00</span><span class="duration">0:00</span></div>
+ <section class="stemRack" hidden></section>
  <div class="deckControls">
   <button class="play round"><svg><use href="#i-play"/></svg></button>
   <button class="cue round" title="Back to start"><svg><use href="#i-start"/></svg></button>
