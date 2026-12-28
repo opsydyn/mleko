@@ -1,0 +1,123 @@
+namespace mleko
+
+// Reuse the studio lexer and its UTF-8 diagnostic convention. Each
+// event must have exactly one route. Event order in the file is free.
+fn syn_index(mut p: Parser, domain: u32) -> u64 fails { Problem } {
+    let at = p.at
+    let token = p.identifier()?
+    if domain == 0 {
+        if token == "spawn" { return 0 }
+        if token == "think" { return 1 }
+        if token == "tool" { return 2 }
+        if token == "result" { return 3 }
+        if token == "context" { return 4 }
+        if token == "error" { return 5 }
+        if token == "complete" { return 6 }
+        fail Problem { at, message: "Unknown AgentStream event" }
+    }
+    if domain == 1 {
+        if token == "split" { return 0 }
+        if token == "breathe" { return 1 }
+        if token == "send" { return 2 }
+        if token == "return" { return 3 }
+        if token == "swell" { return 4 }
+        if token == "fracture" { return 5 }
+        if token == "converge" { return 6 }
+        fail Problem { at, message: "Expected a Pulse constructor" }
+    }
+    if token == "ice" { return 0 }
+    if token == "rose" { return 1 }
+    if token == "mint" { return 2 }
+    if token == "violet" { return 3 }
+    if token == "ember" { return 4 }
+    if token == "gold" { return 5 }
+    fail Problem { at, message: "Expected ice, rose, mint, violet, ember or gold" }
+}
+
+fn syn_parse(source: [u8], mut plan: [f64]) fails { Problem } {
+    let code = std.text.from_utf8_slice(source) catch {
+        std.Malformed { at } => { fail Problem { at, message: "Invalid UTF-8" } }
+    }
+    let p = Parser { code }
+    p.next()?
+    p.expect("score")?
+    if !p.word().starts_with("\"") || p.word().len() < 3 {
+        fail Problem { at: p.at, message: "Give the score a quoted title" }
+    }
+    p.next()?
+    p.expect("{")?
+    p.expect("source")?
+    let name = p.identifier()?
+    p.expect(":")?
+    p.expect("AgentStream")?
+    p.expect("=")?
+    p.expect("events")?
+    p.expect("(")?
+    p.expect(")")?
+    let seen: [bool; 7] = [false; 7]
+    let count = 0u64
+    while p.take("on")? {
+        p.expect(name)?
+        p.expect(".")?
+        let at = p.at
+        let event = syn_index(mut p, 0)?
+        if seen[event] { fail Problem { at, message: "Duplicate event route" } }
+        seen[event] = true
+        count += 1
+        let i = event * 5
+        p.expect(":")?
+        p.expect("Pulse")?
+        p.expect("=")?
+        plan[i] = syn_index(mut p, 1)?.to_f64()
+        p.expect("(")?
+        plan[i+1] = syn_index(mut p, 2)?.to_f64()
+        p.expect(",")?
+        plan[i+2] = p.number(0.0,1.0,false)?
+        p.expect(",")?
+        plan[i+3] = p.number(100.0,20000.0,true)?
+        p.expect("ms")?
+        p.expect(",")?
+        plan[i+4] = p.number(0.0,2000.0,true)?
+        p.expect("Hz")?
+        p.expect(")")?
+    }
+    p.expect("}")?
+    if p.at != p.code.len() { fail Problem { at: p.at, message: "Unexpected trailing token" } }
+    if count != 7 { fail Problem { at: p.at, message: "Route all seven AgentStream events" } }
+}
+
+@export("mleko_synapse_compile")
+pub fn syn_compile(source: [u8], mut plan: [f64], mut text: [u8]) -> u32 {
+    if plan.len() < 35 || text.len() < 100 { return 1 }
+    syn_parse(source, mut plan) catch {
+        Problem { at, message } => {
+            copy_text(message, mut text)
+            return at.to_u32()+1
+        }
+    }
+    0
+}
+
+// Seekable envelope, flow direction, deformation, scale and strand density.
+// The host supplies elapsed score time, never a count of rendered frames.
+@export("mleko_synapse_pose")
+pub fn syn_pose(kind: u32, strength: f64, duration: f64, age: f64, load: f64, mut out: [f64]) -> u32 {
+    if kind > 6 || out.len() < 5 || !(duration > 0.0 && duration <= 20000.0 &&
+        age >= 0.0 && age <= 1e15 && load >= 0.0 && load <= 1.0 && strength >= 0.0 && strength <= 1.0) { return 0 }
+    let t = std.num.min(1.0,age/duration)
+    let e = strength*(1.0-t)*(1.0-t)
+    let phase = t*t*(3.0-2.0*t)
+    let bend = e*std.f64.sin(t*12.56637)
+    if kind == 5 { bend = e*std.f64.sin(t*76.0)*3.0 }
+    if kind == 1 { bend = e*std.f64.sin(t*6.28318)*0.5 }
+    let size = 1.0+0.18*load
+    if kind == 0 { size *= 1.0-0.65*e }
+    if kind == 4 { size += 0.55*e }
+    if kind == 6 { size += 0.24*e }
+    out[0] = e
+    out[1] = if kind == 3 || kind == 6 { 1.0-phase } else { phase }
+    out[2] = bend
+    out[3] = size
+    out[4] = 1.0+load*0.7
+    1
+}

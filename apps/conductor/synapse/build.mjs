@@ -1,0 +1,23 @@
+import {fileURLToPath} from 'node:url';
+import {readFileSync as read, writeFileSync as write, mkdirSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import {execFileSync} from 'node:child_process';
+const require=createRequire(new URL('../hardware/package.json',import.meta.url));
+const {build}=require('esbuild');
+process.chdir(fileURLToPath(new URL('./',import.meta.url)));
+execFileSync(process.execPath,[require.resolve('typescript/bin/tsc'),'-p','../hardware/tsconfig.synapse.json'],{stdio:'inherit'});
+const text=file=>read(file,'utf8');
+const {outputFiles}=await build({
+  absWorkingDir:process.cwd(),entryPoints:['app.mjs'],bundle:true,format:'iife',platform:'browser',target:'es2022',
+  conditions:['@effect-knobs/source','@pleat/source','production'],preserveSymlinks:true,
+  minify:true,write:false,legalComments:'inline',
+  define:{'process.env.NODE_ENV':'"production"',WASM:JSON.stringify(read('synapse.wasm').toString('base64')),
+    SCORE:JSON.stringify(text('Synapse.mleko')),DEMO:JSON.stringify(text('demo.jsonl'))}
+});
+const controls=text('../hardware/controls.js');
+const notice=controls.slice(0,controls.indexOf('\n*/\n')+4);
+if(!notice.includes('@opsydyn/effect-knobs/LICENSE'))throw Error('Missing licence notices');
+const html=text('index.html').replace('WORDMARK',()=>text('../assets/wordmark.svg'))
+  .replace('/*STYLE*/',()=>text('style.css')).replace('/*JS*/',()=>(notice+outputFiles[0].text).replace(/<\/script/gi,'<\\/script'));
+mkdirSync('../dist',{recursive:true});write('../dist/Synapse.html',html);
+console.log('Built standalone Synapse.html',html.length);

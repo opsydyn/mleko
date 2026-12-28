@@ -1,0 +1,12 @@
+score "Synapse" {
+  source agent : AgentStream = events()
+
+  # Each signal carries an envelope and an optional audible cue.
+  on agent.spawn    : Pulse = split(ice, 0.95, 2200ms, 420Hz)
+  on agent.think    : Pulse = breathe(ice, 0.72, 3200ms, 240Hz)
+  on agent.tool     : Pulse = send(rose, 1, 2000ms, 670Hz)
+  on agent.result   : Pulse = return(mint, 0.8, 1700ms, 510Hz)
+  on agent.context  : Pulse = swell(violet, 0.75, 2800ms, 310Hz)
+  on agent.error    : Pulse = fracture(ember, 1, 3600ms, 120Hz)
+  on agent.complete : Pulse = converge(gold, 1, 2700ms, 820Hz)
+}

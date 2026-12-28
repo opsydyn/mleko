@@ -1,0 +1,38 @@
+{"at":0,"agent":"Conductor","type":"spawn","summary":"Release rehearsal","load":0.16}
+{"at":420,"agent":"Scout","parent":"Conductor","type":"spawn","summary":"Discover packages"}
+{"at":930,"agent":"Architect","parent":"Conductor","type":"spawn","summary":"Plan the release"}
+{"at":1500,"agent":"Builder","parent":"Conductor","type":"spawn","summary":"Prepare a clean build"}
+{"at":2110,"agent":"Verifier","parent":"Conductor","type":"spawn","summary":"Check the output"}
+{"at":2900,"agent":"Scribe","parent":"Conductor","type":"spawn","summary":"Draft release notes"}
+{"at":3400,"agent":"Scout","type":"tool","summary":"Read package manifests","load":0.2}
+{"at":4200,"agent":"Architect","type":"think","summary":"Planning dependencies","load":0.29}
+{"at":5100,"agent":"Builder","type":"context","summary":"Workspace indexed","load":0.36}
+{"at":6030,"agent":"Verifier","type":"tool","summary":"Inspect snapshots"}
+{"at":6700,"agent":"Scout","type":"result","summary":"12 packages found"}
+{"at":7600,"agent":"Scribe","type":"context","summary":"Loaded change log","load":0.62}
+{"at":8100,"agent":"Builder","type":"tool","summary":"Compile sources","load":0.46}
+{"at":9210,"agent":"Architect","type":"result","summary":"Build order resolved"}
+{"at":10100,"agent":"Conductor","type":"think","summary":"Coordinating build","load":0.43}
+{"at":11400,"agent":"Scout","type":"tool","summary":"Read lockfile"}
+{"at":12300,"agent":"Verifier","type":"result","summary":"Baseline restored","load":0.31}
+{"at":13500,"agent":"Scribe","type":"think","summary":"Summarising changes"}
+{"at":14800,"agent":"Architect","type":"context","summary":"Dependency map ready","load":0.73}
+{"at":16000,"agent":"Builder","type":"result","summary":"Bundle created"}
+{"at":17100,"agent":"Verifier","type":"tool","summary":"Compare artifacts","load":0.5}
+{"at":18300,"agent":"Scout","type":"result","summary":"All versions pinned"}
+{"at":19800,"agent":"Verifier","type":"error","summary":"Snapshot mismatch"}
+{"at":21500,"agent":"Conductor","type":"context","summary":"Recovery plan loaded","load":0.71}
+{"at":22400,"agent":"Architect","type":"think","summary":"Planning retry"}
+{"at":23900,"agent":"Builder","type":"tool","summary":"Rebuild with pinned fonts"}
+{"at":25000,"agent":"Scribe","type":"tool","summary":"Update draft"}
+{"at":26100,"agent":"Conductor","type":"think","summary":"Coordinating retry"}
+{"at":27300,"agent":"Scout","type":"complete","summary":"Discovery complete"}
+{"at":28400,"agent":"Builder","type":"result","summary":"New bundle ready"}
+{"at":29200,"agent":"Verifier","type":"tool","summary":"Rerun comparison"}
+{"at":30500,"agent":"Architect","type":"complete","summary":"Plan delivered"}
+{"at":32000,"agent":"Scribe","type":"result","summary":"Notes ready"}
+{"at":33500,"agent":"Verifier","type":"result","summary":"Snapshots match"}
+{"at":34800,"agent":"Builder","type":"complete","summary":"Build verified"}
+{"at":36300,"agent":"Verifier","type":"complete","summary":"Checks passed"}
+{"at":37800,"agent":"Scribe","type":"complete","summary":"Draft delivered"}
+{"at":40000,"agent":"Conductor","type":"complete","summary":"Release candidate ready"}

@@ -4,6 +4,10 @@
 
 Perform is an independent Conductor Live build for playing a set through two reusable decks. The HTML contains the Blood/WASM engine, SIMD renderer, local demo material and Effect Knobs controls. Everything runs on your device. It uses its own recovery directory and session slot. No changes to the main app or shared hardware library are required.
 
+## Synapse
+
+[Synapse](synapse/README.md) is a separate agent visualiser built with Blood/WASM and Effect Knobs. From this directory run `npm run setup` once, then `npm run synapse:build` and `npm run synapse`. Open the printed address to replay the demo or connect to a local event stream.
+
 ## Standalone project
 
 From the Mleko repository root, use Node 24 or later and Python 3.

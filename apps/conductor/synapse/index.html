@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Synapse · Mleko</title><style>/*STYLE*/</style></head>
+<body>
+<header><div class="brand">WORDMARK</div><b>Synapse</b><span class="tech">BLOOD / WASM</span>
+<nav><button id="open"><svg viewBox="0 0 24 24"><path d="M3 19V5h7l3 3h8v11Z M3 12h18"/></svg>Open trace</button>
+<button id="edit"><svg viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-2-15-4 18"/></svg>Edit score</button>
+<button id="connect"><i></i><span>Live input</span></button></nav>
+<input type="file" id="file" accept=".jsonl,.ndjson,.mleko" hidden></header>
+<main>
+<section id="view" aria-label="Agent network">
+<canvas id="space" aria-label="Select an agent to inspect its history"></canvas>
+<div class="caption"><div class="micro"><i></i><span id="mode">DEMO TRACE</span></div><h1 id="name">Release rehearsal</h1></div>
+<div class="viewtools"><button id="still" aria-pressed="false" title="Reduce motion">Still</button><button id="full" aria-label="Expand visualiser" title="Expand visualiser (F)"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button></div>
+<div class="legend" id="legend"></div>
+</section>
+<aside>
+<div class="topline"><h2>Activity</h2><button id="save" title="Save trace as JSONL" aria-label="Save trace"><svg viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5m-16 5v5h22v-5"/></svg></button></div>
+<div id="metrics"></div>
+<select id="pick" aria-label="Filter by agent"><option>All agents</option></select>
+<div id="feed"></div>
+</aside>
+</main>
+<footer>
+<div class="transport"><div id="restart"></div><div id="play"></div><div id="next"></div></div>
+<div class="timeline">
+<div class="times"><span id="now"></span><span id="position"></span><span id="end"></span></div>
+<div class="scrub"><canvas id="wave"></canvas><input id="seek" type="range" min="0" step="1" aria-label="Playhead"></div>
+</div>
+<div class="sound"><button id="audio" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-16v20m5-16v12m4-8v4"/></svg><span>Sound off</span></button>
+<select id="speed" aria-label="Playback speed"><option>0.5×</option><option selected>1×</option><option>2×</option><option>4×</option></select></div>
+<div class="dial"><div id="drive"></div><span>Motion</span></div>
+</footer>
+<div id="toast" role="status" hidden></div>
+<dialog id="editor"><h2>Synapse.mleko</h2>
+<p>Route each agent event to a pulse. Set its colour, strength, duration and tone. Zero Hz silences the cue.</p>
+<textarea id="code" spellcheck="false" aria-label="Synapse score"></textarea><p id="issue" role="alert"></p>
+<div class="actions"><button id="exportScore">Save score</button><button data-close>Cancel</button><button class="accent" id="apply">Apply score</button></div></dialog>
+<dialog id="input"><h2>Live input</h2><p>Pipe public agent events to the local bridge, one JSON object per line. Use elapsed milliseconds. Leave prompts, secrets and tool outputs out of summaries.</p>
+<pre>node synapse/bridge.mjs &lt; synapse/demo.jsonl</pre>
+<p id="info"></p><div class="actions"><button id="demo">Load demo</button><button data-close>Cancel</button><button id="listen" class="accent">Connect</button></div></dialog>
+<script>/*JS*/</script></body></html>

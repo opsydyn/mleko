@@ -8,6 +8,10 @@
     "build": "node tools/build-perform.mjs",
     "test": "sh test.sh",
     "verify": "sh verify-perform.sh",
+    "synapse:build": "node synapse/build.mjs",
+    "synapse:engine": "sh synapse/build-engine.sh",
+    "synapse:test": "node --test --test-isolation=none tests/synapse.test.mjs && python3 -B tests/synapse.py",
+    "synapse": "node synapse/bridge.mjs",
     "start": "python3 -m http.server 8765 --bind 127.0.0.1 --directory dist"
   }
 }
