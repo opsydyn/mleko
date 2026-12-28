@@ -10,18 +10,18 @@ export function carbonSyntax(source) {
     if(text[0]==='#')kind='comment';
     else if(/^["\d]|^(auto|preserve|compatible|exact|gradual|linear|exchange|blend|native_key|matched_key|none|[A-G]b?_(major|minor)|true|false|peach|ice|rose|gold|cream|lime|orange)$/.test(text))kind='value';
     else if(/^(Deck|beat|ms|s|bpm|st)$/.test(text))kind='unit';
-    else if(/^(score|source|local|carbon|at|duck|echo|on|pace|lock|pair|phrase|cue|harmony|key|transition)$/.test(text))kind='command';
+    else if(/^(score|source|local|carbon|at|duck|echo|on|pace|lock|pair|phrase|cue|harmony|key|transition|timbre)$/.test(text))kind='command';
     else if(/^\w/.test(text))kind='field';
     const token={text,kind,start:m.index,end:m.index+text.length};
     parts.push(token);
     if(kind!=='comment' && !/^\s/.test(text))words.push(token);
   }
-  let header={},lock,phrase,harmony,transition,onTension,onResolve;
+  let header={},lock,phrase,harmony,timbre,transition,onTension,onResolve;
   const word=i=>words[i]?.text;
   for(let i=0;i<words.length;i++){
     const cmd=word(i);
     const on=cmd==='on' && word(i+2)==='.' && word(i+4)==='{';
-    if(!on && (word(i+1)!=='(' || !['at','carbon','local','duck','echo','lock','pace','phrase','pair','cue','harmony','key','transition'].includes(cmd)))continue;
+    if(!on && (word(i+1)!=='(' || !['at','carbon','local','duck','echo','lock','pace','phrase','pair','cue','harmony','key','transition','timbre'].includes(cmd)))continue;
     const begin=i;
     const stmt={start:words[i].start,kind:cmd};
     if(cmd==='at'||cmd==='pace')stmt.beat=words[i+2];
@@ -53,6 +53,7 @@ export function carbonSyntax(source) {
     else if(cmd==='local')decks.push(stmt);
     else if(cmd==='lock')lock=stmt;
     else if(cmd==='harmony')harmony=stmt;
+    else if(cmd==='timbre')timbre=stmt;
     else if(cmd==='key')overrides.push(stmt);
     else if(cmd==='phrase')phrase=stmt;
     else if(cmd==='pair')pairs.push(stmt);
@@ -104,6 +105,16 @@ export function carbonSyntax(source) {
     return insertAfter(pace.at(-1)??lock,
       'harmony(mode: compatible, limit: 3st, confidence: 0.55, change: 4beat, enabled: true)');
   }
+  function setTimbre(enabled){
+    if(timbre?.enabled)return replace([[timbre.enabled,String(enabled)]]);
+    if(timbre){
+      if(enabled)return source;
+      const at=timbre.end-1;
+      return source.slice(0,at)+', enabled: false'+source.slice(at);
+    }
+    if(!enabled||!lock||!harmony)return source;
+    return insertAfter(harmony,'timbre(formants: 0.85, bass: 0.9, transients: 0.8, enabled: true)');
+  }
   function addOverride(name,beat,value){
     if(!harmony)return source;
     return insertAfter(overrides.at(-1)??harmony,'key('+name+', at: '+beat+'beat, value: '+value+')');
@@ -127,7 +138,7 @@ export function carbonSyntax(source) {
       return source.slice(0,transition.resolve.end)+' enabled: false'+source.slice(transition.resolve.end);
     }
     if(!enabled||!lock||!phrase||!harmony)return source;
-    const after=[harmony,phrase,pairs.at(-1),cues.at(-1),overrides.at(-1),lock]
+    const after=[harmony,timbre,phrase,pairs.at(-1),cues.at(-1),overrides.at(-1),lock]
       .filter(Boolean).sort((a,b)=>b.end-a.end)[0];
     const rule=[
       'transition('+lock.to.text+', to: '+lock.follower.text+') {',
@@ -199,7 +210,7 @@ export function carbonSyntax(source) {
     return replace(changes);
   }
   return {parts,keys,routes,reactions,decks,header,lock,pace,phrase,pairs,cues,harmony,overrides,setHarmony,addOverride,removeOverride,
-    transition,onTension,onResolve,setTransition,setTransitionEffect,
+    transition,onTension,onResolve,setTransition,setTransitionEffect,timbre,setTimbre,
     replace,insert,remove,setMaster,setLock,setGrid,setPhrase,setPair,addCue,removeCue};
 }
 
@@ -211,6 +222,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
   const views=[...dialog.querySelectorAll('[data-view]')],lanes=[...dialog.querySelectorAll('[data-lane]')];
   const harmonyTab=views.find(el=>el.dataset.view==='harmony'),harmonies=$('harmony');
   const handoffTab=views.find(el=>el.dataset.view==='handoff'),handoff=$('handoff');
+  const timbreTab=views.find(el=>el.dataset.view==='timbre'),timbre=$('timbre');
   const phraseTab=views.find(el=>el.dataset.view==='phrases'),phrases=$('phrases');
   const narrow=matchMedia('(max-width:835px)');
   const undo=[],redo=[];
@@ -220,12 +232,14 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
   const round=x=>Math.round(x*1000)/1000;
   const label=(key)=>key[0].toUpperCase()+key.slice(1);
   const filename=()=>((draft?.title??'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64)||'Carbon')+
-    (draft?.transition?'-Handoff':draft?.harmony?'-Harmony':draft?.phrase?'-Phrase':draft?.lock?'-Lock':'')+'.mleko';
+    (draft?.timbre?'-Timbre':draft?.transition?'-Handoff':draft?.harmony?'-Harmony':draft?.phrase?'-Phrase':draft?.lock?'-Lock':'')+'.mleko';
   function panel(view){
+    const from=dialog.dataset.panel;
     dialog.dataset.panel=view;
     views.forEach(el=>el.setAttribute('aria-pressed',el.dataset.view===view));
     $('timeline').hidden=view!=='timeline';
     handoff.hidden=view!=='handoff';
+    timbre.hidden=view!=='timbre';
     harmonies.hidden=view!=='harmony';
     routes.hidden=view!=='routing';
     phrases.hidden=view!=='phrases';
@@ -233,13 +247,14 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
     if(view==='routing' && draft?.ok)routing();
     if(view==='phrases' && draft?.ok)drawPhrases();
     if(view==='harmony' && draft?.ok)drawHarmony();
-    if(view==='handoff' && draft?.ok){
-      drawHandoff();
-      if(syntax.transition && !narrow.matches){
-        const line=last.slice(0,syntax.transition.start).split('\n').length;
-        code.scrollTop=Math.max(0,line-3)*parseFloat(getComputedStyle(code).lineHeight);
-        code.scrollLeft=0;
-      }
+    if(view==='handoff' && draft?.ok)drawHandoff();
+    if(view==='timbre' && draft?.ok)drawTimbre();
+    const showTone=view==='timbre' || (view==='source' && from==='timbre');
+    const focus=view==='handoff'?syntax.transition:showTone?(syntax.timbre??syntax.harmony):null;
+    if(focus && draft?.ok && (!narrow.matches || view==='source')){
+      const line=last.slice(0,focus.start).split('\n').length;
+      code.scrollTop=Math.max(0,line-(showTone?5:3))*parseFloat(getComputedStyle(code).lineHeight);
+      code.scrollLeft=0;
     }
     if(narrow.matches)dialog.scrollTop=0;
     sync();
@@ -263,14 +278,20 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
   function render(){
     syntax=carbonSyntax(last);
     const frag=document.createDocumentFragment();
-    for(const {text,kind} of syntax.parts){
-      if(!kind){frag.append(text);continue;}
+    let parent=frag;
+    for(const {text,kind,start} of syntax.parts){
+      if(start===syntax.timbre?.start){
+        parent=document.createElement('span');
+        parent.className='ce-timbre-rule';
+        frag.append(parent);
+      }else if(start===syntax.timbre?.end)parent=frag;
+      if(!kind){parent.append(text);continue;}
       const span=document.createElement('span');
-      span.className=kind;span.textContent=text;frag.append(span);
+      span.className=kind;span.textContent=text;parent.append(span);
     }
     highlight.replaceChildren(frag,'\n');sync();
     $('undo').disabled=!undo.length;$('redo').disabled=!redo.length;
-    $('timeline').disabled=routes.disabled=phrases.disabled=harmonies.disabled=handoff.disabled=$('apply').disabled=$('save').disabled=!draft.ok;
+    $('timeline').disabled=routes.disabled=phrases.disabled=harmonies.disabled=handoff.disabled=timbre.disabled=$('apply').disabled=$('save').disabled=!draft.ok;
     $('filename').textContent=filename();
     $('status').textContent=draft.ok?'Checked · Blood':'Check score';
     $('message').classList.remove('ce-warning');
@@ -283,6 +304,8 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
       return;
     }
     harmonyTab.hidden=!draft.lock;
+    timbreTab.hidden=!(draft.lock && draft.harmony);
+    if(timbreTab.hidden && !timbre.hidden)panel('routing');
     handoffTab.hidden=!(draft.lock && draft.phrase && draft.harmony);
     if(handoffTab.hidden&&!handoff.hidden)panel('routing');
     if(harmonyTab.hidden&&!harmonies.hidden)panel('routing');
@@ -298,6 +321,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
     if(!phrases.hidden)drawPhrases();
     if(!harmonies.hidden)drawHarmony();
     if(!handoff.hidden)drawHandoff();
+    if(!timbre.hidden)drawTimbre();
   }
   function change(text,{record=true,requireValid=false,select=index}={}){
     const checked=core.check(text);
@@ -428,6 +452,35 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
 
   const kinds=['buildup','drop','breakdown'];
   const checkedEdit=text=>change(text,{requireValid:true});
+  const toneKeys=['formants','bass','transients'];
+  const tone=name=>$('timbre-'+name);
+  tone('enabled').onclick=()=>checkedEdit(syntax.setTimbre(!draft.timbre?.enabled));
+  for(const key of toneKeys){
+    const row=document.createElement('div');
+    const field=document.createElement('input'),slider=document.createElement('input');
+    const id='ce-timbre-'+key;
+    Object.assign(field,{type:'number',min:0,max:1,step:0.01,id});
+    Object.assign(slider,{type:'range',min:0,max:1,step:0.01,id:id+'-range'});
+    slider.setAttribute('aria-label',label(key)+' strength');
+    for(const el of [field,slider])el.setAttribute('aria-describedby',id+'-hint');
+    slider.oninput=()=>{field.value=slider.value;};
+    field.onchange=slider.onchange=e=>update(syntax.timbre[key],e.target.value);
+    row.append(slider,field);
+    tone(key+'-hint').before(row);
+  }
+  function drawTimbre(){
+    const t=draft.timbre;
+    tone('enabled').setAttribute('aria-pressed',!!t?.enabled);
+    tone('enabled').textContent=t?.enabled?'On':'Off';
+    tone('status').textContent=!draft.lock.enabled || !draft.harmony.enabled?
+      'Enable beat and key lock to use Timbre.':!t?'Enable to shape both decks.':
+      !t.enabled?'Bypassed · settings saved in the score.':'Both decks · 0 off to 1 full strength';
+    tone('settings').hidden=!t;
+    if(t)for(const key of toneKeys){
+      tone(key).value=syntax.timbre[key].text;
+      tone(key+'-range').value=syntax.timbre[key].text;
+    }
+  }
   const control=name=>$('handoff-'+name);
   const mutedCues=new Map();
   const policy=['anticipate','duration','arrive','harmony','tension','bass','resolve'];
@@ -748,7 +801,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
     link.download=filename();link.click();
     setTimeout(()=>URL.revokeObjectURL(link.href),2000);
   };
-  function open(){
+  function open(view){
     if(dialog.open)return;
     ticket++;
     phase=clamp(getPhase()||0,0,1);
@@ -762,6 +815,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
     change(current(),{record:false});
     code.scrollLeft=code.scrollTop=dialog.scrollTop=routes.parentElement.scrollTop=0;
     code.setSelectionRange(0,0);sync();
+    if(view==='timbre' && draft.ok && !timbreTab.hidden)panel('timbre');
   }
   async function openFile(file){
     if(!file)return;

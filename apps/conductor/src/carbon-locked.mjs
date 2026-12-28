@@ -55,6 +55,15 @@ export function createLockedTransport(context,evaluate,onChange,engine){
       low.gain.value=0;
       v.low=low;
     }
+    // Queue aligned correction and reference stems for immediate A/B.
+    // They meet before bass exchange, ducking and the echo sends.
+    if (plan.timbre && plan.lock?.enabled && plan.harmony?.enabled) {
+      v.sum = context.createGain();
+      v.difference = context.createGain();
+      v.difference.gain.value = Number(plan.timbre.enabled);
+      v.difference.connect(v.sum);
+      if (v.low) v.sum.connect(v.low);
+    }
     const taps=[v.delay,context.createDelay(8)].map(delay=>{
       const gain=context.createGain();
       gain.gain.value=0;
@@ -120,16 +129,22 @@ export function createLockedTransport(context,evaluate,onChange,engine){
       positions.push(i?row.timeB:row.timeA);
       shifts.push((i?row.harmony?.shiftB:row.harmony?.shiftA)??0);
     }
-    const [l,r]=d.stretch.render(positions,!!plan.phrase?.enabled && !!plan.lock?.enabled,
-      shifts.some(n=>n!==0)?shifts:undefined,!!rows[0].handoff);
+    const [l,r,dl,dr]=d.stretch.render(positions,!!plan.phrase?.enabled && !!plan.lock?.enabled,
+      shifts.some(n=>n!==0)?shifts:undefined,!!rows[0].handoff,v.sum ? plan.timbre : undefined,!!v.sum);
+    const skip=Math.max(0,current()-at);
+    schedule(v,l,r,at,skip,false);
+    if(v.sum)schedule(v,dl,dr,at,skip,true);
+  }
+  function schedule(v,l,r,at,skip,difference){
     const chunk=context.createBuffer(2,l.length,sampleRate);
     chunk.copyToChannel(l,0);
     chunk.copyToChannel(r,1);
     const node=context.createBufferSource();
     node.buffer=chunk;
-    const source=v.low??node;
-    if(v.low)node.connect(v.low);
-    if(!v.low||!v.connected){
+    const source=v.low??v.sum??node;
+    if(v.sum)node.connect(difference?v.difference:v.sum);
+    else if(v.low)node.connect(v.low);
+    if(source===node||!v.connected){
       source.connect(v.dry);
       for(const tap of v.taps)source.connect(tap.delay);
       v.connected=true;
@@ -141,7 +156,6 @@ export function createLockedTransport(context,evaluate,onChange,engine){
     v.sources.add(node);
     // Every tile is addressed from the original launch in integer output
     // frames. A late timer can skip an expired prefix, never move a beat.
-    const skip=Math.max(0,current()-at);
     if(skip<chunk.duration)node.start(at+skip,skip);
     else {v.sources.delete(node);node.disconnect();}
   }
@@ -158,7 +172,7 @@ export function createLockedTransport(context,evaluate,onChange,engine){
     if(!active(rows.at(-1)))run.ended=true;
   }
   function disconnect(v){
-    v.low?.disconnect();
+    v.low?.disconnect();v.difference?.disconnect();v.sum?.disconnect();
     for(const {gain,delay} of v.taps){gain.disconnect();delay.disconnect();}
     for(const node of [v.dry,v.wet,v.output])node.disconnect();
   }
@@ -237,8 +251,26 @@ export function createLockedTransport(context,evaluate,onChange,engine){
     else {set();onChange();}
   }
   function configure(next,grids){
+    const timbreOnly = next.timbre && plan.timbre &&
+      JSON.stringify({...plan,timbre:undefined})===JSON.stringify({...next,timbre:undefined});
+    if(timbreOnly && ['formants','bass','transients'].every(k=>next.timbre[k]===plan.timbre[k])){
+      // Ramping only the correction leaves the live clock, filter state,
+      // delayed audio and queued PCM intact, even during a glide.
+      plan=next;
+      const at=current();
+      for(const v of run?.voices??[])if(v?.difference){
+        const value=v.difference.gain.value;
+        output.hold(v.difference.gain,at);
+        // Chrome needs a concrete start event even on the first ramp.
+        v.difference.gain.setValueAtTime(value,at);
+        v.difference.gain.linearRampToValueAtTime(Number(plan.timbre.enabled),at+.018);
+      }
+      onChange();
+      return;
+    }
     replace(()=>{
-      plan=next;resume=undefined;
+      plan=next;
+      if(!timbreOnly)resume=undefined;
       grids.forEach((g,i)=>{if(g)decks[i].grid=g;});
     });
   }

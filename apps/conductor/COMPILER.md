@@ -1,5 +1,38 @@
 # Mleko compiler and signal routing
 
+## Carbon Timbre
+
+[Timbre.mleko](Timbre.mleko) adds a shared sound policy for the two decks. Put one optional rule inside the `carbon` block of a score with `lock` and `harmony`. The rule may appear before those declarations. It works with or without phrase matching and Handoff.
+
+```mleko
+timbre(formants: 0.85, bass: 0.9, transients: 0.8, enabled: true)
+```
+
+| Field in source order | Type | Effect |
+| --- | --- | --- |
+| `formants` | Number from 0 through 1 | Blend in a correction for the displacement of broad resonances during transposition. Zero disables that correction. |
+| `bass` | Number from 0 through 1 | Blend in independently aligned low frequencies during time stretching, including when the pitch is unchanged. |
+| `transients` | Number from 0 through 1 | Reduce the formant correction during bursts of energy. Zero removes this extra protection. The independent isolated-attack guards remain active. |
+| `enabled` | Optional Boolean, defaults to `true` | Turn both corrections on or off together without losing their settings. |
+
+All three amounts are unitless and required. The player enables the rule when beat and key lock are both on. This `bass` is independent of `transition.bass`. The transition chooses which deck carries the low end of the mix. Timbre changes how that low end is rendered within each recording. The original score [Handoff.mleko](Handoff.mleko) exercises the uncorrected sound.
+
+**Edit score → Timbre** edits the three strengths. The editor updates the matching source tokens and checks changes in Blood before applying them. The rule can be added from the panel on any eligible score. A failed check leaves the current performance intact. The stage switch and **T** change the active score immediately. Enable or disable this rule alone during playback to hear the same underlying render. Changing strengths and applying the score rebuilds the buses with an 8 ms fade, retaining the pending handoff when only Timbre has changed.
+
+### How the audio path works
+
+1. The clock plans the same source positions and pitch ratios as for Handoff. [Resampling](engine/carbon_tune.blood) and [waveform similarity overlap-add](engine/carbon_stretch.blood) select 40 ms stereo frames, 20 ms apart at 48 kHz. The matching reference always contains uncorrected samples.
+2. [Bass alignment](engine/carbon_bass.blood) filters both directions with a sixth-order 150 Hz Butterworth low-pass. For mixed material with stable lows, a separate correlation search near the clock chooses one lag for both channels. A weak match, isolated attack or insufficient bass falls back to the original lag. The renderer blends only the low-frequency difference and releases the previous correction on return to steady playback.
+3. [Formant correction](engine/carbon_colour.blood) packs left and right into a 4096-point complex FFT with the grain in the flat centre of a tapered window. Pairing opposite bins gives stereo power even for opposite polarity channels. Three moving averages bridge individual harmonics. If the pitch ratio is `p`, the envelope observed at `p × f` estimates the original envelope at `f`. The engine compares it with the shifted envelope at `f`, regularises weak bins, limits the gain to 0.25–4 and tapers the correction below 328 Hz and above 5.74 kHz. Silence, very sparse tones and isolated impulses skip this stage. The 128-sample burst detector scales the correction according to `transients`.
+4. A symmetric real gain preserves relative phase across the stereo pair. The inverse transform produces the correction. It overlaps with the previous correction using the original grain weights. [The host](src/carbon-stretch.mjs) retains a separate short history per voice and reuses bounded Wasm scratch per deck. It clears histories on reset.
+5. [The transport](src/carbon-locked.mjs) schedules a stereo reference and a time-aligned stereo difference per deck. The difference gain ramps over 18 ms for A/B switching. Both pass through the same bass exchange, mix, echo and output protection. While bypassed, the player still computes the correction for immediate comparison. Removing the rule avoids this extra work.
+
+The renderer operates on a complete mix. It cannot recover harmonics absent from the source, separate a vocalist, or ensure identical vowel colour across large shifts. Test wider intervals on the actual material. If pitched percussion sounds too coloured, reduce `formants` or increase `transients`. If a changing bass line sounds unstable, lower `bass`.
+
+### Compiler and verification
+
+Inspect the immutable policy at `mleko.plan.timbre`. The [Blood parser](engine/carbon.blood) appends a presence flag and four values at offsets 864–868. The [host adapter](src/carbon-core.mjs) keeps the older record sizes when this extension is absent. All-zero and explicitly bypassed rules still round-trip. [Score](tests/timbre-score.test.mjs) and [editor](tests/timbre-editor.test.mjs) tests cover malformed rules, source preservation and old layouts. [Spectral tests](tests/timbre-colour.test.mjs) and [bass tests](tests/timbre-bass.test.mjs) exercise real Wasm audio. [The A/B null test](tests/timbre-switch.py) measures both Web Audio channels on either side of the two switch points and during each ramp.
+
 ## Carbon Handoff
 
 [Handoff.mleko](Handoff.mleko) contains one predictive transition between the two local decks. Carbon analyses both recordings on import, compares their upcoming sections and schedules a joint tempo and pitch trajectory. The score is the source of truth for **Edit score → Handoff**.
@@ -54,7 +87,7 @@ The ranking combines harmonic support (40%), section confidence (34%), tempo sim
 
 The [100 Hz clock](src/carbon-clock.mjs) schedules each 10 ms row before playback. The incoming source can move silently into position before the fade. The two source grids share one interpolated BPM through the fade. Speed trim and score pace are evaluated against each deck's own beat. At the arrival the incoming recording takes ownership of the clock, including its own pace and trim. The original deck stays muted and can finish without stopping the new lead. Pause and resume preserve the chosen transition. Seeking, replacing a recording or applying a score replans from the new positions.
 
-For normalized progress `p`, the smooth curve is `s = p²(3 − 2p)`. Given a selected interval `d` in semitones, native resolution shifts the outgoing deck by `−sd` and the incoming deck by `(1 − s)d`. Their offset stays constant. Matched resolution holds the outgoing at zero and the incoming at `d`. [Fractional pitch kernels](engine/carbon_tune.blood) feed the stereo stretcher in 20 ms hops. A rate of one on every Web Audio source preserves the scheduler's sample times. These are whole-mix pitch changes. The renderer does not isolate voices or compensate for formants.
+For normalized progress `p`, the smooth curve is `s = p²(3 − 2p)`. Given a selected interval `d` in semitones, native resolution shifts the outgoing deck by `−sd` and the incoming deck by `(1 − s)d`. Their offset stays constant. Matched resolution holds the outgoing at zero and the incoming at `d`. [Fractional pitch kernels](engine/carbon_tune.blood) feed the stereo stretcher in 20 ms hops. A rate of one on every Web Audio source preserves the scheduler's sample times. These are whole-mix pitch changes. Handoff on its own shifts the whole spectrum. Add [Timbre](#carbon-timbre) to compensate for some of the resonance movement.
 
 [The transport](src/carbon-locked.mjs) schedules the output gain and two low shelves on the audio clock. Exchange moves an 18 dB cut at 135 Hz from incoming to outgoing between 34% and 66% of the fade. The inactive bass is attenuated and the leading bass returns to unity. Dragging the crossfader overrides only the gain curve. **Auto mix** returns it to the scored position. The timing, bass and pitch plans continue while the fader is manual.
 

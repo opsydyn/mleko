@@ -3,7 +3,7 @@
 export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmonic, handoff) {
   const source = reserve(Uint8Array, 16384);
   const text = reserve(Uint8Array, 512);
-  const wire = reserve(Float64Array, 864);
+  const wire = reserve(Float64Array, 869);
   const state = reserve(Float64Array, 19);
   const output = reserve(Float64Array, 16);
   const encoder = new TextEncoder(), decoder = new TextDecoder();
@@ -31,7 +31,7 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
     if (error) return fail(label,decoder.decode(bytes.subarray(0,error-1)).length);
     // Successful compiles clear the extension tags of shorter records.
     // Keep a private copy of just the occupied part of the wire.
-    const length=wire.view[852]?864:wire.view[654]?660+3*wire.view[659]:
+    const length=wire.view[864]?869:wire.view[852]?864:wire.view[654]?660+3*wire.view[659]:
       wire.view[62]?462+3*wire.view[63]:328+2*wire.view[60];
     const data = wire.view.slice(0,length);
     if (data[0]!==1) throw Error('Unsupported Carbon record');
@@ -83,11 +83,14 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
       onTension:Object.freeze(data[860]<0?{}:{scatter:data[860],pull:data[861]}),
       onResolve:Object.freeze(data[862]<0?{}:{flash:data[862],merge:data[863]})
     }):undefined;
+    const timbre=data[864]?Object.freeze({
+      formants:data[865],bass:data[866],transients:data[867],enabled:data[868]===1
+    }):undefined;
     for(const rows of [decks,keys,routes,reactions,pace]) {
       rows.forEach(Object.freeze);
       Object.freeze(rows);
     }
-    const plan = Object.freeze({ok:true,kind:'carbon',title:label,decks,master,cycle,keys,routes,reactions,lock,pace,phrase,harmony,transition});
+    const plan = Object.freeze({ok:true,kind:'carbon',title:label,decks,master,cycle,keys,routes,reactions,lock,pace,phrase,harmony,transition,timbre});
     records.set(plan,data);
     installed=data;
     return plan;

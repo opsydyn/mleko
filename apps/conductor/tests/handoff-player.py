@@ -2,13 +2,15 @@
 from base64 import b64encode
 from io import BytesIO
 from pathlib import Path
-import json, shutil, wave
+import json, shutil, wave, sys
+timbre='--timbre' in sys.argv
+variant='Timbre' if timbre else 'Handoff'
 from playwright.sync_api import sync_playwright
 
 root=Path(__file__).resolve().parents[1]
 evidence=root/'evidence'
 evidence.mkdir(exist_ok=True)
-source=(root/'Handoff.mleko').read_text()
+source=(root/(variant+'.mleko')).read_text()
 quiet=BytesIO()
 with wave.open(quiet,'wb') as q:
     q.setparams((1,2,16000,0,'NONE','NONE'))
@@ -22,7 +24,7 @@ with sync_playwright() as pw, pw.chromium.launch(
     p.on('request',lambda r:requests.append(r.url[:100]) if not r.url.startswith('blob:') else None)
     p.set_default_timeout(10000)
     js=p.evaluate; wait=p.wait_for_function; click=p.click
-    p.set_content((root/'dist/Carbon-Handoff.html').read_text())
+    p.set_content((root/('dist/Carbon-'+variant+'.html')).read_text())
     wait('()=>window.mleko && !mleko.busy && mleko.deck(0) && mleko.deck(1)')
     js("""()=>{
       const {transport}=mleko;
@@ -40,7 +42,7 @@ with sync_playwright() as pw, pw.chromium.launch(
     def shot(name):
         p.mouse.move(1,1)
         p.wait_for_timeout(190)
-        p.screenshot(path=str(evidence/(name+'.png')),full_page=True)
+        p.screenshot(path=str(evidence/(name.replace('Handoff',variant)+'.png')),full_page=True)
     def slide(selector,value):
         p.locator(selector).evaluate("(e,v)=>{e.value=v;e.dispatchEvent(new Event('input'))}",value)
     def drop(x,items):
@@ -100,6 +102,10 @@ with sync_playwright() as pw, pw.chromium.launch(
             assert p.is_visible('#ce-handoff')
             assert js('studio.scrollWidth<=studio.clientWidth+1')
             assert js("document.querySelector('.ce-tabs').scrollWidth<=document.querySelector('.ce-tabs').clientWidth+1"),w
+            if timbre:
+                click('[data-view=timbre]')
+                assert p.is_visible('#ce-timbre-settings')
+                assert js('studio.scrollWidth<=studio.clientWidth+1')
             if w==390:shot('HandoffPhoneEditor')
             click('#ce-close')
     js('window.h=()=>sample().handoff')
@@ -111,7 +117,21 @@ with sync_playwright() as pw, pw.chromium.launch(
     shot('HandoffMap')
     assert p.locator('.pairLine').count()>=2
     click('#editMatches')
-    shot('HandoffEditor')
+    if timbre:
+        click('[data-view=timbre]')
+        shot('TimbreEditor')
+        edit_number('#ce-timbre-formants',.43)
+        p.locator('#ce-timbre-bass-range').press('ArrowLeft')
+        edited=p.input_value('#ce-code')
+        assert 'formants: 0.43, bass: 0.89' in edited
+        p.fill('#ce-code',edited.replace('transients: 0.8','transients: 1.1'))
+        assert p.is_disabled('#ce-apply') and js('mleko.source')==source
+        p.fill('#ce-code',edited.replace('transients: 0.8','transients: 0.66'))
+        assert p.input_value('#ce-timbre-transients')=='0.66'
+        click('#ce-timbre-enabled')
+        assert 'transients: 0.66, enabled: false' in p.input_value('#ce-code')
+        click('[data-view=handoff]')
+    else:shot('HandoffEditor')
     edit_number('#ce-handoff-duration',8)
     edit_number('#ce-handoff-anticipate',48)
     p.select_option('#ce-handoff-arrive','breakdown')
@@ -130,10 +150,11 @@ with sync_playwright() as pw, pw.chromium.launch(
     assert p.input_value('#ce-handoff-duration')=='11'
     edit_number('#ce-handoff-duration',8)
     with p.expect_download() as save:click('#ce-save')
-    assert save.value.suggested_filename=='Carbon-Handoff.mleko'
+    assert save.value.suggested_filename=='Carbon-'+variant+'.mleko'
     assert save.value.path().read_text()==edited
     click('#ce-apply')
     assert js('mleko.plan.transition.duration===8 && mleko.plan.transition.resolve==="matched_key"')
+    if timbre:assert js('!mleko.plan.timbre.enabled && mleko.plan.timbre.bass===.89 && mleko.plan.timbre.transients===.66')
     def score(name,text):
         drop(100,[(name+'.mleko',text.encode(),'text/plain')])
         wait("v=>studio.open && document.getElementById('ce-code').value===v",arg=text)
@@ -146,12 +167,21 @@ with sync_playwright() as pw, pw.chromium.launch(
     click('#ce-apply')
     assert js('mleko.plan.transition.enabled')
     score('Handoff',source)
+    if timbre:
+        click('#timbreEdit')
+        assert p.is_visible('#ce-timbre-settings')
+        click('#ce-close')
+        p.keyboard.press('t')
+        assert js('!mleko.plan.timbre.enabled') and p.get_attribute('#timbreLock','aria-pressed')=='false'
+        click('#timbreLock')
+        assert js('mleko.source')==source
     p.keyboard.press('h')
     assert js('!mleko.plan.transition.enabled && !h()')
     click('#handoffLock')
     assert js('mleko.source')==source
     for selector in ['#beatLock','#phraseLock','#keyLock']:
         click(selector)
+        if timbre:assert p.is_disabled('#timbreLock')==(selector!='#phraseLock')
         assert p.is_disabled('#handoffLock') and js('!h()')
         click(selector)
     click('#deck1 .sync')
@@ -182,6 +212,17 @@ with sync_playwright() as pw, pw.chromium.launch(
     wait('()=>h().progress>.4')
     assert js('Math.abs(sample().mix-h().mix)<.01')
     check_phase()
+    if timbre:
+        # A toggle can change gain on pre-rendered PCM without resubmitting
+        # audio, rewinding the transition or changing the quantised pair.
+        assert js("""()=>{
+          const count=starts.length,initial=h(),button=document.getElementById('timbreLock');
+          button.click();
+          if(mleko.plan.timbre.enabled || h().progress<initial.progress || h().phase!=='mixing')return false;
+          button.click();
+          return starts.length===count && mleko.plan.timbre.enabled &&
+            h().progress>=initial.progress && h().pair.follower===initial.pair.follower;
+        }""")
     shot('HandoffLive')
     wait("()=>h().phase==='landed'")
     wait("()=>clockLabel.textContent.startsWith('Clock B')")
@@ -207,5 +248,5 @@ with sync_playwright() as pw, pw.chromium.launch(
     assert not requests and not errors,(requests,errors)
     report=dict(browser=browser.version,requests=requests,errors=errors,sizes=sizes,initial=initial,pausedProgress=parked,
         fixedSpeedTiles=js('starts.length'),stats=stats)
-    (evidence/'handoff-player.json').write_text(json.dumps(report,indent=2)+'\n')
+    (evidence/(variant.lower()+'-player.json')).write_text(json.dumps(report,indent=2)+'\n')
     print(json.dumps(report))

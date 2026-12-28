@@ -6,7 +6,15 @@ export function createCarbonStretch(wasm, reserve, refreshViews) {
   const tail = reserve(Float32Array, 2 * hop);
   const output = reserve(Float32Array, 2 * hop);
   // Only shifted decks need the larger source window and resampling bank.
-  let raw, tuned, bank, bankShift, pitch;
+  let raw, tuned, bank, bankShift, pitch, spectrum, residual, bass;
+  function workspace(colour, low) {
+    if (colour && !spectrum) {
+      spectrum = reserve(Float64Array, 11264);
+      residual = reserve(Float32Array, 2 * hop);
+    }
+    if (low && !bass) bass = reserve(Float32Array, 20160);
+    refreshViews();
+  }
   function prepare(shift) {
     if (!bank) {
       raw = reserve(Float32Array, 24 * hop);
@@ -27,12 +35,19 @@ export function createCarbonStretch(wasm, reserve, refreshViews) {
       throw RangeError('Carbon stretch requires decoded 48 kHz audio');
     // A fresh deck using the same workspace must not inherit an old tail.
     const saved = new Float32Array(2 * hop);
-    let last = null, next = null;
+    // Voices may alternate on the same Wasm workspace. Only the small
+    // overlap histories persist between calls, including tile boundaries.
+    const colourTail = new Float32Array(2 * hop);
+    const lowTail = new Float32Array(4 * hop);
+    let last = null, next = null, pending = false;
     function reset() {
       last = next = null;
       saved.fill(0);
+      colourTail.fill(0);
+      lowTail.fill(0);
+      pending = false;
     }
-    function render(positions,phrase=false,shifts=undefined,glide=false) {
+    function render(positions,phrase=false,shifts=undefined,glide=false,timbre=undefined,compare=false) {
       const count = positions?.length;
       if (!Number.isInteger(count) || count < 1 || count > 128)
         throw RangeError('Use 1 to 128 Carbon grain positions');
@@ -48,9 +63,20 @@ export function createCarbonStretch(wasm, reserve, refreshViews) {
       // acquired by a source node. Borrow the current views for this block.
       const left = buffer.getChannelData(0);
       const right = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : left;
-      refreshViews();
+      const policy = compare || timbre?.enabled ? timbre : null;
+      if (policy && ![policy.formants,policy.bass,policy.transients].every(n=>n>=0 && n<=1 && Number.isFinite(n)))
+        throw RangeError('Carbon Timbre strengths must be between zero and one');
+      const low = policy?.bass > 0;
+      const colour = policy?.formants > 0;
+      const process = colour && (pending || shifts?.some(s=>s!==0));
+      workspace(process,low);
+      if (low) bass.view.set(lowTail);
+      else lowTail.fill(0);
+      if (process) residual.view.set(colourTail);
+      else { colourTail.fill(0); pending = false; }
       tail.view.set(saved);
       const l = new Float32Array(count * hop), r = new Float32Array(count * hop);
+      const dl = compare && new Float32Array(l.length), dr = compare && new Float32Array(r.length);
       for (let i = 0; i < count; i++) {
         const exact = positions[i] * rate;
         const centre = Math.round(exact);
@@ -80,13 +106,36 @@ export function createCarbonStretch(wasm, reserve, refreshViews) {
         const pos = wasm.mleko_carbon_stretch(block.ptr,block.size,ratio,mode,
           tail.ptr,tail.size,output.ptr,output.size);
         if (!pos) throw Error('Invalid Carbon stretch frame');
+        if (compare) {
+          l.set(output.view.subarray(0,hop),at);
+          r.set(output.view.subarray(hop),at);
+        }
+        if (low && !wasm.mleko_carbon_bass(block.ptr,block.size,ratio,mode,pos,policy.bass,
+              bass.ptr,bass.size,output.ptr,output.size))
+          throw Error('Invalid Carbon bass frame');
+        if (process && (shift || pending)) {
+          const status = wasm.mleko_carbon_colour(block.ptr,block.size,pos,mode,shift ? pitch : 1,
+            policy.formants,policy.transients,spectrum.ptr,spectrum.size,
+            residual.ptr,residual.size,output.ptr,output.size);
+          if (!status) throw Error('Invalid Carbon formant frame');
+          pending = status === 2;
+        }
         last = exact;
         next = shift ? null : first + pos - 1 + hop;
-        l.set(output.view.subarray(0,hop),at);
-        r.set(output.view.subarray(hop),at);
+        if (compare) {
+          for (let j = 0; j < hop; j++) {
+            dl[at+j] = output.view[j] - l[at+j];
+            dr[at+j] = output.view[hop+j] - r[at+j];
+          }
+        } else {
+          l.set(output.view.subarray(0,hop),at);
+          r.set(output.view.subarray(hop),at);
+        }
       }
+      if (low) lowTail.set(bass.view.subarray(0,4 * hop));
+      if (process) colourTail.set(residual.view);
       saved.set(tail.view);
-      return [l,r];
+      return compare ? [l,r,dl,dr] : [l,r];
     }
     return Object.freeze({hop,render,reset});
   };

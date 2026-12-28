@@ -38,13 +38,13 @@ const inline = data => JSON.stringify(data).replaceAll('<','\\u003c');
 const track = JSON.parse(text('assets/track.json'));
 const wasm = readFileSync('dist/mleko.wasm');
 const engine = await makeEngine(wasm,track);
-for(const name of ['Carbon','Lock','Phrase','Harmony','Handoff']){
+for(const name of ['Carbon','Lock','Phrase','Harmony','Handoff','Timbre']){
 const matched=name!=='Carbon';
 const source=text(name+'.mleko');
 const plan = engine.compile(source);
 if(!plan.ok || plan.kind!=='carbon') throw Error(plan.message ?? 'Missing Carbon score');
 const parts={
-  CSS:text('src/carbon.css')+'\n'+text('src/carbon-editor.css')+'\n'+text('src/carbon-matches.css')+'\n'+text('src/carbon-keys.css')+'\n'+text('src/carbon-handoff.css'),
+  CSS:text('src/carbon.css')+'\n'+text('src/carbon-editor.css')+'\n'+text('src/carbon-matches.css')+'\n'+text('src/carbon-keys.css')+'\n'+text('src/carbon-handoff.css')+'\n'+text('src/carbon-timbre.css'),
   EDITOR:text('src/carbon-editor.html'),
   WORDMARK:text('assets/wordmark.svg'),
   SCORE:inline(source),

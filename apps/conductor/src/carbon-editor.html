@@ -14,6 +14,7 @@
         <button data-view="phrases" aria-pressed="false" hidden>Phrases</button>
         <button data-view="harmony" aria-pressed="false" hidden>Harmony</button>
         <button data-view="handoff" aria-pressed="false" hidden>Handoff</button>
+        <button data-view="timbre" aria-pressed="false" hidden>Timbre</button>
         <button data-view="source" aria-pressed="false">Source</button>
       </div>
       <fieldset id="ce-timeline">
@@ -44,6 +45,36 @@
         <p class="ce-help">Mix moves from deck A (0) to B (1). Pull joins the two shapes. Scatter spreads them apart.</p>
       </fieldset>
       <fieldset id="ce-routing" hidden></fieldset>
+      <fieldset id="ce-timbre" hidden>
+        <div class="ce-lock-bar">
+          <strong>Timbre</strong>
+          <button type="button" id="ce-timbre-enabled" aria-label="Timbre" aria-pressed="false">Off</button>
+        </div>
+        <div class="ce-clock-note" id="ce-timbre-status"></div>
+        <div id="ce-timbre-settings" hidden>
+          <div class="ce-tone">
+            <label for="ce-timbre-formants">
+              <svg viewBox="0 0 40 20" aria-hidden="true"><path d="M1 17C5 17 4 2 9 2S13 15 17 15 19 6 23 6 26 16 30 16 32 10 35 10 37 17 39 17"/></svg>
+              Formants
+            </label>
+            <p class="ce-help" id="ce-timbre-formants-hint">Keep vocal and instrumental resonances in place as pitch shifts.</p>
+          </div>
+          <div class="ce-tone">
+            <label for="ce-timbre-bass">
+              <svg viewBox="0 0 40 20" aria-hidden="true"><path d="M1 10C5 0 11 0 15 10S25 20 29 10Q34 0 39 5"/></svg>
+              Bass
+            </label>
+            <p class="ce-help" id="ce-timbre-bass-hint">Align low frequencies to reduce dips in the bass when a deck stretches.</p>
+          </div>
+          <div class="ce-tone">
+            <label for="ce-timbre-transients">
+              <svg viewBox="0 0 40 20" aria-hidden="true"><path d="M1 10H5L7 1 10 19 14 3 17 16 20 6 23 14 26 8 29 12 32 10H39"/></svg>
+              Transients
+            </label>
+            <p class="ce-help" id="ce-timbre-transients-hint">Ease off correction on sharp attacks to keep drums crisp.</p>
+          </div>
+        </div>
+      </fieldset>
       <fieldset id="ce-handoff" hidden>
         <div class="ce-lock-bar">
           <strong>Predictive handoff</strong>

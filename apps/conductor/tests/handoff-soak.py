@@ -1,5 +1,6 @@
 """Run the standalone Handoff player for 22 seconds with its bundled recordings."""
-import json
+import json, sys
+variant = 'Timbre' if '--timbre' in sys.argv else 'Handoff'
 from pathlib import Path
 import shutil
 
@@ -13,15 +14,32 @@ with sync_playwright() as pw, pw.chromium.launch(
     p = browser.new_page(offline=True, viewport={'width': 1440, 'height': 900})
     p.on('pageerror', lambda e: errors.append(str(e)))
     p.on('request', lambda r: errors.append(r.url[:80]))
-    p.set_content((root / 'dist/Carbon-Handoff.html').read_text())
+    p.set_content((root / ('dist/Carbon-'+variant+'.html')).read_text())
     p.wait_for_function('()=>window.mleko && !mleko.busy && mleko.deck(0) && mleko.deck(1)')
     p.evaluate("""()=>{
       // Capture all scheduled two-channel PCM tiles, including the launch.
       // A trimmed prefix indicates lateness even without a full underrun.
       const audit=window.tileAudit={seconds:0,trimmed:0,rateChanges:0,starts:[]};
+      if(mleko.plan.timbre)audit.pcm=Array.from({length:4},()=>({energy:0,peak:0,frames:0,active:0}));
       const proto=AudioBufferSourceNode.prototype,start=proto.start;
       proto.start=function(when,offset=0,...args){
         const buffer=this.buffer;
+        if(audit.pcm){
+          const meter=audit.pcm[audit.starts.length%4];
+          let energy=0, peak=0;
+          for(let lane=0;lane<2;lane++){
+            const samples=buffer.getChannelData(lane);
+            for(const x of samples){
+              energy+=x*x;
+              peak=Math.max(peak,Math.abs(x));
+            }
+          }
+          if(!Number.isFinite(energy))throw Error('Non-finite real-time PCM');
+          meter.energy+=energy;
+          meter.peak=Math.max(meter.peak,peak);
+          meter.frames+=buffer.length;
+          if(energy>1e-9)meter.active++;
+        }
         audit.seconds+=buffer.duration;
         audit.starts.push({when,duration:buffer.duration});
         if(offset>0)audit.trimmed++;
@@ -68,9 +86,12 @@ with sync_playwright() as pw, pw.chromium.launch(
       // tile can reach end-of-file before the lookahead window does.
       tiles.count=starts.length;
       tiles.gaps=0;
-      for(let i=0;i<starts.length;i+=2){
-        const x=starts[i],y=starts[i+1],prev=starts[i-2];
-        if(!y || x.when!==y.when || x.duration!==y.duration ||
+      // Timbre submits one aligned stereo difference stem per deck.
+      const width=mleko.plan.timbre ? 4 : 2;
+      tiles.stems=width;
+      for(let i=0;i<starts.length;i+=width){
+        const x=starts[i],group=starts.slice(i,i+width),prev=starts[i-width];
+        if(group.length!==width || group.some(y=>x.when!==y.when || x.duration!==y.duration) ||
            prev&&Math.abs(prev.when+prev.duration-x.when)>1e-8)tiles.gaps++;
       }
       return {seconds,samples,pair,phases,last,samplesByPhase,unlocked,wrong,backwards,
@@ -92,7 +113,10 @@ assert data['maxGridPhaseError'] < 1e-6 and data['maxTempoDifference'] < 1e-5
 assert data['maxIntervalError'] < 1e-7
 assert data['maxBufferedRows'] < 180 and data['stats']['misses'] == 0
 tiles = data['tiles']
+assert tiles['stems'] == (4 if variant=='Timbre' else 2)
 assert tiles['seconds'] >= 44 and not tiles['gaps'] and not tiles['trimmed'] and not tiles['rateChanges']
-path = root / 'evidence/handoff-soak.json'
+if variant == 'Timbre':
+    assert all(s['frames'] and s['active'] and s['peak']>0 for s in tiles['pcm']), tiles
+path = root / ('evidence/'+variant.lower()+'-soak.json')
 path.parent.mkdir(exist_ok=True)
 path.write_text(json.dumps(data, indent=2, allow_nan=False) + '\n')

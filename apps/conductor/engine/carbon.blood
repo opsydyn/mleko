@@ -12,7 +12,8 @@ namespace mleko
 // triples at offset 654. The optional transition uses slots 852–859 for
 // anticipation, duration, section, harmony, tension, bass, resolution
 // and enabled. Slots 860–863 hold scatter, pull, flash and merge (-1
-// means no cue). Earlier record sizes stay unchanged.
+// means no cue). Timbre adds a tag, formants, bass, transients and
+// enabled at 864–868. Earlier record sizes stay unchanged.
 fn Parser.carbon_source(mut p: Parser, mut row: [f64]) fails { Problem } {
     p.expect("source")?
     let start = p.at
@@ -292,6 +293,19 @@ fn Parser.carbon_harmony_rule(mut p: Parser, mut plan: [f64]) fails { Problem } 
     p.expect(")")?
 }
 
+fn Parser.carbon_timbre_rule(mut p: Parser, mut plan: [f64]) fails { Problem } {
+    if plan[864] != 0.0 { fail Problem { at: p.at, message: "Use one timbre rule per score" } }
+    plan[864] = 1.0
+    p.expect("(")?
+    plan[865] = p.carbon_amount("formants")?
+    p.expect(",")?
+    plan[866] = p.carbon_amount("bass")?
+    p.expect(",")?
+    plan[867] = p.carbon_amount("transients")?
+    plan[868] = p.carbon_enabled()?
+    p.expect(")")?
+}
+
 // Match the 24 states of the tonal detector. Flat spellings keep #
 // available for comments in the shared lexer.
 fn Parser.carbon_key_value(mut p: Parser) -> f64 fails { Problem } {
@@ -389,6 +403,7 @@ fn parse_carbon(source: [u8], mut plan: [f64]) -> str fails { Problem } {
     let phrase_at = 0u64
     let match_at = 0u64
     let harmony_at = 0u64
+    let timbre_at = 0u64
     let key_at = 0u64
     let transition_at = 0u64
     let transition_cue_at = 0u64
@@ -426,6 +441,10 @@ fn parse_carbon(source: [u8], mut plan: [f64]) -> str fails { Problem } {
             harmony_at = start
             p.carbon_harmony_rule(mut plan)?
         }
+        else if p.take("timbre")? {
+            timbre_at = start
+            p.carbon_timbre_rule(mut plan)?
+        }
         else if p.take("key")? {
             if key_at == 0 { key_at = start }
             p.carbon_key_rule(mut plan)?
@@ -453,9 +472,12 @@ fn parse_carbon(source: [u8], mut plan: [f64]) -> str fails { Problem } {
                 if transition_cue_at == 0 { transition_cue_at = start }
             } else { p.carbon_reaction(mut plan)? }
         }
-        else { fail Problem { at: p.at, message: "Expected lock, pace, harmony, key, phrase, pair, cue, transition, at, duck, echo or on" } }
+        else { fail Problem { at: p.at, message: "Expected lock, pace, harmony, timbre, key, phrase, pair, cue, transition, at, duck, echo or on" } }
     }
     if keys == 0 { fail Problem { at: p.at, message: "Write at least one key at 0beat" } }
+    if timbre_at > 0 && (plan[58] == 0.0 || harmony_at == 0) {
+        fail Problem { at: timbre_at, message: "Timbre requires lock and harmony rules" }
+    }
     if transition_at > 0 && (plan[58] == 0.0 || phrase_at == 0 || harmony_at == 0) {
         fail Problem { at: transition_at, message: "A transition requires lock, phrase and harmony rules" }
     }
@@ -492,14 +514,15 @@ pub fn carbon_compile(source: [u8], mut plan: [f64], mut text: [u8]) -> u32 {
         copy_text("Carbon score buffers too small", mut text)
         return 1
     }
-    let next: [f64; 864] = [0.0; 864]
+    let next: [f64; 869] = [0.0; 869]
     let title = parse_carbon(source,mut next) catch {
         Problem { at, message } => {
             copy_text(message,mut text)
             return at.to_u32()+1
         }
     }
-    let size = if next[852] > 0.0 { 864u64 }
+    let size = if next[864] > 0.0 { 869u64 }
+        else if next[852] > 0.0 { 864u64 }
         else if next[654] > 0.0 { 660+3*next[659].to_u64() }
         else if next[62] > 0.0 { 462+3*next[63].to_u64() }
         else { 328+2*next[60].to_u64() }
@@ -511,6 +534,7 @@ pub fn carbon_compile(source: [u8], mut plan: [f64], mut text: [u8]) -> u32 {
     // Clear the optional extension tag only on a successful compilation.
     if plan.len() > 654 && size <= 654 { plan[654] = 0.0 }
     if plan.len() > 852 && size <= 852 { plan[852] = 0.0 }
+    if plan.len() > 864 && size <= 864 { plan[864] = 0.0 }
     for i in 0..size { plan[i] = next[i] }
     copy_text(title,mut text)
     0
@@ -784,4 +808,17 @@ test "Carbon transitions use an atomic extension with mandatory deck and timing 
     assert plan[862] == 0.0 && plan[863] == 1.0
     assert carbon_compile(b"score",mut plan,mut text) > 0 && plan[852] == 32.0
     assert carbon_compile(old,mut plan,mut text) == 0 && plan[852] == 0.0
+}
+
+test "Carbon timbre appends strengths atomically, including an all-zero disabled rule" {
+    let plan: [f64;869] = [0.0;869]
+    let text: [u8;128] = [0;128]
+    let src = b"score \"Mix\" { source x : Deck = local(ink: ice, trim: 1) source y : Deck = local(ink: peach, trim: 1) carbon(master: x, cycle: 8beat) { timbre(formants: 0, bass: 0, transients: 0, enabled: false) lock(y, to: x, pitch: preserve, offset: 0beat) harmony(mode: exact, limit: 2st, confidence: 0.55, change: 4beat) at(0beat, mix: 1, pull: 0, scatter: 0) } }"
+    let old = b"score \"Mix\" { source x : Deck = local(ink: ice, trim: 1) source y : Deck = local(ink: peach, trim: 1) carbon(master: x, cycle: 8beat) { at(0beat, mix: 0, pull: 0, scatter: 0) } }"
+    plan[0] = 123.0
+    assert carbon_compile(src,mut plan[0..868],mut text) > 0 && plan[0] == 123.0
+    assert carbon_compile(src,mut plan,mut text) == 0 && plan[864] == 1.0
+    assert plan[865] == 0.0 && plan[866] == 0.0 && plan[867] == 0.0 && plan[868] == 0.0
+    assert carbon_compile(b"score",mut plan,mut text) > 0 && plan[864] == 1.0
+    assert carbon_compile(old,mut plan,mut text) == 0 && plan[864] == 0.0
 }

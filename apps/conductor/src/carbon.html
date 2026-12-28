@@ -40,7 +40,16 @@
 <main>
  <section id="stage" aria-label="Carbon performance">
   <canvas id="carbon" aria-hidden="true"></canvas>
-  <div id="intro"><h1 id="title">Carbon</h1><p>Drop a track on either side.</p></div>
+  <div id="intro"><h1 id="title">Carbon</h1><p>Drop a track on either side.</p>
+    <div id="timbreTools" hidden>
+      <button id="timbreLock" aria-pressed="true" aria-keyshortcuts="T" title="Compare with the original pitch shift (T)">
+        <span class="switch"></span>Timbre
+      </button>
+      <button id="timbreEdit" aria-haspopup="dialog" aria-label="Edit formants, bass and transient protection" title="Edit Timbre">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h3m5 0h10M3 12h10m5 0h3M3 18h5m5 0h8"/><circle cx="8.5" cy="6" r="2.3"/><circle cx="15.5" cy="12" r="2.3"/><circle cx="10.5" cy="18" r="2.3"/></svg>
+      </button>
+    </div>
+  </div>
   <div id="clock"><div class="tag" id="clockLabel">Clock A · 16 beats</div><div id="steps"></div></div>
   <div id="link" hidden>
    <div id="locks">

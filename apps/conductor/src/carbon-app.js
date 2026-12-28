@@ -97,9 +97,19 @@ function setPlan(){
     views[i].root.setAttribute('aria-label','Deck '+letters[i]+' · '+d.name);
   }
   put($('title'),plan.title);
-  document.title=plan.title+(matched?(plan.transition?' · Handoff':plan.harmony?' · Harmony':plan.phrase?' · Phrase lock':' · Beat lock'):'')+' · Mleko';
+  document.title=plan.title+(matched?(plan.timbre?' · Timbre':plan.transition?' · Handoff':plan.harmony?' · Harmony':plan.phrase?' · Phrase lock':' · Beat lock'):'')+' · Mleko';
   if(matched){
     $('link').hidden=false;
+    $('timbreTools').hidden=$('timbreLock').hidden=$('timbreEdit').hidden=!plan.timbre;
+    document.body.classList.toggle('timbre',!!plan.timbre);
+    const armed=!!(plan.lock?.enabled && plan.harmony?.enabled);
+    $('timbreLock').disabled=!armed;
+    $('timbreLock').setAttribute('aria-pressed',!!(armed && plan.timbre?.enabled));
+    $('timbreLock').title=armed ? 'Toggle Timbre during playback (T)' : 'Enable beat and key lock for Timbre';
+    if(plan.timbre){
+      const pc=k=>round(100*plan.timbre[k])+'%';
+      $('timbreEdit').title='Formants '+pc('formants')+' · Bass '+pc('bass')+' · Transients '+pc('transients');
+    }
     document.body.classList.toggle('harmonic',!!plan.harmony);
     document.body.classList.toggle('handoff',!!plan.transition);
     $('handoffLock').hidden=!plan.transition;
@@ -154,6 +164,8 @@ function liveEdit(text){
 }
 if(matched)$('beatLock').onclick=()=>liveEdit(carbonSyntax(source)
   .setLock(!plan.lock?.enabled,plan.decks[1-plan.master].name));
+$('timbreLock').onclick=()=>liveEdit(carbonSyntax(source).setTimbre(!plan.timbre.enabled));
+$('timbreEdit').onclick=()=>editor.open('timbre');
 $('handoffLock').onclick=()=>liveEdit(carbonSyntax(source).setTransition(!plan.transition.enabled));
 $('keyLock').onclick=()=>liveEdit(carbonSyntax(source).setHarmony(!plan.harmony?.enabled));
 $('phraseLock').onclick=()=>liveEdit(carbonSyntax(source).setPhrase(!plan.phrase?.enabled));
@@ -377,7 +389,7 @@ $('mute').onclick=()=>{if(transport.volume){previous=+$('volume').value;volume(0
 document.addEventListener('keydown',e=>{
   if($('studio').open||$('alignment').open||$('tonality').open||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,textarea,select'))return;
   if(e.key===' ' && e.target.closest('button'))return;
-  const button={' ':$('together'),a:views[0].play,b:views[1].play,m:$('auto'),h:matched&&plan.transition&&$('handoffLock'),k:matched&&plan.harmony&&$('keyLock'),l:matched&&$('beatLock'),p:matched&&plan.phrase&&$('phraseLock')}[e.key.toLowerCase()];
+  const button={' ':$('together'),a:views[0].play,b:views[1].play,m:$('auto'),t:matched&&plan.timbre&&$('timbreLock'),h:matched&&plan.transition&&$('handoffLock'),k:matched&&plan.harmony&&$('keyLock'),l:matched&&$('beatLock'),p:matched&&plan.phrase&&$('phraseLock')}[e.key.toLowerCase()];
   if(button){e.preventDefault();button.click();}
 });
 let dragDepth=0;

@@ -1,5 +1,7 @@
 """Exercise Handoff on dry split-channel diagnostic signals in offline Chromium."""
 import base64
+import sys
+variant = 'Timbre' if '--timbre' in sys.argv else 'Handoff'
 import json
 import math
 from pathlib import Path
@@ -30,7 +32,7 @@ binary = base64.b64encode((root / 'dist/mleko.wasm').read_bytes()).decode()
 # Preserve the demo transition and locks. Isolate the gain path, fix the
 # neutral score fader, and supply known timing and key references. The two
 # decks play into different stereo channels for independent PCM measurement.
-source = (root / 'Handoff.mleko').read_text()
+source = (root / (variant+'.mleko')).read_text()
 source = re.sub(r'^\s*(?:(?:echo|duck|cue|pair|pace|key)\(.*\)|on (?:dawn|dusk)\..*\})$',
                 '', source, flags=re.MULTILINE)
 source = re.sub(r'mix: [\d.]+', 'mix: 0.5', source)
@@ -265,7 +267,7 @@ samples = [p['sampleB'] for p in transfer['pairs']] + [transfer['landingSample']
 spacings = [b-a for a,b in zip(samples, samples[1:])]
 assert all(x > y for x,y in zip(spacings, spacings[1:])), spacings
 assert pulses['counts'] == [15, 11], pulses
-path = root / 'evidence/handoff-audio.json'
+path = root / ('evidence/'+variant.lower()+'-audio.json')
 path.parent.mkdir(exist_ok=True)
 path.write_text(json.dumps(report, indent=2, allow_nan=False) + '\n')
-print('Handoff rendered PCM', report['summary'], bass)
+print(variant,'rendered PCM', report['summary'], bass)
