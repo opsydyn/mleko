@@ -4,6 +4,11 @@ export function createSceneEditor({
   code,
   edit,
   createSceneClock,
+  createMotionEditor,
+  createMotionSource,
+  createBlendSource,
+  stage,
+  profile,
   createSceneEntities,
   createSceneCues,
   createPatchPorts,
@@ -106,7 +111,35 @@ export function createSceneEditor({
     hint.replaceChildren(text);
     hint.classList.toggle('scError', error);
   }
+  const motion = createMotionEditor({
+    createMotionSource,
+    createBlendSource,
+    get: () => ({ s, state, files, entities }),
+    change,
+    select,
+    code,
+    stop,
+    draw,
+    render,
+    profile,
+    stage,
+    inspector,
+    timeline,
+    el,
+    button,
+    field,
+    menu,
+    input,
+    title,
+    note,
+    row,
+    message,
+    cap,
+    fmt,
+    press,
+  });
   function stop() {
+    motion.pause();
     playing = false;
     cancelAnimationFrame(raf);
     $('scenePlay').replaceChildren(icon('play'));
@@ -152,7 +185,8 @@ export function createSceneEditor({
       message('Draft updated  ·  ' + Object.keys(old).join('  +  '));
     } catch (err) {
       // A rejected value must not look like the checked setting.
-      if (['actor', 'cue', 'part', 'settings'].includes(s.tab)) inspect();
+      if (['actor', 'cue', 'part', 'settings', 'motion', 'motionGrid'].includes(s.tab))
+        inspect();
       message(err.message, true);
       if (err.retarget) {
         const id = revision;
@@ -187,7 +221,13 @@ export function createSceneEditor({
     render();
   }
   function chooseActor(name, part = -1) {
-    select({ mode: 'solo', actor: name, part, tab: part < 0 ? 'actor' : 'part', beat: s.beat % 8 });
+    select({
+      mode: 'solo',
+      actor: name,
+      part,
+      tab: part < 0 ? 'actor' : 'part',
+      beat: s.beat % 8,
+    });
   }
   function chooseCue(section, index) {
     const c = cues.sections[section].cues[index];
@@ -195,6 +235,8 @@ export function createSceneEditor({
   }
   function reveal() {
     if (!cues || !state?.result.ok) return code();
+    if (s.tab === 'motionGrid') return motion.revealGrid();
+    if (s.tab === 'motion' || s.tab === 'newMotion') return motion.reveal();
     if (s.tab === 'cue' || s.tab === 'addCue') return code(cues.path, cue());
     if (s.tab === 'settings' || s.mode === 'agents')
       return code(cues.path, { start: cues.startOffset, end: cues.endOffset });
@@ -205,12 +247,13 @@ export function createSceneEditor({
     if (!opened || !state.result.ok || !schedule || !block.hidden) return;
     const isSolo = s.mode === 'solo',
       isAgent = s.mode === 'agents';
-    const beat = s.beat;
-    const snap = schedule.sample(isSolo ? 0 : beat);
+    const adaptive = s.mode === 'motion';
+    const beat = adaptive ? motion.tick() : s.beat;
+    const snap = schedule.sample(isSolo || adaptive ? 0 : beat);
     const { block: event, local } = snap;
-    const unit = (beat * 60) / bpm;
-    seek.value = String(beat);
-    $('sceneTime').textContent = beat.toFixed(2) + ' / ' + fmt(+seek.max);
+    const unit = adaptive ? s.second : (beat * 60) / bpm;
+    seek.value = String(adaptive ? s.second : beat);
+    if (!adaptive) $('sceneTime').textContent = beat.toFixed(2) + ' / ' + fmt(+seek.max);
     const line = $('sceneNeedle');
     if (line) {
       const lane = timeline.querySelector('[data-lane="' + event.section + '"]');
@@ -223,7 +266,8 @@ export function createSceneEditor({
     if (isAgent) {
       const summary = $('agentNow');
       if (summary) summary.textContent = event.agent + '  ·  ' + event.event;
-      for (const n of inspector.querySelectorAll('[data-at]')) press(n, +n.dataset.at === event.at);
+      for (const n of inspector.querySelectorAll('[data-at]'))
+        press(n, +n.dataset.at === event.at);
     }
     try {
       view ??= preview(arena, draw, (i) => chooseActor(s.actor, i));
@@ -238,6 +282,8 @@ export function createSceneEditor({
         beat,
         bpm,
         section: event.section,
+        adaptive,
+        signals: adaptive ? motion.signals(unit) : undefined,
         track: isSolo ? undefined : snap.track,
         time: unit,
       });
@@ -248,11 +294,17 @@ export function createSceneEditor({
       if (stats.phase) statsText.push(Math.round(stats.phase * 100) + '% morph');
       if (!isSolo) statsText.push(Math.round((stats.abstract || 0) * 100) + '% abstract');
       else statsText.push(actor().type, stats.parts ? stats.parts + ' parts' : 'Solo');
-      $('sceneCaption').textContent = isSolo
-        ? s.actor
-        : (isAgent ? event.agent + '  /  ' + event.event : cap(event.section)) +
-          '   ·   ' +
-          cap(stats.kind || 'hold');
+      $('sceneCaption').textContent = adaptive
+        ? stats.kind === 'morph'
+          ? stats.from + ' → ' + stats.to
+          : stats.kind === 'explode'
+            ? 'Explode · ' + (stats.member ?? stats.from)
+            : cap(stats.kind) + ' · ' + (stats.to ?? stats.from)
+        : isSolo
+          ? s.actor
+          : (isAgent ? event.agent + '  /  ' + event.event : cap(event.section)) +
+            '   ·   ' +
+            cap(stats.kind || 'hold');
       $('sceneStats').textContent = statsText.join('   /   ');
       arena.dataset.pose = JSON.stringify(stats);
     } catch (error) {
@@ -266,7 +318,8 @@ export function createSceneEditor({
   }
   function animate(now) {
     if (!playing || !opened) return;
-    if (last) s.beat = (s.beat + ((now - last) * bpm) / 60000) % Number(seek.max);
+    if (last && s.mode === 'motion') motion.advance((now - last) / 1000);
+    else if (last) s.beat = (s.beat + ((now - last) * bpm) / 60000) % Number(seek.max);
     last = now;
     draw();
     if (playing) raf = requestAnimationFrame(animate);
@@ -275,6 +328,7 @@ export function createSceneEditor({
     if (!opened || !schedule) return;
     stop();
     playing = true;
+    if (s.mode === 'motion') motion.begin();
     last = 0;
     $('scenePlay').replaceChildren(icon('pause'));
     $('scenePlay').setAttribute('aria-label', 'Pause preview');
@@ -283,7 +337,10 @@ export function createSceneEditor({
   $('sceneRewind').replaceChildren(icon('rewind'));
   $('scenePlay').onclick = () => (playing ? stop() : play());
   $('sceneRewind').onclick = () => {
-    s.beat = 0;
+    if (s.mode === 'motion') {
+      stop();
+      s.second = 0;
+    } else s.beat = 0;
     last = 0;
     draw();
   };
@@ -300,7 +357,10 @@ export function createSceneEditor({
   $('sceneRepair').onclick = () => code();
   $('sceneNew').onclick = () => select({ tab: 'new' });
   $('sceneAddPart').onclick = () => select({ tab: 'addPart', mode: 'solo' });
-  $('sceneAddCue').onclick = () => select({ tab: 'addCue', mode: 'sequence' });
+  $('sceneAddCue').onclick = () =>
+    s.mode === 'motion'
+      ? select({ tab: 'newMotion' })
+      : select({ tab: 'addCue', mode: 'sequence' });
   $('sceneBpm').onchange = (e) => {
     const n = Number(e.target.value);
     if (Number.isFinite(n)) bpm = Math.max(30, Math.min(300, Math.round(n)));
@@ -311,7 +371,8 @@ export function createSceneEditor({
   };
   seek.oninput = () => {
     stop();
-    s.beat = +seek.value;
+    if (s.mode === 'motion') s.second = +seek.value;
+    else s.beat = +seek.value;
     draw();
   };
   function setClock() {
@@ -320,7 +381,10 @@ export function createSceneEditor({
       bpm,
       s.mode === 'agents' ? trace : s.section
     );
-    seek.max = String(s.mode === 'solo' ? 8 : schedule.length);
+    const duration = motion.sync();
+    seek.max = String(
+      s.mode === 'motion' ? duration : s.mode === 'solo' ? 8 : schedule.length
+    );
     s.beat = Math.max(0, Math.min(s.beat, +seek.max));
     solo = s.mode === 'solo' ? entities.preview(actor()) : undefined;
   }
@@ -397,7 +461,10 @@ export function createSceneEditor({
     for (const a of entities.actors) {
       const b = button('', () => chooseActor(a.name), 'scActor', 'Solo ' + a.name);
       const ink = a.fields.find((f) => f.key === 'ink')?.value;
-      b.style.setProperty('--ink', colour[ink] || (/^#[0-9a-f]{6}$/i.test(ink) ? ink : '#ffcc7b'));
+      b.style.setProperty(
+        '--ink',
+        colour[ink] || (/^#[0-9a-f]{6}$/i.test(ink) ? ink : '#ffcc7b')
+      );
       b.dataset.actor = a.name;
       b.draggable = true;
       b.ondragstart = (e) => {
@@ -412,7 +479,11 @@ export function createSceneEditor({
     $('sceneAddPart').disabled = !a.definition;
     if (!a.definition)
       tree.append(
-        el('p', 'scNote', 'Built-in geometry. Select its name to edit the material and motion.')
+        el(
+          'p',
+          'scNote',
+          'Built-in geometry. Select its name to edit the material and motion.'
+        )
       );
     for (const [i, p] of (a.definition?.parts || []).entries()) {
       const b = button('', () => chooseActor(s.actor, i), 'scPart', 'Edit ' + p.label);
@@ -510,7 +581,9 @@ export function createSceneEditor({
       );
       if (a.definition) source(a.definition, 'Definition');
     } else {
-      note('Enter a value or expression, such as 0.1 + kick * 0.2. Dimmed values are defaults.');
+      note(
+        'Enter a value or expression, such as 0.1 + kick * 0.2. Dimmed values are defaults.'
+      );
       source(p);
       row(
         button(
@@ -529,7 +602,10 @@ export function createSceneEditor({
     const name = field('Name', input('Entity name', proposed));
     let template, ink;
     if (!copy) {
-      template = field('Shape', menu('Shape template', entities.templates, entities.templates[0]));
+      template = field(
+        'Shape',
+        menu('Shape template', entities.templates, entities.templates[0])
+      );
       ink = field('Ink', menu('Starting ink', entities.paints, 'ice'));
       note(
         'Helix winds two strands around a spine. Orbit wraps a pearl in rings. Seed starts with a single sphere.'
@@ -569,7 +645,8 @@ export function createSceneEditor({
     title('Add a part', a.type, false);
     const parents = [['-1', a.type + '  /  root']];
     for (const [i, p] of def.parts.entries()) {
-      if (['group', 'repeat'].includes(p.kind)) parents.push([String(i), i + 1 + ' · ' + p.label]);
+      if (['group', 'repeat'].includes(p.kind))
+        parents.push([String(i), i + 1 + ' · ' + p.label]);
     }
     const parent = field(
       'Inside',
@@ -581,7 +658,9 @@ export function createSceneEditor({
         cap(shape),
         () => {
           const node = def.parts[+parent.value];
-          const at = node ? def.parts.filter((p) => p.start < node.end).length : def.parts.length;
+          const at = node
+            ? def.parts.filter((p) => p.start < node.end).length
+            : def.parts.length;
           change(() => entities.add(def, shape, node), { part: at, tab: 'part' });
         },
         'scSoft',
@@ -656,7 +735,8 @@ export function createSceneEditor({
       if (c.override)
         source({ path: c.targetPath, start: c.targetStart, end: c.targetEnd }, 'Override');
     }
-    number('Beats', c.beats, [0.125, Math.max(16, c.beats), 0.125], update('beats')).max = '256';
+    number('Beats', c.beats, [0.125, Math.max(16, c.beats), 0.125], update('beats')).max =
+      '256';
     if (c.kind === 'morph') number('Twist', c.twist, [-2, 2, 0.01], update('twist'));
     if (c.kind === 'explode') {
       number('Members', c.count, [8, 2048, 1], update('count'));
@@ -718,7 +798,8 @@ export function createSceneEditor({
       const items = seq.map((c, i) => [String(i), 'Before ' + (i + 1) + ' · ' + c.kind]);
       items.push([String(seq.length), 'At the end']);
       where = field('Position', menu('Insertion point', items, String(seq.length)));
-      if (type.value !== 'hold') member = field('Entity', menu('Cue entity', cues.actors, target));
+      if (type.value !== 'hold')
+        member = field('Entity', menu('Cue entity', cues.actors, target));
       duration = field('Beats', input('New duration', 2, null, 'number'));
       duration.step = 0.125;
       if (type.value === 'explode') {
@@ -787,7 +868,9 @@ export function createSceneEditor({
   });
   function events() {
     title('Agent events', 'Local rehearsal', false);
-    note('Play a run or load a local JSON trace. Each event triggers a section of this draft.');
+    note(
+      'Play a run or load a local JSON trace. Each event triggers a section of this draft.'
+    );
     const name = el('strong', 'scOver');
     name.id = 'agentNow';
     inspector.append(name);
@@ -804,7 +887,11 @@ export function createSceneEditor({
         'Seek to ' + item.agent + ' ' + item.event
       );
       b.dataset.at = item.at;
-      b.append(el('span', '', fmt(item.at)), el('b', '', item.agent), el('span', '', item.event));
+      b.append(
+        el('span', '', fmt(item.at)),
+        el('b', '', item.agent),
+        el('span', '', item.event)
+      );
       list.append(b);
     }
     inspector.append(list);
@@ -837,9 +924,11 @@ export function createSceneEditor({
   }
   function inspect() {
     const top = inspector.scrollTop,
-      key = s.tab + s.actor + s.part + s.section + s.index;
+      key = s.tab + s.actor + s.part + s.section + s.index + s.key;
     inspector.replaceChildren();
-    if (s.tab === 'cue') cueDetails();
+    if (s.tab === 'motionGrid') motion.gridPanel();
+    else if (s.tab === 'motion' || s.tab === 'newMotion') motion.inspect();
+    else if (s.tab === 'cue') cueDetails();
     else if (s.tab === 'settings') settings();
     else if (s.tab === 'new' || s.tab === 'duplicate') newEntity(s.tab === 'duplicate');
     else if (s.tab === 'addPart') addPart();
@@ -851,7 +940,10 @@ export function createSceneEditor({
   }
   function lanes() {
     const rows = ['buildup', 'drop', 'breakdown'].filter((k) => cues.sections[k]);
-    const length = Math.max(4, Math.ceil(Math.max(...rows.map((k) => cues.sections[k].length))));
+    const length = Math.max(
+      4,
+      Math.ceil(Math.max(...rows.map((k) => cues.sections[k].length)))
+    );
     const tick = Math.max(1, Math.ceil(length / 16));
     const offset = timeline.scrollLeft;
     const shortest = Math.min(
@@ -924,7 +1016,10 @@ export function createSceneEditor({
           handle.onpointermove = (event) => {
             beats = Math.max(
               0.125,
-              Math.min(256, Math.round((c.beats + (event.clientX - e.clientX) * scale) * 8) / 8)
+              Math.min(
+                256,
+                Math.round((c.beats + (event.clientX - e.clientX) * scale) * 8) / 8
+              )
             );
             amount.textContent = fmt(beats) + ' b';
             box.style.width = (100 * beats) / length + '%';
@@ -953,7 +1048,8 @@ export function createSceneEditor({
     if (hit && timeline.scrollWidth > timeline.clientWidth) {
       const a = hit.getBoundingClientRect(),
         b = timeline.getBoundingClientRect();
-      if (a.left < b.left || a.left > b.right - 18) timeline.scrollLeft += a.left - b.left - 20;
+      if (a.left < b.left || a.left > b.right - 18)
+        timeline.scrollLeft += a.left - b.left - 20;
     }
   }
   function render() {
@@ -973,14 +1069,17 @@ export function createSceneEditor({
     setClock();
     cast();
     inspect();
-    lanes();
+    if (s.mode === 'motion') motion.lanes();
+    else lanes();
     history();
     message(
-      s.mode === 'agents'
-        ? 'Local trace  ·  No connection to external services.'
-        : s.mode === 'solo'
-          ? 'Click a part in the preview to edit it. Drag an entity onto a cue to retarget it.'
-          : 'Drag an entity onto a cue to retarget it. Drag the right edge to change its duration.'
+      s.mode === 'motion'
+        ? 'Drag a key to move it, pull the right edge to resize or drop an entity onto Shape. Alt moves freely.'
+        : s.mode === 'agents'
+          ? 'Local trace  ·  No connection to external services.'
+          : s.mode === 'solo'
+            ? 'Click a part in the preview to edit it. Drag an entity onto a cue to retarget it.'
+            : 'Drag an entity onto a cue to retarget it. Drag the right edge to change its duration.'
     );
     draw();
   }
@@ -988,7 +1087,8 @@ export function createSceneEditor({
     stop();
     opened = true;
     revision++;
-    if (workspace !== next.draft) {
+    const fresh = workspace !== next.draft;
+    if (fresh) {
       forget();
       workspace = next.draft;
     }
@@ -1005,12 +1105,16 @@ export function createSceneEditor({
       const paths = [];
       for (let file = entry; file && !paths.includes(file); ) {
         paths.unshift(file);
-        file = base.engine.imports(draft.read(file), file).find((e) => e.role === 'scene')?.path;
+        file = base.engine
+          .imports(draft.read(file), file)
+          .find((e) => e.role === 'scene')?.path;
       }
       files = Object.fromEntries(paths.map((path) => [path, draft.read(path)]));
       entities = createSceneEntities(files);
-      cues = createSceneCues(files, entry);
-      names = createPatchPorts(base.engine, source, options, result).entities.map((a) => a.name);
+      cues = createSceneCues(files, entry, result.motion);
+      const ports = createPatchPorts(base.engine, source, options, result);
+      names = ports.entities.map((a) => a.name);
+      motion.setUp(fresh, ports.surface);
       if (!entities.actors.length) throw Error('Declare an Entity to start.');
       block.hidden = true;
       render();
@@ -1027,6 +1131,7 @@ export function createSceneEditor({
   function reset() {
     hide();
     forget();
+    motion.reset();
     s = initial();
     workspace = state = files = entities = cues = names = schedule = solo = null;
     trace = clock.example;
@@ -1039,5 +1144,16 @@ export function createSceneEditor({
       travel(e.shiftKey);
     }
   });
-  return { show, hide, reset, forget, reveal, agents };
+  return {
+    show,
+    hide,
+    reset,
+    forget,
+    reveal,
+    agents,
+    selectSource: motion.selectSource,
+    openMotion() {
+      if (state?.result.ok && block.hidden && s.mode !== 'motion') motion.choose();
+    },
+  };
 }

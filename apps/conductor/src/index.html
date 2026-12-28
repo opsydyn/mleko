@@ -247,7 +247,7 @@
       {{MILK_EDITOR}}
       window.instrument = { activate, suspend, loadAudio, installSignals, refreshGenre,
         stylePlay: () => document.getElementById('play').click(),
-        get playing(){return playing;},
+        get playing(){return playing;}, get position(){return now();}, get recordingTitle(){return by('track').textContent;},
         seekSeconds: (seconds) => seekTo(min(seconds, max(0,period - 1/data.sr))),
         styleSeek: (fraction) => seekTo(fraction * max(0, period - 1 / data.sr)),
         get modulation(){return modulation;}, get points(){return provider?.points??[];} };

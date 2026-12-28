@@ -193,7 +193,7 @@ function stageSignals(t, wall, motion, body, air) {
   };
 }
 function drawDance(t, tick, wall, controls) {
-  const beatIndex = patch.conduct ? engine.musicalBeat(t) : danceClock(t, tick);
+  const beatIndex = patch.conduct || patch.motion ? engine.musicalBeat(t) : danceClock(t, tick);
   const layout = swarmOn ? updateSwarm(beatIndex, controls) : null;
   if (layout) labelForm(layout);
   const mode = theatre.render({

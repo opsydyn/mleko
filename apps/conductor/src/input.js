@@ -237,6 +237,7 @@ async function loadAudio(file, autoplay = true) {
     announce('');
     useAudio(buffer, file.name.replace(/\.[^.]*$/, '') || file.name, map, autoplay);
     window.parent.mleko.recording('stage', file);
+    return true;
   } catch (error) {
     if (id === loadId)
       announce(

@@ -62,6 +62,7 @@ export function createScenePreview(
     entity,
     names = [],
     section,
+    adaptive = false,
     track,
     beat = 0,
     bpm = 120,
@@ -103,6 +104,8 @@ export function createScenePreview(
           spread: 1,
         },
       };
+    } else if (adaptive) {
+      layout = engine.motionAt(time, plan, state);
     } else {
       const program = track ?? reaction(plan?.swarm?.timeline, section, bpm);
       layout = engine.previewCue(plan, program, beat, state);
@@ -138,7 +141,8 @@ export function createScenePreview(
         if (!nested && !ordinals.has(n)) ordinals.set(n, ordinals.size);
         const here = nested ? path : [...path, ordinals.get(n)];
         if (n.body) {
-          for (let i = 0; i < (n.count ?? 1); i++) visit(n.body, here, nested || n.kind === 'use');
+          for (let i = 0; i < (n.count ?? 1); i++)
+            visit(n.body, here, nested || n.kind === 'use');
         } else if (n.kind !== 'let') leaves.push(here);
       }
     }
@@ -179,7 +183,8 @@ export function createScenePreview(
   });
   on('pointermove', (e) => {
     if (pointer?.pointerId !== e.pointerId) return;
-    if (origin && Math.hypot(e.clientX - origin.clientX, e.clientY - origin.clientY) < 4) return;
+    if (origin && Math.hypot(e.clientX - origin.clientX, e.clientY - origin.clientY) < 4)
+      return;
     origin = null;
     yaw += (e.clientX - pointer.clientX) * 0.009;
     pitch += (e.clientY - pointer.clientY) * 0.009;
@@ -338,11 +343,20 @@ export function createScenePreview(
         'if(pass!=2)p=viewRotation*p;'
       ).replace('vec2 quad=uv-.5;', 'p=viewRotation*p; vec2 quad=uv-.5;'),
     };
-    const assembly = makeAssembly(gl, program, programs, engine, model, machine, new Uint8Array(), {
-      target,
-      texture,
-      use,
-    });
+    const assembly = makeAssembly(
+      gl,
+      program,
+      programs,
+      engine,
+      model,
+      machine,
+      new Uint8Array(),
+      {
+        target,
+        texture,
+        use,
+      }
+    );
 
     // Bloom is local to this frame, so seeking to any beat has no history.
     // The dot field and graticule stay screen-aligned while the object orbits.
@@ -428,7 +442,10 @@ export function createScenePreview(
         index = -1;
       for (let i = 0; i < w * h; i++) {
         if (!pixels[i * 4 + 3]) continue;
-        const distance = Math.hypot(x0 + (i % w) + 0.5 - cx, y0 + Math.floor(i / w) + 0.5 - cy);
+        const distance = Math.hypot(
+          x0 + (i % w) + 0.5 - cx,
+          y0 + Math.floor(i / w) + 0.5 - cy
+        );
         if (distance < nearest) {
           nearest = distance;
           index = ids[pixels[i * 4]]?.at(-1) ?? -1;
@@ -479,7 +496,9 @@ export function createScenePreview(
       }
       gl.viewport(0, 0, width, height);
       gl.bindFramebuffer(F, scene.fb);
-      gl.drawBuffers(ids ? [gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1] : [gl.COLOR_ATTACHMENT0]);
+      gl.drawBuffers(
+        ids ? [gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1] : [gl.COLOR_ATTACHMENT0]
+      );
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.DEPTH_TEST);

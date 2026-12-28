@@ -54,7 +54,7 @@ function recording(view, file) {
   }
 }
 let generation = 0;
-let welcome = initialScore === 'Relay';
+let welcome = ['Relay', 'Orbit'].includes(initialScore);
 function cancelWelcome() {
   welcome = false;
 }
@@ -84,17 +84,17 @@ async function connect() {
     files.weave = file;
     genres.attach(input);
     stage.installSignals(input);
-    // Only the standalone Relay example opens in the editor. Show an actual
-    // resolved phrase on the bundled excerpt, without starting transport.
+    // The standalone demos open on a resolved phrase without starting audio.
     if (
       welcome &&
-      selected === 'Relay' &&
+      selected === initialScore &&
       !file &&
       !stage.playing &&
       matchMedia('(min-width:1200px)').matches
     ) {
       cancelWelcome();
-      studio.openTimeline(plan.styles.findIndex((r) => r.unit === 'phrase'));
+      if (selected === 'Orbit') studio.openMotion();
+      else studio.openTimeline(plan.styles.findIndex((r) => r.unit === 'phrase'));
     }
   } catch (error) {
     if (generation === id && active === 'stage')
@@ -108,6 +108,10 @@ function update(plan) {
   style.setProperty('--accent', active === 'stage' ? plan.accent : '#85e6e3');
   $('view').hidden = plan.kind !== 'hybrid';
   $('genreBar').hidden = !plan.routes?.genre || active !== 'stage';
+  // A standalone section scene has no genre bar or Imports button.
+  const motionHost = $('genreBar').hidden ? $('tools') : $('mixTools');
+  if ($('motionOpen').parentElement !== motionHost) motionHost.append($('motionOpen'));
+  $('motionOpen').hidden = active !== 'stage' || !plan.swarm?.timeline?.reactions;
   if (!$('genreBar').hidden) mixer.sync(genres.profile);
   else mixer.close();
   const count = plan.imports?.length ?? 0;
@@ -353,6 +357,11 @@ const studio = createScoreStudio({
     createSceneEditor({
       ...actions,
       createSceneClock,
+      createMotionEditor,
+      createMotionSource,
+      createBlendSource,
+      profile: genres.profile,
+      stage: () => (active === 'stage' ? views.get('stage') : null),
       createSceneEntities,
       createSceneCues,
       createPatchPorts,
@@ -410,7 +419,7 @@ try {
     styleFrame,
     get styleGrid() {
       const plan = auditionPlan ?? engine.current;
-      return plan?.styles ? engine.styleTimeline(plan) : null;
+      return plan?.styles || plan?.motion ? engine.styleTimeline(plan) : null;
     },
     lib,
     scores,

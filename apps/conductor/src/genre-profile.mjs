@@ -137,6 +137,9 @@ export function createGenreProfile(tags, changed = () => {}, automate = (time, m
     get weights() {
       return weights;
     },
+    audioAt(time) {
+      return source?.styleAt?.(time) ?? null;
+    },
     get audio() {
       return audio;
     },

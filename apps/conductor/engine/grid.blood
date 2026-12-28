@@ -77,6 +77,29 @@ fn anchor_seconds(clock: [f64], kind: f64, occurrence: f64, offset: f64) -> f64 
     grid_walk(clock, std.num.max(0.0, target), true)
 }
 
+// Shared by motion and style programs. Callers validate the row first.
+fn grid_beats(clock: [f64], kind: u64, amount: f64) -> f64 {
+    let beats = amount
+    if kind >= 5 { beats *= clock[1] }
+    if kind == 6 { beats *= clock[2] }
+    beats
+}
+
+fn valid_key(kind: u64, position: f64, offset: f64) -> bool {
+    if kind >= 7 {
+        return kind < 10 && signal_index(position, 1025) && offset >= -1024.0 && offset <= 1024.0
+    }
+    (kind == 0 || kind >= 4) && offset == 0.0 && position >= 0.0 && position <= 86400.0
+}
+
+fn key_seconds(clock: [f64], zero: f64, kind: u64, position: f64, offset: f64) -> f64 {
+    let seconds = if kind >= 7 {
+        anchor_seconds(clock, (kind-6).to_f64(), position, offset)
+    } else if kind == 0 { position }
+    else { grid_walk(clock, zero+grid_beats(clock, kind, position), true) }
+    if seconds > 86400.0+1e-10 { -3.0 } else { std.num.min(seconds, 86400.0) }
+}
+
 // Resolve once per score or recording. Output follows authored order, so
 // controls can keep a stable source mapping even if material moves. Values
 // -1/-2/-3/-4 denote missing, pre-roll, beyond 86400 s and rule respectively.
@@ -107,24 +130,12 @@ pub fn style_resolve(program: [f64], clock: [f64], mut dst: [f64]) -> u32 {
         }
         keys += 1
         if keys > 64 || !signal_index(curve, 3) { return 0 }
-        let seconds = 0.0
-        if kind >= 7 {
-            if !signal_index(position, 1025) || !(tail >= -1024.0 && tail <= 1024.0) { return 0 }
-            seconds = anchor_seconds(clock, (kind-6).to_f64(), position, tail)
-        } else {
-            if tail != 0.0 || !(position >= 0.0 && position <= 86400.0) { return 0 }
-            if kind == 0 {
-                if position <= previous { return 0 }
-                previous = position
-                seconds = position
-            } else {
-                let beats = position
-                if kind >= 5 { beats *= clock[1] }
-                if kind == 6 { beats *= clock[2] }
-                seconds = grid_walk(clock, zero+beats, true)
-            }
+        if !valid_key(kind, position, tail) { return 0 }
+        if kind == 0 {
+            if position <= previous { return 0 }
+            previous = position
         }
-        out[i] = if seconds > 86400.0+1e-10 { -3.0 } else { std.num.min(seconds, 86400.0) }
+        out[i] = key_seconds(clock, zero, kind, position, tail)
     }
     for i in 0..count { dst[i] = out[i] }
     count.to_u32()

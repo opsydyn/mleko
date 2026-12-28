@@ -1,4 +1,7 @@
 import { createAnchorEditor } from '../src/anchor-editor.mjs';
+import { createMotionEditor } from '../src/motion-editor.mjs';
+import { createMotionClock } from '../src/motion-clock.mjs';
+import { createMotionSource } from '../src/motion-source.mjs';
 import { createStyleClock } from '../src/style-clock.mjs';
 import { createBlendSource } from '../src/blend-source.mjs';
 import { createBlendEditor } from '../src/blend-editor.mjs';
@@ -78,6 +81,7 @@ for (const name of [
   'Prism',
   'Cascade',
   'Relay',
+  'Orbit',
   'Alloy',
 ]) {
   const project = loadProject(engine, name + '.mleko');
@@ -160,6 +164,9 @@ const replacements = {
     createScenePreview,
     createSceneEditor,
     createScoreStudio,
+    createMotionEditor,
+    createMotionSource,
+    createMotionClock,
     createStyleClock,
     makeEngine,
   ].join('\n'),
@@ -255,7 +262,9 @@ const inputs = {
     '\n' +
     text('src/blend-studio.css') +
     '\n' +
-    text('src/anchors.css'),
+    text('src/anchors.css') +
+    '\n' +
+    text('src/motion.css'),
   BLENDS: text('src/blend.html'),
   SCENE: text('src/scene.html'),
   SCORES: inline(scores),
@@ -274,6 +283,7 @@ const player = (initial) =>
   });
 mkdirSync('dist', { recursive: true });
 writeFileSync('dist/Mleko.html', player('Moire'));
+writeFileSync('dist/Orbit.html', player('Orbit'));
 writeFileSync('dist/Relay.html', player('Relay'));
 writeFileSync('dist/Cascade.html', player('Cascade'));
 writeFileSync('dist/Prism.html', player('Prism'));

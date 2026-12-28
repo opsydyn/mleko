@@ -2,6 +2,11 @@
 set -eu
 cd "$(dirname "$0")"
 mkdir -p evidence
+node tools/check-motion.cjs >evidence/motion-reference.json
+python3 -B tests/motion.py >evidence/motion.json
+python3 -B tests/motion-starter.py >evidence/motion-starter.json
+node tools/motion-report.mjs
+python3 -B tests/motion-guide.py >evidence/motion-pixels.json
 python3 -B tests/adaptive.py >evidence/adaptive.json
 node tools/relay-report.mjs
 node tools/check-clock.cjs >evidence/clock-reference.json

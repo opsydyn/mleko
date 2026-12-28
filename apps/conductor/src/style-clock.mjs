@@ -2,7 +2,18 @@
 // The compiler's order stays intact for source editing. Only the private
 // evaluator copy is sorted by the seconds returned by Blood.
 export function createStyleClock(wasm, reserve, refreshViews, sections) {
-  const keys = ['s', null, null, null, 'beat', 'bar', 'phrase', 'buildup', 'drop', 'breakdown'];
+  const keys = [
+    's',
+    null,
+    null,
+    null,
+    'beat',
+    'bar',
+    'phrase',
+    'buildup',
+    'drop',
+    'breakdown',
+  ];
   const kinds = ['at', 'buildup', 'drop', 'breakdown'];
   const curves = ['linear', 'smooth', 'hold'];
   const rows = new WeakMap();
@@ -19,10 +30,6 @@ export function createStyleClock(wasm, reserve, refreshViews, sections) {
   }
   function compile(record, wire) {
     const n = wire[720];
-    if (!n) return;
-    if (!Number.isInteger(n) || n < 1 || n > 67) throw Error('Unsupported style program');
-    const program = wire.slice(720, 721 + 9 * n);
-    rows.set(record, program);
     if (wire[1324]) {
       const [beats, bars, origin, tempo] = wire.subarray(1324);
       record.grid = Object.freeze({
@@ -32,6 +39,10 @@ export function createStyleClock(wasm, reserve, refreshViews, sections) {
         ...(tempo ? { tempo } : {}),
       });
     }
+    if (!n) return;
+    if (!Number.isInteger(n) || n < 1 || n > 67) throw Error('Unsupported style program');
+    const program = wire.slice(720, 721 + 9 * n);
+    rows.set(record, program);
     record.styles = Object.freeze(
       Array.from({ length: n }, (_, i) => {
         const [k, value, trance, techno, metal, neutral, amount, a, b] = program.subarray(
@@ -100,7 +111,7 @@ export function createStyleClock(wasm, reserve, refreshViews, sections) {
       return lo ? clock[5 + (lo - 1) * 3] : bpm;
     }
     const source = rows.get(score);
-    const adaptive = !!score.grid || score.styles?.some((r) => r.unit);
+    const adaptive = !!score.motion || !!score.grid || score.styles?.some((r) => r.unit);
     const entries = [];
     let program = source;
     if (source) {
@@ -174,7 +185,14 @@ export function createStyleClock(wasm, reserve, refreshViews, sections) {
       secondsAt,
       tempoAt,
     });
-    return { program, timeline };
+    return {
+      program,
+      timeline,
+      bindClock() {
+        install(clock);
+        return [region.ptr, clock.length];
+      },
+    };
   }
   function resolve(score) {
     if (!cache.has(score)) cache.set(score, build(score));

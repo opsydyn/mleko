@@ -1,5 +1,6 @@
 // Fixed Wasm workspace. Views are refreshed if the compiler grows memory.
 // The visual front end adds typed geometry. Blood owns the audio and clock.
+import { createMotionClock } from './motion-clock.mjs';
 import { createStyleClock } from './style-clock.mjs';
 import { createScoreLinker } from './modules.mjs';
 import { readEntityScore } from './entity/score.mjs';
@@ -29,8 +30,10 @@ export async function makeEngine(binary, data, defaults = {}) {
   const output = reserve(Uint8Array, 512);
   // Compile into a transaction buffer, never the active render slots.
   const partIndex = reserve(Uint32Array, 1025);
-  const wire = reserve(Float64Array, 1328);
+  const wire = reserve(Float64Array, 1969);
   const styleClock = createStyleClock(wasm, reserve, refreshViews, styleSections);
+  const motionClock = createMotionClock(wasm, reserve, refreshViews, styleClock);
+  let draftTracks = new WeakMap();
   const styleCode = reserve(Float64Array, 604);
   const styleInput = reserve(Float64Array, 4),
     styleOutput = reserve(Float64Array, 4);
@@ -95,6 +98,7 @@ export async function makeEngine(binary, data, defaults = {}) {
   function setStructure(map) {
     structure = map;
     styleClock.reset(map);
+    draftTracks = new WeakMap();
     sectionCache = new WeakMap();
     unlayeredEvents =
       current?.conduct && !current.swarm?.timeline
@@ -180,7 +184,7 @@ export async function makeEngine(binary, data, defaults = {}) {
       doc.address(visual.address(decoder.decode(bytes.subarray(0, at)).length));
     refreshViews();
     input.view.set(bytes);
-    wire.view.fill(0, 720);
+    wire.view.fill(0);
     const error = (inspect ? wasm.mleko_inspect : wasm.mleko_compile)(
       input.ptr,
       bytes.length,
@@ -217,10 +221,11 @@ export async function makeEngine(binary, data, defaults = {}) {
       throw Error('Unsupported Blood score ABI');
     const kind = ['', 'stage', 'weave', 'hybrid'][flags & 3];
     const record = { ok: true, kind, title: text };
+    motionClock.compile(record, wire.view, visual.actorNames);
     if (project) record.imports = project.imports;
+    styleClock.compile(record, wire.view);
     if (linked) {
       const ext = wire.view.subarray(96, 720);
-      styleClock.compile(record, wire.view);
       if (ext[0] !== 1) throw Error('Unsupported signal program');
       const targets = controls.filter((_, i) => ext[6 + i] !== 0);
       const conflict = visual.conduct?.outputs.find((out) => targets.includes(out.target));
@@ -687,6 +692,17 @@ export async function makeEngine(binary, data, defaults = {}) {
     }
     const section = events[lo - 1];
     const kind = section?.kind ?? 'intro';
+    if (current?.motion) {
+      const grid = styleClock.resolve(current).timeline;
+      return {
+        events,
+        lo,
+        section,
+        kind,
+        tempo: grid.tempoAt(time),
+        beat: Math.max(0, grid.beatAt(time)),
+      };
+    }
     const tempo = section?.bpm || events[0]?.bpm || structure?.tempo || 120;
     const beat = (beatStarts[lo - 1] ?? 0) + ((time - (section?.time ?? 0)) * tempo) / 60;
     return { events, lo, section, kind, tempo, beat };
@@ -798,7 +814,14 @@ export async function makeEngine(binary, data, defaults = {}) {
       if (Number.isFinite(signals?.[key])) music[key] = signals[key];
     }
     if (arrangement) {
-      const layout = cueAt(beat, arrangement, { ...music, modulation: signals?.modulation });
+      const input = { ...music, modulation: signals?.modulation };
+      if (current.motion && section) {
+        const grid = styleClock.resolve(current).timeline;
+        music.sectionBeat = grid.beatAt(time) - grid.beatAt(section.time);
+      }
+      const layout = current.motion
+        ? motionAt(time, current, input)
+        : cueAt(beat, arrangement, input);
       const cue = layout.cue;
       Object.assign(music, cue.controls, {
         abstract: signals?.manualAbstract ?? cue.abstract,
@@ -853,8 +876,15 @@ export async function makeEngine(binary, data, defaults = {}) {
     const flipped = kind === 'reassemble';
     const base = flipped ? to : from;
     if (
-      wasm.mleko_swarm(native.ptr, native.size, 0, base, t, swarmState.ptr, swarmState.size) !==
-      4
+      wasm.mleko_swarm(
+        native.ptr,
+        native.size,
+        0,
+        base,
+        t,
+        swarmState.ptr,
+        swarmState.size
+      ) !== 4
     )
       throw Error('Invalid choreography clock');
     const [id, , progress, arc] = swarmState.view;
@@ -955,6 +985,46 @@ export async function makeEngine(binary, data, defaults = {}) {
     }
     return layout;
   }
+  // Sample an applied or checked draft without swapping the live render plan.
+  // The scene preview, the Stage renderer and Milk's conductor call this path.
+  function motionAt(seconds, score = current, signals = {}) {
+    if (
+      !score?.swarm?.timeline?.reactions ||
+      !Number.isFinite(seconds) ||
+      seconds < 0 ||
+      seconds > 1e12
+    )
+      throw Error('Expected a section scene and a valid recording time');
+    refreshViews();
+    const grid = styleClock.resolve(score).timeline;
+    const beat = Math.max(0, grid.beatAt(seconds));
+    let native = plan,
+      track = arrangement;
+    if (score !== current) {
+      if (!draftTracks.has(grid))
+        draftTracks.set(grid, arrangeSections(score.swarm.timeline, structure));
+      track = draftTracks.get(grid);
+      native = scenePlan;
+      native.view.set(scenePrograms.get(score.swarm));
+    }
+    const input = { ...signals, time: seconds };
+    const base = cueAt(beat, track, input, score, native);
+    if (!score.motion) return base;
+    const level = score.swarm.timeline.initial({
+      time: 0,
+      beat: 0,
+      air: 0,
+      kick: 0,
+      bass: 0,
+      touch: 0,
+      pan: 0,
+      energy: 0,
+      strength: 0,
+      tension: 0,
+      flight: 0,
+    });
+    return motionClock.apply(score, seconds, base, Math.max(0, Math.min(1, level)));
+  }
   return {
     module,
     modulate,
@@ -975,6 +1045,13 @@ export async function makeEngine(binary, data, defaults = {}) {
       return styleClock.resolve(score).timeline;
     },
     blendAt,
+    motionAt,
+    motionTimeline(score = current) {
+      return score?.motion ? motionClock.resolve(score).timeline : null;
+    },
+    get recordingDuration() {
+      return structure?.duration ?? data.frames / data.sr;
+    },
     musicalBeat: (time) => musicClock(time).beat,
     get sections() {
       return arrangement?.events ?? unlayeredEvents;
@@ -994,6 +1071,12 @@ export async function makeEngine(binary, data, defaults = {}) {
       if (current.swarm.timeline) {
         if (!Number.isFinite(beat) || beat < 0 || beat > 1e7)
           throw Error('Invalid choreography clock');
+        if (current.motion) {
+          const time =
+            signals.time ??
+            (beat === 0 ? 0 : styleClock.resolve(current).timeline.secondsAt(beat));
+          return motionAt(time, current, signals);
+        }
         return cueAt(beat, arrangement ?? current.swarm.timeline, signals);
       }
       if (

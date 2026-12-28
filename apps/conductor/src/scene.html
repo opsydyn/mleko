@@ -16,10 +16,33 @@
       <canvas id="scenePreview" aria-label="3D draft preview, drag to orbit"></canvas>
       <div class="scRow scTop">
         <div class="patchSwitch" role="group" aria-label="Preview mode">
-          <button id="sceneSolo">Solo</button><button id="sceneSequence">Sequence</button
+          <button id="sceneMotion" title="Arrange on the recording clock">Motion</button
+          ><button id="sceneSolo">Solo</button><button id="sceneSequence">Sequence</button
           ><button id="sceneAgents">Agents</button>
         </div>
         <span class="scPush"></span>
+        <input
+          hidden
+          type="file"
+          id="moFile"
+          accept="audio/*,.wav,.mp3,.ogg,.flac,.m4a,.aac,.aif,.aiff,.opus,.webm"
+        />
+        <button
+          id="moAudio"
+          title="Open or drop a local recording"
+          aria-label="Open motion audio"
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.4"
+          >
+            <path d="M1 6v4m3-7v10M7 1v14m3-11v8m3-6v4" /></svg
+          ><span></span>
+        </button>
         <button id="sceneCamera" title="Reset camera" aria-label="Reset camera">
           <svg
             width="20"
@@ -57,6 +80,24 @@
       />
       BPM</label
     >
+    <div id="moTools" hidden>
+      <span id="moPosition"></span>
+      <label title="Use the recording transport when playing the draft"
+        ><input id="moSync" type="checkbox" /> Audio</label
+      >
+      <label
+        ><span>Snap</span
+        ><select id="moSnap" aria-label="Snap motion">
+          <option value="free">Free</option>
+          <option value="quarter">¼ beat</option>
+          <option value="beat" selected>Beat</option>
+          <option value="bar">Bar</option>
+          <option value="phrase">Phrase</option>
+        </select></label
+      >
+      <button id="moZoomOut" aria-label="Zoom out motion">−</button>
+      <button id="moZoomIn" aria-label="Zoom in motion">+</button>
+    </div>
     <span id="sceneTime"></span>
     <input
       id="sceneSeek"

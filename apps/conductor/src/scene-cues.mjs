@@ -2,12 +2,15 @@
 // override changes only the first morph target. Its duration, shape and
 // abstract expression still belong to the imported scene. Each transaction
 // returns changed texts for the studio's whole-project compiler check.
-export function createSceneCues(files, entry) {
+export function createSceneCues(files, entry, motion = []) {
   function requireThat(ok, message) {
     if (!ok) throw Error(message);
   }
   function relative(file, ref) {
-    requireThat(!ref.startsWith('/') && !/[\\:\0?#]/.test(ref), 'Expected a local scene import');
+    requireThat(
+      !ref.startsWith('/') && !/[\\:\0?#]/.test(ref),
+      'Expected a local scene import'
+    );
     const parts = file.split('/').slice(0, -1);
     for (const part of ref.split('/')) {
       if (part === '..') requireThat(parts.pop(), 'Scene import leaves this project');
@@ -18,7 +21,10 @@ export function createSceneCues(files, entry) {
   }
   function scan(path) {
     const source = files[path];
-    requireThat(Object.hasOwn(files, path) && typeof source === 'string', 'Missing scene ' + path);
+    requireThat(
+      Object.hasOwn(files, path) && typeof source === 'string',
+      'Missing scene ' + path
+    );
     // Skip comments and Milk scripts before counting braces. A shader
     // can contain cue-shaped text. Keep offsets in UTF-16 for the editor.
     const tokens = [];
@@ -49,7 +55,8 @@ export function createSceneCues(files, entry) {
       else if (depth === 1) {
         if (key === 'import' && word(i + 1) === 'scene' && word(i + 2) === 'from') {
           child = relative(path, word(i + 3).slice(1, -1));
-          if (word(i + 4) === 'with') override = { section: word(i + 6), token: tokens[i + 8] };
+          if (word(i + 4) === 'with')
+            override = { section: word(i + 6), token: tokens[i + 8] };
         } else if (key === 'choreograph' && word(i + 1) === '(') index = i;
         else if (key === 'let' && word(i + 2) === ':' && index == null) {
           if (word(i + 3) === 'Entity') names.push(word(i + 1));
@@ -101,7 +108,8 @@ export function createSceneCues(files, entry) {
     const args = new Map();
     do {
       const delimiter = token(index++);
-      let key = head.word === 'choreograph' ? 'surface' : head.word === 'hold' ? 'beats' : 'target';
+      let key =
+        head.word === 'choreograph' ? 'surface' : head.word === 'hold' ? 'beats' : 'target';
       if (word(index + 1) === ':') {
         key = word(index);
         index += 2;
@@ -155,7 +163,10 @@ export function createSceneCues(files, entry) {
     if (timed) {
       requireThat(word(index++) === 'on', 'Expected a musical section');
       section = word(index++);
-      requireThat(['buildup', 'drop', 'breakdown'].includes(section), 'Unknown musical section');
+      requireThat(
+        ['buildup', 'drop', 'breakdown'].includes(section),
+        'Unknown musical section'
+      );
     }
     requireThat(word(index++) === '{', 'Expected a cue sequence');
     let length = 0,
@@ -236,14 +247,23 @@ export function createSceneCues(files, entry) {
       for (const ch of text) {
         if (ch === '(') depth++;
         if (ch === ')') depth--;
-        requireThat(depth >= 0 && (ch !== ',' || depth > 0), 'Enter one abstraction expression');
+        requireThat(
+          depth >= 0 && (ch !== ',' || depth > 0),
+          'Enter one abstraction expression'
+        );
       }
       requireThat(depth === 0, 'Unclosed abstraction expression');
     } else {
       const [min, max, integer] = limits[key];
       requireThat(
         (integer ? /^\d+$/ : /^-?\d+(?:\.\d+)?$/).test(text) && +text >= min && +text <= max,
-        key + ' must be ' + (integer ? 'a whole number ' : '') + 'between ' + min + ' and ' + max
+        key +
+          ' must be ' +
+          (integer ? 'a whole number ' : '') +
+          'between ' +
+          min +
+          ' and ' +
+          max
       );
     }
     return text;
@@ -262,6 +282,9 @@ export function createSceneCues(files, entry) {
     const actor = (name) => solos.get(name) ?? name;
     const target = actor(proposed);
     const survivors = new Set([target]);
+    // The native cast also includes actors referenced only by motion keys.
+    // Avoid proposing a cable change while the actor still has that role.
+    for (const key of motion) if (key.target) survivors.add(key.target);
     for (const item of [header, ...calls.values()]) {
       if (!removed.includes(item))
         survivors.add(actor(item.value(item === header ? 'start' : 'target')));
@@ -339,7 +362,10 @@ export function createSceneCues(files, entry) {
     );
   function insert(section, i, kind, changes = {}) {
     const list = rows(section);
-    requireThat(Number.isInteger(i) && i >= 0 && i <= list.length, 'Choose an insertion point');
+    requireThat(
+      Number.isInteger(i) && i >= 0 && i <= list.length,
+      'Choose an insertion point'
+    );
     requireThat(
       ['morph', 'hold', 'explode'].includes(kind),
       'Add an explosion to create a reassembly'

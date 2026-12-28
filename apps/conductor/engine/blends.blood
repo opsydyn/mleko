@@ -161,7 +161,7 @@ fn Parser.styles(mut p: Parser, mut rows: Vec<StyleRow>) -> StyleGrid fails { Pr
         p.expect(")")?
         rows.push(row)
     }
-    if rows.len() == 0 { fail Problem { at: p.at, message: "Styles need a time key or section rule" } }
+    if rows.len() == 0 && grid.beats == 0.0 { fail Problem { at: p.at, message: "Styles need a time key or section rule" } }
     p.expect("}")?
     grid
 }

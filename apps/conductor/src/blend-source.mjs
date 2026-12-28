@@ -25,6 +25,7 @@ export function createBlendSource(text) {
   check(word(0) === 'score' && word(2) === '{', 'Expected an entry score');
   let depth = 1,
     block,
+    motion,
     bind;
   const close = tokens.at(-1);
   for (let i = 3; i < tokens.length; i++) {
@@ -32,6 +33,8 @@ export function createBlendSource(text) {
     check(depth > 0, 'Unexpected text after score');
     if (key === '{') depth++;
     else if (key === '}') depth--;
+    else if (depth === 1 && key === 'motion' && word(i + 1) === '(' && word(i + 4) === '{')
+      motion = tokens[i];
     else if (depth === 1 && key === 'styles' && word(i - 1) !== 'as' && word(i + 1) === '{') {
       check(!block, 'Only one styles block is allowed');
       block = i;
@@ -75,7 +78,10 @@ export function createBlendSource(text) {
 
   function validateGrid(data) {
     for (const key of Object.keys(data))
-      check(['beats', 'bars', 'origin', 'tempo'].includes(key), 'Unexpected grid field ' + key);
+      check(
+        ['beats', 'bars', 'origin', 'tempo'].includes(key),
+        'Unexpected grid field ' + key
+      );
     const { beats, bars, origin, tempo } = data;
     return {
       beats: bounded('beats', beats, 16, 1, true),
@@ -85,7 +91,10 @@ export function createBlendSource(text) {
     };
   }
   function validate(row, skip = -1) {
-    check(timed(row) || sections.includes(row.kind), 'Expected at, buildup, drop or breakdown');
+    check(
+      timed(row) || sections.includes(row.kind),
+      'Expected at, buildup, drop or breakdown'
+    );
     const keys = fields(row.kind);
     if (timed(row)) {
       if (row.unit === 's' || row.unit === undefined) delete row.unit;
@@ -244,14 +253,14 @@ export function createBlendSource(text) {
       slots.push(map);
     }
     finish = take('}');
-    check(rows.length, 'The styles block needs at least one key or rule');
+    check(rows.length || (motion && grid), 'The styles block needs at least one key or rule');
   }
 
   const newline = text.match(/\r\n|\n|\r/)?.[0] ?? '\n';
   const pad = (token) => text.slice(0, token.start).match(/(?:^|[\r\n])([ \t]*)$/)?.[1];
   const indent = pad(bind ?? tokens[3]) ?? '';
   const tab = indent.includes('\t') ? '\t' : '  ';
-  const rowIndent = () => pad(rows[0]) ?? (pad(tokens[block]) ?? '') + tab;
+  const rowIndent = () => pad(rows[0] ?? gridSpan) ?? (pad(tokens[block]) ?? '') + tab;
   function insertBefore(anchor, code, margin) {
     const line = pad(anchor);
     if (line == null)
@@ -293,8 +302,11 @@ export function createBlendSource(text) {
   }
   const replaceSpan = (span, code) => text.slice(0, span.start) + code + text.slice(span.end);
   function setGrid(data) {
-    if (data === null) return grid ? erase(gridSpan) : text;
-    check(rows.length, 'Add a key or reaction before setting the grid');
+    if (data === null)
+      return grid
+        ? erase(rows.length ? gridSpan : { start: tokens[block].start, end: finish.end })
+        : text;
+    check(rows.length || motion, 'Add a key or reaction before setting the grid');
     const next = validateGrid(data);
     const origin = next.origin === 'auto' ? 'auto' : decimal(next.origin) + 's';
     const extra = next.tempo === undefined ? '' : ', tempo: ' + decimal(next.tempo) + 'bpm';
@@ -308,6 +320,11 @@ export function createBlendSource(text) {
         origin +
         extra +
         ')';
+      if (!rows.length) {
+        const margin = pad(motion) ?? '';
+        const body = 'styles {' + newline + margin + tab + code + newline + margin + '}';
+        return insertBefore(motion, body, margin);
+      }
       return insertBefore(rows[0], code, rowIndent());
     }
     const map = gridSlots,
@@ -438,19 +455,25 @@ export function createBlendSource(text) {
     const row = patched(index, edits);
     const old = rows[index];
     const code = statement(index, row);
-    if (!seconds(row) || (seconds(old) && row.time === old.time)) return replaceSpan(old, code);
+    if (!seconds(row) || (seconds(old) && row.time === old.time))
+      return replaceSpan(old, code);
     const { original, sorted } = ordering(index, row);
     let result = text;
     for (let i = original.length - 1; i >= 0; i--) {
       if (original[i] === sorted[i]) continue;
       const replacement = sorted[i] === row ? code : source(sorted[i]);
-      result = result.slice(0, original[i].start) + replacement + result.slice(original[i].end);
+      result =
+        result.slice(0, original[i].start) + replacement + result.slice(original[i].end);
     }
     return result;
   }
   function remove(index) {
     const row = get(index);
-    return erase(rows.length === 1 ? { start: tokens[block].start, end: finish.end } : row);
+    return erase(
+      rows.length === 1 && !(grid && motion)
+        ? { start: tokens[block].start, end: finish.end }
+        : row
+    );
   }
-  return { rows, grid, setGrid, add, addIndex, update, updateIndex, remove };
+  return { rows, grid, gridSpan, setGrid, add, addIndex, update, updateIndex, remove };
 }

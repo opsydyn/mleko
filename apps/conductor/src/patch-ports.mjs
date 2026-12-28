@@ -83,6 +83,7 @@ export function createPatchPorts(engine, source, options = {}, plan) {
     }
   }
 
+  for (const name of plan.motionActors ?? []) actor(name);
   const entities = [...cast].map((name) => ({ name, type: actors.get(name) }));
   const inputs = [],
     genreChoices = [],
@@ -103,7 +104,15 @@ export function createPatchPorts(engine, source, options = {}, plan) {
     properties(inputs, track + '.audio', ['pulse', 'bass', 'width', 'brightness']);
   if (field) properties(inputs, field, ['sideEnergy', 'midEnergy', 'level', 'correlation']);
   if (bank) {
-    properties(inputs, bank, ['pulse', 'beat', 'transient', 'widen', 'narrow', 'manual', 'key']);
+    properties(inputs, bank, [
+      'pulse',
+      'beat',
+      'transient',
+      'widen',
+      'narrow',
+      'manual',
+      'key',
+    ]);
     for (let key = 1; key <= 9; key++) inputs.push(bank + '[' + key + '].pulse');
   }
   if (surface) {
@@ -116,5 +125,5 @@ export function createPatchPorts(engine, source, options = {}, plan) {
       if (!reserved.has('q' + i)) outputs.push(plan.milk.name + '.q' + i);
     }
   }
-  return { inputs, outputs, entities, imports, genreChoices };
+  return { inputs, outputs, entities, imports, genreChoices, surface };
 }

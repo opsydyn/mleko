@@ -119,7 +119,8 @@ export function readEntityScore(source, milk = null, catalogue = [], presetAt) {
         need(')');
         left = (s) => bound(fn(...args.map((a) => a(s))));
       } else if (env === null) {
-        if (!signals.includes(id) && !musical.includes(id)) fail('Unknown musical signal ' + id, t);
+        if (!signals.includes(id) && !musical.includes(id))
+          fail('Unknown musical signal ' + id, t);
         left = (s) => s[id];
       } else if (signals.includes(id)) left = (s) => s[id];
       else if (env.has(id)) {
@@ -188,11 +189,23 @@ export function readEntityScore(source, milk = null, catalogue = [], presetAt) {
   }
   function bind(def, args, where) {
     for (const key of def.params.keys()) {
-      if (!args.has(key)) fail('Missing Number parameter `' + key + '` for ' + def.name, where);
+      if (!args.has(key))
+        fail('Missing Number parameter `' + key + '` for ' + def.name, where);
     }
     return args.size ? [...args.values(), ...def.body] : def.body;
   }
-  const shapes = ['sphere', 'box', 'tube', 'link', 'cone', 'ring', 'gem', 'petal', 'lathe', 'mesh'];
+  const shapes = [
+    'sphere',
+    'box',
+    'tube',
+    'link',
+    'cone',
+    'ring',
+    'gem',
+    'petal',
+    'lathe',
+    'mesh',
+  ];
   const finishes = ['enamel', 'metal', 'pearl', 'neon', 'matte'];
   function node(env) {
     const start = token(),
@@ -226,7 +239,8 @@ export function readEntityScore(source, milk = null, catalogue = [], presetAt) {
     if (kind === 'use') {
       const ref = token(),
         id = name();
-      if (!defs.has(id)) fail('Use an entity declared earlier. Unknown entity `' + id + '`', ref);
+      if (!defs.has(id))
+        fail('Use an entity declared earlier. Unknown entity `' + id + '`', ref);
       part = defs.get(id);
       if (peek() !== ')') need(',');
     }
@@ -246,7 +260,11 @@ export function readEntityScore(source, milk = null, catalogue = [], presetAt) {
         else if (['at', 'turn', 'size'].includes(key)) item[key] = vector(env);
         else if (key === 'scale' || (!group && key === 'glow')) item[key] = expression(env);
         else if (key === 'color' && !group) {
-          if (!paints.includes(peek()) && peek() !== 'ink' && !/^"#[0-9a-f]{6}"$/i.test(peek()))
+          if (
+            !paints.includes(peek()) &&
+            peek() !== 'ink' &&
+            !/^"#[0-9a-f]{6}"$/i.test(peek())
+          )
             fail('Expected a Color such as ink, gold or "#24dbee"');
           item.color = tokens[pos++].value.replaceAll('"', '');
         } else if (key === 'finish' && !group) {
@@ -256,8 +274,10 @@ export function readEntityScore(source, milk = null, catalogue = [], presetAt) {
           item.profile = tuples(2, -4, 4, 2, 24);
           if (item.profile.some(([r]) => r < 0) || !item.profile.some(([r]) => r > 0))
             fail('A profile needs non-negative radii and at least one positive radius', k);
-        } else if (key === 'vertices' && kind === 'mesh') item.vertices = tuples(3, -4, 4, 3, 128);
-        else if (key === 'faces' && kind === 'mesh') item.faces = tuples(3, 0, 127, 1, 128, true);
+        } else if (key === 'vertices' && kind === 'mesh')
+          item.vertices = tuples(3, -4, 4, 3, 128);
+        else if (key === 'faces' && kind === 'mesh')
+          item.faces = tuples(3, 0, 127, 1, 128, true);
         else fail('Unknown ' + kind + ' property `' + key + '`', k);
       } while (take(','));
     need(')');
@@ -266,7 +286,11 @@ export function readEntityScore(source, milk = null, catalogue = [], presetAt) {
     if (kind === 'lathe' && !item.profile) fail('lathe needs a profile', start);
     if (kind === 'mesh') {
       if (!item.faces || !item.vertices) fail('mesh needs vertices and faces', start);
-      if (item.faces.some((f) => f.some((i) => i >= item.vertices.length) || new Set(f).size !== 3))
+      if (
+        item.faces.some(
+          (f) => f.some((i) => i >= item.vertices.length) || new Set(f).size !== 3
+        )
+      )
         fail('Each face needs three distinct vertex indices in range', start);
     }
     if (kind === 'group') item.body = block(new Map(env));
@@ -369,7 +393,8 @@ export function readEntityScore(source, milk = null, catalogue = [], presetAt) {
   // geometry to the Wasm plan. Blood still validates the original grammar.
   // A null slot means a name that will be checked by the engine.
   function match(...pattern) {
-    if (!pattern.every((word, i) => (word === null ? !!peek(i) : peek(i) === word))) return false;
+    if (!pattern.every((word, i) => (word === null ? !!peek(i) : peek(i) === word)))
+      return false;
     pos += pattern.length;
     return true;
   }
@@ -405,9 +430,11 @@ export function readEntityScore(source, milk = null, catalogue = [], presetAt) {
     const existing = new Set(tokens.map((t) => t.value));
     let serial = 0;
     function role() {
-      const t = token(),
-        id = name(),
-        form = forms.get(id);
+      const t = token();
+      return bindRole(name(), t);
+    }
+    function bindRole(id, t) {
+      const form = forms.get(id);
       const ref = form?.solo ? form.ref : id;
       if (!entities.has(ref)) fail('Expected an earlier Entity or solo for `' + id + '`', t);
       if (!roster.has(ref)) {
@@ -572,8 +599,36 @@ export function readEntityScore(source, milk = null, catalogue = [], presetAt) {
         sensitivity: sensitivity ?? 1,
       });
     } else {
-      if (sensitivity !== undefined) fail('Choreography sensitivity needs section handlers', where);
+      if (sensitivity !== undefined)
+        fail('Choreography sensitivity needs section handlers', where);
       timeline = Object.freeze({ ...sequence(start, initial), folds, loop: loop ?? false });
+    }
+    // Add entities named only by adaptive keys, after the original roster.
+    // Blood parses the keys and type-checks references against the bindings.
+    // Reading the original token stream here also handles imported scenes,
+    // where the linker's motion block precedes the scene definition.
+    let depth = 0,
+      inside = false;
+    for (let i = 0; i < tokens.length; i++) {
+      const w = tokens[i].value;
+      if (w === '{') depth++;
+      else if (w === '}') {
+        depth--;
+        if (depth === 1) inside = false;
+      } else if (depth === 1 && w === 'motion' && tokens[i + 1]?.value === '(') {
+        inside = true;
+        if (!timeline.reactions) fail('Motion requires a section choreography', tokens[i]);
+        if (tokens[i + 2]?.value !== surface)
+          fail('Use the choreographed surface', tokens[i + 2] ?? tokens[i]);
+      } else if (
+        inside &&
+        depth === 2 &&
+        tokens[i + 1]?.value === '(' &&
+        ['show', 'morph', 'explode', 'reassemble'].includes(w)
+      ) {
+        const name = tokens[i + (w === 'explode' ? 4 : 2)];
+        if (name && entities.has(name.value)) bindRole(name.value, name);
+      }
     }
     bindings.push(
       'swarm(' + surface + ', forms: [' + order.join(', ') + '], every: 0beat, scatter: 1beat)'
@@ -675,7 +730,9 @@ export function readEntityScore(source, milk = null, catalogue = [], presetAt) {
           .slice(begin, pos)
           .filter((t) => signals.includes(t.value) || musical.includes(t.value));
         cueInput ??= inputs.find((t) =>
-          ['flight', 'abstract', 'morph', 'explode', 'reassemble', 'cuePhase'].includes(t.value)
+          ['flight', 'abstract', 'morph', 'explode', 'reassemble', 'cuePhase'].includes(
+            t.value
+          )
         );
         if (!inputs.length) {
           const x = evaluate({});
@@ -762,7 +819,10 @@ export function readEntityScore(source, milk = null, catalogue = [], presetAt) {
     if (conduct?.layer && !timeline?.reactions)
       fail('A combined layer needs a section-driven choreograph block', conduct.where);
     if (conduct && timeline && !timeline.reactions)
-      fail('Conduct uses musical sections. Use on buildup, on drop or on breakdown', conduct.where);
+      fail(
+        'Conduct uses musical sections. Use on buildup, on drop or on breakdown',
+        conduct.where
+      );
     if (conduct && timeline) {
       for (const name of conduct.groups) {
         if (!timeline.reactions[name])
@@ -796,7 +856,14 @@ export function readEntityScore(source, milk = null, catalogue = [], presetAt) {
       }
       return offset + delta;
     }
-    return { code, address, sequence, timeline, conduct };
+    return {
+      code,
+      address,
+      sequence,
+      timeline,
+      conduct,
+      actorNames: order.map((id) => forms.get(id)?.ref),
+    };
   } catch (e) {
     if (e instanceof Fault) return { message: e.message, offset: e.at };
     throw e;

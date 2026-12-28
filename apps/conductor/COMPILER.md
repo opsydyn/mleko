@@ -59,8 +59,43 @@ For an in-memory project pass `{ filename, files }` as the second argument to `e
 * [Cues](src/scene-cues.mjs) maps each section to the linked start pose, beat offsets, targets and argument spans. The first imported morph can have a separate target in an outer file. Pair checks prevent overlapping explosions and orphan returns. When a removal or retarget would strand an entry binding, the editor offers a separate confirmation to update both declarations.
 * The editor stages a proposed set of physical files and calls the existing whole-project check before changing any shared text. Scene undo and redo travel across all files of a single edit. Applying, resetting or editing in another view invalidates stale history. The canvas is rebuilt from the current source, including the actual linked cast. Loading a project requires no saved diagram.
 * [Preview](src/scene-preview.mjs) uses a WebGL 2 canvas, the existing Stage assembly and choreography shaders with camera and selection hooks, and separate GPU buffers. A second colour attachment records the visible part index. The geometry tree maps that index back through nested repeat and group declarations. Selection is available on visible custom geometry in Solo. Built-in actors expose their supported parameters. Mesh arrays, lathe profiles and nested use definitions remain available in Code.
-* [The engine](src/engine.mjs) keeps per-score native preview data in a WeakMap. The preview loads it into a dedicated scratch slot and calls the same cue evaluator with the checked draft. This keeps the active render slots and section arrangement intact. The preview samples a simulated kick, bass and air envelope. It omits the Stage feedback, Milk and audio layers. Applying a change restores the real inputs on Stage.
+* [The engine](src/engine.mjs) keeps per-score native preview data in a WeakMap. The preview loads it into a dedicated scratch slot and calls the same cue evaluator with the checked draft. This keeps the active render slots and section arrangement intact. Sequence and Agents use a simulated kick, bass and air envelope. Motion uses the recording’s pulse, bass and brightness when the analysis is available. It omits the Stage feedback, Milk and audio layers. Applying a change restores the real inputs on Stage.
 * [The rehearsal clock](src/scene-clock.mjs) converts a section or event trace into the same section map used by [the musical arranger](src/choreography/structure.mjs). An isolated section begins on the declared start actor. A run inherits the actor and abstraction left by the preceding event. Closely spaced events compress the cues to fit the gap. A longer gap holds the final pose.
+
+### Adaptive 3D motion
+
+[Orbit](Orbit.mleko) is the runnable entry. A project can add a single `motion(surface)` block to a scene that has a section-driven `choreograph` block. The scene can be imported. Put the motion keys in the entry, just like the style keys. This keeps the same scene reusable across different arrangements. The surface must match the one in `choreograph`. Targets must be named `Entity` bindings. An actor from a local template or an imported scene can appear exclusively in motion. The existing limit of eight distinct actors covers the whole cast.
+
+```mleko
+motion(ring) {
+  at 0beat show(halo)
+  at 1phrase morph(bloom, over: 2bar, twist: -0.75)
+  before drop(1) by 4beat abstract(to: 0.97, over: 3beat)
+  at drop(1) explode(into: shards, count: 144, spread: 1.32, over: 2beat)
+  at drop(1) abstract(to: 0.04, over: 1beat)
+  after drop(1) by 6beat reassemble(halo, over: 2bar)
+}
+```
+
+All five actions accept the same [adaptive anchors](#adaptive-anchors) as style keys. This includes seconds, beats, bars, phrases, and a specific or last buildup, drop or breakdown with a signed beat offset. Coordinates can appear in any source order. The `grid` in `styles` applies to both. Without it the defaults are four beats per bar, eight bars per phrase, detected tempo and automatic origin. Select **Beat grid** in Motion or Blends to edit the same grid. A standalone scene with motion can also use `styles { grid(beats: 3, bars: 6, origin: 0s, tempo: 120bpm) }` alone without a genre signal. Only style mixes require a genre binding.
+
+| Action | Lane | Behaviour |
+| --- | --- | --- |
+| `show(actor)` | Shape | Cut immediately to the actor and clear the swarm. |
+| `morph(actor, over: D, twist: T)` | Shape | Blend to the target using smoothstep and a signed twist between −2 and 2. |
+| `explode(into: actor, count: N, spread: S, over: D)` | Shape | Send 8–2048 members into flight with spread 0.2–2.5. Hold in flight until the next shape key. |
+| `reassemble(actor, over: D)` | Shape | Gather the current population into an actor. A partial flight returns from its current value. With no flock present, transition to the target. |
+| `abstract(to: A, over: D)` | Abstract | Fade independently from the previous value to A in [0,1]. Zero is solid, one is fully abstract. |
+
+Each duration D is a positive decimal up to 256 with unit `beat`, `bar` or `phrase`. The duration is measured by integrating the tempo grid. Fractional duration and offset values are supported. An onset at `drop(1)` marks the first instant of the transition. To land on that drop, start the transition earlier by its duration.
+
+Each lane follows the existing section sequence and signal bindings until its first active key. After that, explicit keys take precedence on that lane and hold their result. The initial reference pose comes from the declared scene start. Use `at 0s show(...)` to take control from the first audio sample. The Stage's manual abstraction slider remains an override. The Milk conductor receives the resulting phase, flight and abstraction.
+
+There are at most 64 motion keys in total, independent of the style key limit. At equal times within 10 ns, the last source statement on the same lane wins. Missing occurrences, leads before the recording and positions over 24 hours stay inactive. Keys past the current recording are retained. The next valid key interrupts the previous one. The two-surface renderer continues a morph to the same target or reverses its direction from the sampled blend. A third distinct target starts from the dominant existing surface.
+
+The [visual timeline](src/motion-editor.mjs) edits [physical source ranges](src/motion-source.mjs) in the entry. Click a block to see the transition in progress. **Go to start** seeks to the exact onset. Drag a block to change the musical coordinate or its section offset. Drag its right edge to change duration, retaining the unit. Arrow keys move the selected key, Shift moves by a bar and Alt bypasses pointer snapping. Drop an actor onto a shape block to retarget it. Use the Key list for coincident or inactive statements. **Source** selects the complete statement. Returning from Code with the caret in a motion statement selects that key. Invalid text leaves the applied project intact.
+
+The Motion viewport shares the native pose evaluator with the Stage. Its camera, shader composition and independent silent playhead are for inspection. With **Audio** enabled, Play seeks the recording to that preview position and follows its clock. A file dropped in Motion is decoded and scanned locally. Its audio and metadata permissions stay out of the exported score.
 
 ### Rehearsing agent events
 
@@ -263,7 +298,7 @@ styles {
 | `before drop(1) by Nbeat`, `after drop(last) by Nbeat` | N greater than zero, up to 1024 | Walk backward or forward in beat space, including across tempo changes. A zero offset is written with `at`. |
 | `on drop` and other reactions | At most one per kind | A recurring envelope layered over the key sequence for every matching section. |
 
-The optional grid comes first. Omit it for 4 beats per bar, 8 bars per phrase, automatic pulse origin and detected tempo. The explicit form accepts 1–16 whole beats per bar and 1–64 whole bars per phrase. For a known downbeat and fixed tempo write `grid(beats: 3, bars: 8, origin: 0.25s, tempo: 128bpm)`. Origin accepts 0–86400 seconds or `auto`. The optional tempo accepts 20–400 BPM. Omit the tempo to restore detection. Grid overrides affect the style clock only. The recording, its detected boundaries and independent scene clock remain intact.
+The optional grid comes first. Omit it for 4 beats per bar, 8 bars per phrase, automatic pulse origin and detected tempo. The explicit form accepts 1–16 whole beats per bar and 1–64 whole bars per phrase. For a known downbeat and fixed tempo write `grid(beats: 3, bars: 8, origin: 0.25s, tempo: 128bpm)`. Origin accepts 0–86400 seconds or `auto`. The optional tempo accepts 20–400 BPM. Omit the tempo to restore detection. Grid overrides affect style keys and adaptive 3D motion. The recording, detected boundaries and independent Sequence and Agents rehearsal clocks remain intact.
 
 The [scan](src/choreography/structure.mjs) estimates pulse phase from recurring onsets and tracks sustained tempo changes in Blood's listener output. It does not infer a time signature or identify a chorus. A missing phase estimate defaults to zero. A missing tempo defaults to 120 BPM. Use the confidence and **Set here** controls to align an ambiguous pulse by ear.
 
@@ -335,11 +370,19 @@ The compiler takes the same arguments as v3. Supply 1328 doubles for a general c
 
 ### Optional style program
 
-Clear slots 720–1327 before reuse. Slot 720 holds the row count, followed by nine doubles per statement in source order. The 624-double routing slice still ends at slot 719. Each row stores kind, coordinate, four weights in source order, amount, curve (0 linear, 1 smooth, 2 hold) or attack, then release or signed offset. Kind 0 is absolute seconds. Kinds 1–3 are recurring buildup, drop and breakdown rules. Kinds 4–6 select beat, bar and phrase. Kinds 7–9 select buildup, drop and breakdown anchors, with zero occurrence meaning last. Slots 1324–1327 hold beats per bar, bars per phrase, origin seconds (−1 for auto) and fixed tempo (0 for auto). A zero beats-per-bar slot means no explicit grid.
+Clear slots 720–1327 before reuse. A grid for a motion-only scene can use slots 1324–1327 with zero style rows. Slot 720 holds the row count, followed by nine doubles per statement in source order. The 624-double routing slice still ends at slot 719. Each row stores kind, coordinate, four weights in source order, amount, curve (0 linear, 1 smooth, 2 hold) or attack, then release or signed offset. Kind 0 is absolute seconds. Kinds 1–3 are recurring buildup, drop and breakdown rules. Kinds 4–6 select beat, bar and phrase. Kinds 7–9 select buildup, drop and breakdown anchors, with zero occurrence meaning last. Slots 1324–1327 hold beats per bar, bars per phrase, origin seconds (−1 for auto) and fixed tempo (0 for auto). A zero beats-per-bar slot means no explicit grid.
 
 `mleko_style_resolve(programPtr, 1 + 9 * count, clockPtr, clockLength, outPtr, count)` accepts the compiled rows starting at slot 720. The clock contains origin, beats per bar, bars per phrase and initial BPM, then ordered triples of seconds, active BPM and kind (0 tempo only, 1–3 section start). On success, the return value is the row count. The output holds resolved seconds in source order or −1 missing, −2 before start, −3 beyond 24 hours, −4 recurring reaction. Failure returns 0 without writing. `mleko_grid_position(clockPtr, clockLength, value, mode)` converts seconds to signed beats in mode 0 and beats to seconds in mode 1. Its error sentinel is −1e30. The JS interface is `engine.styleTimeline(plan)` with immutable entries and `beatAt`, `secondsAt` and `tempoAt` methods.
 
 [Blood](engine/blends.blood) exports `mleko_style_at(programPtr, 1 + 9 * count, seconds, kind, elapsedBeats, durationBeats, inputPtr, 4, outputPtr, 4)`. Pass the sorted seconds-only keys and recurring rules from the resolver, with an updated count. Skip this call for an empty result. Use kind 0 and zero timing outside sections. The two normalized vectors use VM order **other, trance, techno, metal**. Success returns 4. Invalid input returns 0 without writing. Pass the mixed result to the existing modulation VM. The host offers `engine.styleSections(plan)` and `engine.blendAt(seconds, weights, plan)` for a checked draft or, by default, the current plan. The mixer applies opt-in hints beforehand and manual faders and exclusions afterward. The separate `Track.audio` measurement lanes remain unchanged.
+
+### Optional motion program
+
+Allow 1969 f64 slots for scores with motion in either ABI, clearing the scratch record before reuse. Slot 1328 is the count, followed by 10 doubles per key. Each row has anchor kind, coordinate or occurrence, signed offset, action, actor index, duration, duration unit, twist or abstraction, count and spread. Actions 1–5 are show, morph, explode, reassemble and abstract. Units 4–6 are beat, bar and phrase. [Blood](engine/motion.blood) validates all references and resolves lexical entity identities to indices.
+
+* `mleko_motion_resolve(program, clock, output)` takes pointer and length pairs. The program starts at its count. The clock uses the same layout as the style grid. Success returns the key count, with three output doubles per key in original order giving start seconds, signed beat and duration in beats. Negative seconds −1, −2 and −3 indicate missing, early and late.
+* `mleko_motion_at(program, resolved, beat, initialActor, initialAbstract, output)` accepts the two input slices, three scalars and an output slice. It returns 14 on success. The result holds source, target, phase, flight, member, count, spread, twist, arc, shape key index, shape progress, abstraction, abstraction key index and abstraction progress. Missing indices are −1. Both exports return zero on invalid inputs.
+* [The host](src/motion-clock.mjs) caches per checked score and scan. Use `engine.motionTimeline(plan)` for the immutable timeline and `engine.motionAt(seconds, plan, signals)` for a deterministic pose. The applied score is the default. Changing the recording invalidates the resolved tables without changing the source or recompiling the module.
 
 ## WASM ABI v3 for unlinked scores
 

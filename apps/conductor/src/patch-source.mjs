@@ -124,6 +124,7 @@ export function createPatchSource(text) {
     'choreograph',
     'conduct',
     'styles',
+    'motion',
     '}',
   ]);
   const word = (i) => list[i]?.word;

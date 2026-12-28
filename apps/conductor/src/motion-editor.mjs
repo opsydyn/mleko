@@ -1,0 +1,718 @@
+// The recording view is another projection of the Scene draft. The two
+// lanes deliberately keep their source indices even when their order changes.
+export function createMotionEditor({
+  createMotionSource,
+  createBlendSource,
+  get,
+  change,
+  select,
+  code,
+  stop,
+  draw,
+  stage,
+  render,
+  profile,
+  inspector,
+  timeline,
+  el,
+  button,
+  field,
+  menu,
+  input,
+  title,
+  note,
+  row,
+  message,
+  cap,
+  fmt,
+  press,
+}) {
+  const $ = (id) => document.getElementById(id);
+  const verbs = ['show', 'morph', 'explode', 'reassemble', 'abstract'];
+  const metrics = ['beat', 'bar', 'phrase'];
+  const sections = ['buildup', 'drop', 'breakdown'];
+  const choices = (values) => values.map((v) => [v, v === 's' ? 'Seconds' : cap(v)]);
+  const round = (x) => +x.toFixed(7);
+  const limit = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const pct = (n) => (n * 100).toFixed(5) + '%';
+  const colors = {
+    show: '#89e8da',
+    morph: '#a891ff',
+    explode: '#ff799d',
+    reassemble: '#feca7b',
+    abstract: '#73dfeb',
+  };
+  const timeLabel = (t) => Math.floor(t / 60) + '∶' + (t % 60).toFixed(2).padStart(5, '0');
+  const section = (r) => sections.includes(r.unit);
+  const label = (r) =>
+    section(r)
+      ? cap(r.unit) +
+        ' ' +
+        (r.occurrence === 'last' ? 'last' : '#' + r.occurrence) +
+        (r.offset ? ' ' + (r.offset > 0 ? '+' : '−') + Math.abs(r.offset) + 'b' : '')
+      : fmt(r.time) + ' ' + r.unit;
+  const name = (r) => (r.kind === 'abstract' ? Math.round(r.to * 100) + '%' : r.target);
+  const actor = (i) => get().entities.actors[i]?.name;
+  let doc,
+    source,
+    entry,
+    grid,
+    events,
+    keys,
+    length,
+    needle,
+    scale = 1,
+    ownsPlayback = false;
+  const ratio = (unit) =>
+    unit === 'phrase' ? grid.beats * grid.bars : unit === 'bar' ? grid.beats : 1;
+  function setUp(fresh, surface) {
+    const { state, s, files } = get();
+    entry = state.base.options.filename;
+    source = files[entry];
+    doc = createMotionSource(source, surface);
+    if (doc.rows.length !== (state.result.motion?.length ?? 0))
+      throw Error('Edit motion in the project entry.');
+    if (fresh) {
+      scale = 1;
+      s.key = 0;
+      s.second = 0;
+      if (doc.rows.length) {
+        s.mode = s.tab = 'motion';
+        s.key = Math.max(
+          0,
+          doc.rows.findIndex((r) => r.unit === 'phrase' && r.kind === 'morph')
+        );
+        s.focusKey = true;
+      }
+    }
+    sync();
+  }
+  function sync() {
+    const { state, s } = get();
+    const engine = state.base.engine;
+    const motion = engine.motionTimeline(state.result);
+    grid = motion ?? engine.styleTimeline(state.result);
+    events = engine.styleSections(state.result);
+    keys = motion?.entries ?? [];
+    length = Math.max(0.1, engine.recordingDuration);
+    s.key = limit(s.key ?? 0, 0, Math.max(0, keys.length - 1));
+    const key = keys[s.key];
+    if (s.focusKey && key?.time != null) {
+      // Preview inside the transition while the inspector shows its exact onset.
+      const offset = key.duration * (doc.rows[s.key].kind === 'explode' ? 0.35 : 0.5);
+      const next = keys
+        .filter((k) => k.status === 'key' && k.lane === key.lane && k.time > key.time)
+        .reduce((n, k) => Math.min(n, k.time), length);
+      s.second = offset
+        ? Math.min(grid.secondsAt(key.beat + offset), (key.time + next) / 2)
+        : key.time;
+    }
+    s.focusKey = false;
+    s.second = limit(s.second ?? 0, 0, length);
+    if (s.mode === 'motion' && s.tab === 'motion' && doc.rows[s.key]?.target) {
+      s.actor = doc.rows[s.key].target;
+      s.part = -1;
+    }
+    const active = s.mode === 'motion';
+    $('sceneWorkspace').classList.toggle('scMotion', active);
+    press($('sceneMotion'), active);
+    $('moTools').hidden = !active;
+    $('moSync').disabled = !stage();
+    $('moAudio').hidden = !active || !stage();
+    $('moAudio').querySelector('span').textContent = stage()?.recordingTitle || 'Open audio';
+    $('sceneTransport').querySelector('.scTempo').hidden = active;
+    $('sceneSettings').hidden = active;
+    $('sceneAddCue').textContent = active ? '＋ Key' : '＋ Cue';
+    $('sceneSeek').setAttribute('aria-label', active ? 'Recording seconds' : 'Preview beat');
+    return length;
+  }
+  function choose(key = get().s.key) {
+    select({ mode: 'motion', tab: 'motion', key, focusKey: true });
+  }
+  function selectSource(offset) {
+    if (!doc) return;
+    const pos = (n) => source.slice(0, n).replace(/\r\n?/g, '\n').length;
+    const i = doc.rows.findIndex((r) => pos(r.start) <= offset && offset <= pos(r.end));
+    if (i >= 0) choose(i);
+    else {
+      const span = createBlendSource(source).gridSpan;
+      if (span && pos(span.start) <= offset && offset <= pos(span.end))
+        select({ mode: 'motion', tab: 'motionGrid' });
+    }
+  }
+  function reveal() {
+    code(entry, doc.rows[get().s.key]);
+  }
+  function commit(edit, key) {
+    change(() => ({ [entry]: edit() }), {
+      mode: 'motion',
+      tab: 'motion',
+      key,
+      focusKey: true,
+    });
+  }
+  function revise(i, patch) {
+    commit(() => doc.update(i, patch), i);
+  }
+  const action = (kind, r = {}) => ({
+    kind,
+    ...(kind !== 'abstract'
+      ? { target: r.target ?? get().s.actor ?? actor(0) }
+      : { to: r.to ?? 0.85 }),
+    ...(kind !== 'show' ? { over: r.over ?? 2, durationUnit: r.durationUnit ?? 'beat' } : {}),
+    ...(kind === 'explode' ? { count: r.count ?? 96, spread: r.spread ?? 1.12 } : {}),
+    ...(kind === 'morph' ? { twist: r.twist ?? 0.35 } : {}),
+  });
+  const snapUnit = () => $('moSnap').value;
+  const step = () =>
+    snapUnit() === 'free' ? 0 : snapUnit() === 'quarter' ? 0.25 : ratio(snapUnit());
+  const snap = (v, size) => round(size ? Math.round(v / size) * size : v);
+  const sectionRef = (r) => {
+    const matched = events.filter((e) => e.kind === r.unit);
+    return matched.at(r.occurrence === 'last' ? -1 : r.occurrence - 1);
+  };
+  function position(r, time, size = 0) {
+    const beat = grid.beatAt(time);
+    if (section(r)) {
+      const event = sectionRef(r);
+      if (!event) throw Error('Select a detected section first.');
+      return { offset: limit(snap(beat - grid.beatAt(event.time), size), -1024, 1024) };
+    }
+    const b = snap(beat, size);
+    const value = r.unit === 's' ? (size ? grid.secondsAt(b) : time) : b / ratio(r.unit);
+    return { time: round(limit(value, 0, 86400)) };
+  }
+  function add(kind = 'morph', time = get().s.second, target) {
+    const unit = snapUnit() === 'free' ? 's' : snapUnit() === 'quarter' ? 'beat' : snapUnit();
+    const r = { unit, ...position({ unit }, time, step()), ...action(kind, { target }) };
+    commit(() => doc.insert(r), doc.rows.length);
+  }
+  function create() {
+    title('Add a motion key', timeLabel(get().s.second), false);
+    note('Use the playhead to place a key. Then choose its musical anchor.');
+    for (const kind of verbs) row(button(cap(kind), () => add(kind), 'scSoft', 'Add ' + kind));
+    row(button('Cancel', () => choose(), 'scLink'));
+  }
+  function revealGrid() {
+    code(entry, createBlendSource(source).gridSpan);
+  }
+  function gridPanel() {
+    const styles = createBlendSource(source);
+    const original = styles.grid ?? { beats: grid.beats, bars: grid.bars, origin: 'auto' };
+    title('Beat grid', 'Shared recording clock', !!styles.grid);
+    const update = (patch) =>
+      change(() => ({ [entry]: styles.setGrid(patch ? { ...original, ...patch } : null) }), {
+        tab: 'motionGrid',
+      });
+    function setting(key, caption, min, max, clear) {
+      const manual = original[key] != null && original[key] !== 'auto';
+      const n = input(
+        caption,
+        manual ? original[key] : '',
+        (v) => update({ [key]: v === '' && clear ? clear() : v === '' ? NaN : +v }),
+        'number'
+      );
+      n.id = 'moGrid' + cap(key);
+      n.min = min;
+      n.max = max;
+      n.step = clear ? 'any' : 1;
+      if (clear) n.placeholder = 'Auto · ' + fmt(key === 'tempo' ? grid.bpm : grid.origin);
+      field(caption, n);
+    }
+    setting('beats', 'Beats / bar', 1, 16);
+    setting('bars', 'Bars / phrase', 1, 64);
+    setting('origin', 'Beat zero (s)', 0, 86400, () => 'auto');
+    setting('tempo', 'BPM', 20, 400, () => undefined);
+    row(
+      button(
+        'Set here',
+        () => update({ origin: round(get().s.second) }),
+        'scSoft',
+        'Set motion beat zero here'
+      ),
+      button('Reset grid', () => update(null), 'scSoft', 'Reset motion grid')
+    );
+    note(
+      'Clear BPM or beat zero to follow the recording. The same grid drives Shape, Abstract and style blends.'
+    );
+    note(
+      'Pulse confidence ' +
+        Math.round(grid.confidence * 100) +
+        '%  ·  ' +
+        grid.beats * grid.bars +
+        ' beats per phrase.'
+    );
+    row(button('Back to keys', () => choose(), 'scAdd'));
+  }
+  function remove(i) {
+    const styles = createBlendSource(source);
+    if (doc.rows.length === 1 && !styles.rows.length && styles.grid)
+      return createMotionSource(styles.setGrid(null)).remove(i);
+    return doc.remove(i);
+  }
+  function inspect() {
+    if (get().s.tab === 'newMotion' || !doc.rows.length) return create();
+    const { s, entities } = get(),
+      i = s.key,
+      r = doc.rows[i],
+      e = keys[i];
+    const edit = (changes) => revise(i, changes);
+    const control = (key, caption, n) => {
+      n.id = 'mo' + key;
+      field(caption, n);
+      return n;
+    };
+    const numeric = (key, caption, min, max, inc = 0.01) => {
+      const n = input(
+        caption,
+        r[key],
+        (v) => edit({ [key]: v.trim() === '' ? NaN : +v }),
+        'number'
+      );
+      n.min = min;
+      n.max = max;
+      n.step = inc;
+      return control(cap(key), caption, n);
+    };
+    const state = {
+      missing: 'Section missing',
+      early: 'Before track',
+      late: 'Beyond 24 h',
+      shadowed: 'Overridden',
+    };
+    title(
+      cap(r.kind) + ' · ' + name(r),
+      state[e.status] ?? timeLabel(e.time) + '  /  ' + fmt(e.beat) + ' beats'
+    );
+    const picker = doc.rows.map((v, k) => [k, k + 1 + ' · ' + label(v) + ' · ' + cap(v.kind)]);
+    control(
+      'Key',
+      'Key',
+      menu('Motion key', picker, i, (v) => choose(+v))
+    );
+    control(
+      'Action',
+      'Action',
+      menu('Action', choices(verbs), r.kind, (v) => edit(action(v, r)))
+    );
+    if (r.kind !== 'abstract') {
+      control(
+        'Target',
+        r.kind === 'explode' ? 'Member' : 'Entity',
+        menu(
+          'Motion entity',
+          entities.actors.map((a) => a.name),
+          r.target,
+          (v) => edit({ target: v })
+        )
+      );
+    }
+    control(
+      'Unit',
+      'Anchor',
+      menu('Motion anchor', choices(['s', ...metrics, ...sections]), r.unit, (unit) => {
+        const at = e.time ?? s.second;
+        if (sections.includes(unit))
+          edit({ unit, occurrence: r.occurrence ?? 1, offset: r.offset ?? 0 });
+        else edit({ unit, ...position({ unit }, at) });
+      })
+    );
+    if (section(r)) {
+      const which = r.occurrence === 'last' ? 'last' : r.occurrence === 1 ? 'first' : 'number';
+      control(
+        'Pick',
+        'Occurrence',
+        menu(
+          'Motion occurrence',
+          [
+            ['first', 'First'],
+            ['number', 'Number'],
+            ['last', 'Last'],
+          ],
+          which,
+          (v) => {
+            edit({ occurrence: v === 'last' ? 'last' : v === 'first' ? 1 : 2 });
+          }
+        )
+      );
+      if (which === 'number') numeric('occurrence', 'Section no.', 1, 1024, 1);
+      numeric('offset', '± beats', -1024, 1024, 0.25);
+    } else numeric('time', 'At', 0, 86400, 0.25);
+    if (r.kind !== 'show') {
+      const over = numeric('over', 'Duration', 0.000001, 256, 0.25);
+      over.step = 'any';
+      control(
+        'DurationUnit',
+        'Units',
+        menu('Duration unit', choices(metrics), r.durationUnit, (unit) => {
+          edit({ durationUnit: unit, over: round(e.duration / ratio(unit)) });
+        })
+      );
+    }
+    if (r.kind === 'morph') numeric('twist', 'Twist', -2, 2, 0.05);
+    if (r.kind === 'explode') {
+      numeric('count', 'Members', 8, 2048, 1);
+      numeric('spread', 'Spread', 0.2, 2.5, 0.05);
+    }
+    if (r.kind === 'abstract') {
+      const n = numeric('to', 'Abstraction', 0, 1, 0.01);
+      const slider = input('Abstraction slider', r.to, (v) => edit({ to: +v }), 'range');
+      slider.min = 0;
+      slider.max = 1;
+      slider.step = 0.01;
+      slider.value = r.to;
+      slider.oninput = () => {
+        n.value = slider.value;
+      };
+      inspector.append(slider);
+    }
+    const jump = button('Go to start', () => seek(e.time), 'scSoft', 'Seek to key onset');
+    jump.disabled = e.time == null || e.time > length;
+    row(
+      jump,
+      button(
+        'Beat grid',
+        () => select({ tab: 'motionGrid' }),
+        'scSoft',
+        'Edit motion beat grid'
+      ),
+      button('Source', reveal, 'scLink', 'Show motion source'),
+      button(
+        'Delete',
+        () => commit(() => remove(i), Math.max(0, i - 1)),
+        'scDanger',
+        'Delete motion key'
+      )
+    );
+    if (e.time == null || e.status !== 'key' || e.time > length)
+      note(
+        (state[e.status] ?? 'Outside recording') +
+          '. This key stays in the score and can move with the next recording.'
+      );
+    else
+      note(
+        label(r) +
+          '   ·   ' +
+          fmt(e.time) +
+          ' s' +
+          (e.duration ? ' → ' + fmt(e.end) + ' s' : '')
+      );
+  }
+  function seek(t) {
+    stop();
+    get().s.second = limit(t, 0, length);
+    draw();
+  }
+  function drag(b, track, k) {
+    const r = doc.rows[k.index];
+    const when = (ev) => {
+      const area = track.getBoundingClientRect();
+      return limit((ev.clientX - area.left) / area.width, 0, 1) * length;
+    };
+    let gesture;
+    b.onpointerdown = (ev) => {
+      if (ev.button !== 0) return;
+      ev.stopPropagation();
+      stop();
+      gesture = {
+        x: ev.clientX,
+        start: when(ev),
+        resize: ev.target.classList.contains('moEnd'),
+      };
+      b.setPointerCapture(ev.pointerId);
+    };
+    b.onpointermove = (ev) => {
+      if (!gesture || (Math.abs(gesture.x - ev.clientX) < 3 && !gesture.patch)) return;
+      const size = ev.altKey ? 0 : step();
+      const t = limit((gesture.resize ? k.end : k.time) + when(ev) - gesture.start, 0, length);
+      const delta = snap(grid.beatAt(t) - k.beat, size);
+      if (gesture.resize) {
+        const over = round(limit(delta / ratio(r.durationUnit), 0.001, 256));
+        gesture.patch = { over };
+        const end = grid.secondsAt(k.beat + over * ratio(r.durationUnit));
+        b.style.width = pct(Math.max(0.001, (end - k.time) / length));
+        message('Duration   ·   ' + fmt(over) + ' ' + r.durationUnit);
+      } else {
+        const patch = position(r, t, size);
+        gesture.patch = patch;
+        const dest = section(r)
+          ? grid.secondsAt(k.beat - r.offset + patch.offset)
+          : r.unit === 's'
+            ? patch.time
+            : grid.secondsAt(patch.time * ratio(r.unit));
+        b.style.left = pct(dest / length);
+        message(label({ ...r, ...patch }) + '   ·   ' + fmt(dest) + ' s');
+      }
+    };
+    b.onpointercancel = () => {
+      gesture = null;
+      lanes();
+    };
+    b.onpointerup = (ev) => {
+      if (!gesture) return;
+      const patch = gesture.patch;
+      gesture = null;
+      if (patch) {
+        ev.preventDefault();
+        revise(k.index, patch);
+        if (b.isConnected) lanes();
+      }
+    };
+    b.onkeydown = (ev) => {
+      if (!['ArrowLeft', 'ArrowRight'].includes(ev.key)) return;
+      ev.preventDefault();
+      const diff =
+        (ev.key === 'ArrowRight' ? 1 : -1) * (ev.shiftKey ? grid.beats : step() || 0.25);
+      revise(k.index, position(r, grid.secondsAt(k.beat + diff)));
+      timeline.querySelector('[data-motion="' + k.index + '"]')?.focus();
+    };
+    if (r.kind !== 'abstract') {
+      b.ondragover = (ev) => {
+        ev.preventDefault();
+        ev.dataTransfer.dropEffect = 'copy';
+      };
+      b.ondrop = (ev) => {
+        ev.preventDefault();
+        const target = ev.dataTransfer.getData('application/x-mleko-entity');
+        if (target) revise(k.index, { target });
+      };
+    }
+  }
+  function lanes() {
+    const { s, state } = get();
+    const scroll = timeline.scrollLeft;
+    const chart = el('div', 'moChart');
+    chart.style.minWidth = Math.max(715, timeline.clientWidth * scale) + 'px';
+    const ruler = el('div', 'moRuler'),
+      lanes = {};
+    const idle = keys.filter((k) => k.status !== 'key' || k.time > length);
+    const count = button(
+      idle.length ? idle.length + ' inactive' : keys.length + ' keys',
+      () => choose((idle.find((k) => k.index > s.key) ?? idle[0])?.index ?? s.key),
+      'moCount',
+      'Review inactive motion keys'
+    );
+    count.disabled = !idle.length;
+    count.id = 'moInactive';
+    chart.append(count, ruler);
+    const group = el('div', 'moTrack');
+    for (const [lane, caption] of [
+      ['shape', 'Shape'],
+      ['abstract', 'Abstract'],
+      ['sections', 'Sections'],
+    ]) {
+      const l = el('div', 'moLane mo' + cap(lane));
+      const tag = el('div', 'moLabel', caption);
+      chart.append(tag);
+      lanes[lane] = l;
+      group.append(l);
+      l.onclick = (ev) => {
+        if (ev.target !== l) return;
+        seek(((ev.clientX - l.getBoundingClientRect().left) / l.clientWidth) * length);
+      };
+      if (lane !== 'sections') {
+        l.ondblclick = (ev) => {
+          if (ev.target === l) add(lane === 'shape' ? 'morph' : 'abstract');
+        };
+      }
+    }
+    const w = Math.max(580, timeline.clientWidth * scale - 140);
+    const beats = grid.beatAt(length);
+    const major = Math.max(1, Math.ceil(((beats / grid.beats) * 55) / w));
+    const stride = major > 2 ? grid.beats * major : Math.max(1, Math.ceil((beats * 6) / w));
+    for (let i = 0; i < beats; i += stride) {
+      const x = grid.secondsAt(i) / length;
+      const bar = i / grid.beats;
+      const mark = el('i', bar % 1 === 0 ? 'moTick moBar' : 'moTick');
+      mark.style.left = pct(x);
+      group.append(mark);
+      if (bar % major === 0 && x < 0.98) {
+        const tick = el('span', '', String(bar + 1));
+        tick.style.left = pct(x);
+        ruler.append(tick);
+      }
+    }
+    ruler.onclick = (e) =>
+      seek(((e.clientX - ruler.getBoundingClientRect().left) / ruler.clientWidth) * length);
+    for (const e of events) {
+      const chip = button(
+        cap(e.kind),
+        () => seek(e.time),
+        'moSection ' + e.kind,
+        cap(e.kind) + ' at ' + timeLabel(e.time)
+      );
+      chip.style.left = pct(e.time / length);
+      chip.style.width = pct((Math.min(e.end, length) - e.time) / length);
+      lanes.sections.append(chip);
+    }
+    // Draw the same fade envelope as Stage, including interrupted fades.
+    const curve = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    curve.setAttribute('viewBox', '0 0 360 44');
+    curve.setAttribute('preserveAspectRatio', 'none');
+    const line = document.createElementNS(curve.namespaceURI, 'polyline');
+    const points = [];
+    for (let i = 0; i <= 360; i++) {
+      const amount = state.base.engine.motionAt((i * length) / 360, state.result).cue.abstract;
+      points.push(i + ',' + (41 - 38 * amount).toFixed(2));
+    }
+    line.setAttribute('points', points.join(' '));
+    curve.append(line);
+    lanes.abstract.append(curve);
+    for (const k of keys) {
+      if (k.time == null || k.time > length) continue;
+      const r = doc.rows[k.index];
+      const b = button(
+        '',
+        () => choose(k.index),
+        'moBlock',
+        label(r) + ' · ' + cap(r.kind) + ' ' + name(r)
+      );
+      b.dataset.motion = k.index;
+      b.dataset.status = k.status;
+      b.style.setProperty('--tone', colors[r.kind]);
+      b.style.left = pct(k.time / length);
+      const end = Math.min(length, k.end);
+      b.style.width = pct(Math.max(0, end - k.time) / length);
+      const width = ((end - k.time) / length) * w;
+      const room =
+        keys
+          .filter((e) => e.lane === k.lane && e.time > k.time && e.status === 'key')
+          .reduce((n, e) => Math.min(n, e.time), length) - k.time;
+      const open = (room / length) * w;
+      const caption =
+        r.kind === 'abstract'
+          ? name(r)
+          : width < 58 && open > 90
+            ? cap(r.kind)
+            : open < 108
+              ? r.target
+              : cap(r.kind) + ' · ' + r.target;
+      const text = el('span', 'moName', caption);
+      if (width < 58 && open > 48) {
+        text.style.position = 'absolute';
+        text.style.left = '100%';
+        text.style.width = Math.max(0, open - Math.max(13, width) - 3) + 'px';
+        text.style.paddingInline = '5px 0';
+      } else if (width < 34) text.hidden = true;
+      b.append(el('span', 'moGem'), text);
+      if (k.duration > 0) b.append(el('i', 'moEnd'));
+      press(b, k.index === s.key && s.tab === 'motion');
+      drag(b, lanes[k.lane], k);
+      lanes[k.lane].append(b);
+    }
+    needle = el('i', 'moNeedle');
+    group.append(needle);
+    chart.append(group);
+    timeline.replaceChildren(chart);
+    timeline.scrollLeft = scroll;
+    const selected = timeline.querySelector('[data-motion][aria-pressed=true]');
+    if (selected) {
+      const area = timeline.getBoundingClientRect(),
+        l = selected.getBoundingClientRect().left - area.left;
+      if (l > area.width - 22 || l < 0) timeline.scrollLeft += l - area.width / 2;
+    }
+  }
+  function tick() {
+    const { s } = get();
+    if (needle) needle.style.left = pct(s.second / length);
+    const beat = grid.beatAt(s.second);
+    $('moPosition').textContent =
+      beat < 0
+        ? 'PRE-ROLL'
+        : 'BAR ' +
+          (Math.floor(beat / grid.beats + 1e-8) + 1) +
+          '   /   ' +
+          fmt(grid.tempoAt(s.second)) +
+          ' BPM';
+    $('sceneTime').textContent = timeLabel(s.second);
+    return Math.max(0, beat);
+  }
+  function begin() {
+    if (!$('moSync').checked || !stage()) return;
+    stage().seekSeconds(get().s.second);
+    ownsPlayback = !stage().playing;
+    if (ownsPlayback) stage().stylePlay();
+  }
+  function pause() {
+    if (ownsPlayback && stage()?.playing) stage().stylePlay();
+    ownsPlayback = false;
+  }
+  function advance(dt) {
+    const { s } = get();
+    s.second =
+      $('moSync').checked && stage()?.playing ? stage().position : (s.second + dt) % length;
+  }
+  function signals(t) {
+    const a = profile.audioAt(t);
+    return a ? { kick: a.pulse, bass: a.bass, air: a.brightness } : {};
+  }
+  let ticket = 0;
+  async function load(file) {
+    if (!stage() || !file) return;
+    stop();
+    const id = ++ticket;
+    message('Scanning ' + file.name + '…');
+    const ok = await stage().loadAudio(file, false);
+    if (id !== ticket || !doc || get().s.mode !== 'motion') return;
+    if (!ok)
+      return message(
+        'Cannot decode that recording in this browser. The previous clock is intact.',
+        true
+      );
+    get().s.focusKey = true;
+    render();
+    message('Motion and styles now follow ' + file.name + '.');
+  }
+  $('moAudio').onclick = () => $('moFile').click();
+  $('moFile').onchange = (e) => {
+    load(e.target.files[0]);
+    e.target.value = '';
+  };
+  const workspace = $('sceneWorkspace');
+  workspace.addEventListener('dragover', (e) => {
+    if (get().s.mode === 'motion' && e.dataTransfer.types.includes('Files')) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+    }
+  });
+  workspace.addEventListener('drop', (e) => {
+    if (get().s.mode === 'motion' && e.dataTransfer.files.length) {
+      e.preventDefault();
+      load(e.dataTransfer.files[0]);
+    }
+  });
+  function reset() {
+    doc = null;
+    ticket++;
+    pause();
+  }
+  $('sceneMotion').onclick = () => choose();
+  $('moSync').onchange = stop;
+  $('moZoomIn').onclick = () => {
+    scale = Math.min(32, scale * 2);
+    lanes();
+    tick();
+  };
+  $('moZoomOut').onclick = () => {
+    scale = Math.max(1, scale / 2);
+    lanes();
+    tick();
+  };
+  return {
+    setUp,
+    sync,
+    lanes,
+    inspect,
+    signals,
+    reveal,
+    revealGrid,
+    gridPanel,
+    selectSource,
+    choose,
+    tick,
+    begin,
+    pause,
+    advance,
+    reset,
+  };
+}

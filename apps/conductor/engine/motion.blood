@@ -1,0 +1,482 @@
+namespace mleko
+
+// Independently positioned actor and abstraction keys share StyleRow's
+// anchor grammar. Roster identity comes from a lexical Entity binding,
+// never from the colour, shape or spelling of a renderer-side object.
+struct MotionRow {
+    anchor: StyleRow = StyleRow {}
+    action: u64 = 0
+    target: u64 = 0
+    target_at: u64 = 0
+    over: f64 = 0.0
+    unit: f64 = 4.0
+    value: f64 = 0.0
+    count: f64 = 0.0
+    spread: f64 = 0.0
+}
+
+fn Parser.motion_keys(mut p: Parser, mut rows: Vec<MotionRow>) fails { Problem } {
+    p.expect("(")?
+    p.ref_name(.Surface)?
+    p.expect(")")?
+    p.expect("{")?
+    while p.word() != "}" {
+        if rows.len() == 64 { fail Problem { at: p.at, message: "At most 64 motion keys" } }
+        let row = MotionRow {}
+        let lead = p.word()
+        if lead != "at" && lead != "before" && lead != "after" {
+            fail Problem { at: p.at, message: "Expected at, before or after in motion" }
+        }
+        p.next()?
+        p.style_key(mut row.anchor, lead)?
+        if p.take("show")? { row.action = 1 }
+        else if p.take("morph")? { row.action = 2 }
+        else if p.take("explode")? { row.action = 3 }
+        else if p.take("reassemble")? { row.action = 4 }
+        else if p.take("abstract")? { row.action = 5 }
+        else { fail Problem { at: p.at, message: "Choose show, morph, explode, reassemble or abstract" } }
+        p.expect("(")?
+        if row.action == 5 {
+            p.argument("to")?
+            row.value = p.number(0.0, 1.0, false)?
+        } else {
+            if row.action == 3 { p.argument("into")? }
+            row.target_at = p.at
+            let entity = p.form_ref(.Entity)?
+            row.target = entity.id
+            if row.action == 3 {
+                p.expect(",")?
+                p.argument("count")?
+                row.count = p.number(8.0, 2048.0, true)?
+                p.expect(",")?
+                p.argument("spread")?
+                row.spread = p.number(0.2, 2.5, false)?
+            }
+        }
+        if row.action != 1 {
+            p.expect(",")?
+            p.argument("over")?
+            let at = p.at
+            row.over = p.number(0.0, 256.0, false)?
+            if row.over == 0.0 { fail Problem { at, message: "Motion duration must be positive" } }
+            if p.take("bar")? { row.unit = 5.0 }
+            else if p.take("phrase")? { row.unit = 6.0 }
+            else { p.expect("beat")? }
+            if row.action == 2 {
+                p.expect(",")?
+                p.argument("twist")?
+                let sign = if p.take("-")? { -1.0 } else { 1.0 }
+                row.value = sign*p.number(0.0, 2.0, false)?
+            }
+        }
+        p.expect(")")?
+        rows.push(row)
+    }
+    if rows.len() == 0 { fail Problem { at: p.at, message: "Motion needs at least one key" } }
+    p.expect("}")?
+}
+
+// The host appends the scene's synthetic solo slots after the user's
+// statements. Resolve references only after those slots have been checked.
+fn resolve_motion(mut rows: [MotionRow], forms: [Form]) fails { Problem } {
+    for row in mut rows {
+        if row.action == 5 { continue }
+        row.target = for j in 0..forms.len() {
+            if forms[j].id == row.target { break j }
+        } else {
+            fail Problem { at: row.target_at, message: "Motion target is missing from the scene cast" }
+        }
+    }
+}
+
+// 1328 = key count. Ten slots per row preserve authored units for editing.
+// Actions 1..5 are show, morph, explode, reassemble and abstract respectively.
+fn write_motion(rows: [MotionRow], mut plan: [f64]) {
+    plan[1328] = rows.len().to_f64()
+    for i in 0..rows.len() {
+        let j = 1329+10*i
+        plan[j] = rows[i].anchor.kind.to_f64()
+        plan[j+1] = rows[i].anchor.position
+        plan[j+2] = rows[i].anchor.tail
+        plan[j+3] = rows[i].action.to_f64()
+        plan[j+4] = rows[i].target.to_f64()
+        plan[j+5] = rows[i].over
+        plan[j+6] = rows[i].unit
+        plan[j+7] = rows[i].value
+        plan[j+8] = rows[i].count
+        plan[j+9] = rows[i].spread
+    }
+}
+
+fn valid_motion(program: [f64]) -> bool {
+    if program.len() == 0 || !signal_index(program[0], 65) || program[0] == 0.0 ||
+        program.len() != 1+10*program[0].to_u64() { return false }
+    for i in 0..program[0].to_u64() {
+        let j = 1+10*i
+        let op = program[j+3]
+        let value = program[j+7]
+        let over = program[j+5]
+        if !signal_index(program[j], 10) ||
+           !valid_key(program[j].to_u64(), program[j+1], program[j+2]) ||
+           !signal_index(op, 6) || op == 0.0 || !signal_index(program[j+4], 8) ||
+           !signal_index(program[j+6], 7) || program[j+6] < 4.0 { return false }
+        if op == 1.0 {
+            if over != 0.0 { return false }
+        } else if !(over > 0.0 && over <= 256.0) { return false }
+        if op == 2.0 {
+            if !(value >= -2.0 && value <= 2.0) { return false }
+        } else if op == 5.0 {
+            if !(value >= 0.0 && value <= 1.0) || program[j+4] != 0.0 { return false }
+        } else if value != 0.0 { return false }
+        if op == 3.0 {
+            if !signal_index(program[j+8], 2049) || program[j+8] < 8.0 ||
+               !(program[j+9] >= 0.2 && program[j+9] <= 2.5) { return false }
+        } else if program[j+8] != 0.0 || program[j+9] != 0.0 { return false }
+    }
+    true
+}
+
+// Return one triple per source key: seconds (or status), signed onset beat,
+// duration in beats. Keeping a musical duration makes progress continuous
+// through tempo changes, including when a seek crosses a change.
+@export("mleko_motion_resolve")
+pub fn motion_resolve(program: [f64], clock: [f64], mut dst: [f64]) -> u32 {
+    if !valid_motion(program) || !valid_grid(clock) { return 0 }
+    let count = program[0].to_u64()
+    if dst.len() < 3*count { return 0 }
+    let zero = grid_walk(clock, clock[0], false)
+    let out: [f64; 192] = [0.0; 192]
+    for i in 0..count {
+        let j = 1+10*i
+        let t = key_seconds(clock, zero, program[j].to_u64(), program[j+1], program[j+2])
+        out[3*i] = t
+        if t >= 0.0 { out[3*i+1] = grid_walk(clock, t, false)-zero }
+        out[3*i+2] = grid_beats(clock, program[j+6].to_u64(), program[j+5])
+    }
+    for i in 0..3*count { dst[i] = out[i] }
+    count.to_u32()
+}
+
+// A stable insertion sort over at most 64 source rows, normally already
+// chronological. An inactive key never changes the state on either lane.
+// At equivalent instants the last statement wins within its own lane.
+fn insert_motion(resolved: [f64], mut order: [u64], used: u64, row: u64) -> u64 {
+    let second = resolved[3*row]
+    let pos = used
+    while pos > 0 && resolved[3*order[pos-1]]-second >= 1e-8 {
+        pos -= 1
+    }
+    if pos > 0 && std.f64.abs(resolved[3*order[pos-1]]-second) < 1e-8 {
+        order[pos-1] = row
+        return used
+    }
+    let i = used
+    while i > pos {
+        order[i] = order[i-1]
+        i -= 1
+    }
+    order[pos] = row
+    used+1
+}
+
+@derive(Copy)
+struct MotionPose {
+    source: f64
+    target: f64
+    phase: f64 = 0.0
+    flight: f64 = 0.0
+    member: f64 = -1.0
+    count: f64 = 0.0
+    spread: f64 = 1.0
+    twist: f64 = 0.0
+}
+
+fn MotionPose.land(mut s: MotionPose, actor: f64) {
+    s.source = actor
+    s.target = actor
+    s.phase = 0.0
+    s.twist = 0.0
+}
+
+fn MotionPose.transition(mut s: MotionPose, actor: f64, twist: f64, q: f64) {
+    // Two surfaces are available to the renderer. Continue or reverse a
+    // partial blend with its sampled amount. A third, unrelated target
+    // takes the dominant existing surface as its new source.
+    let start = 0.0
+    if s.phase > 0.0 && s.phase < 1.0 && (s.target == actor || s.source == actor) {
+        if actor == s.target { start = s.phase }
+        else { start = 1.0-s.phase; s.source = s.target }
+        s.twist += (twist-s.twist)*q
+    } else {
+        if s.phase >= 0.5 { s.source = s.target }
+        s.twist = twist
+    }
+    s.target = actor
+    s.phase = if s.source == actor { 0.0 } else { start + (1.0-start)*q }
+}
+
+fn MotionPose.apply(mut s: MotionPose, program: [f64], j: u64, progress: f64) {
+    let action = program[j+3]
+    let actor = program[j+4]
+    if action == 3.0 {
+        if s.phase >= 1.0 { s.land(s.target) }
+        s.member = actor
+        s.count = program[j+8]
+        s.spread = program[j+9]
+        let t = 1.0-progress
+        s.flight = 1.0-(1.0-s.flight)*t*t*t
+        return
+    }
+    let q = style_smooth(progress)
+    if action == 1.0 {
+        s.land(actor)
+        s.flight = 0.0
+    } else {
+        // A reassembly normally starts at full flight. If a cue interrupts
+        // takeoff, retain its sampled flight and ease the visible core too.
+        if action == 4.0 && (s.flight == 1.0 || q == 1.0) { s.land(actor) }
+        else { s.transition(actor, program[j+7], q) }
+        s.flight *= 1.0-q
+    }
+    if s.flight == 0.0 {
+        s.member = -1.0
+        s.count = 0.0
+        s.spread = 1.0
+    }
+}
+
+// For each completed or interrupted key, evaluate exactly at the next
+// key's onset on that lane. This makes seeking and restarting equivalent
+// to playing through the same instant, without persistent frame history.
+fn motion_progress(resolved: [f64], order: [u64], i: u64, at: f64) -> f64 {
+    let j = 3*order[i]
+    if resolved[j+2] == 0.0 { return 1.0 }
+    let end = if i+1 < order.len() { resolved[3*order[i+1]+1] } else { at }
+    std.num.clamp((end-resolved[j+1])/resolved[j+2], 0.0, 1.0)
+}
+
+@export("mleko_motion_at")
+pub fn motion_at(program: [f64], resolved: [f64], beat: f64, initial_actor: u32,
+                 initial_abstract: f64, mut dst: [f64]) -> u32 {
+    if !valid_motion(program) || resolved.len() != 3*program[0].to_u64() ||
+        !(beat >= -1e12 && beat <= 1e12) || initial_actor >= 8 ||
+        !(initial_abstract >= 0.0 && initial_abstract <= 1.0) || dst.len() < 14 { return 0 }
+    let geometry: [u64; 64] = [0; 64]
+    let levels: [u64; 64] = [0; 64]
+    let n = 0u64
+    let m = 0u64
+    for i in 0..program[0].to_u64() {
+        let t = resolved[3*i]
+        let start = resolved[3*i+1]
+        let over = resolved[3*i+2]
+        let action = program[10*i+4]
+        if !(start >= -1e12 && start <= 1e12) || !(over >= 0.0 && over <= 262144.0) ||
+           (over == 0.0) != (action == 1.0) { return 0 }
+        if t == -1.0 || t == -2.0 || t == -3.0 { continue }
+        if !(t >= 0.0 && t <= 86400.0) { return 0 }
+        if start > beat+1e-10 { continue }
+        if action == 5.0 { m = insert_motion(resolved, mut levels, m, i) }
+        else { n = insert_motion(resolved, mut geometry, n, i) }
+    }
+    let pose = MotionPose { source: initial_actor.to_f64(), target: initial_actor.to_f64() }
+    let progress = 0.0
+    for i in 0..n {
+        progress = motion_progress(resolved, geometry[0..n], i, beat)
+        pose.apply(program, 1+10*geometry[i], progress)
+    }
+    let level = initial_abstract
+    let fade = 0.0
+    for i in 0..m {
+        fade = motion_progress(resolved, levels[0..m], i, beat)
+        level += (program[8+10*levels[i]]-level)*style_smooth(fade)
+    }
+    dst[0] = pose.source
+    dst[1] = pose.target
+    dst[2] = pose.phase
+    dst[3] = pose.flight
+    dst[4] = pose.member
+    dst[5] = pose.count
+    dst[6] = pose.spread
+    dst[7] = pose.twist
+    dst[8] = 2.0*std.f64.sqrt(pose.phase*(1.0-pose.phase))
+    dst[9] = if n > 0 { geometry[n-1].to_f64() } else { -1.0 }
+    dst[10] = progress
+    dst[11] = level
+    dst[12] = if m > 0 { levels[m-1].to_f64() } else { -1.0 }
+    dst[13] = fade
+    14
+}
+
+test "the native compiler retains typed motion keys and resolves lexical actors in roster order" {
+    let p = Parser { code: "(r) { at 0s show(a) at 1bar morph(b, over: 2bar, twist: -0.5) before drop(last) by 1.5beat abstract(to: 0.9, over: 0.25phrase) at drop(last) explode(into: a, count: 2048, spread: 0.2, over: 1.25beat) after drop(2) by 4beat reassemble(b, over: 2beat) }" }
+    p.next()?
+    p.bind("r", .Surface, 0)?
+    p.bind("a", .Entity, 0)?
+    p.bind("b", .Entity, 0)?
+    p.names[1].form.id = 31
+    p.names[2].form.id = 51
+    let rows: Vec<MotionRow> = []
+    p.motion_keys(mut rows)?
+    let forms: [Form; 2] = [Form { id: 51 }, Form { id: 31 }]
+    resolve_motion(mut rows, forms)?
+    let wire: [f64; 1379] = [0.0; 1379]
+    write_motion(rows, mut wire)
+    let plan = wire[1328..1379]
+    assert valid_motion(plan) && plan[0] == 5.0
+    assert plan[4] == 1.0 && plan[5] == 1.0
+    assert plan[11] == 5.0 && plan[15] == 0.0 && plan[17] == 5.0 && plan[18] == -0.5
+    assert plan[21] == 8.0 && plan[22] == 0.0 && plan[23] == -1.5 && plan[24] == 5.0
+    assert plan[27] == 6.0 && plan[28] == 0.9
+    assert plan[34] == 3.0 && plan[39] == 2048.0 && plan[40] == 0.2
+    assert plan[42] == 2.0 && plan[43] == 4.0 && plan[44] == 4.0
+}
+
+test "motion checks surface, cast, anchors, action and duration units" {
+    for code in [
+        "(a) { at 0beat show(a) }",
+        "(r) {}",
+        "(r) { on drop show(a) }",
+        "(r) { at 0beat show(r) }",
+        "(r) { at 0beat morph(a, over: 1s, twist: 1) }",
+        "(r) { at 1phrase morph(a, over: 2beat, twist: -2.01) }",
+        "(r) { after drop(1) by 0beat show(a) }",
+        "(r) { at 1beat explode(into: a, count: 7, spread: 1.1, over: 1bar) }",
+        "(r) { at 1beat explode(into: a, count: 123.5, spread: 1.1, over: 1bar) }",
+        "(r) { at 1beat explode(into: a, count: 2049, spread: 1.1, over: 1bar) }",
+        "(r) { at 1beat explode(into: a, count: 8, spread: 2.51, over: 1bar) }",
+        "(r) { at 1beat reassemble(a, over: 0beat) }",
+        "(r) { at 1beat abstract(to: 1.1, over: 1bar) }",
+        "(r) { at 1beat abstract(to: 0.7, over: 257beat) }"
+    ] {
+        let p = Parser { code: code.clone() }
+        p.next()?
+        p.bind("r", .Surface, 0)?
+        p.bind("a", .Entity, 0)?
+        let rows: Vec<MotionRow> = []
+        let bad = try p.motion_keys(mut rows)
+        assert bad.is_err()
+    }
+    let missing = try parse(b"score \"x\" { let r: Surface = grooves(ink: ice, ground: midnight) motion(r) { at 0s abstract(to: 1, over: 2bar) } }")
+    assert missing.is_err()
+    let keys: [MotionRow; 1] = [MotionRow { action: 2, target: 999 }]
+    let forms: [Form; 1] = [Form { id: 3 }]
+    let wrong = try resolve_motion(mut keys, forms)
+    assert wrong.is_err()
+}
+
+test "a tempo change inside a morph preserves musical progress and simultaneous abstraction" {
+    let program: [f64; 61] = [
+        6.0,
+        8.0,0.0,0.0, 3.0,2.0,1.0,4.0,0.0,96.0,1.1,
+        4.0,0.0,0.0, 1.0,0.0,0.0,4.0,0.0,0.0,0.0,
+        5.0,1.0,0.0, 2.0,1.0,1.0,5.0,-0.5,0.0,0.0,
+        8.0,1.0,-1.5, 5.0,0.0,0.25,6.0,1.0,0.0,0.0,
+        8.0,2.0,2.0, 4.0,0.0,1.0,5.0,0.0,0.0,0.0,
+        7.0,1.0,0.0, 1.0,4.0,0.0,4.0,0.0,0.0,0.0
+    ]
+    let clock: [f64; 13] = [0.25,4.0,4.0,120.0, 3.0,60.0,2.0, 5.0,180.0,3.0, 7.0,120.0,2.0]
+    let r: [f64; 18] = [0.0; 18]
+    let out: [f64; 14] = [0.0; 14]
+    assert motion_resolve(program, clock, mut r) == 6
+    assert r[0] == 7.0 && r[1] == 13.5 && r[2] == 1.0
+    assert r[3] == 0.25 && r[4] == 0.0 && r[5] == 0.0
+    assert r[6] == 2.25 && r[7] == 4.0 && r[8] == 4.0
+    assert r[9] == 2.25 && r[10] == 4.0 && r[11] == 4.0
+    assert r[12] == 8.0 && r[13] == 15.5 && r[14] == 4.0
+    assert r[15] == -1.0
+    assert motion_at(program, r, -0.5, 3, 0.2, mut out) == 14
+    assert out[0] == 3.0 && out[9] == -1.0 && out[11] == 0.2 && out[12] == -1.0
+    let at = grid_position(clock, 3.5, 0)
+    assert at == 6.0
+    assert motion_at(program, r, at, 3, 0.0, mut out) == 14
+    assert out[0] == 0.0 && out[1] == 1.0 && out[2] == 0.5 && out[7] == -0.5 && out[8] == 1.0
+    assert out[9] == 2.0 && out[10] == 0.5 && out[11] == 0.5 && out[12] == 3.0 && out[13] == 0.5
+    assert motion_at(program, r, 14.0, 3, 0.0, mut out) == 14
+    assert out[0] == 1.0 && out[3] == 0.875 && out[4] == 2.0 && out[5] == 96.0 && out[6] == 1.1
+    assert motion_at(program, r, 15.0, 3, 0.0, mut out) == 14
+    assert out[3] == 1.0 && out[4] == 2.0
+    assert motion_at(program, r, 17.5, 3, 0.0, mut out) == 14
+    assert out[0] == 0.0 && out[3] == 0.5 && out[4] == 2.0 && out[9] == 4.0
+    assert motion_at(program, r, 27.0, 3, 0.0, mut out) == 14
+    assert out[0] == 0.0 && out[3] == 0.0 && out[4] == -1.0 && out[11] == 1.0
+    assert motion_at(program, r, at, 3, 0.0, mut out) == 14
+    assert out[2] == 0.5 && out[11] == 0.5
+}
+
+test "motion sorts per lane, skips shadowed keys and preserves interrupted blends and flight" {
+    let program: [f64; 91] = [
+        9.0,
+        4.0,4.0,0.0, 2.0,0.0,4.0,4.0,-0.5,0.0,0.0,
+        4.0,2.0,0.0, 1.0,6.0,0.0,4.0,0.0,0.0,0.0,
+        4.0,4.0,0.0, 5.0,0.0,4.0,4.0,0.0,0.0,0.0,
+        4.0,0.0,0.0, 1.0,0.0,0.0,4.0,0.0,0.0,0.0,
+        4.0,2.0,0.0, 5.0,0.0,4.0,4.0,1.0,0.0,0.0,
+        0.0,1.0,0.0, 2.0,1.0,4.0,4.0,0.5,0.0,0.0,
+        4.0,8.0,0.0, 3.0,2.0,4.0,4.0,0.0,96.0,1.0,
+        4.0,10.0,0.0, 4.0,0.0,2.0,4.0,0.0,0.0,0.0,
+        8.0,1.0,-16.0, 1.0,7.0,0.0,4.0,0.0,0.0,0.0
+    ]
+    let clock: [f64; 7] = [0.0,4.0,8.0,120.0, 1.0,120.0,2.0]
+    let r: [f64; 27] = [0.0; 27]
+    let out: [f64; 14] = [0.0; 14]
+    assert motion_resolve(program, clock, mut r) == 9
+    assert r[24] == -2.0
+    assert motion_at(program, r, 2.0, 5, 0.0, mut out) == 14
+    assert out[0] == 0.0 && out[1] == 1.0 && out[2] == 0.0 && out[9] == 5.0 && out[12] == 4.0
+    assert motion_at(program, r, 4.0, 5, 0.0, mut out) == 14
+    assert out[0] == 1.0 && out[1] == 0.0 && out[2] == 0.5 && out[11] == 0.5 && out[12] == 2.0
+    assert motion_at(program, r, 6.0, 5, 0.0, mut out) == 14
+    assert out[2] == 0.75 && out[11] == 0.25
+    assert motion_at(program, r, 10.0, 5, 0.0, mut out) == 14
+    assert out[3] == 0.875 && out[4] == 2.0
+    assert motion_at(program, r, 11.0, 5, 0.0, mut out) == 14
+    assert out[3] == 0.4375 && out[4] == 2.0
+    assert motion_at(program, r, 12.0, 5, 0.0, mut out) == 14
+    assert out[3] == 0.0 && out[4] == -1.0
+}
+
+test "all 64 motion keys can be reversed with bounded memory" {
+    let program: [f64; 641] = [0.0; 641]
+    program[0] = 64.0
+    for i in 0..64u64 {
+        let j = 1+10*i
+        program[j] = 4.0
+        program[j+1] = (63-i).to_f64()
+        program[j+3] = 1.0
+        program[j+4] = (i%8).to_f64()
+        program[j+6] = 4.0
+    }
+    let clock: [f64; 4] = [0.0,4.0,4.0,120.0]
+    let r: [f64; 192] = [0.0; 192]
+    let out: [f64; 14] = [0.0; 14]
+    assert motion_resolve(program, clock, mut r) == 64
+    for i in 0..64u64 {
+        assert motion_at(program, r, i.to_f64()+0.1, 0, 0.5, mut out) == 14
+        assert out[9] == (63-i).to_f64() && out[0] == ((63-i)%8).to_f64()
+        assert out[11] == 0.5 && out[12] == -1.0
+    }
+}
+
+test "invalid motion programs, clocks, and frame data cannot partially commit" {
+    let k: [f64; 11] = [1.0,5.0,1.0,0.0,3.0,1.0,4.0,4.0,0.0,8.0,1.0]
+    let clock: [f64; 4] = [0.0,4.0,4.0,120.0]
+    let dst: [f64; 14] = [71.0; 14]
+    let r: [f64; 3] = [1.0,2.0,4.0]
+    assert motion_resolve(k, clock[0..3], mut dst) == 0
+    assert motion_resolve(k[0..10], clock, mut dst) == 0
+    assert motion_resolve(k, clock, mut dst[0..2]) == 0
+    assert motion_at(k, r, 0.0, 1, 0.5, mut dst[0..13]) == 0
+    assert motion_at(k, r, 0.0, 8, 0.5, mut dst) == 0
+    assert motion_at(k, r, 0.0, 1, -0.5, mut dst) == 0
+    r[2] = 0.0
+    assert motion_at(k, r, 2.0, 0, 0.0, mut dst) == 0
+    r[2] = 4.0
+    for i in 0..11u64 {
+        let v = k[i]
+        k[i] = 1e15
+        assert motion_resolve(k, clock, mut dst) == 0
+        assert motion_at(k, r, 2.0, 0, 0.0, mut dst) == 0
+        k[i] = v
+    }
+    for value in dst { assert value == 71.0 }
+}

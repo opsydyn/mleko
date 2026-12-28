@@ -1,3 +1,30 @@
+# Prism · Orbit
+
+[Open Orbit](dist/Orbit.html) · [Compare the screenshots](dist/Orbit-Guide.html) · [Read the score](Orbit.mleko) · [Get the editable project](dist/Orbit.zip) · [Read the motion specification](COMPILER.md#adaptive-3d-motion)
+
+Orbit is a standalone Phase 2 player and editor. Open **Orbit.html** locally in a WebGL 2 browser. No server, account or connection is needed. The stage can flash and move quickly. **Reduce motion** holds the stage still. Preview playback is opt-in.
+
+![Scene studio showing Orbit's first phrase morph and independent abstraction lane](evidence/OrbitMorph.png)
+
+## Try the drop
+
+1. **Start in Motion.** On a wide screen the editor opens paused halfway through the first phrase morph. Otherwise select **Motion**. Click the pink block on **Shape** to see a 144-prism swarm. Select **Go to start** to land on its exact onset. Scrub or play to see the pieces gather into the double iris. Switch on **Audio** to play the recording with the draft.
+2. **Change the recording.** Drop a browser-supported audio file in Motion or click the recording name. The local scan estimates the pulse, changes in tempo, buildups, drops and breakdowns. Genre metadata remains opt-in. The **Inactive** button finds keys with missing sections, collisions or out-of-range times. Orbit's bundled excerpt has no detected breakdown.
+3. **Set the clock.** Select **Beat grid** for beats per bar, bars per phrase, pulse origin and optional BPM lock. The estimated pulse may be an offbeat. Seek to a known downbeat and use **Set here**. These controls also update the grid in **Blends**. Meter and phrase length are authored groupings.
+4. **Edit two lanes.** Drag a block to retime it. Its anchor and unit stay intact. Pull the right edge to resize it. Drag an actor from **Entities** onto a shape block to change the target. Use **+ Key** to add an action. Abstraction is independent, so an entity can fade into particles while changing shape. The last active key holds its result. An explosion remains in flight until another shape key brings it back.
+5. **See the code.** Choose **Source** to select the statement. Change the count, twist, anchor or duration. With the caret in the edited key, select **Scene**. The inspector follows the source. Invalid text leaves the live performance intact. Undo and redo operate on the draft. **Apply project** commits it. Close the editor to see the complete stage with its Milk shader, Taffeta and pearls.
+6. **Save and reopen.** **Save project** downloads Orbit, Ice, Spectrum and Taffeta as editable score files. Open the ZIP with **Open score**. Recordings are not embedded in that project. Reattach one to rebuild the clock.
+
+The preview and Stage use the same Blood pose. The preview has its own camera and isolates the 3D geometry. The Stage adds Milk feedback, linked audio layers and manual controls. Two surfaces can blend at once. If a third shape interrupts a morph, the dominant shape becomes its source. Use successive, non-overlapping morphs to visit three distinct surfaces continuously.
+
+[Full stage at the drop](evidence/OrbitStage.png) · [Mobile inspector](evidence/OrbitPhone.png) · [Native code](engine/motion.blood) · [Build log](evidence/build.log) · [Numerical verification](evidence/motion-reference.json) · [Browser checks](evidence/motion.json) · [Standalone scene test](evidence/motion-starter.json)
+
+## Build and test
+
+This build uses Blood 0.0.19 and Node 24. Run `./build.sh` to compile the WASM module and standalone players, run the tests and compare numerical results with independent calculations. Run `./verify-ui.sh` for the offline UI suites using Python Playwright, Chromium and FFmpeg for the shortened recording. The focused checks are [motion.py](tests/motion.py), [motion-starter.py](tests/motion-starter.py) and [motion-guide.py](tests/motion-guide.py). Generate the gallery with `node tools/motion-report.mjs` after saving the first test's JSON output to `evidence/motion.json`.
+
+The following chapters describe the earlier instruments included in this separate build.
+
 # Prism · Relay
 
 [Launch Relay](dist/Relay.html) · [Compare key moments](dist/Relay-Guide.html) · [Read Relay.mleko](Relay.mleko) · [Download the editable project](dist/Relay.zip) · [Read the language reference](COMPILER.md#adaptive-anchors)

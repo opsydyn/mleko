@@ -1,0 +1,426 @@
+/* Stage time and authored beat coordinates remain visible together. */
+#moTools,
+#moTools label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+#moTools {
+  gap: 14px;
+  color: #c5cfdf;
+}
+#moTools label {
+  cursor: pointer;
+  font:
+    12px Arial,
+    sans-serif;
+}
+#moTools input {
+  accent-color: #f683aa;
+  margin: 0;
+}
+#sceneWorkspace #moSnap {
+  width: 83px;
+  height: 26px;
+  font-size: 12px;
+}
+#sceneWorkspace #moTools button {
+  font: 18px Arial;
+  width: 24px;
+  padding-bottom: 2px;
+}
+#moPosition {
+  color: var(--sea);
+  white-space: pre;
+  font-size: 11px;
+}
+#sceneWorkspace.scMotion #sceneTime {
+  min-width: 55px;
+}
+.scMotion #sceneTimeline {
+  background: linear-gradient(#0f1728, #0a1020);
+}
+.moChart {
+  display: grid;
+  grid-template-columns: 94px minmax(0, 1fr);
+  grid-template-rows: 20px 46px 46px 23px;
+  padding: 10px 24px 9px 17px;
+  gap: 4px 12px;
+  align-items: center;
+  font: var(--mono);
+}
+.moTrack {
+  grid-area: 2/2/5/3;
+  position: relative;
+  display: grid;
+  grid-template-rows: 46px 46px 23px;
+  gap: 4px;
+}
+.moLane {
+  position: relative;
+  background: #b8c5ff09;
+  border-block: 1px solid #bec3ff0b;
+  cursor: crosshair;
+}
+.moRuler {
+  height: 100%;
+  position: relative;
+  font-size: 10px;
+  color: #9daabd;
+  cursor: pointer;
+}
+.moRuler span {
+  position: absolute;
+  transform: translateX(-20%);
+  pointer-events: none;
+}
+.moTick,
+.moNeedle {
+  top: 0;
+  bottom: 0;
+  position: absolute;
+  pointer-events: none;
+  width: 1px;
+  background: #d2e7ff0e;
+}
+.moBar {
+  background: #d2e7ff20;
+}
+.moNeedle {
+  background: #ffe5cb;
+  box-shadow: 0 0 6px #ffb38980;
+  z-index: 6;
+}
+.moNeedle::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: -4px;
+  border: 5px solid transparent;
+  border-top: 7px solid #ffe4c8;
+}
+.moLabel {
+  color: #ffd9c8;
+  font: 600 13px Arial;
+}
+.moLabel:nth-child(4) {
+  color: var(--sea);
+}
+.moLabel:nth-child(5) {
+  color: #99a5c1;
+  font-size: 12px;
+}
+#sceneWorkspace .moCount {
+  text-align: left;
+  color: #ffbe87;
+  font:
+    11px Consolas,
+    monospace;
+}
+#sceneWorkspace .moCount:disabled {
+  color: #889bb7;
+}
+#sceneWorkspace .moBlock,
+#sceneWorkspace .moSection {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+}
+#sceneWorkspace .moBlock {
+  color: var(--tone);
+  min-width: 13px;
+  border: 1px solid color-mix(in srgb, var(--tone) 56%, transparent);
+  background: linear-gradient(
+    112deg,
+    color-mix(in srgb, var(--tone) 30%, #131825),
+    color-mix(in srgb, var(--tone) 10%, #131825)
+  );
+  padding: 0;
+  border-radius: 4px;
+  text-align: left;
+  touch-action: none;
+  cursor: grab;
+  display: flex;
+  align-items: center;
+}
+#sceneWorkspace .moBlock:hover {
+  filter: brightness(1.3);
+  z-index: 4;
+}
+#sceneWorkspace .moBlock[aria-pressed='true'] {
+  border-color: #fff1dc;
+  box-shadow: 0 0 10px #fff3;
+  z-index: 3;
+  color: #fff1dc;
+}
+#sceneWorkspace .moBlock[data-status='shadowed'] {
+  opacity: 0.5;
+  border-style: dashed;
+}
+.moName {
+  font: 600 12px Arial;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-inline: 11px 6px;
+  pointer-events: none;
+}
+.moGem {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  background: var(--tone);
+  transform: translateX(-55%) rotate(45deg);
+  border: 1px solid #131828;
+  pointer-events: none;
+}
+.moEnd {
+  position: absolute;
+  right: 0;
+  width: 8px;
+  top: 0;
+  bottom: 0;
+  cursor: ew-resize;
+}
+.moEnd::after {
+  content: '';
+  position: absolute;
+  top: 28%;
+  bottom: 28%;
+  right: 2px;
+  border-right: 2px solid currentColor;
+  opacity: 0.65;
+}
+.moAbstract svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  stroke: #80dddac9;
+  fill: none;
+  stroke-width: 1.75;
+}
+.moAbstract polyline {
+  vector-effect: non-scaling-stroke;
+}
+#sceneWorkspace .moAbstract .moBlock {
+  top: 11px;
+  bottom: 11px;
+  background: #113646cf;
+  border-radius: 3px;
+}
+#sceneWorkspace .moAbstract .moName {
+  font: 11px monospace;
+}
+#sceneWorkspace .moSection {
+  top: 0;
+  bottom: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  border-left: 2px solid currentColor;
+  text-align: left;
+  padding-left: 7px;
+  font: 11px monospace;
+  color: #91d7ff;
+  background: #91d7ff14;
+}
+#sceneWorkspace .moSection.drop {
+  color: #ff916c;
+  background: #ff916c14;
+}
+#sceneWorkspace .moSection.breakdown {
+  color: #c8a9ff;
+  background: #c8a9ff14;
+}
+#sceneWorkspace.scMotion .scField {
+  margin-block: 5px 0;
+}
+#sceneWorkspace.scMotion .scField select,
+#sceneWorkspace.scMotion .scField input {
+  height: 28px;
+}
+#sceneWorkspace.scMotion #sceneInspector h3 {
+  margin-bottom: 9px;
+}
+#sceneWorkspace.scMotion .scActions {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+@media (max-width: 1280px) {
+  nav {
+    gap: 14px;
+    padding-inline: 14px;
+  }
+  nav #tools {
+    gap: 13px;
+  }
+}
+@media (max-width: 1050px) {
+  nav {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 12px;
+  }
+}
+@media (max-width: 940px) {
+  #moPosition,
+  #moTools label span {
+    display: none;
+  }
+  #moTools {
+    gap: 7px;
+  }
+  #sceneWorkspace .scTop .patchSwitch button {
+    padding-inline: 7px;
+    font-size: 11px;
+  }
+  #sceneOrbit {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  #sceneWorkspace .scTop {
+    inset: 8px 7px auto;
+    gap: 2px;
+  }
+  #moZoomOut,
+  #moZoomIn {
+    display: none;
+  }
+  #sceneWorkspace #moSnap {
+    width: 62px;
+    font-size: 10px;
+    padding-left: 4px;
+  }
+  #moTools label {
+    font-size: 10px;
+    gap: 3px;
+  }
+  #sceneWorkspace.scMotion #sceneTime {
+    min-width: 0;
+  }
+  .moChart {
+    grid-template-columns: 74px 1fr;
+    padding-left: 10px;
+  }
+  #sceneWorkspace.scMotion #sceneInspector h3 {
+    font-size: 18px;
+  }
+}
+@media (max-width: 440px) {
+  #sceneWorkspace.scMotion #sceneTransport {
+    gap: 4px;
+    padding-inline: 5px;
+  }
+  #sceneWorkspace.scMotion #sceneSeek {
+    margin-inline: 0;
+  }
+  #sceneWorkspace .scTop .patchSwitch button {
+    padding-inline: 6px;
+  }
+  #moTools {
+    gap: 4px;
+  }
+}
+@media (max-height: 770px) and (min-width: 736px) {
+  .moChart {
+    grid-template-rows: 16px 34px 34px 20px;
+    gap: 3px 12px;
+    padding-block: 5px;
+  }
+  .moTrack {
+    grid-template-rows: 34px 34px 20px;
+    gap: 3px;
+  }
+  #sceneWorkspace .moAbstract .moBlock {
+    top: 6px;
+    bottom: 6px;
+  }
+}
+body:has(#modules.scening[open] .scMotion) #genreBar {
+  display: none;
+}
+#motionOpen {
+  color: #b4a1ff;
+}
+#sceneWorkspace #moAudio:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 38%;
+  padding: 7px 10px;
+  color: #90e7e1;
+  background: #0d1523dc;
+  border: 1px solid #fff2;
+  border-radius: 20px;
+  font: 12px Arial;
+}
+#moAudio span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#moAudio svg {
+  flex: none;
+}
+.moName {
+  min-width: 0;
+}
+#sceneWorkspace .moAbstract .moName {
+  padding-inline: 7px 3px;
+}
+@media (min-width: 951px) and (max-width: 1310px) {
+  #mixTools {
+    gap: 9px;
+  }
+  #mixTools svg {
+    display: none;
+  }
+}
+@media (max-width: 1000px) {
+  #moAudio span {
+    display: none;
+  }
+  #sceneWorkspace #moAudio:not([hidden]) {
+    padding: 5px;
+  }
+}
+@media (max-width: 740px) {
+  nav {
+    gap: 0;
+    justify-content: space-evenly;
+  }
+  nav [data-score] {
+    flex-basis: 18%;
+    font-size: 11px;
+    height: 29px;
+  }
+  nav [data-score='Midway'] {
+    flex-basis: 26%;
+  }
+  nav [data-score='Taffeta'],
+  nav [data-score='Duet'] {
+    flex-basis: 16%;
+  }
+  #genreBar #mixTools {
+    gap: 7px;
+  }
+}
+@media (max-width: 365px) {
+  #genreBar #mixTools button {
+    font-size: 10px;
+  }
+  nav [data-score='Midway'] {
+    font-size: 10px;
+  }
+}
+@media (min-width: 736px) and (max-width: 940px) {
+  #sceneWorkspace .scTop {
+    inset: 8px 4px auto;
+    gap: 1px;
+  }
+  #sceneWorkspace .scTop .patchSwitch button {
+    font-size: 10px;
+    padding-inline: 4px;
+  }
+}

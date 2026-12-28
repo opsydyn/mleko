@@ -155,7 +155,7 @@ export function createScoreStudio({
     if (text.length > 65536) code.textContent = text;
     else {
       const tokens =
-        /#[^\r\n]*|"[^"\r\n]*"|\b(?:score|source|import|from|with|let|bind|on|as|entity|repeat|conduct|choreograph|envelope|styles|grid|beats|bars|origin|tempo|auto|before|after|by|last|at|mix|curve|linear|smooth|hold|attack|release|amount|neutral|trance|techno|metal|buildup|drop|breakdown)\b|\b[A-Z]\w*\b|\b\d+(?:\.\d+)?(?:beat|bar|phrase|bpm|ms|samples|s)?\b/g;
+        /#[^\r\n]*|"[^"\r\n]*"|\b(?:score|source|import|from|with|let|bind|on|as|entity|repeat|conduct|choreograph|motion|show|morph|explode|reassemble|abstract|over|into|twist|to|spread|count|envelope|styles|grid|beats|bars|origin|tempo|auto|before|after|by|last|at|mix|curve|linear|smooth|hold|attack|release|amount|neutral|trance|techno|metal|buildup|drop|breakdown)\b|\b[A-Z]\w*\b|\b\d+(?:\.\d+)?(?:beat|bar|phrase|bpm|ms|samples|s)?\b/g;
       const fragment = document.createDocumentFragment();
       let offset = 0;
       for (const match of text.matchAll(tokens)) {
@@ -382,7 +382,11 @@ export function createScoreStudio({
   function open(next = modes.code) {
     if (next === modes.blends && blendMode.hidden) return;
     const caret =
-      panel.open && next === modes.blends && view === modes.code && draft && path === entry()
+      panel.open &&
+      (next === modes.blends || next === modes.scene) &&
+      view === modes.code &&
+      draft &&
+      path === entry()
         ? editor.selectionStart
         : null;
     if (!panel.open) panel.show();
@@ -390,6 +394,7 @@ export function createScoreStudio({
     if (!draft) begin(current());
     else if (!result) check();
     else choose(path);
+    if (view === modes.scene && caret !== null && result?.ok) scene.selectSource(caret);
     if (view === modes.blends) {
       if (caret !== null) blend.selectSource(caret);
       view.target.focus({ preventScroll: true });
@@ -549,5 +554,10 @@ export function createScoreStudio({
     open(modes.blends);
     if (index >= 0) blend.select(index);
   }
-  return { sync, pending, conflict, openTimeline, agents: scene.agents };
+  function openMotion() {
+    open(modes.scene);
+    scene.openMotion();
+  }
+  $('motionOpen').onclick = openMotion;
+  return { sync, pending, conflict, openTimeline, openMotion, agents: scene.agents };
 }
