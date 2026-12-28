@@ -85,3 +85,7 @@ Choose **Command** in the header or open the player with `#command`. This create
 The workload profile counts events per source agent. Error review counts reported errors. Dependency audit uses the Blood/WASM dependency graph at each event timestamp, weighting elapsed milliseconds by the number of direct and indirect dependents. Scores overlap along chains and should not be summed as wall time. A review consumes a finished report and computes its total and leading contributor.
 
 The scheduler runs on the browser thread in cooperative batches, so background tab throttling can slow it down. It accepts only the built-in report operations. There is no shell, external model invocation or control channel to Codex or a remote agent. The existing bridge stays read-only.
+
+## Synapse Relay
+
+[Relay setup and agent protocol](relay/README.md) covers the separate, opt-in provider console. Run `npm run synapse:relay` after building and use its private local URL.

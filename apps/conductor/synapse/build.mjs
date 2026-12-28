@@ -21,3 +21,12 @@ const html=text('index.html').replace('WORDMARK',()=>text('../assets/wordmark.sv
   .replace('/*STYLE*/',()=>text('style.css')).replace('/*JS*/',()=>(notice+outputFiles[0].text).replace(/<\/script/gi,'<\\/script'));
 mkdirSync('../dist',{recursive:true});write('../dist/Synapse.html',html);
 console.log('Built standalone Synapse.html',html.length);
+const relay=await build({
+  absWorkingDir:process.cwd(),entryPoints:['relay/app.mjs'],bundle:true,format:'iife',platform:'browser',target:'es2022',
+  minify:true,write:false,define:{WASM:JSON.stringify(read('synapse.wasm').toString('base64')),SCORE:JSON.stringify(text('Synapse.mleko'))}
+});
+const page=text('relay/index.html').replace('WORDMARK',()=>text('../assets/wordmark.svg'))
+  .replace('/*STYLE*/',()=>text('style.css')+text('relay/style.css'))
+  .replace('/*JS*/',()=>relay.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'));
+write('../dist/Relay.html',page);
+console.log('Built Relay.html',page.length);

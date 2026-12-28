@@ -12,6 +12,8 @@
     "synapse:engine": "sh synapse/build-engine.sh",
     "synapse:test": "node --test --test-isolation=none tests/synapse.test.mjs && python3 -B tests/synapse.py",
     "synapse": "node synapse/bridge.mjs",
+    "synapse:relay:test": "node --test --test-isolation=none tests/relay.test.mjs && python3 -B tests/relay.py",
+    "synapse:relay": "node synapse/relay/server.mjs",
     "start": "python3 -m http.server 8765 --bind 127.0.0.1 --directory dist"
   }
 }

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Synapse Relay · Mleko</title><style>/*STYLE*/</style></head>
+<body class="command">
+<header><div class="brand">WORDMARK</div><b>Synapse Relay</b><span class="tech">BLOOD / WASM</span>
+<nav><button id="still">Still</button><button id="save">Save activity</button></nav></header>
+<main>
+<section id="view" aria-label="Agent network">
+<canvas id="space" aria-label="Choose an agent"></canvas>
+<div class="caption"><div class="micro"><i></i><span id="mode">CONNECTING</span></div><h1 id="title">Agent network</h1></div>
+<div class="legend"><span>01 &nbsp; Outline</span><span>02 &nbsp; Draft</span><span>03 &nbsp; Final</span></div>
+</section>
+<aside id="console">
+<div class="topline"><h2>Agents</h2><span class="micro" id="count"></span></div>
+<div id="pool"></div>
+<section id="station" hidden>
+<div class="topline"><strong id="operator"></strong><span id="state"></span></div>
+<p id="provider"></p>
+<progress id="progress" max="1" value="0"></progress>
+<div id="compose">
+<label for="brief">Task brief</label>
+<textarea id="brief" maxlength="8000" placeholder="Describe the work and expected deliverable…"></textarea>
+<button id="assign">Assign work</button>
+<p>Starts up to three model calls. Provider charges may apply.</p></div>
+<div id="actions"><button id="pause">Pause after step</button><button id="resume">Resume</button>
+<button id="redirect">Redirect task</button><button id="cancel">Cancel task</button></div>
+<p id="hint"></p>
+<div id="finished"><button id="download">Save result</button><button id="release">Clear result</button><pre id="result"></pre></div>
+</section>
+<p id="notice" role="status"></p>
+</aside>
+</main>
+<footer><div id="commandBar"><span>LOCAL RELAY</span><strong id="sourceTrace">No model calls until you assign work</strong><span id="latest"></span></div></footer>
+<dialog id="confirm"><h2 id="question"></h2><p id="details"></p>
+<div class="actions"><button id="back">Back</button><button id="accept">Confirm</button></div></dialog>
+<script>/*JS*/</script></body></html>
