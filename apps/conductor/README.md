@@ -1,3 +1,40 @@
+# Mleko · Refrain · Echo
+
+[Standalone player](dist/Echo.html) · [Compare the test recording](dist/Echo-Compare.html) · [Editable project](dist/Echo.zip) · [Score](Echo.mleko) · [Language reference](COMPILER.md#follow)
+
+Open the standalone player offline in a WebGL 2 browser. It starts paused. The visuals can flash. Use **Reduce motion** to hold Stage still. This experiment is separate from the main app.
+
+![A phrase before and after a combined edit](evidence/EchoComparison.png)
+
+## Try it
+
+1. In **Motion → Refrain → Follow**, pick a return. **Original** and **Return** show the same position in the phrase. Each line joins corresponding beats. Open **Evolution** to see which rules changed the scene and taps.
+2. Drop a browser-decodable audio file onto Motion. The engine uses local PCM and ignores metadata for matching. Give the recording time to scan. Large files need enough memory for the decoded audio and the search can pause the interface.
+3. Adjust tempo, key and arrangement limits, or change span, step and similarity under **Settings**. If you get too many similar passages, try a longer span or a higher threshold. **Source** takes you to the same rules in the editor. Use **Apply project** to update Stage. **Save project** exports the score and three imports for **Open score**.
+4. Close the editor. In **Pearls → Takes**, press **Record** and tap pads or keys 1–9 during playback. Stop recording. Keep **As played** for a take recorded in a source phrase or link the first tap to a chosen source. Check **Recall** and play through a return. Save takes separately. The source take and manual replay stay unchanged. Current pad contents determine what you hear.
+
+The built-in track is the original Night Current. The comparison uses temporary edits of that recording in a controlled test. The test supplies only decoded audio to the detector. The proof page includes its measurements and screenshots.
+
+## Verify
+
+Use Blood 0.0.19, Node 24, FFmpeg with rubberband, Chromium and Python Playwright. The optional checks below run with muted playback or in memory.
+
+```sh
+./build.sh
+mkdir -p evidence
+node tools/check-chroma.mjs > evidence/echo-chroma.json
+node tools/check-echo.mjs > evidence/echo-audio.json
+python3 -B tests/echo-gestures.py > evidence/echo-gestures.json
+python3 -B tests/follow-editor.py > evidence/echo-editor.json
+node tools/echo-report.mjs
+```
+
+[Build log](evidence/echo-build.log) · [Pitch sweep](evidence/echo-chroma.json) · [Audio trials](evidence/echo-audio.json) · [Browser sampler](evidence/echo-gestures.json) · [Editor](evidence/echo-editor.json)
+
+The remaining chapters and earlier evidence describe previous prototypes.
+
+---
+
 # Mleko · Refrain · Variations
 
 [Open Variations](dist/Variations.html) · [Watch the silent comparison](dist/Variations.mp4) · [Compare four poses](dist/Variations-Compare.html) · [Visual guide](dist/Variations-Guide.html) · [Editable project](dist/Variations.zip) · [Score](Variations.mleko) · [Language reference](COMPILER.md#variations)

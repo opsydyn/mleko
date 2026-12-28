@@ -9,8 +9,29 @@ struct Refrain {
     fade: f64 = 0.0
     gestures: f64 = 0.0
     gain: f64 = 0.0
+    following: bool = false
+    tempo: f64 = 0.0
+    key: f64 = 0.0
+    arrangement: f64 = 0.0
     evolving: bool = false
-    coefficients: [f64; 35] = [0.0; 35]
+    coefficients: [f64; 56] = [0.0; 56]
+}
+
+// The key tolerance is an unsigned distance on the pitch-class circle.
+// A zero tolerance is meaningful and distinct from omitting follow.
+fn Parser.follow(mut p: Parser, mut r: Refrain) fails { Problem } {
+    p.expect("(")?
+    p.argument("tempo")?
+    r.tempo = p.number(0.0,0.5,false)?
+    p.expect(",")?
+    p.argument("key")?
+    r.key = p.number(0.0,6.0,true)?
+    p.expect("st")?
+    p.expect(",")?
+    p.argument("arrangement")?
+    r.arrangement = p.number(0.0,1.0,false)?
+    p.expect(")")?
+    r.following = true
 }
 
 fn Parser.refrain(mut p: Parser) -> Refrain fails { Problem } {
@@ -48,8 +69,10 @@ fn Parser.refrain(mut p: Parser) -> Refrain fails { Problem } {
     p.argument("gain")?
     r.gain = p.number(0.0,1.0,false)?
     p.expect(")")?
+    if p.take("follow")? { p.follow(mut r)? }
     if p.take("evolve")? {
-        p.evolution(mut r.coefficients)?
+        let size = if r.following { 56u64 } else { 35u64 }
+        p.evolution(mut r.coefficients[0..size])?
         r.evolving = true
     }
     p.expect("}")?
@@ -66,7 +89,14 @@ fn write_refrain(r: Refrain, mut plan: [f64]) {
     plan[1975] = r.gain
     if r.evolving {
         plan[1976] = 1.0
-        for i in 0..35 { plan[1977+i] = r.coefficients[i] }
+        let size = if r.following { 56u64 } else { 35u64 }
+        for i in 0..size { plan[1977+i] = r.coefficients[i] }
+    }
+    if r.following {
+        plan[2033] = 1.0
+        plan[2034] = r.tempo
+        plan[2035] = r.key
+        plan[2036] = r.arrangement
     }
 }
 
@@ -93,6 +123,46 @@ test "Refrain owns a typed Track and beat units" {
     p.bind("song", .Track, 0)?
     let r = p.refrain()?
     assert r.span == 8.0 && r.step == 4.0 && r.mix == 1.0 && r.gestures == 1.0 && r.fade == 1.0
+    assert !r.following
+}
+
+test "follow compiles tuning and the eight-column evolution program" {
+    let p = Parser { code: "(song, span: 8beat, step: 4beat, threshold: 0.7) { visuals(mix: 1, fade: 1beat) gestures(mode: recorded, gain: 0.8) follow(tempo: 0.3, key: 6st, arrangement: 0.5) evolve { turn <- tempo * 0.5turn hue <- visits * 0.1turn + transpose * 0.5turn shift <- transpose * 6pad swing <- tempo * 0.125beat pressure <- energy * 0.5 - arrangement * 1 } }" }
+    p.next()?
+    p.bind("song", .Track, 0)?
+    let r = p.refrain()?
+    assert r.following && r.evolving && p.at == p.code.len()
+    let plan: [f64;2037] = [0.0;2037]
+    write_refrain(r, mut plan)
+    assert plan[2033] == 1.0 && plan[2034] == 0.3 && plan[2035] == 6.0 && plan[2036] == 0.5
+    assert plan[1976] == 1.0 && plan[1982] == 0.5 && plan[2032] == -1.0
+    let out: [f64;7] = [0.0;7]
+    assert evolve(plan[1977..2033],[2.0,0.5,0.0,0.0,0.0,0.25,-0.5,0.75],mut out) == 7
+    assert out[0] == 0.125 && out[1] == 0.2-0.25 && out[4] == -3.0
+    assert out[5] == 0.03125 && out[6] == -0.5
+}
+
+test "follow checks tolerance units and ranges including zero" {
+    let r = Refrain {}
+    let z = Parser { code: "(tempo: 0, key: 0st, arrangement: 0)" }
+    z.next()?
+    z.follow(mut r)?
+    assert r.following && r.tempo == 0.0 && r.key == 0.0 && r.arrangement == 0.0
+    for code in [
+        "(tempo: 0.51, key: 3st, arrangement: 0)",
+        "(tempo: 0.5beat, key: 3st, arrangement: 0)",
+        "(tempo: 0.5, key: 7st, arrangement: 0)",
+        "(tempo: 0.5, key: 3, arrangement: 0)",
+        "(tempo: 0.5, key: 3.5st, arrangement: 0)",
+        "(tempo: 0.5, key: 3pad, arrangement: 0)",
+        "(tempo: 0.5, key: 3st, arrangement: -1)",
+        "(tempo: 0.5, key: 3st, arrangement: 1.1)"
+    ] {
+        let p = Parser { code: code.clone() }
+        p.next()?
+        let bad = try p.follow(mut r)
+        assert bad.is_err()
+    }
 }
 
 test "Recall advances in source beats and fades symmetrically" {

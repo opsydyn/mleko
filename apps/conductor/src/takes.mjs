@@ -111,10 +111,11 @@ export function createTakeModel() {
     let cached, varied;
     function tapsFor(phrase) {
       const { match, offsets } = phrase;
-      if (!match.evolution) return offsets;
+      if (!match.evolution && !match.alignment) return offsets;
       if (cached === phrase) return varied;
       varied = offsets.map(({ key, delta, pressure }) => {
         const tap = varyTap({ key, delta, pressure }, match);
+        if (!match.evolution) return tap;
         const variation = { visit: match.evolution.inputs.visits, original: key,
           swing: tap.delta - delta };
         return { ...tap, variation };
@@ -137,10 +138,10 @@ export function createTakeModel() {
         }
         for (let i = lo; i < phrases.length && phrases[i].match.start + origin < stop; i++) {
           const { match } = phrases[i];
-          for (const { key, pressure, delta, variation } of tapsFor(phrases[i])) {
+          for (const { key, pressure, delta, variation, alignedTime } of tapsFor(phrases[i])) {
             if (pressure <= 0) continue;
-            const beat = match.at + delta;
-            const at = grid.secondsAt(beat) + origin;
+            const beat = alignedTime == null ? match.at + delta : grid.beatAt(alignedTime);
+            const at = (alignedTime ?? grid.secondsAt(beat)) + origin;
             if (at >= stop) break;
             if (at >= begin) {
               const hit = { key, pressure, beat, at };

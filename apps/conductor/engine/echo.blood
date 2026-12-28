@@ -1,0 +1,543 @@
+namespace mleko
+
+// Refrain Follow. Search elapsed time independently of the beat tracker.
+// Each 50 ms row contains full/low/high RMS, a zero-mean unit pitch vector,
+// strongest pitch and two smoothed contours used only by the shortlist.
+fn echo_features(hops: [f32], pitch: [f32], mut rows: [f64]) -> bool {
+    let count = rows.len()/18
+    let frames = hops.len()/3
+    for f in 0..count {
+        let b = f*18
+        for k in 0..3u64 {
+            let energy = 0.0
+            let stop = std.num.min(f*5+5,frames)
+            for j in f*5..stop {
+                let v = hops[k*frames+j].to_f64()
+                if !(v >= 0.0 && v <= 1e15) { return false }
+                energy += v*v
+            }
+            rows[b+k] = std.f64.sqrt(energy/(stop-f*5).to_f64())
+        }
+        let mean = 0.0
+        let peak = 0u64
+        for k in 0..12u64 {
+            let value = pitch[f*12+k].to_f64()
+            if !(value >= 0.0 && value <= 1.001) { return false }
+            if value > pitch[f*12+peak].to_f64() { peak = k }
+            mean += value/12.0
+        }
+        let norm = 0.0
+        for k in 0..12u64 {
+            let x = pitch[f*12+k].to_f64()-mean
+            rows[b+3+k] = x
+            norm += x*x
+        }
+        let valid = norm > 0.025 && rows[b] > 0.00003
+        let scale = if valid { 1.0/std.f64.sqrt(norm) } else { 0.0 }
+        for k in 0..12u64 { rows[b+3+k] *= scale }
+        rows[b+15] = if valid { peak.to_f64() } else { -1.0 }
+    }
+    for f in 0..count {
+        let first = f-std.num.min(1u64,f)
+        let end = std.num.min(count,f+2)
+        for k in 0..2u64 {
+            let sum = 0.0
+            for j in first..end { sum += rows[j*18+k*2] }
+            rows[f*18+16+k] = sum/(end-first).to_f64()
+        }
+    }
+    true
+}
+
+fn echo_corr(x: f64, y: f64, xx: f64, yy: f64, xy: f64, n: f64) -> f64 {
+    let a = n*xx-x*x
+    let b = n*yy-y*y
+    if a < 1e-16 || b < 1e-16 || a < 0.0005*x*x || b < 0.0005*y*y { return 0.0 }
+    std.num.clamp((n*xy-x*y)/std.f64.sqrt(a*b),-1.0,1.0)
+}
+
+// Sample sixteen landmarks on each duration hypothesis. Vote on a
+// *single* rotation across landmarks so a changed key survives pruning.
+fn echo_fast(data: [f64], source: [f64], start: u64, length: u64) -> f64 {
+    let votes: [u64;12] = [0;12]
+    let high = 0u64
+    let a = 0.0
+    let aa = 0.0
+    let ab = 0.0
+    let h = 0.0
+    let hh = 0.0
+    let hi = 0.0
+    for j in 0..16u64 {
+        let b = 18*(start+((2*j+1)*length)/32)
+        let x = data[b+16]
+        let y = data[b+17]
+        a += x
+        aa += x*x
+        ab += x*source[3*j]
+        h += y
+        hh += y*y
+        hi += y*source[3*j+1]
+        if data[b+15] >= 0.0 && source[j*3+2] >= 0.0 {
+            let k = (data[b+15].to_u64()+12-source[j*3+2].to_u64())%12
+            votes[k] += 1
+            high = std.num.max(high,votes[k])
+        }
+    }
+    let amp = echo_corr(a,source[48],aa,source[49],ab,16.0)
+    let air = echo_corr(h,source[50],hh,source[51],hi,16.0)
+    let rhythm = 0.55*amp+0.45*air
+    let harmonic = (high.to_f64()-3.0)/13.0
+    std.num.max(0.8*rhythm+0.2*harmonic,0.23*rhythm+0.77*harmonic)
+}
+
+// Use the full contours on the shortlist. Removing the temporal average of
+// each pitch class discounts a continuous new backing layer and pedal tones.
+// A single shifted pitch sequence must explain the entire return.
+@derive(Copy)
+struct EchoFit {
+    quality: f64 = 0.0
+    rhythm: f64 = 0.0
+    harmony: f64 = 0.0
+    difference: f64 = 0.0
+    shift: u64 = 0
+    tonal: bool = false
+}
+
+fn echo_fit(data: [f64], a: u64, n: u64, b: u64, m: u64, tolerance: f64) -> EchoFit {
+    let samples = std.num.min(96u64,std.num.min(n,m))
+    let count = samples.to_f64()
+    let x: [f64;15] = [0.0;15]
+    let y: [f64;15] = [0.0;15]
+    let xx: [f64;3] = [0.0;3]
+    let yy: [f64;3] = [0.0;3]
+    let xy: [f64;3] = [0.0;3]
+    let cross: [f64;12] = [0.0;12]
+    let na: f64 = 0.0
+    let nb: f64 = 0.0
+    let active = 0u64
+    for i in 0..samples {
+        let u = 18*(a+((2*i+1)*n)/(2*samples))
+        let v = 18*(b+((2*i+1)*m)/(2*samples))
+        if data[u] > 0.00006 && data[v] > 0.00006 { active += 1 }
+        for k in 0..15u64 {
+            x[k] += data[u+k]
+            y[k] += data[v+k]
+        }
+        for k in 0..3u64 {
+            xx[k] += data[u+k]*data[u+k]
+            yy[k] += data[v+k]*data[v+k]
+            xy[k] += data[u+k]*data[v+k]
+        }
+        if data[u+15] >= 0.0 { na += 1.0 }
+        if data[v+15] >= 0.0 { nb += 1.0 }
+        for k in 0..12u64 {
+            let value = data[u+3+k]
+            for r in 0..12u64 { cross[r] += value*data[v+3+(k+r)%12] }
+        }
+    }
+    let fit = EchoFit {}
+    if active*5 < samples*3 || x[0]*x[0] < 0.25*xx[0]*count ||
+       y[0]*y[0] < 0.25*yy[0]*count { return fit }
+    let total = 0.0
+    let best = 0.0
+    let worst = 1.0
+    for k in 0..3u64 {
+        let c = echo_corr(x[k],y[k],xx[k],yy[k],xy[k],count)
+        total += c
+        best = std.num.max(best,c)
+        worst = std.num.min(worst,c)
+    }
+    let mean = total/3.0
+    let rhythm = std.num.clamp(mean+tolerance*(mean-worst)*0.43,0.0,1.0)
+    fit.rhythm = rhythm
+    let power = std.f64.sqrt(na*nb)
+    for k in 3..15u64 {
+        na -= x[k]*x[k]/count
+        nb -= y[k]*y[k]/count
+    }
+    let variation = std.f64.sqrt(std.num.max(0.0,na*nb))
+    let next = -1.0
+    if power > 0.45*count && variation > 0.075*count {
+        for r in 0..12u64 {
+            let base = 0.0
+            for k in 0..12u64 { base += x[k+3]*y[3+(k+r)%12] }
+            let sequence = (cross[r]-base/count)/variation
+            let similarity = 0.78*sequence+0.22*cross[r]/power
+            if similarity > fit.harmony {
+                next = fit.harmony
+                fit.harmony = std.num.min(1.0,similarity)
+                fit.shift = r
+            } else { next = std.num.max(next,similarity) }
+        }
+        fit.tonal = fit.harmony >= 0.22 && fit.harmony-next >= 0.065
+    }
+    if !fit.tonal { fit.shift = 0 }
+    let harmonic = fit.harmony
+    // Allow one view of the phrase to become weaker under a changed
+    // arrangement. The other view must still supply positive evidence.
+    let mix = 0.48*rhythm+0.52*harmonic
+    let strong = std.num.max(rhythm,harmonic)
+    let score = mix + tolerance*0.58*(strong-mix)
+    if power < 0.45*count || variation < 0.075*count {
+        score = rhythm*0.94
+    }
+    // Difference reflects disagreement between the band contours and
+    // pitch evidence after removing gain, stretching and transposition.
+    fit.difference = std.num.clamp(0.55*(1.0-mean)+0.25*(best-worst)+0.2*(1.0-harmonic),0.0,1.0)
+    if score > 0.999999 { fit.quality = 1.0 }
+    else { fit.quality = std.num.clamp(score,0.0,1.0) }
+    fit
+}
+
+@derive(Copy)
+struct EchoPolicy {
+    tempo: f64
+    key: u64
+    tolerance: f64
+    threshold: f64
+}
+
+// Search starts off the grid and between bar lines. Reserve one finalist
+// per small neighbourhood, then refine both endpoints at 50 ms resolution.
+fn echo_search(data: [f64], grid: [f64], source: u64, span: u64,
+               policy: EchoPolicy, mut best: [f64]) {
+    let count = data.len()/18
+    let a = (grid[source]*20.0+0.5).to_u64()
+    let end = (grid[source+span]*20.0+0.5).to_u64()
+    if end < a+16 || end >= count { return }
+    let n = end-a
+    let base = n.to_f64()
+    let shortest = std.num.max(12u64,(base/(1.0+policy.tempo)-0.0000001).ceil().to_u64())
+    let longest = std.num.min(count-end,(base/(1.0-policy.tempo)+0.0000001).to_u64())
+    if shortest > longest { return }
+    let wave: [f64;52] = [0.0;52]
+    for j in 0..16u64 {
+        let row = 18*(a+((2*j+1)*n)/32)
+        for k in 0..2u64 {
+            let value = data[row+16+k]
+            wave[3*j+k] = value
+            wave[48+2*k] += value
+            wave[49+2*k] += value*value
+        }
+        wave[3*j+2] = data[row+15]
+    }
+    if wave[48] < 0.001 || wave[48]*wave[48] < 4.0*wave[49] { return }
+    let block = std.num.max(8u64,n/3)
+    let scale = std.num.clamp(n/24,2u64,6u64)
+    let stride = if count > 9000 { 3u64 } else { 2u64 }
+    // Retain a bounded recent history for long recordings. Earlier originals
+    // still get to search the entire track at a sparser source cadence.
+    let limit = if source%32 == 0 { count } else { std.num.min(count,end+9000) }
+    let first = end
+    while first+shortest <= limit {
+        let stop = std.num.min(limit-shortest+1,first+block)
+        let top = 0.0
+        let peak = first
+        let length = shortest
+        let m = shortest
+        loop {
+            let b = first
+            while b < stop && b+m <= limit {
+                let rank = echo_fast(data,wave,b,m)
+                if rank > top {
+                    top = rank
+                    peak = b
+                    length = m
+                }
+                b += stride
+            }
+            if m == longest { break }
+            let next = std.num.min(m+scale,longest)
+            m = if m < n && next > n { n } else { next }
+        }
+        first += block
+        if top < 0.34 { continue }
+        let rank: f64 = 0.0
+        let fit = EchoFit {}
+        let at = peak
+        let size = length
+        // Refine on the full pitch-class and dynamic sequences. Try the
+        // coarse optimum first, pruning chance contour coincidences.
+        let radius = scale/2+1
+        for pass in 0..2u64 {
+            if pass == 1 && (rank >= 0.99999 || (rank < policy.threshold-0.29 && top < 0.64)) { break }
+            let dt = if pass == 0 { 0u64 } else { 2u64 }
+            let dl = if pass == 0 { 0u64 } else { radius }
+            for b in std.num.max(end,peak-dt)..peak+dt+1 {
+                for size_try in std.num.max(shortest,length-dl)..std.num.min(length+dl,longest)+1 {
+                    if b+size_try > count || (pass == 1 && b == peak && size_try == length) { continue }
+                    let candidate = echo_fit(data,a,n,b,size_try,policy.tolerance)
+                    if candidate.quality > rank {
+                        rank = candidate.quality
+                        fit = candidate
+                        at = b
+                        size = size_try
+                    }
+                }
+            }
+        }
+        if rank < policy.threshold || std.num.min(fit.shift,12-fit.shift) > policy.key { continue }
+        let k = at*8
+        if rank <= best[k] { continue }
+        best[k] = rank
+        best[k+1] = source.to_f64()
+        best[k+2] = size.to_f64()
+        best[k+3] = fit.shift.to_f64()
+        best[k+4] = if fit.tonal { 1.0 } else { 0.0 }
+        best[k+5] = fit.difference
+        best[k+6] = fit.rhythm
+        best[k+7] = fit.harmony
+    }
+}
+
+// Beat-to-seconds map. Inverse lookup for choreography and forward lookup
+// for taps share the same knots and boundaries, including after a seek.
+@export("mleko_echo_map")
+pub fn echo_map(times: [f64], value: f64, inverse: u32) -> f64 {
+    if times.len() < 2 || times.len() > 65 || inverse > 1 ||
+       !(times[0] >= 0.0 && value >= 0.0 && value <= 1e9) { return -1.0 }
+    let end = times.len()-1
+    for i in 1..times.len() {
+        if !(times[i] > times[i-1] && times[i] <= 1e9) { return -1.0 }
+    }
+    if inverse == 0 {
+        if value > end.to_f64() { return -1.0 }
+        let i = std.num.min(end-1,value.to_u64())
+        return times[i]+(times[i+1]-times[i])*(value-i.to_f64())
+    }
+    if value < times[0] || value > times[end] { return -1.0 }
+    let j = 0u64
+    while j+1 < end && times[j+1] <= value { j += 1 }
+    j.to_f64()+(value-times[j])/(times[j+1]-times[j])
+}
+
+// Local elastic alignment. Minimize contour errors along each
+// beat while penalizing stretch and offset. Neighboring knots must stay
+// strictly ordered. The two measured endpoints never move.
+fn echo_warp(hops: [f32], grid: [f64],
+             flex: f64, mut times: [f64]) {
+    let span = grid.len()-1
+    let total = grid[span]-grid[0]
+    let frames = hops.len()/3
+    let m = (times[span]-times[0])*40.0
+    let speed = m/total
+    let radius = (std.num.min(4.0,flex*14.0)+0.5).to_u64()
+    if radius == 0 {
+        for i in 1..span { times[i] = times[0]+(times[span]-times[0])*(grid[i]-grid[0])/total }
+        return
+    }
+    let width = 2*radius+1
+    let path: [u64;585] = [0;585]
+    let cost: [f64;9] = [1e9;9]
+    cost[radius] = 0.0
+    for i in 1..span+1 {
+        let next: [f64;9] = [1e9;9]
+        let extent = (grid[i]-grid[i-1])*speed
+        for right in 0..width {
+            if i == span && right != radius { continue }
+            let r = right.to_f64()-radius.to_f64()
+            let last = (grid[i]-grid[0])*speed+r
+            if last > m+1e-6 { continue }
+            for left in 0..width {
+                if cost[left] >= 1e8 { continue }
+                let d = right.to_f64()-left.to_f64()
+                let delta = extent+d
+                if delta < 0.5*extent || delta > 1.65*extent { continue }
+                // Revisit the 10 ms envelope after pitch alignment. A
+                // nearly uniform performance should retain a straight map.
+                let sum = cost[left]+0.024*d*d+0.009*r*r
+                for k in 0..3u64 {
+                    let x = 0.0
+                    let y = 0.0
+                    let xx = 0.0
+                    let yy = 0.0
+                    let xy = 0.0
+                    for sample in 0..24u64 {
+                        let back = (sample.to_f64()+0.5)/24.0
+                        let u = (grid[i]-back*(grid[i]-grid[i-1]))*100.0
+                        let v = times[0]*100.0+(last-delta*back)*2.5
+                        let a = hops[k*frames+std.num.min(frames-1,u.to_u64())].to_f64()
+                        let z = hops[k*frames+std.num.min(frames-1,v.to_u64())].to_f64()
+                        x += a
+                        y += z
+                        xx += a*a
+                        yy += z*z
+                        xy += a*z
+                    }
+                    sum += (1.0-echo_corr(x,y,xx,yy,xy,24.0))/3.0
+                }
+                if sum < next[right] {
+                    next[right] = sum
+                    path[i*width+right] = left
+                }
+            }
+        }
+        for k in 0..width { cost[k] = next[k] }
+    }
+    let pos = radius
+    let i = span
+    while i > 1 {
+        pos = path[i*width+pos]
+        i -= 1
+        let f = ((grid[i]-grid[0])*speed+pos.to_f64()-radius.to_f64())/m
+        times[i] = times[0]+(times[span]-times[0])*f
+    }
+}
+
+// Refine only accepted hypotheses against the original 10 ms envelopes.
+// Keep the coarse solution if there is no convincing dynamic contour.
+fn echo_refine(hops: [f32], first: f64, length: f64, start: f64, size: f64,
+               earliest: f64, limit: f64, tolerance: f64, mut times: [f64]) {
+    let frames = hops.len()/3
+    let best: f64 = 0.32
+    let samples = std.num.min(320u64,(length*100.0).to_u64())
+    for j in 0..13u64 {
+        let t = start+(j.to_f64()-6.0)*0.01
+        if t < earliest { continue }
+        for k in 0..17u64 {
+            let duration = size+(k.to_f64()-8.0)*0.01
+            if t+duration > limit || std.f64.abs(length/duration-1.0) > tolerance+1e-9 { continue }
+            let rank = -0.52*std.f64.abs(t-start)-0.36*std.f64.abs(duration-size)
+            for band in 0..3u64 {
+                let x = 0.0
+                let y = 0.0
+                let xx = 0.0
+                let yy = 0.0
+                let xy = 0.0
+                for i in 0..samples {
+                    let p = (i.to_f64()+0.5)/samples.to_f64()
+                    let a = hops[band*frames+std.num.min(frames-1,((first+p*length)*100.0).to_u64())].to_f64()
+                    let b = hops[band*frames+std.num.min(frames-1,((t+p*duration)*100.0).to_u64())].to_f64()
+                    x += a
+                    y += b
+                    xx += a*a
+                    yy += b*b
+                    xy += a*b
+                }
+                rank += echo_corr(x,y,xx,yy,xy,samples.to_f64())/3.0
+            }
+            if rank > best {
+                best = rank
+                times[0] = t
+                times[times.len()-1] = t+duration
+            }
+        }
+    }
+}
+
+// Each accepted row carries the source, quality, transposition, tonal flag,
+// arrangement difference, rhythm, harmony, tempo delta, five evolution
+// inputs, then span+1 absolute timestamps. Every reference is direct.
+fn echo_select(hops: [f32], data: [f64], best: [f64], grid: [f64], span: u64,
+               duration: f64, policy: EchoPolicy, mut out: [f64]) -> u32 {
+    let count = data.len()/18
+    let width = 14+span
+    let rows = 0u64
+    let until = 0.0
+    for b in 0..count {
+        let k = 8*b
+        if best[k] < policy.threshold { continue }
+        let from = best[k+1].to_u64()
+        let a = (grid[from]*20.0+0.5).to_u64()
+        let n = (grid[from+span]*20.0+0.5).to_u64()-a
+        let m = best[k+2].to_u64()
+        let ratio = n.to_f64()/m.to_f64()
+        let t = (grid[from+span]-grid[from])/ratio
+        let start = std.num.max(grid[from+span],grid[from]+(b-a).to_f64()*0.05)
+        if start+t > duration+0.051 || start < until-0.000000001 { continue }
+        let finish = std.num.min(duration,start+t)
+        // A weak early crop must not steal the whole phrase from a
+        // stronger match a few frames later. Ties favour the first one.
+        let skip = for j in b+1..std.num.min(count,b+m/2) {
+            if best[j*8] > best[k]+0.000001 { break true }
+        } else { false }
+        if skip { continue }
+        let visits: f64 = 1.0
+        for i in 0..rows {
+            let p = i*width
+            if out[p+13] < grid[from+span]-1e-9 && out[p+13+span] > grid[from]+1e-9 {
+                skip = true
+                break
+            }
+            if out[p] == from.to_f64() { visits += 1.0 }
+        }
+        if skip { continue }
+        let index = rows*width
+        out[index] = from.to_f64()
+        out[index+1] = best[k]
+        let shift = best[k+3]
+        out[index+2] = if shift > 6.0 { shift-12.0 } else { shift }
+        for i in 3..7u64 { out[index+i] = best[k+i+1] }
+        out[index+7] = ratio-1.0
+        out[index+8] = visits
+        let left: [f64;3] = [0.0;3]
+        let right: [f64;3] = [0.0;3]
+        for j in a..a+n {
+            for band in 0..3u64 { left[band] += data[j*18+band]*data[j*18+band] }
+        }
+        for j in b..b+m {
+            for band in 0..3u64 { right[band] += data[j*18+band]*data[j*18+band] }
+        }
+        out[index+9] = musical_change(right[0]*ratio,left[0])
+        for band in 1..3u64 {
+            out[index+9+band] = musical_change(right[band]*left[0],left[band]*right[0])
+        }
+        out[index+12] = 1.0-best[k]
+        out[index+13] = std.num.max(until,start)
+        out[index+13+span] = finish
+        let original = grid[from+span]-grid[from]
+        echo_refine(hops,grid[from],original,start,t,std.num.max(grid[from+span],until),
+                    duration,policy.tempo,mut out[index+13..index+width])
+        let actual = out[index+13+span]-out[index+13]
+        out[index+7] = original/actual-1.0
+        if std.f64.abs(out[index+7]) > policy.tempo+1e-8 { continue }
+        echo_warp(hops,grid[from..from+span+1],policy.tempo,
+                  mut out[index+13..index+width])
+        until = out[index+13+span]
+        rows += 1
+        if rows == 1024 { break }
+    }
+    (rows+1).to_u32()
+}
+
+@export("mleko_echo_find")
+pub fn echo_find(hops: [f32], pitch: [f32], grid: [f64], duration: f64, length: u32,
+                 stride: u32, tempo: f64, key: u32, arrangement: f64, threshold: f64,
+                 mut work: [f64], mut winners: [f64], mut out: [f64]) -> u32 {
+    let span = length.to_u64()
+    let step = stride.to_u64()
+    let frames = hops.len()/3
+    let count = (frames+4)/5
+    if frames == 0 || frames*3 != hops.len() || count > 1800000 || count*12 != pitch.len() ||
+       work.len() < 18*count || winners.len() < 8*count || span < 4 || span > 64 || step < 1 || step > 16 || step > span ||
+       grid.len() < 1 || grid.len() > 65537 || key > 6 ||
+       !(duration*100.0 <= frames.to_f64()+0.00001 && duration*100.0 > frames.to_f64()-1.00001 &&
+         tempo >= 0.0 && tempo <= 0.5 && arrangement >= 0.0 && arrangement <= 1.0 &&
+         threshold >= 0.5 && threshold <= 1.0) ||
+       out.len() < (14+span)*std.num.min(1024u64,count/12) { return 0 }
+    let last = -1.0
+    for t in grid {
+        if !(t >= 0.0 && t > last && t <= duration+1e-7) { return 0 }
+        last = t
+    }
+    if !echo_features(hops,pitch,mut work[0..count*18]) { return 0 }
+    let policy = EchoPolicy { tempo, key: key.to_u64(), tolerance: arrangement, threshold }
+    for i in 0..count { winners[8*i] = 0.0 }
+    let source = 0u64
+    while source+span < grid.len() {
+        echo_search(work[0..count*18],grid,source,span,policy,mut winners)
+        source += step
+    }
+    echo_select(hops,work[0..count*18],winners,grid,span,duration,policy,mut out)
+}
+
+test "echo clock inverts a local tempo excursion at and between anchors" {
+    let knots: [f64;5] = [2.5,3.0,3.35,3.9,4.3]
+    for i in 0..401 {
+        let beat = i.to_f64()/100.0
+        let time = echo_map(knots,beat,0)
+        assert std.f64.abs(beat-echo_map(knots,time,1)) < 1e-10
+    }
+    assert echo_map(knots,4.31,1) < 0.0 && echo_map(knots,4.01,0) < 0.0
+    assert echo_map([0.0,0.0],0.0,0) < 0.0
+}

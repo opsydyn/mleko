@@ -38,10 +38,21 @@ export function createRefrainSource(text) {
   check(depth === 0, 'Unclosed score or refrain');
   const slots = {};
   const defaults = { span: 8, step: 4, threshold: 0.7, mix: 1, fade: 1, gestures: 'recorded', gain: 0.8 };
+  const followDefaults = { tempo: 0.3, key: 6, arrangement: 0.5 };
+  function checkedFollow(row) {
+    for (const key of Object.keys(row))
+      check(Object.hasOwn(followDefaults, key), 'Unknown follow field ' + key);
+    for (const [key, max] of [['tempo', 0.5], ['key', 6], ['arrangement', 1]]) {
+      const n = row[key];
+      check(Number.isFinite(n) && n >= 0 && n <= max && (key !== 'key' || Number.isInteger(n)),
+        key === 'key' ? 'Use 0 to 6 whole semitones' : 'Follow ' + key + ' must be between 0 and ' + max);
+    }
+    return Object.freeze(row);
+  }
   const id = (v) => typeof v === 'string' && /^[A-Za-z_]\w{0,79}$/.test(v);
   function checked(row) {
     for (const key of Object.keys(row))
-      check(Object.hasOwn(defaults, key), 'Unknown refrain field ' + key);
+      check(key === 'follow' || Object.hasOwn(defaults, key), 'Unknown refrain field ' + key);
     for (const [k, low, high, whole] of [
       ['span', 4, 64, true],
       ['step', 1, Math.min(16, row.span), true],
@@ -67,6 +78,7 @@ export function createRefrainSource(text) {
     shift: ['pad', 8], swing: ['beat', 0.5], pressure: ['', 2],
   };
   const inputs = ['visits', 'energy', 'bass', 'brightness', 'contrast'];
+  const followInputs = ['tempo', 'transpose', 'arrangement'];
   const rules = {};
   function checkTerm(target, input, value) {
     check(Object.hasOwn(targets, target), 'Unknown evolution target ' + target);
@@ -75,7 +87,7 @@ export function createRefrainSource(text) {
     check(Number.isFinite(value) && Math.abs(value) <= max,
       'Use a coefficient between −' + max + ' and ' + max + unit + ' for ' + target);
   }
-  let span, config, evolve, gesturesToken;
+  let span, config, evolve, follow, gesturesToken;
   if (block) {
     let i = block;
     const take = (key) => {
@@ -87,7 +99,7 @@ export function createRefrainSource(text) {
       take(':');
       const value = word(i);
       check(value && /^\d/.test(value) && value.length <= 10, 'Expected a decimal for ' + key);
-      if (key === 'step' || key === 'span')
+      if (key === 'step' || key === 'span' || key === 'key')
         check(!value.includes('.'), key + ' must be a whole number');
       slots[key] = tokens[i++];
       if (beat) take('beat');
@@ -120,6 +132,20 @@ export function createRefrainSource(text) {
     take(',');
     const gain = number('gain');
     take(')');
+    const policy = { span: beats, step, threshold, mix, fade, gestures, gain };
+    if (word(i) === 'follow') {
+      const start = take('follow').start;
+      take('(');
+      const tempo = number('tempo');
+      take(',');
+      const key = number('key');
+      take('st');
+      take(',');
+      const arrangement = number('arrangement');
+      follow = { start, end: take(')').end };
+      policy.follow = checkedFollow({ tempo, key, arrangement });
+      inputs.push(...followInputs);
+    }
     if (word(i) === 'evolve') {
       const start = take('evolve').start;
       take('{');
@@ -151,7 +177,7 @@ export function createRefrainSource(text) {
       evolve = { start, end: take('}').end };
     }
     span = Object.freeze({ start, end: take('}').end });
-    config = checked({ span: beats, step, threshold, mix, fade, gestures, gain });
+    config = checked(policy);
   }
 
   const eol = text.match(/\r\n?|\n/)?.[0] ?? '\n';
@@ -180,6 +206,30 @@ export function createRefrainSource(text) {
     const body = lines.map(line => indent + tab + line).join(eol) + eol;
     return text.slice(0, at - (closing?.length ?? 0)) +
       (closing == null ? eol : '') + body + indent + text.slice(at);
+  }
+  const links = Object.entries(rules).flatMap(([target, rule]) =>
+    rule.terms.filter(t => followInputs.includes(t.name)).map(t => [target, t.name]));
+  function setFollow(patch, removeLinks = false) {
+    check(span, 'Add a Refrain block first');
+    if (patch === null) {
+      if (!follow) return text;
+      check(!links.length || removeLinks, 'Remove linked evolution inputs before disabling Follow');
+      // Parse again after each deletion. Term signs change when the first
+      // term disappears, and the last term can take an entire rule with it.
+      let current = text;
+      for (const [target, name] of links)
+        current = createRefrainSource(current).setTerm(target, name, null);
+      return links.length ? createRefrainSource(current).setFollow(null) : remove(follow);
+    }
+    check(patch && typeof patch === 'object' && !Array.isArray(patch), 'Expected follow controls');
+    const next = checkedFollow({ ...(config.follow ?? followDefaults), ...patch });
+    if (follow) return rewrite(patch, next, config.follow);
+    const line = 'follow(tempo: ' + decimal(next.tempo) + ', key: ' +
+      next.key + 'st, arrangement: ' + decimal(next.arrangement) + ')';
+    if (!evolve) return beforeBrace(span, [line]);
+    const indent = indentAt(evolve.start);
+    return text.slice(0, evolve.start) + line + (indent == null ? ' ' : eol + indent) +
+      text.slice(evolve.start);
   }
   function toggle(enabled) {
     check(span, 'Add a Refrain block first');
@@ -239,6 +289,10 @@ export function createRefrainSource(text) {
   function update(patch, binding = track) {
     if (patch === null) return span ? remove(span) : text;
     check(patch && typeof patch === 'object' && !Array.isArray(patch), 'Expected refrain fields');
+    if (Object.hasOwn(patch, 'follow')) {
+      const { follow, ...settings } = patch;
+      return createRefrainSource(update(settings, binding)).setFollow(follow);
+    }
     const next = checked({ ...(config ?? defaults), ...patch });
     if (!span) {
       check(id(binding), 'Refrain needs a Track binding');
@@ -257,9 +311,12 @@ export function createRefrainSource(text) {
       ].join(eol + indent + tab);
       return before + (closingIndent == null ? eol : '') + tab + body + eol + indent + text.slice(end);
     }
+    return rewrite(patch, next, config);
+  }
+  function rewrite(patch, next, previous) {
     let result = text;
     const edits = Object.keys(patch)
-      .filter((key) => next[key] !== config[key])
+      .filter((key) => next[key] !== previous[key])
       .sort((a, b) => slots[b].start - slots[a].start);
     for (const key of edits) {
       const { start, end } = slots[key];
@@ -269,5 +326,5 @@ export function createRefrainSource(text) {
     return result;
   }
 
-  return { track, span, config, update, evolve, rules, inputs, targets, toggle, setTerm };
+  return { track, span, config, update, follow, setFollow, links, evolve, rules, inputs, targets, toggle, setTerm };
 }

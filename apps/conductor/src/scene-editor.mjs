@@ -1197,7 +1197,7 @@ export function createSceneEditor({
     message(
       s.mode === 'motion'
         ? s.tab === 'refrain'
-          ? 'Compare Original and Return at the same beat. Choose a voice to edit its keys.'
+          ? 'Compare Original and Return at the same phrase position. Choose a voice to edit its keys.'
           : 'Drag a key to move it, pull the right edge to resize or drop an entity onto Shape. Alt moves freely.'
         : s.mode === 'agents'
           ? 'Local trace  ·  No connection to external services.'

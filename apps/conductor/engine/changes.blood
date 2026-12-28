@@ -69,7 +69,8 @@ fn variation_rotation(turns: f64, x: f64, y: f64, z: f64, mut m: [f64]) {
 
 @export("mleko_variation_matrices")
 pub fn variation_matrices(turns: f64, hue: f64, mut m: [f64]) -> u32 {
-    if m.len() < 18 || !(turns >= -1028.0 && turns <= 1028.0 && hue >= -1028.0 && hue <= 1028.0) { return 0 }
+    // A visit can reach 1024, with seven more contributions of at most one turn.
+    if m.len() < 18 || !(turns >= -1031.0 && turns <= 1031.0 && hue >= -1031.0 && hue <= 1031.0) { return 0 }
     let axis = 1.0/std.f64.sqrt(21.0)
     variation_rotation(turns,axis,2.0*axis,4.0*axis,mut m[0..9])
     let grey = 1.0/std.f64.sqrt(3.0)

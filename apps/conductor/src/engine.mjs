@@ -1,5 +1,7 @@
 // Fixed Wasm workspace. Views are refreshed if the compiler grows memory.
 // The visual front end adds typed geometry. Blood owns the audio and clock.
+import { createChroma } from './chroma.mjs';
+import { createEcho } from './echo.mjs';
 import { createVariations } from './variations.mjs';
 import { createRefrainDetector } from './repeats.mjs';
 import { readEnsemble } from './ensemble.mjs';
@@ -33,7 +35,9 @@ export async function makeEngine(binary, data, defaults = {}) {
   const output = reserve(Uint8Array, 512);
   // Compile into a transaction buffer, never the active render slots.
   const partIndex = reserve(Uint32Array, 1025);
-  const wire = reserve(Float64Array, 2012);
+  const wire = reserve(Float64Array, 2037);
+  const getChroma = createChroma(wasm, reserve, refreshViews);
+  const echo = createEcho(wasm, reserve, refreshViews);
   const variations = createVariations(wasm, reserve, refreshViews);
   const styleClock = createStyleClock(wasm, reserve, refreshViews, styleSections);
   const motionClock = createMotionClock(wasm, reserve, refreshViews, styleClock);
@@ -50,15 +54,17 @@ export async function makeEngine(binary, data, defaults = {}) {
     if (matches.has(score)) return matches.get(score);
     const grid = styleClock.resolve(score).timeline;
     const r = score.refrain;
-    const key = JSON.stringify([r.span,r.step,r.threshold,score.grid]);
+    const key = JSON.stringify([r.span,r.step,r.threshold,r.follow,score.grid]);
     const cache = features.matches;
     if (!cache.has(key)) {
       const measurements = {};
-      const pairs = detectRepeats(features,grid,r,measurements);
-      const schedule = pairs.map(({from,at,beats,similarity},index) => Object.freeze({
-        index,from,at,beats,similarity,
-        start:grid.secondsAt(at),end:grid.secondsAt(at+beats),
-        sourceStart:grid.secondsAt(from),sourceEnd:grid.secondsAt(from+beats),
+      const detect = r.follow ? echo.detect : detectRepeats;
+      const pairs = detect(features,grid,r,measurements);
+      const schedule = pairs.map((pair,index) => Object.freeze({
+        index, ...pair,
+        start:pair.start ?? grid.secondsAt(pair.at),
+        end:pair.end ?? grid.secondsAt(pair.at+pair.beats),
+        sourceStart:grid.secondsAt(pair.from),sourceEnd:grid.secondsAt(pair.from+pair.beats),
       }));
       if (cache.size >= 8) cache.delete(cache.keys().next().value);
       cache.set(key,{schedule:Object.freeze(schedule),changes:measurements.changes});
@@ -81,10 +87,14 @@ export async function makeEngine(binary, data, defaults = {}) {
     const item = schedule[lo-1];
     if (!item || seconds >= item.end) return null;
     const grid = styleClock.resolve(score).timeline;
-    const beat = Math.max(item.at,grid.beatAt(seconds));
+    // Express aligned times in source beats so score fades stay musical.
+    const onset = item.alignment ? item.from + item.beats : item.at;
+    const beat = item.alignment
+      ? onset + echo.map(item.alignment.times,seconds,true)
+      : Math.max(item.at,grid.beatAt(seconds));
     const {mix,fade} = score.refrain;
     refreshViews();
-    if (wasm.mleko_recall_at(beat,item.from,item.at,item.beats,mix,fade,
+    if (wasm.mleko_recall_at(beat,item.from,onset,item.beats,mix,fade,
         recallResult.ptr,recallResult.size) !== 3) return null;
     const [sourceBeat,weight,phase] = recallResult.view;
     return { ...item,sourceBeat,sourceTime:grid.secondsAt(sourceBeat),weight,phase };
@@ -603,9 +613,10 @@ export async function makeEngine(binary, data, defaults = {}) {
       }
       return wasm.mleko_confirm_grid(out.ptr, j, first, next) === 1;
     });
-    // Retain the three 100 Hz measurements with this scan only. Keeping
-    // them private also keeps project archives and gesture files audio-free.
-    acoustic.set(map, {power,low,air,duration:buffer.length/48000,matches:new Map()});
+    // A user can opt into Follow after dropping a file. Retain only the
+    // compact 20 Hz pitch fingerprint alongside the existing measurements.
+    const chroma = getChroma(l, r, 48000);
+    acoustic.set(map, {power,low,air,chroma,duration:buffer.length/48000,matches:new Map()});
     return map;
   }
   function frame(sample) {
@@ -1206,7 +1217,11 @@ export async function makeEngine(binary, data, defaults = {}) {
     blendAt,
     refrains,
     recallAt,
-    varyTap: variations.varyTap,
+    varyTap(tap,match) {
+      const result = variations.varyTap(tap,match);
+      if (!match.alignment) return result;
+      return {...result,alignedTime:echo.map(match.alignment.times,result.delta,false)};
+    },
     motionAt,
     voiceAt,
     motionTimeline(score = current) {

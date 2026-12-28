@@ -795,9 +795,121 @@ body:has(#modules.scening[open] .scMotion) #genreBar {
   background: #ffe9d2;
   color: #101523;
 }
-#sceneWorkspace #rfEnableEvolve {
+#sceneWorkspace .evTabs .rfAdd {
+  color: var(--sea);
+}
+#sceneWorkspace .evTabs {
+  gap: 1px;
+  grid-auto-columns: auto;
+}
+#sceneWorkspace .evTabs button {
+  white-space: nowrap;
+  font-size: 11px;
+}
+.rfFollowPanel {
+  container-type: inline-size;
+}
+.evDeltas.rfReadings {
+  grid-auto-flow: column;
+  grid-template-columns: 1fr 1fr 1.45fr;
+  border-bottom: var(--hair);
+}
+.rfReadings strong {
+  --tone: var(--lilac);
+}
+.rfMap {
+  padding: 8px 0;
+  border-bottom: var(--hair);
+}
+.rfMapHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 2px;
+  flex-wrap: wrap;
+  color: var(--sea);
+  font: 11px Arial;
+  font-variant-numeric: tabular-nums;
+}
+.rfMapHead span + span {
+  color: var(--pink);
+}
+#rfBeatMap {
+  display: block;
   width: 100%;
-  margin-block: 5px 8px;
+  height: 42px;
+  margin-top: 4px;
+}
+.rfLimits {
+  font: 12px Arial;
+  margin-top: 9px;
+}
+.rfLimits strong {
+  font: 600 13px Arial;
+}
+.rfLimit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content 54px;
+  align-items: center;
+  column-gap: 9px;
+  margin-top: 6px;
+}
+.rfLimit label {
+  color: #d0d7e7;
+}
+.rfLimit span {
+  font: 11px monospace;
+  color: var(--sea);
+}
+#sceneWorkspace .rfLimit input[type='number'] {
+  grid-area: 1/3/3/4;
+  appearance: textfield;
+  font: 12px monospace;
+  text-align: center;
+  height: 27px;
+  padding-inline: 3px;
+}
+.rfLimit input::-webkit-inner-spin-button,
+.rfLimit input::-webkit-outer-spin-button {
+  appearance: none;
+}
+#sceneWorkspace .rfLimit input[type='range'] {
+  grid-column: 1/3;
+  margin: 3px 0;
+  min-width: 0;
+}
+#sceneWorkspace .rfFollowPanel + .scActions {
+  gap: 7px;
+  padding-top: 8px;
+}
+#sceneWorkspace .rfFollowPanel + .scActions .scDanger {
+  font-size: 11px;
+  padding-inline: 7px;
+}
+#sceneWorkspace .rfFollowPanel + .scActions .scLink {
+  font-size: 14px;
+}
+@container (width < 225px) {
+  .rfMapHead, .rfLimit label, .rfLimit span {
+    font-size: 10px;
+  }
+  .rfLimit {
+    grid-template-columns: minmax(0, 1fr) max-content 43px;
+    column-gap: 4px;
+  }
+}
+@media (max-width: 880px), (max-height: 900px) {
+  #sceneWorkspace .evTabs button {
+    font-size: 10px;
+  }
+  .rfLimit {
+    margin-top: 4px;
+  }
+  #rfBeatMap {
+    height: 30px;
+  }
+  .rfMap {
+    padding-block: 6px;
+  }
 }
 .evDeltas {
   padding: 5px 0 7px;

@@ -1,5 +1,51 @@
 # Mleko compiler and signal routing
 
+## Follow
+
+In [Echo](Echo.mleko), the optional `follow` declaration comes after `gestures` and before the optional `evolve` block. Omitting it retains the previous Refrain detector and five-input evolution rules. Using it alone retimes recall without changing the pad numbers or adding a visual transform.
+
+```mleko
+refrain(song, span: 6beat, step: 4beat, threshold: 0.65) {
+  visuals(mix: 1, fade: 1beat)
+  gestures(mode: recorded, gain: 0.8)
+  follow(tempo: 0.3, key: 6st, arrangement: 0.65)
+  evolve {
+    turn <- tempo * 0.7turn
+    hue <- transpose * 0.5turn
+    abstract <- arrangement * 0.72
+    shift <- transpose * 6pad
+    swing <- tempo * 0.18beat
+    pressure <- energy * 0.75 - arrangement * 0.45
+  }
+}
+```
+
+| Argument | Meaning |
+| --- | --- |
+| tempo | Allowed fractional speed change, 0–0.5. 0.3 allows 70–130% speed. Zero uses the original duration. |
+| key | Maximum distance around the pitch-class circle, 0st–6st in whole semitones. Applies when a single shift is supported by the audio. |
+| arrangement | 0–1 weighting. Increasing this gives the stronger of the rhythmic and harmonic contours more influence and discounts the weakest spectral band. It is not a cutoff on the displayed difference. |
+
+Follow enables three more inputs per rule. Use each at most once, with the target units listed under Variations.
+
+* `tempo` is source duration divided by return duration, minus one.
+* `transpose` is signed pitch-class displacement divided by six. The tritone is +6st. Weak or ambiguous pitch evidence yields zero and a false tonal flag. This cannot distinguish equivalent octaves or identify a change of mode.
+* `arrangement` is a 0–1 estimate of residual change after matching. It combines band contour mismatch (55%), disagreement between the strongest and weakest bands (25%) and pitch sequence mismatch (20%). A change of timbre or an imperfect alignment can also affect it.
+
+The score can map a key change to a colour or pad shift. Pads are samples in the active bank. Moving a gesture to another pad does not pitch-shift its audio.
+
+### Search and alignment
+
+[Blood pitch analysis](engine/chroma.blood) uses the Milk FFT to extract pitch-class peaks at 20 Hz. [The matcher](engine/echo.blood) samples source windows every step beats and searches later elapsed time independently of the target grid. It shortlists duration and start hypotheses with contour correlations and pitch votes, then compares all 12 rotations against the temporal pitch sequence. It suppresses overlapping returns and prevents references to previous returns. The threshold applies to similarity, not a calibrated probability.
+
+A second pass uses 10 ms amplitude envelopes to refine the endpoints. Dynamic programming chooses ordered beat times, with penalties for displacing and stretching beats. Local corrections are limited to ±100 ms. Both directions use the same piecewise linear map. The renderer looks up a source beat at the current time. The sampler applies swing in source beats before mapping the tap into destination seconds. This works equally on seeks and repeated playback.
+
+The search can miss changed instrumentation, heavily rearranged sections and abrupt tempo changes. Similar rhythms can still give false matches. It assumes an ordered phrase with a single pitch shift and enough material in common. It uses at most 65,536 source beats, 1,024 matches and source windows of at least 0.8 s. Beyond 450 seconds of separation, only source starts divisible by 32 beats search the full remaining recording.
+
+### ABI
+
+Allocate 2,037 f64 slots for new scores. Follow sets flag 2033 and stores tempo, key and arrangement in 2034–2036. With evolution, slots 1977–2032 hold seven rows of eight coefficients in legacy order followed by tempo, transpose and arrangement. The shorter legacy layouts still work. `mleko_echo_find` returns one plus the result count or zero on invalid input. Each row stores 13 measurements and span + 1 timestamps. `mleko_echo_map` converts source beat offsets to absolute seconds or inverts the same map. See [the host adapter](src/echo.mjs).
+
 ## Variations
 
 [Variations.mleko](Variations.mleko) uses the optional `evolve` block inside a [Refrain](COMPILER.md#refrain) policy. Place it after `gestures`. Omitting the block preserves exact recall. No recording, video frames or gesture events are stored in the score.

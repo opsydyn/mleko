@@ -44,7 +44,10 @@ export function createMotionEditor({
     reassemble: '#feca7b',
     abstract: '#73dfeb',
   };
-  const timeLabel = (t) => Math.floor(t / 60) + '∶' + (t % 60).toFixed(2).padStart(5, '0');
+  const timeLabel = (t) => {
+    const cs = Math.round(t * 100);
+    return Math.floor(cs / 6000) + '∶' + (cs % 6000 / 100).toFixed(2).padStart(5, '0');
+  };
   const section = (r) => sections.includes(r.unit);
   const label = (r) =>
     section(r)
@@ -76,8 +79,8 @@ export function createMotionEditor({
     source = files[entry];
     doc = createMotionSource(source, surface, s.voice);
     refrain = createRefrainSource(source);
-    if (fresh || (s.evolved && !refrain.evolve)) {
-      s.evolved = !!refrain.evolve;
+    if (fresh || !s.rfTab || (s.rfTab !== 'settings' && !refrain[s.rfTab])) {
+      s.rfTab = refrain.follow ? 'follow' : refrain.evolve ? 'evolve' : 'settings';
       s.evTarget = Object.keys(refrain.rules)[0] ?? 'turn';
     }
     if (!refrain.span && s.tab === 'refrain') s.tab = 'motion';
@@ -125,6 +128,13 @@ export function createMotionEditor({
     }
     s.focusKey = false;
     if (s.focusRefrain) {
+      // Re-scanning can reorder the list. Inspect the nearest return to
+      // the selected time when tuning Follow instead of jumping to index 0.
+      if (s.rememberReturn != null && matches.length) {
+        const distance = m => Math.abs(m.start - s.rememberReturn);
+        s.match = matches.reduce((best, m, i) => distance(m) < distance(matches[best]) ? i : best, 0);
+      }
+      delete s.rememberReturn;
       s.second = matches.length ? poseTime(matches[s.match]) : 0;
       s.focusRefrain = false;
     }
@@ -156,7 +166,7 @@ export function createMotionEditor({
     if (contains(refrain.span)) {
       const current = Object.keys(refrain.rules).find(name => contains(refrain.rules[name]));
       return showRefrain(get().s.match, false, {
-        evolved: !!contains(refrain.evolve),
+        rfTab: contains(refrain.follow) ? 'follow' : contains(refrain.evolve) ? 'evolve' : 'settings',
         evTarget: current ?? Object.keys(refrain.rules)[0] ?? 'turn',
       });
     }
@@ -177,7 +187,8 @@ export function createMotionEditor({
   }
   function reveal() {
     const { s } = get();
-    const range = s.evolved ? refrain.rules[s.evTarget] ?? refrain.evolve : null;
+    const range = s.rfTab === 'follow' ? refrain.follow :
+      s.rfTab === 'evolve' ? refrain.rules[s.evTarget] ?? refrain.evolve : null;
     code(entry, s.tab === 'refrain' ? range ?? refrain.span : doc.rows[s.key]);
   }
   function commit(edit, key) {
@@ -372,7 +383,8 @@ export function createMotionEditor({
   }
   // Match musical positions even when the tempo changes between occurrences.
   function poseTime(match, original = false) {
-    return grid.secondsAt((original ? match.from : match.at) + match.beats / 2);
+    if (original) return grid.secondsAt(match.from + match.beats / 2);
+    return match.alignment?.midpoint ?? grid.secondsAt(match.at + (match.returnBeats ?? match.beats) / 2);
   }
   function showRefrain(i = get().s.match, original = false, extra = {}) {
     const match = matches[i];
@@ -403,9 +415,142 @@ export function createMotionEditor({
   const signed = n => (n > 0 ? '+' : '') + n;
   const percentage = n => signed(Math.round(n * 100)) + '%';
   function switchEvolution(enabled) {
-    change(() => ({ [entry]: refrain.toggle(enabled) }), { evolved: enabled, evTarget: 'turn' });
+    change(() => ({ [entry]: refrain.toggle(enabled) }), {
+      rfTab: enabled ? 'evolve' : 'settings', evTarget: 'turn',
+    });
     inspector.scrollTop = 0;
   }
+  function switchFollow(enabled) {
+    const before = matches[get().s.match];
+    change(() => ({ [entry]: refrain.setFollow(enabled ? {} : null, !enabled) }), {
+      rfTab: enabled ? 'follow' : 'settings',
+      focusRefrain: true,
+      rememberReturn: before?.start,
+    });
+    inspector.scrollTop = 0;
+  }
+
+  // The editor works in the same units as the score. Display measured
+  // transposition in semitones even though the rule input is divided by six.
+  function alignmentLabels(match) {
+    const a = match.alignment;
+    const relative = n => +(100 * n).toFixed(1);
+    return [
+      ['tempo', 'Tempo', signed(relative(a.tempo)) + '%', 'Change in phrase speed'],
+      ['transpose', 'Key', a.tonal ? signed(a.semitones) + ' st' : '—',
+        a.tonal ? 'Transpose input = ' + fmt(a.transpose) : 'No reliable pitch estimate'],
+      ['arrangement', 'Arrangement', relative(a.arrangement) + '%', 'Difference in arrangement'],
+    ];
+  }
+  function alignmentReadings(match) {
+    const band = el('div', 'evDeltas rfReadings');
+    band.setAttribute('role', 'group');
+    band.setAttribute('aria-label', 'Measured changes from the original');
+    for (const [key, label, display, hint] of alignmentLabels(match)) {
+      const d = el('div', '', label);
+      d.title = hint;
+      d.dataset.input = key;
+      d.dataset.value = match.alignment[key];
+      d.append(el('strong', '', display));
+      band.append(d);
+    }
+    return band;
+  }
+
+  // The two rails share an elapsed-seconds scale. One connector per source
+  // beat shows the actual timing used to recall the pose and schedule taps.
+  function alignmentMap(m) {
+    const map = el('div', 'rfMap');
+    const original = m.sourceEnd - m.sourceStart, returned = m.end - m.start;
+    const scale = 248 / Math.max(original, returned);
+    const heading = el('div', 'rfMapHead');
+    heading.append(el('span', '', 'Original ' + original.toFixed(2) + ' s'),
+      el('span', '', 'Return ' + returned.toFixed(2) + ' s'));
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.id = 'rfBeatMap';
+    svg.setAttribute('viewBox', '0 0 256 46');
+    svg.setAttribute('preserveAspectRatio', 'none');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', m.beats + ' beats aligned from ' +
+      original.toFixed(2) + ' seconds to ' + returned.toFixed(2) + ' seconds');
+    const path = (d, stroke, width) => {
+      const node = document.createElementNS(svg.namespaceURI, 'path');
+      node.setAttribute('d', d);
+      node.setAttribute('fill', 'none');
+      node.setAttribute('stroke', stroke);
+      node.setAttribute('stroke-width', width);
+      node.setAttribute('stroke-linecap', 'round');
+      svg.append(node);
+      return node;
+    };
+    const mint = 'var(--sea)', rose = 'var(--pink)';
+    path('M4 39H252M4 7H252', '#263146', 2);
+    path('M4 7h' + scale * original, mint, 1.5);
+    path('M4 39h' + scale * returned, rose, 1.5);
+    const times = m.alignment.times;
+    for (let b = 0; b <= m.beats; b++) {
+      const x = 4 + (grid.secondsAt(m.from + b) - m.sourceStart) * scale;
+      const y = 4 + (times[b] - m.start) * scale;
+      const accent = b % grid.beats === 0 || b === m.beats;
+      path('M' + x + ' 9C' + x + ' 25 ' + y + ' 21 ' + y + ' 37',
+        accent ? '#a5afc9' : '#53647f', accent ? 1.4 : 1);
+      path('M' + x + (accent ? ' 3v8' : ' 5v4'), mint, 1.8);
+      path('M' + y + (accent ? ' 35v8' : ' 37v4'), rose, 1.8);
+    }
+    const cursor = path('M4 2v10', '#fff3db', 3);
+    cursor.id = 'rfMapCursor';
+    cursor.dataset.scale = scale;
+    map.append(heading, svg);
+    return map;
+  }
+
+  function followPanel(match, lead, link) {
+    const panel = el('div', 'rfFollowPanel');
+    if (match?.alignment) panel.append(alignmentReadings(match), alignmentMap(match));
+    const limits = el('div', 'rfLimits');
+    limits.append(el('strong', '', 'Match limits'));
+    function update(key, v, id) {
+      change(() => ({ [entry]: refrain.setFollow({ [key]: v === '' ? NaN : +v }) }), {
+        focusRefrain: true,
+        rememberReturn: match?.start,
+      });
+      $(id)?.focus({ preventScroll: true });
+    }
+    for (const [key, label, max, step, hint] of [
+      ['tempo', 'Tempo', 0.5, 0.01, 'Relative speed tolerance from 0 to 0.5'],
+      ['key', 'Key', 6, 1, 'Maximum key shift in whole semitones'],
+      ['arrangement', 'Arrangement', 1, 0.01, 'Arrangement tolerance from 0 to 1'],
+    ]) {
+      const id = 'rf' + cap(key);
+      const value = refrain.config.follow[key];
+      const line = el('div', 'rfLimit');
+      line.title = hint;
+      const caption = el('label', '', label);
+      caption.htmlFor = id;
+      const allowed = n => key === 'key' ? '±' + n + ' st' :
+        (key === 'tempo' ? '±' : '') + +(100 * n).toFixed(1) + '%';
+      const readout = el('span', '', allowed(value));
+      const n = input(hint, value, v => update(key, v, id), 'number');
+      const slider = input(hint + ' slider', '', v => update(key, v, slider.id), 'range');
+      Object.assign(n, { id, min: 0, max, step });
+      Object.assign(slider, { id: id + 'Slider', min: 0, max, step, value });
+      slider.oninput = () => {
+        n.value = slider.value;
+        readout.textContent = allowed(+slider.value);
+      };
+      line.append(caption, readout, slider, n);
+      limits.append(line);
+    }
+    panel.append(limits);
+    inspector.append(panel);
+    const count = refrain.links.length;
+    const disable = button(count ? 'Remove Follow + ' + count + (count === 1 ? ' input' : ' inputs') : 'Disable',
+      () => switchFollow(false), 'scDanger', count
+        ? 'Remove Follow and linked terms from evolution rules' : 'Disable Follow');
+    disable.id = 'rfDisableFollow';
+    row(...(match ? [lead] : []), link, disable);
+  }
+
   function evolutionPanel(match) {
     const { evTarget: target } = get().s;
     const { rules, targets, inputs } = refrain;
@@ -419,6 +564,7 @@ export function createMotionEditor({
       contrast: 'Dissimilarity to the original',
     };
     if (values) {
+      if (match.alignment) box.append(alignmentReadings(match));
       for (const [k, label] of Object.entries(hints)) {
         const n = values.inputs[k];
         const d = el('div', '', cap(k));
@@ -492,6 +638,7 @@ export function createMotionEditor({
       const signal = menu(cap(target) + ' input ' + name, choices([name, ...free]), name,
         v => edit(name, value, v, 'evInput-'));
       signal.id = 'evInput-' + name;
+      if (name === 'transpose') signal.title = 'Signed key change in semitones divided by six';
       const coefficient = input(cap(target) + ' per ' + name, value, v =>
         edit(name, v === '' ? NaN : +v), 'number');
       Object.assign(coefficient, {
@@ -510,10 +657,10 @@ export function createMotionEditor({
     const { s } = get();
     const r = refrain.config, match = matches[s.match];
     const total = matches.length + (matches.length === 1 ? ' return' : ' returns');
-    if (s.evolved) {
+    if (s.rfTab !== 'settings') {
       const header = el('div', 'evHeader');
       header.append(el('strong', '', 'Refrain'), el('span', '', match?.evolution ?
-        'Visit ' + match.evolution.inputs.visits + ' · ' + total : 'No returns'));
+        'Visit ' + match.evolution.inputs.visits + ' · ' + total : match ? total : 'No returns'));
       inspector.append(header);
     } else {
       title('Refrain', match ? total + ' · ' + confidence(match) + ' match' : 'No returns', false);
@@ -553,27 +700,27 @@ export function createMotionEditor({
     lead.id = 'rfLead';
     const link = button('Source', reveal, 'scLink', 'Show Refrain source');
     link.id = 'rfSource';
-    if (refrain.evolve) {
-      const tabs = el('div', 'evTabs');
-      for (const [id, label, active] of [
-        ['rfSettings', 'Settings', false], ['rfEvolve', 'Evolution', true],
-      ]) {
-        const tab = button(label, () => {
-          select({ evolved: active });
-          $(id)?.focus({ preventScroll: true });
-        });
-        tab.id = id;
-        press(tab, s.evolved === active);
-        tabs.append(tab);
-      }
-      inspector.append(tabs);
-    } else {
-      const enable = button('+ Evolution', () => switchEvolution(true),
-        'scAdd', 'Evolve visuals and taps on each return');
-      enable.id = 'rfEnableEvolve';
-      inspector.append(enable);
+    const tabs = el('div', 'evTabs');
+    tabs.setAttribute('role', 'group');
+    tabs.setAttribute('aria-label', 'Refrain controls');
+    for (const [name, label] of [
+      ['settings', 'Settings'], ['follow', 'Follow'], ['evolve', 'Evolution'],
+    ]) {
+      const active = name === 'settings' || !!refrain[name];
+      const id = 'rf' + cap(name);
+      const enable = name === 'follow' ? () => switchFollow(true) : () => switchEvolution(true);
+      const tab = button((active ? '' : '+ ') + label, () => {
+        if (active) select({ rfTab: name });
+        else enable();
+        $(id)?.focus({ preventScroll: true });
+      }, active ? '' : 'rfAdd', active ? label : 'Enable ' + label);
+      tab.id = active ? id : 'rfEnable' + cap(name);
+      press(tab, s.rfTab === name);
+      tabs.append(tab);
     }
-    if (s.evolved) {
+    inspector.append(tabs);
+    if (s.rfTab === 'follow') return followPanel(match, lead, link);
+    if (s.rfTab === 'evolve') {
       evolutionPanel(match);
       const disable = button('Disable', () => switchEvolution(false), 'scDanger',
         'Remove evolution from Refrain');
@@ -918,7 +1065,8 @@ export function createMotionEditor({
       const varied = !original && m.evolution;
       const label = (varied ? 'Original ' + visit(m) : name + ' ' + pair) +
         ' · ' + timeLabel(start) + ' – ' + timeLabel(end) +
-        (original ? '' : ' · ' + confidence(m) + ' match');
+        (original ? '' : ' · ' + confidence(m) + ' match') +
+        (!original && m.alignment ? ' · ' + alignmentLabels(m).map(d => d[1] + ' ' + d[2]).join(' · ') : '');
       const chip = button('', () => showRefrain(i, original),
         'rfRegion rf' + name, label);
       if (varied) {
@@ -1180,6 +1328,16 @@ export function createMotionEditor({
     if (s.tab === 'refrain' && m && $('rfOriginal')) {
       press($('rfOriginal'), s.second >= m.sourceStart && s.second < m.sourceEnd);
       press($('rfReturn'), s.second >= m.start && s.second < m.end);
+      const cursor = $('rfMapCursor');
+      if (cursor) {
+        const from = s.second >= m.sourceStart && s.second < m.sourceEnd ? m.sourceStart :
+          s.second >= m.start && s.second < m.end ? m.start : null;
+        cursor.style.display = from === null ? 'none' : '';
+        if (from !== null) {
+          const x = (s.second - from) * +cursor.dataset.scale;
+          cursor.setAttribute('transform', 'translate(' + x + ' ' + (from === m.start ? 32 : 0) + ')');
+        }
+      }
     }
     const beat = grid.beatAt(s.second);
     $('moPosition').textContent =

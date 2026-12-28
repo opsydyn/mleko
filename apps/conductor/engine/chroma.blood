@@ -1,0 +1,114 @@
+namespace mleko
+
+// Compare harmonic fingerprints after rotating a single semitone offset
+// for the entire phrase. Sub-bin peaks also let long bass notes vote.
+fn fold_chroma(spec: [f32], bin_hz: f64, mut row: [f32]) {
+    let weights: [f64;12] = [0.0;12]
+    let top = 0.0
+    for i in 0..512u64 { top = std.num.max(top,spec[i].to_f64()) }
+    let gate = std.num.max(1e-6,top*0.004)
+    let last = std.num.min(430u64,(1250.0/bin_hz).to_u64())
+    for i in 11..last {
+        let v = spec[i].to_f64()
+        let a = spec[i-1].to_f64()
+        let b = spec[i+1].to_f64()
+        if v >= gate && v > a && v >= b {
+            // Suppress broadband hits and changes in instrumentation by
+            // measuring peaks relative to their local spectral floor.
+            let noise = 0.0
+            for d in 5..17u64 {
+                noise += spec[i+d].to_f64() + spec[std.f64.abs(i.to_f64()-d.to_f64()).to_u64()].to_f64()
+            }
+            let excess = v-1.55*noise/24.0
+            if excess > 0.0 {
+                // Three-point parabola in log magnitude at a Hann peak.
+                let x = std.f64.ln(v/std.num.max(a,1e-20))
+                let y = std.f64.ln(v/std.num.max(b,1e-20))
+                let hz = (i.to_f64()+0.5*(x-y)/std.num.max(x+y,1e-12))*bin_hz
+                if hz >= 45.0 {
+                    let note = 69.0+17.31234049066756*std.f64.ln(hz/440.0)
+                    let base = note.to_u64()
+                    let f = note-base.to_f64()
+                    // Gentle upward tilt keeps a loud kick from masking
+                    // upper partials. Split votes across neighbouring bins.
+                    let vote = std.f64.sqrt(v*excess*hz)
+                    weights[base%12] += vote*(1.0-f)
+                    weights[(base+1)%12] += vote*f
+                }
+            }
+        }
+    }
+    let power = 0.0
+    for k in 0..12 { power += weights[k]*weights[k] }
+    let scale = if power > 1e-16 { 1.0/std.f64.sqrt(power) } else { 0.0 }
+    for k in 0..12 { row[k] = (weights[k]*scale).to_f32() }
+}
+
+// One second of PCM plus 258 decimated samples on each side. The guard
+// regions are real neighbouring samples, padded with zero only at the file
+// boundaries. Analysis memory remains independent of the recording length.
+@export("mleko_chroma")
+pub fn chroma(left: [f32], right: [f32], rate: u32, mut out: [f32]) -> u32 {
+    if rate < 3000 || rate > 384000 || out.len() < 12 || out.len() > 240 || out.len()%12 != 0 { return 0 }
+    let q = (rate.to_u64()+1500)/3000
+    let n = rate.to_u64()+516*q
+    if left.len() != n || right.len() != n { return 0 }
+    // Cubic B-spline anti-alias filter. The decimated rate is close
+    // to 3 kHz. Use the actual rate for bin tuning and frame centres.
+    let kernel: [f64;512] = [0.0;512]
+    for k in 0..4*q {
+        let d = std.f64.abs(k.to_f64()/q.to_f64()-2.0)
+        let r = 2.0-d
+        let w = if d < 1.0 { 4.0-6.0*d*d+3.0*d*d*d } else { r*r*r }
+        kernel[k] = w/(6.0*q.to_f64())
+    }
+    let l: [f32;5012] = [0.0;5012]
+    let r: [f32;5012] = [0.0;5012]
+    let count = rate.to_u64()/q+512
+    for j in 0..count {
+        let x = 0.0
+        let y = 0.0
+        let start = j*q
+        for k in 0..4*q {
+            x += left[start+k].to_f64()*kernel[k]
+            y += right[start+k].to_f64()*kernel[k]
+        }
+        if !(x >= -1e12 && x <= 1e12 && y >= -1e12 && y <= 1e12) { return 0 }
+        l[j] = x.to_f32()
+        r[j] = y.to_f32()
+    }
+    // The visualiser's FFT sums power from L and R, even in anti-phase.
+    let work: [f64;2048] = [0.0;2048]
+    let spec: [f32;512] = [0.0;512]
+    let bands: [f64;12] = [0.0;12]
+    let frames = out.len()/12
+    for i in 0..frames {
+        let j = ((2*i+1)*rate.to_u64()+20*q)/(40*q)
+        if milk_audio(l[j..j+512],r[j..j+512],0.0,mut work,mut spec,mut bands) != 1 { return 0 }
+        fold_chroma(spec,rate.to_f64()/(1024.0*q.to_f64()),mut out[i*12..i*12+12])
+    }
+    frames.to_u32()
+}
+
+test "chroma folds isolated spectral peaks by octave and retains direction" {
+    let spec: [f32;512] = [0.0;512]
+    let row: [f32;12] = [0.0;12]
+    spec[110] = 1.0
+    spec[220] = 0.5
+    fold_chroma(spec,4.0,mut row)
+    assert row[9] > 0.99999
+    fold_chroma(spec,4.756828460010884,mut row)
+    assert row[0] > 0.99999
+    fold_chroma(spec,3.363585661014858,mut row)
+    assert row[6] > 0.99999
+}
+
+test "silence and broadband spectra cast no pitch votes" {
+    let spec: [f32;512] = [0.0;512]
+    let row: [f32;12] = [1.0;12]
+    fold_chroma(spec,3.0,mut row)
+    for i in 0..12 { assert row[i] == 0.0 }
+    for i in 0..512 { spec[i] = 0.125 }
+    fold_chroma(spec,3.0,mut row)
+    for i in 0..12 { assert row[i] == 0.0 }
+}

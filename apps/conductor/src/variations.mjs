@@ -3,9 +3,10 @@
 // without decoding, scanning or seeking the audio again.
 export function createVariations(wasm, reserve, refreshViews) {
   const sources = ['visits','energy','bass','brightness','contrast'];
+  const alignedSources = [...sources,'tempo','transpose','arrangement'];
   const targets = ['turn','hue','spread','abstract','shift','swing','pressure'];
   const coefficients = new WeakMap(), matrices = new WeakMap();
-  const program = reserve(Float64Array, 35), input = reserve(Float64Array, 5);
+  const program = reserve(Float64Array, 56), input = reserve(Float64Array, 8);
   const output = reserve(Float64Array, 7), matrix = reserve(Float64Array, 18);
   const gesture = reserve(Float64Array, 3);
 
@@ -14,22 +15,34 @@ export function createVariations(wasm, reserve, refreshViews) {
   }
 
   function compile(wire) {
-    if (!wire[1976]) return {};
-    const table = wire.slice(1977,2012);
-    const evolve = fields(targets,targets.map((_, i) => fields(sources,table.subarray(5*i))));
-    coefficients.set(evolve,table);
-    return { evolve };
+    const result = {};
+    if (wire[2033])
+      result.follow = fields(['tempo','key','arrangement'],wire.subarray(2034,2037));
+    if (wire[1976]) {
+      const names = result.follow ? alignedSources : sources;
+      const table = wire.slice(1977,1977+targets.length*names.length);
+      result.evolve = fields(targets,targets.map((_, i) =>
+        fields(names,table.subarray(names.length*i))));
+      coefficients.set(result.evolve,{table,names});
+    }
+    return result;
   }
 
   function apply(evolve, schedule, changes) {
     if (!evolve || !schedule.length) return schedule;
     refreshViews();
-    program.view.set(coefficients.get(evolve));
+    const {table,names} = coefficients.get(evolve);
+    if (changes?.length !== 5*schedule.length) throw Error('Missing phrase measurements');
+    program.view.set(table);
     return Object.freeze(schedule.map((pair,i) => {
       input.view.set(changes.subarray(5*i,5*i+5));
-      if (wasm.mleko_evolve(program.ptr,35,input.ptr,5,output.ptr,7) !== 7)
+      if (names === alignedSources) {
+        const {tempo,transpose,arrangement} = pair.alignment ?? {};
+        input.view.set([tempo,transpose,arrangement],5);
+      }
+      if (wasm.mleko_evolve(program.ptr,table.length,input.ptr,names.length,output.ptr,7) !== 7)
         throw Error('Invalid evolution rule or measurement');
-      const inputs = fields(sources,input.view), outputs = fields(targets,output.view);
+      const inputs = fields(names,input.view), outputs = fields(targets,output.view);
       const evolution = Object.freeze({inputs,outputs});
       if (outputs.turn || outputs.hue) {
         if (wasm.mleko_variation_matrices(outputs.turn,outputs.hue,matrix.ptr,18) !== 18)
