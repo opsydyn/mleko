@@ -51,6 +51,20 @@ For an in-memory project pass `{ filename, files }` as the second argument to `e
 
 `mleko_imports` takes three pointer/count pairs for UTF-8 header bytes, 22 u32 values and diagnostic bytes. The table starts with the edge count. Each seven-word row gives role (1 stage, 2 weave, 3 scene), directive start, path start, path end, option key start, option value start and directive end. `mleko_inspect` extends the six arguments of `mleko_compile` with a u32 table pointer and count. The table starts with a row count followed by pairs of byte offset and group tag, ending at the score's closing brace. Both exports return zero on success or a one-based error position. The player supplies 512 diagnostic bytes and room for 512 statement rows. The final plan keeps the original ABI v3 or v4.
 
+## Patch editor
+
+The entry's UTF-8 source and its imports are the persistence format. The graph lives in the offline host and uses the existing Blood/WASM compiler. The original v3/v4 records, the DSL grammar and the instrument files are unchanged.
+
+1. [The studio](src/studio.mjs) owns one shared draft. Switching from text to canvas flushes a pending source check. When a file fails, the canvas clears the stale connections and offers to return to the exact source location.
+2. [Port discovery](src/patch-ports.mjs) reads the names in the checked, linked scope. It includes the stereo properties, passage bank events and indexed pulses, available surface controls, the actual cast and writable Milk registers. The scene conductor reserves its own registers. The roles come from the compiler’s import records.
+3. [Source mapping](src/patch-source.mjs) locates top-level `let … : Signal` and `bind` statements in the physical entry. Each operation has UTF-16 ranges for the expression, references, numeric coefficients and actor argument. The host skips nested geometry, comments, strings and Milk program bodies. It never writes the expanded program to disk. A targeted edit splices only its selected range. A full replacement intentionally replaces the whole expression, including comments inside it.
+4. [The graph model](src/patch-model.mjs) checks the source and socket types, blocks forward references and cycles, and submits the proposed text to `engine.check` with the rest of the project. A failure leaves every draft file unchanged. Only a successful preview reaches the shared editor. The existing apply action compiles and installs the whole project. Signal math and cast resolution continue to run in Blood.
+5. [The canvas](src/patch-canvas.mjs) uses DOM controls and SVG cables. The diagram is regenerated from the current revision, including edited dependencies and import swaps. It records source snapshots for graphical undo. Moving or zooming the view never edits a score. A read-only meter samples the latest Stage snapshot at 10 Hz. The graph adds no audio engine or second render pipeline.
+
+The original Moiré exposes 20 source controls and 31 writable destinations including 24 available Milk registers. Its three Signal declarations and eight bindings draw 22 connections, including two Entity arguments. The helper also supports a file serving more than one import role. Shape definitions, choreography internals and embedded shader code remain text-editable.
+
+For test coverage, see the [source](tests/patch-source.test.mjs), [port](tests/patch-ports.test.mjs) and [graph](tests/patch-model.test.mjs) suites. The offline checks exercise [a cable-to-code round trip](tests/patch.py), [visual editing controls](tests/patch-tools.py) and [authoring a four-file ZIP and playing it](tests/patch-performance.py).
+
 ## Studio projects
 
 [Score studio](src/studio.mjs) edits an entry and the unique files reached by its imports. The files are ordinary scores. The project needs no manifest or new DSL syntax. The host resolves the entry as the one selected score that reaches all the others. The current score and the draft are separate. A failed check returns a source-mapped diagnostic and leaves the performance unchanged.

@@ -122,6 +122,7 @@ export function createScoreDraft(engine, source, options, plan) {
     snapshot,
     project,
     candidates,
+    proposedSwap: (path, candidate, role) => replacement(path, role)(candidate),
     choices,
     swap,
   };

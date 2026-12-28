@@ -1,6 +1,44 @@
-# Mleko · Score studio
+# Mleko · Moiré patch canvas
 
-Open [dist/Mleko.html](dist/Mleko.html) in a current desktop browser. Choose **3 imports** at the top of Moiré to open the studio. The stage and editor share one Blood/WASM engine. Everything runs locally. The standalone HTML includes the original project recording, the instruments and the compiler.
+Open [dist/Mleko.html](dist/Mleko.html) in a desktop browser and choose **Patch** at the top. On a wide screen the actual player stays beside the canvas. Click **3 imports** to work in Code first. Everything runs locally from one HTML file, with the original project recording, instruments and Blood/WASM compiler included.
+
+## Rewire Moiré
+
+1. Drag from the round output beside **beat** on Taffeta’s Passages card to the round **scatter** input on Actors. You can also click or tap the two sockets in order. With **Replace** selected the inspector now reads `bind ring.scatter(shards) <- pearls.beat`.
+2. Choose **Code**. The editor selects the generated declaration in Moire.mleko. Change `pearls.beat` on that line to `strike * 0.37`. Choose **Canvas** to see the wire from strike return, with its new coefficient in the inspector.
+3. Connect the gold **halo** diamond in Cast to the gold diamond under **morph**. Moiré now targets the Orrery sculpture. The numeric morph expression stays intact.
+4. Choose **Apply project**. Select **Undo apply** to compare the original. Invalid code stays in the editor and the last working performance continues. Selecting **Save project** downloads the checked draft, even if you have yet to apply it.
+
+## Play the fourth pearl
+
+Choose **Open score** and open [Moire-Four.zip](dist/Moire-Four.zip) directly. Click pearl **4** in Stage or focus the player and press **4**. Its envelope drives Spindle, adds to the prism burst and boosts the light through Milk register q13. The change also follows the fourth passage when playback crosses it. Enable motion to see the effects. The screenshot gallery includes the [canvas and performance checks](dist/Verification.html).
+
+To make this patch yourself, start in the original Moiré. Choose **Key 4** in Passages, select its round output and click **+ Signal**. Name the signal `four` and choose **Create**. In Replace mode, connect four to morph and the spindle diamond to the morph target. Switch to Mix and connect four to scatter and q13. This writes ordinary DSL in the entry file.
+
+```mleko
+let four : Signal = pearls[4].pulse
+bind ring.morph(spindle) <- four
+bind ring.scatter(shards) <- (strike * 0.85) + four
+bind backdrop.q13 <- (0.08 + field.level + pearls.pulse * 1.6) + four
+```
+
+## Canvas controls
+
+| Gesture | Result |
+| --- | --- |
+| Connect two round sockets | Route a numeric input or an earlier Signal. Replace rewrites the expression. Mix adds to it, preserving the previous expression in parentheses. |
+| Connect two diamonds | Retarget a morph or scatter binding to a member of the linked cast. A new effect needs its numeric connection first. |
+| Select a wire, expression or input | Inspect the binding. Use a selector to replace a single reference or adjust an individual number. Edit the expression and choose **Set** to submit it. Use Code for multiline expressions. |
+| Select an instrument name in a card header | Choose a compatible replacement for its direct import, or open that instrument in Code. Stage, weave and scene swaps respect local overrides. |
+| Choose a key or Milk register | Expose another socket. Registers already written by the conductor are reserved. A new register affects the image when the preset reads it. |
+| **+ Signal** | Create a named, typed expression. Selecting a source first pre-fills the expression. |
+| **Disconnect** or **Remove** | Remove a binding or an unused Signal. Blood checks that the rest of the patch still compiles. |
+| Arrow buttons or **Ctrl/⌘ Z**, **Ctrl/⌘ Shift Z** on the canvas | Undo or redo up to 40 graphical edits. A text edit, apply, reset or new project starts a fresh patch history. |
+| Drag a header or empty background | Move a card or pan. Use the wheel or zoom controls for scale. Click the percentage to fit, or **Arrange** to restore the initial layout. Phones also have shortcuts for inputs, signals and outputs. |
+
+Meters show available measurements from the applied Stage. They go idle during edits and in Weave. Select **Apply project** to hear and see a checked draft. Applying keeps the Stage track running and releases outstanding sample voices. Card positions, viewport and history are temporary. The saved project carries the source, including all its wiring. Audio and externally loaded textures remain separate.
+
+The first canvas targets Moiré and related imported compositions. It maps entry-level Signal declarations and Stage and Milk bindings. Edit entity geometry, cue blocks, analysis policy and shader programs through Code. The [compiler notes](COMPILER.md#patch-editor) describe the source mapping and limits. [Canvas tests](evidence/patch.json) · [Graph controls](evidence/patch-tools.json) · [Fourth pearl](evidence/patch-performance.json)
 
 ## Try changing instruments during playback
 

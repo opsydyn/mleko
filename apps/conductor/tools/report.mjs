@@ -78,7 +78,48 @@ assert.ok(
   live.nestedByteExact && live.nestedReopen && live.missingImportRejected && live.draftProtected
 );
 for (const test of [studio, live]) assert.ok(!test.network.length && !test.errors.length);
+const patch = report('patch'),
+  patchTools = report('patch-tools'),
+  four = report('patch-performance');
+for (const test of [patch, patchTools, four])
+  assert.ok(test.offline && !test.network.length && !test.errors.length);
+assert.ok(
+  patch.moduleIdentity &&
+    patch.drag &&
+    patch.codeToPatch &&
+    patch.patchToCode &&
+    patch.typedRejection &&
+    patch.invalidDraftProtected &&
+    patch.zipRoundTrip
+);
+assert.deepEqual(patch.original, { actor: 'Corona', scatter: 0.85, count: 8 });
+assert.deepEqual(patch.applied, { actor: 'Orrery', scatter: 0.37, count: 8 });
+assert.ok(
+  patchTools.newSignal &&
+    patchTools.mix &&
+    patchTools.undo &&
+    patchTools.indexedPulse &&
+    patchTools.swap &&
+    patchTools.disconnect &&
+    patchTools.layout
+);
+assert.deepEqual(patchTools.wasm, [64, 3, 9, 1, 0.26]);
+assert.ok(
+  four.manual &&
+    four.reloaded &&
+    four.check.actor === 'Spindle' &&
+    four.check.key4 === 1 &&
+    four.check.key3 === 0 &&
+    four.check.scatter === 1 &&
+    Math.abs(four.check.lightBoost - 1) < 1e-6
+);
 const moire = [
+  ['Patch', 'Moiré / Canvas', 'Taffeta · Ice · Phantom Midway'],
+  ['PatchEdit', 'Beat to scatter', 'Replace a signal and keep its actor'],
+  ['PatchCode', 'Cable to source', 'The binding in Moire.mleko'],
+  ['PatchMix', 'Mix a new Signal', 'Combine sources in one expression'],
+  ['PatchFour', 'The fourth pearl', 'A single pulse drives three controls'],
+  ['PatchStrike', 'Stage after key 4', 'Reopened from Moire-Four.zip'],
   ['Studio', 'Edit the project', '3 files ready · 72 grooves · 104 threads'],
   ['Swap', 'Replace Ice with Lacquer', '3 repeats · 72 grooves retained'],
   ['Diagnostic', 'Trace a type error', 'Taffeta.mleko · line 7 · column 8'],
@@ -112,7 +153,7 @@ const error = Math.max(...renders.map((r) => r.maxError)).toExponential(3);
 const logo = read('assets/wordmark.svg');
 writeFileSync(
   'dist/Verification.html',
-  `<!doctype html><html lang="en"><meta charset="utf-8"><title>Mleko · Moiré · Score studio</title><meta name="viewport" content="width=device-width,initial-scale=1">
+  `<!doctype html><html lang="en"><meta charset="utf-8"><title>Mleko · Moiré · Patch canvas</title><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 *{box-sizing:border-box}body{background:#080b15;color:#fff0d9;font:16px/1.5 Arial,sans-serif;max-width:1450px;padding:0 4vw;margin:auto}
 header,span,strong{display:flex;align-items:center}header,span{justify-content:space-between}header{padding:24px 0;border-bottom:1px solid #fff3}svg{width:106px}
@@ -125,17 +166,24 @@ details{border-block:1px solid #fff3;padding:16px 0}summary{cursor:pointer;color
 footer{padding:10px 0 40px;border-top:1px solid #fff3}dialog{border:none;background:none;max-width:99vw;padding:0}dialog::backdrop{background:#030510ef}dialog button{cursor:zoom-out;display:block;margin:auto}dialog img{max-height:91vh;max-width:96vw;object-fit:contain}
 @media(max-width:850px){section{grid-template-columns:1fr}small{font-size:10px}svg{width:76px}}
 </style>
-<header>${logo}<small>Blood / WASM &nbsp; · &nbsp; Score studio</small></header>
-<h1>Score studio</h1>
-<p>Moiré brings three instruments together. Open <strong style="display:inline">3 imports</strong> to edit them beside the stage. Try a different stage, check the project and apply the changes while the track plays.</p>
+<header>${logo}<small>Blood / WASM &nbsp; · &nbsp; Patch canvas</small></header>
+<h1>Patch canvas</h1>
+<p>Open <b>Patch</b> in Moiré. Drag a cable from Taffeta’s round beat output to scatter, or connect a gold diamond to choose the actor. Switch between Canvas and Code to edit the same .mleko draft.</p>
 <pre style="font-size:clamp(12px,1.1vw,16px);white-space:pre-wrap;overflow-wrap:anywhere"><code>${prelude}</code></pre>
 <em>Select a frame to enlarge it. Use the arrow keys to compare captures.</em>
-<section aria-label="Studio checks">${gallery(moire.slice(0, 4), 0)}</section>
+<section aria-label="Patch views">${gallery(moire.slice(0, 4), 0)}</section>
+<p>We rewired scatter on the canvas, then edited the expression in Code. Back on the canvas, we changed the morph target from Corona to Orrery. After Apply project, the running engine reported Orrery and a scatter value of 0.37, down from 0.85 for the same input. A rejected connection left playback intact.</p>
+<h2>The fourth pearl</h2>
+<p>We built this variation entirely on the canvas. Choose <b>Open score</b> and select Moire-Four.zip. Press <b>4</b> in Stage with motion enabled. The fourth pearl drives the Spindle morph, scatters prisms and brightens the Milk layer. In a controlled check, key 4 drove the morph and scatter to 1 and added 1 to q13. Key 3 left the morph at zero.</p>
+<section aria-label="Fourth pearl">${gallery(moire.slice(4, 6), 4)}</section>
+<h2>Score studio</h2>
+<p>Choose <b>3 imports</b> to edit any of Moiré’s source files beside the stage. Try a different instrument, check the project and apply your changes as the track plays.</p>
+<section aria-label="Studio checks">${gallery(moire.slice(6, 10), 6)}</section>
 <h2>Three edits in one project</h2>
 <p>The draft changes Moiré to 72 grooves, Ice to four repeats and Taffeta to 104 threads. The type checker rejected an incorrect binding without disturbing playback. After correcting it, we applied all three edits together. Swapping Ice for Lacquer kept Moiré’s override and changed the echo to three repeats.</p>
 <p>The project ZIP reopened with all four sources byte-for-byte intact. A separate playback check counted one track start and zero stops across a swap, undo and redo.</p>
 <h2>Original Moiré</h2>
-<section aria-label="Moiré performance">${gallery(moire.slice(4), 4)}</section><h2>One recording, two views</h2>
+<section aria-label="Moiré performance">${gallery(moire.slice(10), 10)}</section><h2>One recording, two views</h2>
 <p>When the first pearl detects an attack, the grooves ripple and prisms scatter. Stereo widening at the second pearl opens the petals. Choose Weave to pin a passage. Stage reads the new position directly from Moiré.</p>
 <p>The browser test changed Ice’s echo count and reopened Moiré. The new echo count reached the same running engine. Selecting a local Taffeta with 88 threads changed the weave in both editors.</p>
 <details><summary>Inspect the signal bindings in Moire.mleko</summary><pre><code>${code}</code></pre></details>

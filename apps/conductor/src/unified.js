@@ -71,7 +71,7 @@ function update(plan) {
   style.setProperty('--accent', active === 'stage' ? plan.accent : '#85e6e3');
   $('view').hidden = plan.kind !== 'hybrid';
   const count = plan.imports?.length ?? 0;
-  $('imports').hidden = !count;
+  $('imports').hidden = $('patchOpen').hidden = !count;
   $('importCount').textContent = count + (count === 1 ? ' import' : ' imports');
   $('imports').title =
     'Open score studio · ' + (plan.imports?.map((link) => link.path).join(', ') ?? '');
@@ -293,6 +293,12 @@ $('file').onchange = $('folder').onchange = async (e) => {
 const studio = createScoreStudio({
   archive,
   createScoreDraft,
+  canvas: (actions) =>
+    createPatchCanvas({
+      ...actions,
+      model: (state) => createPatchModel(state, createPatchSource, createPatchPorts),
+      meters: () => (active === 'stage' ? views.get('stage')?.modulation : null),
+    }),
   notify,
   current: () => ({ engine, source, options, plan: engine.current }),
   commit: (next) => apply(next.source, next.options, selected, true),

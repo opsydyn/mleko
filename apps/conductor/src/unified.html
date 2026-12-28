@@ -21,6 +21,10 @@
           <button data-view="stage">Stage</button>
           <button data-view="weave">Weave</button>
         </div>
+        <button id="patchOpen" title="Open visual patch canvas" aria-haspopup="dialog" aria-controls="modules" aria-expanded="false" hidden>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="3" width="6" height="6" rx="1.5"/><rect x="16" y="15" width="6" height="6" rx="1.5"/><path d="M8 6c9 0-1 12 8 12"/></svg>
+          Patch
+        </button>
         <button id="imports" aria-haspopup="dialog" aria-controls="modules" aria-expanded="false" hidden>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="m2 8 10-5 10 5-10 5L2 8ZM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>
           <span id="importCount"></span>
@@ -45,6 +49,10 @@
     <dialog id="modules" aria-labelledby="moduleTitle">
       <header>
         <h2 id="moduleTitle">Score studio</h2>
+        <div class="patchSwitch" id="studioMode" role="group" aria-label="Score editor view">
+          <button id="patchCode" aria-pressed="true">Code</button>
+          <button id="patchMode" aria-pressed="false">Canvas</button>
+        </div>
         <button id="projectSave" title="Save the checked draft and its imports as a ZIP (Ctrl or ⌘ S)">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3v13m-5-5 5 5 5-5M4 15v6h16v-6"/></svg>
           Save project
@@ -67,6 +75,44 @@
           <textarea id="moduleEditor" wrap="off" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-labelledby="moduleName" aria-describedby="moduleStatus"></textarea>
         </div>
       </div>
+      <section id="patchWorkspace" aria-label="Visual patch editor">
+        <div class="patchTools">
+          <button id="patchNew" title="Add a named Signal">＋ Signal</button>
+          <div class="patchSwitch" role="group" aria-label="New connection">
+            <button id="patchReplace" aria-pressed="true" title="Replace the whole expression">Replace</button>
+            <button id="patchMix" aria-pressed="false" title="Add a source to the current expression">Mix</button>
+          </div>
+          <span class="patchSpace"></span>
+          <button id="patchBack" title="Undo patch (Ctrl or ⌘ Z)" aria-label="Undo patch" disabled>↶</button>
+          <button id="patchForward" title="Redo patch (Ctrl or ⌘ Shift Z)" aria-label="Redo patch" disabled>↷</button>
+          <button id="patchArrange" title="Restore node layout and fit">Arrange</button>
+          <button id="patchMinus" aria-label="Zoom out">−</button>
+          <button id="patchFit" title="Fit all nodes">100%</button>
+          <button id="patchPlus" aria-label="Zoom in">+</button>
+          <button id="patchExpand" aria-pressed="false" aria-label="Expand canvas" title="Expand canvas">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
+          </button>
+        </div>
+        <div id="patchJump" role="group" aria-label="Move to patch column">
+          <button data-jump="0">Inputs</button>
+          <button data-jump="1">Signals &amp; cast</button>
+          <button data-jump="2">Outputs</button>
+          <button id="patchAll">Fit all</button>
+        </div>
+        <div id="patchCanvas" tabindex="0" role="group" aria-label="Moiré signal routing. Select an output, then an input. Drag the background to pan.">
+          <div id="patchWorld">
+            <svg id="patchCables" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+            <div id="patchNodes"></div>
+          </div>
+        </div>
+        <div id="patchBlocked" role="alert" hidden>
+          <strong>Check the score</strong>
+          <span></span>
+          <button id="patchRepair">Go to code</button>
+        </div>
+        <div id="patchHint" role="status"></div>
+        <div id="patchDetails" aria-label="Patch inspector"></div>
+      </section>
       <div role="status" id="studioCheck">
         <button id="moduleStatus" type="button" disabled></button>
       </div>

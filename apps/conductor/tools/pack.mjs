@@ -31,6 +31,10 @@ import { createMilkEquations } from '../src/milk/equations.mjs';
 import { createMilkShaders } from '../src/milk/shaders.mjs';
 import { createScoreArchive } from '../src/archive.mjs';
 import { createScoreDraft } from '../src/drafts.mjs';
+import { createPatchCanvas } from '../src/patch-canvas.mjs';
+import { createPatchSource } from '../src/patch-source.mjs';
+import { createPatchPorts } from '../src/patch-ports.mjs';
+import { createPatchModel } from '../src/patch-model.mjs';
 import { createScoreStudio } from '../src/studio.mjs';
 import { createScoreLinker } from '../src/modules.mjs';
 import { loadProject } from './project.mjs';
@@ -109,6 +113,10 @@ const replacements = {
     createScoreLinker,
     createScoreArchive,
     createScoreDraft,
+    createPatchCanvas,
+    createPatchSource,
+    createPatchPorts,
+    createPatchModel,
     createScoreStudio,
     makeEngine,
   ].join('\n'),
@@ -190,7 +198,7 @@ const weave = text('weave/src/index.html')
 const inputs = {
   LIBRARY: replacements.LIBRARY,
   APP: text('src/unified.js'),
-  CSS: text('src/unified.css'),
+  CSS: text('src/unified.css') + '\n' + text('src/patch.css'),
   SCORES: inline(scores),
   STAGE: inline(stage),
   WEAVE: inline(weave),
