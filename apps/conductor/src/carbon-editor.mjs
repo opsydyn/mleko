@@ -1,7 +1,8 @@
 // Blood owns validation. Locate the editable values in a checked draft by
 // token boundaries, never by searching inside titles or comments.
 export function carbonSyntax(source) {
-  const parts=[], words=[], keys=[], routes=[], reactions=[], decks=[], pace=[];
+  const parts=[], words=[], keys=[], routes=[], reactions=[], decks=[], pace=[], pairs=[], cues=[];
+  const nl=source.includes('\r\n')?'\r\n':'\n';
   const lex=/#[^\r\n]*|"[^"\r\n]*"?|\s+|[A-Za-z_]\w*|\d+(?:\.\d+)?|./gu;
   for(const m of source.matchAll(lex)) {
     const text=m[0];
@@ -9,22 +10,24 @@ export function carbonSyntax(source) {
     if(text[0]==='#')kind='comment';
     else if(/^["\d]|^(auto|preserve|true|false|peach|ice|rose|gold|cream|lime|orange)$/.test(text))kind='value';
     else if(/^(Deck|beat|ms|s|bpm)$/.test(text))kind='unit';
-    else if(/^(score|source|local|carbon|at|duck|echo|on|pace|lock)$/.test(text))kind='command';
+    else if(/^(score|source|local|carbon|at|duck|echo|on|pace|lock|pair|phrase|cue)$/.test(text))kind='command';
     else if(/^\w/.test(text))kind='field';
     const token={text,kind,start:m.index,end:m.index+text.length};
     parts.push(token);
     if(kind!=='comment' && !/^\s/.test(text))words.push(token);
   }
-  let header={},lock;
+  let header={},lock,phrase;
   const word=i=>words[i]?.text;
   for(let i=0;i<words.length;i++){
     const cmd=word(i);
     const on=cmd==='on' && word(i+2)==='.' && word(i+4)==='{';
-    if(!on && (word(i+1)!=='(' || !['at','carbon','local','duck','echo','lock','pace'].includes(cmd)))continue;
+    if(!on && (word(i+1)!=='(' || !['at','carbon','local','duck','echo','lock','pace','phrase','pair','cue'].includes(cmd)))continue;
     const begin=i;
     const stmt={start:words[i].start,kind:cmd};
     if(cmd==='at'||cmd==='pace')stmt.beat=words[i+2];
     if(cmd==='lock')stmt.follower=words[i+2];
+    if(cmd==='pair')stmt.section=words[i+2];
+    if(cmd==='cue'){stmt.deck=words[i+2];stmt.section=words[i+4];}
     if(cmd==='duck'||cmd==='echo')stmt.target=word(i+2);
     if(on){stmt.deck=word(i+1);stmt.section=words[i+3];}
     for(;i<words.length && word(i)!==(on?'}':')');i++) {
@@ -42,6 +45,9 @@ export function carbonSyntax(source) {
     else if(cmd==='carbon'){header=stmt;header.bodyAt=words[i+1]?.end;}
     else if(cmd==='local')decks.push(stmt);
     else if(cmd==='lock')lock=stmt;
+    else if(cmd==='phrase')phrase=stmt;
+    else if(cmd==='pair')pairs.push(stmt);
+    else if(cmd==='cue')cues.push(stmt);
     else if(cmd==='pace')pace.push(stmt);
     else routes.push(stmt);
   }
@@ -51,27 +57,49 @@ export function carbonSyntax(source) {
       result=result.slice(0,token.start)+value+result.slice(token.end);
     return result;
   }
-  function insert(after,point) {
-    const key=keys[after];
+  function insertAfter(key,text) {
     const line=source.lastIndexOf('\n',key.start-1)+1;
     const indent=source.slice(line,key.start).match(/^[ \t]*/)[0];
-    const text='at('+point.beat+'beat, mix: '+point.mix+', pull: '+point.pull+', scatter: '+point.scatter+')';
     const tail=source.slice(key.end).match(/^[ \t]*(?:#[^\r\n]*)?(?=\r?\n|$)/)?.[0]??'';
     const pos=key.end+tail.length;
-    const nl=source.includes('\r\n')?'\r\n':'\n';
     return source.slice(0,pos)+nl+indent+text+source.slice(pos);
   }
-  function remove(index) {
-    if(index===0)return source;
-    const key=keys[index];
+  function insert(after,point) {
+    return insertAfter(keys[after],
+      'at('+point.beat+'beat, mix: '+point.mix+', pull: '+point.pull+', scatter: '+point.scatter+')');
+  }
+  function removeStatement(key) {
+    if(!key)return source;
     const comments=parts.filter(t=>t.kind==='comment' && key.start<t.start && t.end<key.end);
     let left=source.slice(0,key.start),right=source.slice(key.end);
-    if(comments.length)return left+comments.map(t=>t.text+'\n').join('')+right;
+    if(comments.length)return left+comments.map(t=>t.text+nl).join('')+right;
     if(/^[ \t]*$/.test(left.slice(left.lastIndexOf('\n')+1)) && /^[ \t]*\r?\n/.test(right)){
       left=left.slice(0,left.lastIndexOf('\n')+1);
       right=right.replace(/^[ \t]*\r?\n/,'');
     }
     return left+right;
+  }
+  const remove=index=>index===0?source:removeStatement(keys[index]);
+  const removeCue=index=>removeStatement(cues[index]);
+  function setPhrase(enabled){
+    if(phrase?.enabled)return replace([[phrase.enabled,String(enabled)]]);
+    if(phrase){
+      if(enabled)return source;
+      const at=phrase.end-1;
+      return source.slice(0,at)+', enabled: false'+source.slice(at);
+    }
+    if(!enabled || !lock)return source;
+    return insertAfter(lock,'phrase(length: 16beat, search: 32beat, confidence: 0.65, enabled: true)');
+  }
+  function setPair(kind,weight){
+    if(!phrase)return source;
+    const pair=pairs.find(p=>p.section.text===kind);
+    return pair ? replace([[pair.weight,weight]]) :
+      insertAfter(pairs.at(-1)??phrase,'pair('+kind+', weight: '+weight+')');
+  }
+  function addCue(name,kind,beat){
+    if(!phrase)return source;
+    return insertAfter(cues.at(-1)??pairs.at(-1)??phrase,'cue('+name+'.'+kind+', at: '+beat+'beat)');
   }
   // Edits are atomic. A switch of clock swaps the leader and follower
   // references in the same draft, retaining local names and formatting.
@@ -89,7 +117,6 @@ export function carbonSyntax(source) {
     if(!enabled)return source;
     const at=header.bodyAt;
     const indent=source.slice(source.lastIndexOf('\n',header.start-1)+1,header.start).match(/^[ \t]*/)[0];
-    const nl=source.includes('\r\n')?'\r\n':'\n';
     return source.slice(0,at)+nl+indent+'  lock('+follower+', to: '+header.master.text+
       ', pitch: preserve, offset: 0beat, enabled: true)'+nl+source.slice(at);
   }
@@ -107,7 +134,8 @@ export function carbonSyntax(source) {
     if(oldUnit)changes.push([oldUnit,'']);
     return replace(changes);
   }
-  return {parts,keys,routes,reactions,decks,header,lock,pace,replace,insert,remove,setMaster,setLock,setGrid};
+  return {parts,keys,routes,reactions,decks,header,lock,pace,phrase,pairs,cues,
+    replace,insert,remove,setMaster,setLock,setGrid,setPhrase,setPair,addCue,removeCue};
 }
 
 export function installCarbonEditor(core,example,current,apply,getPhase) {
@@ -116,6 +144,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
   const code=$('code'),highlight=$('highlight'),plot=$('plot'),routes=$('routing');
   const fields=['mix','pull','scatter'], inks=['#7adffc','#ff976f','#c2a1ff'];
   const views=[...dialog.querySelectorAll('[data-view]')],lanes=[...dialog.querySelectorAll('[data-lane]')];
+  const phraseTab=views.find(el=>el.dataset.view==='phrases'),phrases=$('phrases');
   const narrow=matchMedia('(max-width:835px)');
   const undo=[],redo=[];
   let last='',draft,syntax,index=0,lane='mix',drag=null,phase=0,ticket=0;
@@ -123,13 +152,17 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
   const pad=x=>String(x).padStart(2,'0');
   const round=x=>Math.round(x*1000)/1000;
   const label=(key)=>key[0].toUpperCase()+key.slice(1);
-  const filename=()=>((draft?.title??'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64)||'Carbon')+(draft?.lock?'-Lock':'')+'.mleko';
+  const filename=()=>((draft?.title??'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64)||'Carbon')+
+    (draft?.phrase?'-Phrase':draft?.lock?'-Lock':'')+'.mleko';
   function panel(view){
     dialog.dataset.panel=view;
     views.forEach(el=>el.setAttribute('aria-pressed',el.dataset.view===view));
-    $('timeline').hidden=view==='routing';
+    $('timeline').hidden=view==='routing' || view==='phrases';
     routes.hidden=view!=='routing';
+    phrases.hidden=view!=='phrases';
+    routes.parentElement.scrollTop=0;
     if(view==='routing' && draft?.ok)routing();
+    if(view==='phrases' && draft?.ok)drawPhrases();
     if(narrow.matches)dialog.scrollTop=0;
     sync();
   }
@@ -159,7 +192,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
     }
     highlight.replaceChildren(frag,'\n');sync();
     $('undo').disabled=!undo.length;$('redo').disabled=!redo.length;
-    $('timeline').disabled=routes.disabled=$('apply').disabled=$('save').disabled=!draft.ok;
+    $('timeline').disabled=routes.disabled=phrases.disabled=$('apply').disabled=$('save').disabled=!draft.ok;
     $('filename').textContent=filename();
     $('status').textContent=draft.ok?'Checked · Blood':'Check score';
     $('message').classList.remove('ce-warning');
@@ -171,6 +204,8 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
       if(narrow.matches && dialog.dataset.panel!=='source')panel('source');
       return;
     }
+    phraseTab.hidden=!draft.lock;
+    if(phraseTab.hidden && !phrases.hidden)panel('routing');
     const select=$('master');
     select.replaceChildren(...draft.decks.map(({name},i)=>new Option(name,i)));
     select.value=draft.master;
@@ -178,6 +213,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
     index=clamp(index,0,draft.keys.length-1);
     draw();
     if(!routes.hidden)routing();
+    if(!phrases.hidden)drawPhrases();
   }
   function change(text,{record=true,requireValid=false,select=index}={}){
     const checked=core.check(text);
@@ -305,6 +341,77 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
     change(syntax.setMaster(draft.decks[leader].name,draft.decks[1-leader].name),{requireValid:true});
   };
   $('cycle').onchange=e=>update(syntax.header.cycle,e.target.value);
+
+  const kinds=['buildup','drop','breakdown'];
+  const checkedEdit=text=>change(text,{requireValid:true});
+  $('phrase-enabled').onclick=()=>checkedEdit(syntax.setPhrase(!draft.phrase?.enabled));
+  for(const key of ['length','search','confidence']){
+    $('phrase-'+key).onchange=e=>update(syntax.phrase[key],e.target.value);
+  }
+  for(const section of kinds){
+    const name='ce-pair-'+section;
+    const row=document.createElement('div'),caption=document.createElement('label');
+    row.className='ce-pair '+section;
+    caption.htmlFor=name;caption.textContent=label(section);
+    const slider=document.createElement('input'),field=document.createElement('input');
+    Object.assign(slider,{type:'range',id:name+'-range',min:0,max:1,step:.01});
+    slider.setAttribute('aria-label',label(section)+' weight');
+    Object.assign(field,{type:'number',id:name,min:0,max:1,step:.01});
+    slider.oninput=()=>{field.value=slider.value;};
+    field.onchange=slider.onchange=e=>checkedEdit(syntax.setPair(section,e.target.value));
+    row.append(caption,slider,field);
+    $('pairs').append(row);
+  }
+  $('cue-add').onclick=()=>{
+    const deck=draft.decks[+$('cue-deck').value].name;
+    const kind=$('cue-kind').value, beat=$('cue-beat').value;
+    if(checkedEdit(syntax.addCue(deck,kind,beat))){
+      $('cue-beat').value=clamp(+beat+draft.phrase.length,0,1000000);
+      $('cue-add').scrollIntoView({block:'nearest'});
+    }
+  };
+  function drawPhrases(){
+    const {phrase,lock}=draft;
+    const enabled=!!phrase?.enabled,toggle=$('phrase-enabled');
+    toggle.setAttribute('aria-pressed',enabled);
+    toggle.textContent=enabled?'On':'Off';
+    const role=draft.master?'B leads · A follows':'A leads · B follows';
+    $('phrase-status').textContent=!lock.enabled?'Turn on Beat lock in Routing to align sections.':
+      enabled?role:'Enable to align matching sections.';
+    $('phrase-settings').hidden=!phrase;
+    if(!phrase)return;
+    for(const key of ['length','search','confidence'])$('phrase-'+key).value=syntax.phrase[key].text;
+    for(const kind of kinds){
+      const key='pair-'+kind;
+      $(key).value=phrase.weights[kind];
+      $(key+'-range').value=phrase.weights[kind];
+    }
+    // Cue tokens stay in source order, even if the engine sorts by beat.
+    const active=document.activeElement?.id;
+    const rows=document.createDocumentFragment();
+    syntax.cues.forEach((cue,i)=>{
+      const row=document.createElement('div');
+      row.className='ce-cue-row';
+      const id='ce-cue-'+i+'-';
+      const deck=$('cue-deck').cloneNode(true),kind=$('cue-kind').cloneNode(true);
+      const beat=$('cue-beat').cloneNode(false),remove=document.createElement('button');
+      for(const [el,key,token] of [[deck,'deck',cue.deck],[kind,'kind',cue.section],[beat,'beat',cue.at]]){
+        el.id=id+key;
+        el.setAttribute('aria-label','Cue '+(i+1)+' '+(key==='kind'?'section':key));
+        el.value=el===deck ? draft.decks.findIndex(d=>d.name===token.text) : token.text;
+        el.onchange=()=>update(token,el===deck?draft.decks[+el.value].name:el.value);
+        row.append(el);
+      }
+      remove.id=id+'remove';remove.textContent='×';
+      remove.setAttribute('aria-label','Remove cue '+(i+1));
+      remove.onclick=()=>checkedEdit(syntax.removeCue(i));
+      row.append(remove);
+      rows.append(row);
+    });
+    $('cues').replaceChildren(rows);
+    $('cue-add').disabled=syntax.cues.length>=64;
+    if(/^ce-cue-\d+-/.test(active))document.getElementById(active)?.focus({preventScroll:true});
+  }
 
   function routing(){
     const oldTop=routes.parentElement.scrollTop;
@@ -446,6 +553,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
     phase=clamp(getPhase()||0,0,1);
     undo.length=redo.length=0;
     index=0;lane='mix';drag=null;
+    $('cue-deck').value='0';$('cue-kind').value='drop';$('cue-beat').value='0';
     dialog.showModal();
     panel('timeline');
     change(current(),{record:false});

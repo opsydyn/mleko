@@ -76,6 +76,7 @@ with sync_playwright() as pw, pw.chromium.launch(
           const rect=s=>document.querySelector(s).getBoundingClientRect();
           const outside=[];
           for(const e of document.querySelectorAll('main button,#top button,.strip,.track,#mix')){
+            if(e.hidden)continue;
             const r=e.getBoundingClientRect(),b=e.closest('.deck,#master,#top,#stage').getBoundingClientRect();
             if(r.left<b.left-1||r.right>b.right+1||r.width<1||r.height<1)outside.push(e.className||e.id);
           }

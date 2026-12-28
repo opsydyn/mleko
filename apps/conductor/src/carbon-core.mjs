@@ -1,9 +1,9 @@
 // Thin adapter for the native Carbon score record. Each checked score owns a
 // snapshot. Native scratch buffers can be reused by previews and hot edits.
-export function createCarbonCore(wasm, reserve, refreshViews) {
+export function createCarbonCore(wasm, reserve, refreshViews, arrangement) {
   const source = reserve(Uint8Array, 16384);
   const text = reserve(Uint8Array, 512);
-  const wire = reserve(Float64Array, 456);
+  const wire = reserve(Float64Array, 654);
   const state = reserve(Float64Array, 19);
   const output = reserve(Float64Array, 16);
   const encoder = new TextEncoder(), decoder = new TextDecoder();
@@ -29,7 +29,10 @@ export function createCarbonCore(wasm, reserve, refreshViews) {
     refreshViews();
     const label = decoder.decode(text.view.subarray(0,text.view.indexOf(0)));
     if (error) return fail(label,decoder.decode(bytes.subarray(0,error-1)).length);
-    const data = wire.view.slice(0,328+2*wire.view[60]);
+    // Old records end after their final pace key. A phrase record has
+    // a fixed extension after all 64 pace slots, followed by cue triples.
+    const length=wire.view[62]?462+3*wire.view[63]:328+2*wire.view[60];
+    const data = wire.view.slice(0,length);
     if (data[0]!==1) throw Error('Unsupported Carbon record');
     const [,master,cycle,n] = data;
     const decks = [], keys = [], routes = [], reactions = [];
@@ -56,11 +59,19 @@ export function createCarbonCore(wasm, reserve, refreshViews) {
     const lock=data[58]?Object.freeze({follower:data[58]-1,leader:master,pitch:'preserve',
       offset:data[59],enabled:data[61]===1}):undefined;
     const pace=Array.from({length:data[60]},(_,j)=>({beat:data[328+2*j],speed:data[329+2*j]}));
+    const phrase=data[62]?Object.freeze({
+      length:data[62],search:data[456],confidence:data[457],enabled:data[458]===1,
+      weights:Object.freeze({buildup:data[459],breakdown:data[460],drop:data[461]}),
+      cues:Object.freeze(Array.from({length:data[63]},(_,j)=>{
+        const at=462+3*j;
+        return Object.freeze({deck:data[at],kind:sections[data[at+1]],beat:data[at+2]});
+      }))
+    }):undefined;
     for(const rows of [decks,keys,routes,reactions,pace]) {
       rows.forEach(Object.freeze);
       Object.freeze(rows);
     }
-    const plan = Object.freeze({ok:true,kind:'carbon',title:label,decks,master,cycle,keys,routes,reactions,lock,pace});
+    const plan = Object.freeze({ok:true,kind:'carbon',title:label,decks,master,cycle,keys,routes,reactions,lock,pace,phrase});
     records.set(plan,data);
     installed=data;
     return plan;
@@ -113,5 +124,5 @@ export function createCarbonCore(wasm, reserve, refreshViews) {
     return {mix,gainA,gainB,wetA,wetB,delayA,delayB,pull,scatter,flash,phase,autoMix,duckA,duckB,
       cycleBeat,reaction};
   }
-  return Object.freeze({check,compile,frame,pace,align,get current(){return current;}});
+  return Object.freeze({check,compile,frame,pace,align,arrangement,get current(){return current;}});
 }

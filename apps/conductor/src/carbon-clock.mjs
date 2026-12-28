@@ -11,6 +11,25 @@ export function createCarbonClock(core,plan,tracks) {
   const pace=t=>enabled && m.grid && m.grid.reliable!==false
     ? core.pace(m.grid.beatAt(t),plan) : 1;
   let shift=null;
+  const phrasing=enabled && plan.phrase?.enabled && core.arrangement;
+  let route=null,edit=0,index=0,review=Infinity;
+  function phraseAt(clock,base){
+    if(!route || clock>=review){
+      route=phrasing.arrange(plan,decks,clock,base);
+      edit=index=0;
+      // Replan beyond the bounded native window. Give a completed pair
+      // time to remain visible, even if no future markers are available.
+      review=route.pairs.length?route.pairs.at(-1).leader+plan.phrase.length
+        :clock+Math.max(4,plan.phrase.length);
+    }
+    let cut=null;
+    while(edit<route.edits.length && route.edits[edit].at<=clock+1e-9)
+      cut=route.edits[edit++];
+    while(index<route.pairs.length && route.pairs[index].leader<=clock+1e-9)index++;
+    const next=route.pairs[index],last=route.pairs[index-1];
+    return {route,index,next,last,cut,pending:route.edits[edit],
+      remaining:next?Math.max(0,next.leader-clock):null};
+  }
   function advance(d,dt) {
     if(!d.playing)return false;
     d.time+=dt;
@@ -24,6 +43,7 @@ export function createCarbonClock(core,plan,tracks) {
     const base=pace(m.time);
     m.rate=limit(m.speed*base);
     f.rate=f.speed;
+    let phrase;
     if(reason==='locked'){
       const clock=m.grid.beatAt(m.time);
       let target;
@@ -36,6 +56,19 @@ export function createCarbonClock(core,plan,tracks) {
         const beat=clock+shift;
         target={beat,time:f.grid.secondsAt(beat)};
       }
+      if(target&&phrasing){
+        phrase=phraseAt(clock,target.beat-clock);
+        if(phrase.cut){
+          const beat=clock+phrase.cut.shift;
+          const time=f.grid.secondsAt(beat);
+          // A changing tempo can invalidate a preplanned correction.
+          // Never apply a partial edit or take the playhead out of range.
+          const speed=m.rate*m.grid.tempoAt(m.time)/f.grid.tempoAt(time);
+          if(time>=0 && time<f.duration && speed>=.5 && speed<=2)
+            target={beat,time};
+          else {route=null;phrase=undefined;}
+        }
+      }
       if(!target)reason='short';
       else{
         const speed=m.rate*m.grid.tempoAt(m.time)/f.grid.tempoAt(target.time);
@@ -47,9 +80,9 @@ export function createCarbonClock(core,plan,tracks) {
         }
       }
     }
-    if(reason!=='locked')shift=null;
+    if(reason!=='locked'){shift=null;route=null;phrase=undefined;}
     const row={timeA:a.time,timeB:b.time,rateA:a.rate,rateB:b.rate,
-      playA:a.playing,playB:b.playing,reason,pace:base,shift};
+      playA:a.playing,playB:b.playing,reason,pace:base,shift,phrase};
     // Integrate the score's pace curve near the centre of this output
     // interval. The other clock follows its beat phase even across a
     // marker where one of the measured tempos changes.
@@ -66,6 +99,7 @@ export function createCarbonClock(core,plan,tracks) {
         shift=null;
       }else f.time=t;
     }
+    if(shift===null)route=null;
     return row;
   }
   function interpolate(p,q,u){
@@ -82,6 +116,7 @@ export function createCarbonClock(core,plan,tracks) {
         if(leader===0){s.timeB=y;s.rateB=s.rateA*ratio;}
         else {s.timeA=y;s.rateA=s.rateB*ratio;}
       }else return p; // Hold the last matched pair over a loop seam.
+      if(p.phrase?.next)s.phrase={...p.phrase,remaining:Math.max(0,p.phrase.next.leader-m.grid.beatAt(x))};
     }
     return s;
   }

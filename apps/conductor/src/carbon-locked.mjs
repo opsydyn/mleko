@@ -25,6 +25,15 @@ export function createLockedTransport(context,evaluate,onChange,engine){
     const index=Math.min(run.rows.length-1,Math.floor(step));
     return run.clock.interpolate(run.rows[index],run.rows[index+1],step-index);
   }
+  function forecast(){
+    if(!plan.phrase?.enabled || !plan.lock?.enabled || !decks.every(d=>d.grid?.reliable))return;
+    // Launch an independent, silent clock. Never consume a live row.
+    const tracks=decks.map((d,i)=>{
+      const {time}=state(i);
+      return {...d,playing:true,time:time>=d.duration?0:time};
+    });
+    return createCarbonClock(engine.carbon,plan,tracks).next().phrase;
+  }
   function state(i,at=current()){
     const row=rowAt(at),d=decks[i];
     return {time:i?row.timeB:row.timeA,playing:i?row.playB:row.playA,
@@ -94,7 +103,7 @@ export function createLockedTransport(context,evaluate,onChange,engine){
     if(!v||!(i?rows[0].playB:rows[0].playA))return;
     const d=decks[i],positions=[];
     for(let j=0;j<rows.length;j+=2)positions.push(i?rows[j].timeB:rows[j].timeA);
-    const [l,r]=d.stretch.render(positions);
+    const [l,r]=d.stretch.render(positions,!!plan.phrase?.enabled && !!plan.lock?.enabled);
     const chunk=context.createBuffer(2,l.length,sampleRate);
     chunk.copyToChannel(l,0);
     chunk.copyToChannel(r,1);
@@ -243,6 +252,20 @@ export function createLockedTransport(context,evaluate,onChange,engine){
       if(d.time>=d.duration)d.playing=false;
     });
   }
+  function cuePair(pair){
+    if(!plan.phrase?.enabled || !plan.lock?.enabled || !decks.every(d=>d.grid?.reliable))return false;
+    const m=decks[plan.master],f=decks[1-plan.master];
+    const bias=plan.lock.offset>0.5?plan.lock.offset-1:plan.lock.offset;
+    const start=Math.min(4,pair.leader-m.grid.beatAt(0),pair.follower+bias-f.grid.beatAt(0));
+    if(!Number.isFinite(start)||start<0)return false;
+    const a=m.grid.secondsAt(pair.leader-start),b=f.grid.secondsAt(pair.follower+bias-start);
+    if(a>=m.duration||b>=f.duration)return false;
+    replace(()=>{
+      m.time=Math.max(0,a);f.time=Math.max(0,b);
+      m.ticket++;f.ticket++;
+    });
+    return true;
+  }
   function setLoop(i,value){
     if(decks[i].stretch)replace(()=>{decks[i].loop=!!value;});
   }
@@ -255,7 +278,7 @@ export function createLockedTransport(context,evaluate,onChange,engine){
     const k=trimDeck(i);
     replace(()=>{decks[k].speed=Math.min(1.5,Math.max(.7,speed));});
   }
-  return {play,pause,seek,load,configure,setLoop,setRate,trimDeck,refresh,state,rowAt,pump,
+  return {play,pause,seek,cuePair,load,configure,setLoop,setRate,trimDeck,refresh,state,rowAt,forecast,pump,
     get stats(){return {misses,rendered,queued:run?.rows.length||0};},
     get volume(){return volume;},
     set volume(x){

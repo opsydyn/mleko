@@ -43,16 +43,28 @@
   <div id="intro"><h1 id="title">Carbon</h1><p>Drop a track on either side.</p></div>
   <div id="clock"><div class="tag" id="clockLabel">Clock A · 16 beats</div><div id="steps"></div></div>
   <div id="link" hidden>
+   <div id="locks">
    <button id="beatLock" aria-pressed="true" aria-keyshortcuts="L" title="Toggle beat lock (L) · Pitch stays fixed">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/></svg>
     Beat lock <span class="switch"></span>
    </button>
+   <button id="phraseLock" hidden aria-pressed="true" aria-keyshortcuts="P" title="Toggle phrase matching (P)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h8c5 0 3 12 8 12h4M2 18h5c5 0 3-12 8-12h7"/><path d="m19 3 3 3-3 3m0 6 3 3-3 3"/></svg>
+    Phrase lock <span class="switch"></span>
+   </button>
+   </div>
    <div id="linkStatus" class="tag"></div>
    <canvas id="phaseRail" width="384" height="48" hidden role="img" aria-label="Beat positions for decks A and B" title="The upper ticks follow A. The lower ticks follow B. Both cross the centre line on a matched beat."></canvas>
   </div>
   <div id="routes"></div>
   <div id="notice" role="status"></div>
  </section>
+ <button hidden id="phraseBar" aria-haspopup="dialog" title="Inspect matching sections and cue both decks">
+   <span id="forecast"><strong id="upcoming"></strong><span class="tag" id="when"></span></span>
+   <canvas id="paths" aria-hidden="true"></canvas>
+   <span id="pairBeats"><strong id="places"></strong><span class="tag" id="correction"></span></span>
+   <svg><use href="#i-next"/></svg>
+ </button>
  <section id="console" aria-label="Mixer">
   <div class="deck" id="deck0" data-i="0"></div>
   <div id="master">
@@ -84,6 +96,14 @@
  <input class="local" type="file" accept="audio/*,.wav,.flac,.m4a,.mp3,.ogg,.opus,.aac" hidden>
 </template>
 <div id="drop" hidden><div>Load deck A</div><div>Load deck B</div></div>
+<dialog id="alignment" aria-labelledby="mapTitle">
+ <header><div><span class="tag">Carbon &nbsp;/&nbsp; Phrase lock</span><h2 id="mapTitle">Section matches</h2></div>
+  <button id="mapClose" aria-label="Close section matches">×</button></header>
+ <div id="mapNames"></div><canvas id="mapPlot" role="img" aria-label="Source beat grids, section markers and matched pairs"></canvas>
+ <div id="mapKey" class="tag"><span>△ Buildup</span><span>◇ Drop</span><span>▽ Breakdown</span></div>
+ <div id="mapInfo"></div><div id="mapPairs"></div>
+ <footer><span>Cue both decks up to four beats before the match.</span><button id="editMatches">Edit phrases</button></footer>
+</dialog>
 {{EDITOR}}
 <script type="module">
 {{LIB}}

@@ -16,7 +16,7 @@ export function createCarbonStretch(wasm, reserve, refreshViews) {
       last = next = null;
       saved.fill(0);
     }
-    function render(positions) {
+    function render(positions,phrase=false) {
       const count = positions?.length;
       if (!Number.isInteger(count) || count < 1 || count > 128)
         throw RangeError('Use 1 to 128 Carbon grain positions');
@@ -43,7 +43,7 @@ export function createCarbonStretch(wasm, reserve, refreshViews) {
         }
         const speed = last === null ? 1 : (exact - last) / hop;
         const wrap = speed < 0.25 || speed > 2.25;
-        const mode = last === null ? 0 : wrap ? 2 : next === centre && Math.abs(speed-1) < 1e-7 ? 3 : 1;
+        const mode = last === null ? 0 : wrap ? (phrase?4:2) : next === centre && Math.abs(speed-1) < 1e-7 ? 3 : 1;
         const lo = Math.max(0, first), hi = Math.min(stop, buffer.length);
         if (first < 0 || stop > buffer.length) input.view.fill(0);
         input.view.set(left.subarray(lo,hi),lo-first);

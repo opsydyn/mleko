@@ -11,6 +11,7 @@
       <div class="ce-tabs">
         <button data-view="timeline" aria-pressed="true">Timeline</button>
         <button data-view="routing" aria-pressed="false">Routing</button>
+        <button data-view="phrases" aria-pressed="false" hidden>Phrases</button>
         <button data-view="source" aria-pressed="false">Source</button>
       </div>
       <fieldset id="ce-timeline">
@@ -41,6 +42,40 @@
         <p class="ce-help">Mix moves from deck A (0) to B (1). Pull joins the two shapes. Scatter spreads them apart.</p>
       </fieldset>
       <fieldset id="ce-routing" hidden></fieldset>
+      <fieldset id="ce-phrases" hidden>
+        <div class="ce-lock-bar">
+          <strong>Phrase match</strong>
+          <button type="button" id="ce-phrase-enabled" aria-pressed="false" aria-label="Phrase match">Off</button>
+        </div>
+        <div id="ce-phrase-status" class="ce-clock-note"></div>
+        <div id="ce-phrase-settings" hidden>
+          <div class="ce-fields">
+            <label>Length · beats<input id="ce-phrase-length" type="number" min="1" max="128" step="1"></label>
+            <label>Search · beats<input id="ce-phrase-search" type="number" min="1" max="128" step="1"></label>
+            <label>Confidence<input id="ce-phrase-confidence" type="number" min="0.6" max="1" step="0.01"></label>
+          </div>
+          <h3>Section weights</h3>
+          <div id="ce-pairs"></div>
+          <p class="ce-help">A higher weight favours that section. Set it to zero to skip it.</p>
+          <h3>Manual cues</h3>
+          <div class="ce-cue-row ce-cue-head">
+            <label for="ce-cue-deck">Deck</label><label for="ce-cue-kind">Section</label>
+            <label for="ce-cue-beat">Beat</label>
+          </div>
+          <div id="ce-cues"></div>
+          <div class="ce-cue-row">
+            <select id="ce-cue-deck"><option value="0">A</option><option value="1">B</option></select>
+            <select id="ce-cue-kind">
+              <option value="buildup">Buildup</option>
+              <option value="drop" selected>Drop</option>
+              <option value="breakdown">Breakdown</option>
+            </select>
+            <input type="number" id="ce-cue-beat" min="0" max="1000000" step="1" value="0">
+            <button id="ce-cue-add" aria-label="Add manual cue">+ Add</button>
+          </div>
+          <p class="ce-help">Beat 0 is the first beat. A cue replaces automatic detection for that section on that deck. Remove its last cue to restore detection.</p>
+        </div>
+      </fieldset>
     </section>
     <section class="ce-source">
       <div class="ce-source-title"><span id="ce-filename"></span><span id="ce-status"></span></div>

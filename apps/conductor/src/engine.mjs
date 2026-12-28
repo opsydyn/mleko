@@ -1,5 +1,7 @@
 // Fixed Wasm workspace. Views are refreshed if the compiler grows memory.
 // The visual front end adds typed geometry. Blood owns the audio and clock.
+import { createCarbonPhrase } from './carbon-phrase.mjs';
+import { createCarbonArrangement } from './carbon-arrangement.mjs';
 import { createCarbonCore } from './carbon-core.mjs';
 import { createCarbonDrift } from './carbon-drift.mjs';
 import { createCarbonStretch } from './carbon-stretch.mjs';
@@ -253,7 +255,8 @@ export async function makeEngine(binary, data, defaults = {}) {
   }
   const modules = createScoreLinker(wasm, reserve, refreshViews, compileUnit);
   let carbon;
-  const carbonCore = () => carbon ??= createCarbonCore(wasm,reserve,refreshViews);
+  const carbonCore = () => carbon ??= createCarbonCore(wasm,reserve,refreshViews,
+    createCarbonArrangement(wasm,reserve,refreshViews,createCarbonPhrase(wasm,reserve,refreshViews)));
   // Select a compiler by the first typed declaration, ignoring leading comments.
   // Strings in a Milk archive or in a legacy score cannot switch the language.
   function isCarbon(source) {
@@ -628,7 +631,7 @@ export async function makeEngine(binary, data, defaults = {}) {
   function scanDeck(i, buffer, progress = () => true) {
     if(i!==0 && i!==1) throw RangeError('Choose deck A or B');
     const listener = deckProbes[i] ??= makeProbe();
-    const adapter = deckAdapters[i] ??= createCarbonDeck(wasm,reserve,refreshViews,createStyleClock,createCarbonDrift(wasm,reserve,refreshViews));
+    const adapter = deckAdapters[i] ??= createCarbonDeck(wasm,reserve,refreshViews,createStyleClock,createCarbonDrift(wasm,reserve,refreshViews),carbonCore().arrangement,i);
     return scanHops(buffer,progress,listener,adapter);
   }
   function scan(buffer, progress = () => true) {

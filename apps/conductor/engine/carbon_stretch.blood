@@ -128,14 +128,14 @@ fn carbon_match(src: [f32], prior: [f32], speed: f64) -> u64 {
 
 // One 20 ms output hop. Source planes each begin 960 frames before the
 // desired source position. Tail and output are two planar 960-frame blocks.
-// mode = 0 cold, 1 stretch, 2 wrap, 3 exact continuation. Return the
+// mode = 0 cold, 1 stretch, 2 wrap, 3 exact continuation, 4 phrase cut. Return the
 // selected frame in the source window plus one, reserving zero for errors.
 @export("mleko_carbon_stretch")
 pub fn carbon_stretch(src: [f32], speed: f64, mode: u32, mut tail: [f32], mut dst: [f32]) -> u32 {
     if src.len() != 9600 || tail.len() != 1920 || dst.len() != 1920 ||
-       !(speed >= 0.25 && speed <= 2.25) || mode > 3 { return 0 }
+       !(speed >= 0.25 && speed <= 2.25) || mode > 4 { return 0 }
     let pos = if mode == 1 { carbon_match(src,tail,speed) } else { 960u64 }
-    let fade = if mode == 1 { 959.0 } else if mode == 2 { 95.0 } else { 0.0 }
+    let fade = if mode == 1 { 959.0 } else if mode == 4 { 575.0 } else if mode == 2 { 95.0 } else { 0.0 }
     for j in 0..960u64 {
         let t = if fade > 0.0 { std.num.min(1.0,j.to_f64()/fade) } else { 1.0 }
         let mix = t*t*(3.0-2.0*t)

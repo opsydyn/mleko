@@ -2,6 +2,8 @@
 // as the rest of the offline studio. No server or import maps are required.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { createCarbonPhrase } from '../src/carbon-phrase.mjs';
+import { createCarbonArrangement } from '../src/carbon-arrangement.mjs';
 import { createCarbonCore } from '../src/carbon-core.mjs';
 import { createCarbonDrift } from '../src/carbon-drift.mjs';
 import { createCarbonStretch } from '../src/carbon-stretch.mjs';
@@ -33,23 +35,24 @@ const inline = data => JSON.stringify(data).replaceAll('<','\\u003c');
 const track = JSON.parse(text('assets/track.json'));
 const wasm = readFileSync('dist/mleko.wasm');
 const engine = await makeEngine(wasm,track);
-for(const matched of [false,true]){
-const source=text(matched?'Lock.mleko':'Carbon.mleko');
+for(const name of ['Carbon','Lock','Phrase']){
+const matched=name!=='Carbon';
+const source=text(name+'.mleko');
 const plan = engine.compile(source);
 if(!plan.ok || plan.kind!=='carbon') throw Error(plan.message ?? 'Missing Carbon score');
 const parts={
-  CSS:text('src/carbon.css')+'\n'+text('src/carbon-editor.css'),
+  CSS:text('src/carbon.css')+'\n'+text('src/carbon-editor.css')+'\n'+text('src/carbon-matches.css'),
   EDITOR:text('src/carbon-editor.html'),
   WORDMARK:text('assets/wordmark.svg'),
   SCORE:inline(source),
   WASM:inline(wasm.toString('base64')),
   DEMOS:inline(['loop','last-ride'].map(name=>readFileSync('assets/'+name+'.mp3').toString('base64'))),
-  LIB:[createCarbonCore,createCarbonDeck,createCarbonDrift,createCarbonStretch,createAbsence,createCarbonOutput,createCarbonTransport,createCarbonClock,createLockedTransport,createCarbonArt,carbonSyntax,installCarbonEditor,
+  LIB:[createCarbonPhrase,createCarbonArrangement,createCarbonCore,createCarbonDeck,createCarbonDrift,createCarbonStretch,createAbsence,createCarbonOutput,createCarbonTransport,createCarbonClock,createLockedTransport,createCarbonArt,carbonSyntax,installCarbonEditor,
     createChroma,createEcho,createVariations,createRefrainDetector,readEnsemble,createMotionClock,
     createStyleClock,readEntityScore,detectStructure,arrangeSections,createMilkCatalogue,
     createMilkSource,createMilkCore,'const milkCore=createMilkCore();',createScoreLinker,
     makeEngine].join('\n'),
-  APP:'const matched='+matched+';\n'+text('src/carbon-app.js'),
+  APP:'const matched='+matched+';\n'+text('src/carbon-app.js')+'\n'+text('src/carbon-matches.js'),
 };
 const notices=['LICENSE','licenses/blood/LICENSE','licenses/blood/THIRD-PARTY-NOTICES.md']
   .map(text).join('\n').replaceAll('--','- -');
@@ -58,6 +61,6 @@ const html=text('src/carbon.html').replace(/\{\{([A-Z]+)\}\}/g,(_,name)=>{
   return parts[name];
 }).replace('</body>',()=>'<!--'+notices+'-->\n</body>');
 mkdirSync('dist',{recursive:true});
-writeFileSync(matched?'dist/Carbon-Lock.html':'dist/Carbon.html',html);
+writeFileSync('dist/Carbon'+(matched?'-'+name:'')+'.html',html);
 }
 console.log('Carbon · packed',wasm.length,'bytes of Blood/WASM with offline player');

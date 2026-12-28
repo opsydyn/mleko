@@ -1,5 +1,52 @@
 # Mleko compiler and signal routing
 
+## Carbon phrase lock
+
+[Phrase.mleko](Phrase.mleko) adds structural matching to the [beat clock](#carbon-beat-lock). The two clocks first agree on beat phase. The planner then aligns like sections, with whole-beat edits on the follower where necessary. This is a separate feature from Refrain’s recurring musical pattern detector.
+
+```mleko
+score "Crossing" {
+  source dawn : Deck = local(ink: ice, trim: 0.92, tempo: auto, origin: auto)
+  source dusk : Deck = local(ink: peach, trim: 0.92, tempo: auto, origin: auto)
+
+  carbon(master: dawn, cycle: 16beat) {
+    lock(dusk, to: dawn, pitch: preserve, offset: 0beat)
+    phrase(length: 16beat, search: 32beat, confidence: 0.65, enabled: true)
+    pair(buildup, weight: 0.8)
+    pair(drop, weight: 1)
+    pair(breakdown, weight: 0.75)
+    at(0beat, mix: 0.5, pull: 0.54, scatter: 0.12)
+  }
+}
+```
+
+### Types and defaults
+
+| Field | Type and meaning |
+| --- | --- |
+| `phrase` | One optional rule. Requires a declared pitch-preserving lock. |
+| `length` | 1–128 whole beats. Preferred uninterrupted span before a matched cue. The scheduler halves it until it fits. Also favours jumps by entire phrases. Independent of the automation cycle. |
+| `search` | 1–128 whole beats. Maximum displacement from the initial beat alignment and maximum correction between successive pairs. This limits how much music can be skipped or repeated. |
+| `confidence` | 0.6–1. Both detected sections must meet this minimum. |
+| `enabled` | Optional boolean, true by default. Disabling phrase matching keeps beat lock. Disabling beat lock suspends both. |
+| `pair` | One optional rule per distinct section kind. `buildup`, `drop` and `breakdown` are valid. `weight` ranges from zero to one. Omitted weights default to one. Zero excludes that kind from matching. |
+| `cue` | Up to 64 score markers total, each at a whole source beat from 0 to 1,000,000. Beat zero is the origin of that deck. One cue per deck and beat. |
+
+Use `cue(dusk.drop, at: 44beat)` inside `carbon` to supply a known location. A cue replaces the detected list for that deck and section kind. Add another cue of the same kind to include another occurrence. Other kinds retain their detections. Remove the last override to restore automatic analysis. Out-of-recording cues are ignored. A manual cue wins when several labels coincide at one beat. Both `pair` and `cue` require a phrase rule. Source positions follow individual tempo maps, even when the leader changes.
+
+### From markers to audio
+
+1. The shared listener measures each recording. The existing [section detector](src/choreography/structure.mjs) estimates changes in its energy and frequency bands. The [deck adapter](src/carbon-deck.mjs) retains detections with confidence of at least 0.6. The [arrangement adapter](src/carbon-arrangement.mjs) snaps each to the nearest local beat, preserving the original estimate in `detectedTime`. The grid’s performance events drive the mixer and visuals.
+2. The [Blood matcher](engine/carbon_phrase.blood) finds a high-scoring chronological chain without crossed or reused markers. Each reward uses the pair weight times the square of the lower confidence. Corrections incur a cost, including a penalty for splitting the requested phrase length. The matcher skips infeasible repeats. One planning pass considers up to 512 eligible future markers per side and 2,048 candidate pairs. A new pass follows the last pair or a clock restart.
+3. The [native splice planner](engine/carbon_splice.blood) converts the chain into follower displacements. A later follower section needs a skip. An earlier one needs a repeat while there is still material before its cue. Up to 16 passes are allowed per pair. When there is room, the edit occurs half a beat away from the accent and leaves a phrase of uninterrupted material before it. The lead deck keeps its position. The lock’s fractional offset remains in force.
+4. The [clock](src/carbon-clock.mjs) applies these displacements on its 10 ms schedule, continuously projecting both clocks through their tempo maps. The [stretcher](engine/carbon_stretch.blood) uses its standard 20 ms output hops and adds a 12 ms crossfade on phrase-mode discontinuities. A cut or repeat changes the order of source samples. Dense material or lyrics can make that edit audible. An unavailable pair falls back to beat-only playback. Unsupported rate or missing beat evidence can release beat lock as described below.
+
+### Host interface
+
+Use `scan.gridFor(plan.decks[i], plan)` for each deck. The extra plan argument includes the marker overrides. `engine.carbon.arrangement.match(plan, leaderMarkers, followerMarkers, leaderBeat, followerBeat)` returns matched pairs. The native entry points are `mleko_carbon_phrase` and `mleko_carbon_splice`. In the standalone player, `mleko.transport.forecast()` previews from current positions. While playing, read `mleko.transport.rowAt().phrase` to inspect the scheduled route, next pair, pending edit and beats remaining. The first beat of a cue is zero-based on its own recording. The upper-right performance cycle uses one-based labels.
+
+New compiled scores use slots 62 and 63 for preferred length and cue count. Starting at 456, the record adds search, confidence, enabled and three weights in buildup, breakdown, drop order. Starting at 462, each cue occupies three doubles for deck, kind and beat. The maximum size is 654 doubles. A score without a phrase rule retains its original record size.
+
 ## Carbon beat lock
 
 [Lock.mleko](Lock.mleko) extends the two-deck Carbon score. A minimal standalone version follows.

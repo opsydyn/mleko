@@ -1,0 +1,81 @@
+namespace mleko
+
+// Both the sequence search and the renderer need to agree on whether an
+// edit fits. A positive result is the maximum number of beats per edit.
+// A backwards edit needs room to repeat the source, with a beat in reserve
+// and at most 16 passes. A forward jump does not consume that room.
+fn carbon_splice_chunk(start: f64, leader: f64, delta: f64, search: f64) -> f64 {
+    if std.f64.abs(delta) > search || leader < start { return 0.0 }
+    if delta == 0.0 { return 1.0 }
+    if delta > 0.0 { return delta }
+    let room = leader+delta-start
+    let chunk = (room-1.0).floor()
+    if chunk < 1.0 || std.f64.abs(delta) > 16.0*chunk { return 0.0 }
+    chunk
+}
+
+// A splice is a whole number of source beats. The input displacement may
+// already contain the fractional offset authored in lock(). Never stretch
+// a phrase into a different beat count or move the lead deck.
+//
+// Result 0 means the section is unreachable. Otherwise result-1 pairs
+// (leader beat, new displacement) are written, in chronological order.
+@export("mleko_carbon_splice")
+pub fn carbon_splice(length: f64, search: f64, start: f64, shift: f64,
+                     leader: f64, follower: f64, mut out: [f64]) -> u32 {
+    if !(length >= 1.0 && length <= 128.0 && length.floor() == length &&
+         search >= 1.0 && search <= 128.0 && search.floor() == search &&
+         start >= -1000000.0 && start <= 1000000.0 && leader >= start && leader <= 1000000.0 &&
+         follower >= -1000000.0 && follower <= 1000000.0 &&
+         shift >= -2000000.0 && shift <= 2000000.0) { return 0 }
+    let delta = (follower-leader-shift).round()
+    let chunk = carbon_splice_chunk(start,leader,delta,search)
+    if chunk == 0.0 { return 0 }
+    if delta == 0.0 { return 1 }
+    // The earlier arrival bounds the material available to the edit.
+    let arrival = leader+std.num.min(delta,0.0)
+    let room = arrival-start
+    // Reserve a full phrase before impact where possible. Otherwise
+    // halve it until it fits. Stay half a beat off the section accents.
+    let remaining = std.f64.abs(delta)
+    let count = 0u64
+    let cursor = arrival
+    let displacement = shift
+    while remaining > 0.0 {
+        let step = std.num.min(chunk, remaining)
+        let repeat = if delta < 0.0 { step } else { 0.0 }
+        let space = room-repeat
+        let pre = length
+        while pre >= 1.0 && pre+1.0 > space { pre = (pre*0.5).floor() }
+        // Repeats use the same exit, even for a short final pass.
+        if delta < 0.0 && count > 0 {
+            pre = arrival-out[0]-0.5
+        }
+        let at = std.num.max(start,cursor-pre-0.5)
+        if count+2 > out.len() { return 0 }
+        displacement += if delta < 0.0 { 0.0-step } else { step }
+        out[count] = at
+        out[count+1] = displacement
+        count += 2
+        remaining -= step
+        cursor += step
+    }
+    1+(count/2).to_u32()
+}
+
+test "Carbon advances a phrase on the offbeat and keeps a fractional phase" {
+    let out: [f64;32] = [0.0;32]
+    assert carbon_splice(16.0,32.0,0.0,1.25,31.0,44.25,mut out) == 2
+    assert out[0] == 14.5 && out[1] == 13.25
+    assert carbon_splice(16.0,32.0,0.0,1.25,31.0,32.25,mut out) == 1
+    assert carbon_splice(16.0,8.0,0.0,1.25,31.0,44.25,mut out) == 0
+}
+
+test "Carbon repeats only available beats and refuses an impossible edit" {
+    let out: [f64;32] = [0.0;32]
+    let n = carbon_splice(16.0,32.0,8.0,0.0,24.0,14.0,mut out)
+    assert n == 3
+    assert out[0] == 13.5 && out[1] == -5.0
+    assert out[2] == 18.5 && out[3] == -10.0
+    assert carbon_splice(16.0,32.0,8.0,0.0,24.0,9.0,mut out) == 0
+}

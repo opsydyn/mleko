@@ -1,0 +1,142 @@
+namespace mleko
+
+// Each input row contains source beat, kind (1 build, 2 drop, 3 break)
+// and confidence. Several kinds may be annotated at a single beat. A path
+// may use that beat only once, on either recording.
+fn carbon_phrase_rows(rows: [f64]) -> bool {
+    if rows.len()%3 != 0 || rows.len() > 1536 { return false }
+    let prior = -1000000000.0
+    for i in 0..rows.len()/3 {
+        let beat = rows[i*3]
+        let kind = rows[i*3+1]
+        let confidence = rows[i*3+2]
+        if !(beat >= prior && beat <= 1000000000.0 && beat == beat.round() &&
+             kind >= 1.0 && kind <= 3.0 && kind == kind.round() &&
+             confidence >= 0.0 && confidence <= 1.0) { return false }
+        prior = beat
+    }
+    true
+}
+
+// A constant relative displacement costs nothing. For equal evidence,
+// prefer small edits or entire phrases over splitting a phrase in two.
+// The cost depends on the *change* of shift, so a consistent alignment
+// survives across differently timed recordings without repeated charges.
+fn carbon_phrase_cost(change: f64, length: f64, search: f64) -> f64 {
+    if change == 0.0 { return 0.0 }
+    let cycles = change/length
+    let phase = std.f64.abs(cycles-cycles.round())*2.0
+    0.04+0.10*change/search+0.085*unit(cycles)+0.094*phase
+}
+
+// Weighted, order-preserving section alignment. Inputs are bounded slices
+// of the upcoming timeline. The host can plan again from the last pair.
+// Scratch rows contain leader, follower, kind, confidence, total score,
+// one-based predecessor and prefix maximum. No matrix the size of both
+// recordings is allocated. Return 1 + number of pairs, 0 on malformed input.
+@export("mleko_carbon_phrase")
+pub fn carbon_phrase(config: [f64], left: [f64], right: [f64],
+                     mut path: [f64], mut out: [f64]) -> u32 {
+    if config.len() != 8 || !carbon_phrase_rows(left) || !carbon_phrase_rows(right) { return 0 }
+    let a = left.len()/3
+    let b = right.len()/3
+    let room = std.num.min(2048u64,a*b)
+    if path.len() < 7*room || out.len() < 4*std.num.min(a,b) { return 0 }
+    let length = config[0]
+    let search = config[1]
+    if !(length >= 1.0 && length <= 128.0 && length == length.round() &&
+       search >= 1.0 && search <= 128.0 && search == search.round() &&
+       config[2] >= 0.6 && config[2] <= 1.0 &&
+       std.f64.abs(config[6]) <= 1000000000.0 &&
+       std.f64.abs(config[7]) <= 1000000000.0) { return 0 }
+    for i in 3..6u64 {
+        if !(config[i] >= 0.0 && config[i] <= 1.0) { return 0 }
+    }
+    let initial = (config[7]-config[6]+0.5).floor()
+    let best = 0u64
+    let high: f64 = 0.0
+    let n = 0u64
+    let start = 0u64
+    for i in 0..a {
+        let leader = left[3*i]
+        let kind = left[3*i+1]
+        let weight = config[2+kind.to_u64()]
+        if leader < config[6] || left[3*i+2] < config[2] || weight == 0.0 { continue }
+        // Only candidate pairs within the search radius of the initial
+        // relative offset can enter the path. Advance a sorted lower bound.
+        while start < b && right[start*3] < leader+initial-search { start += 1 }
+        if start == b { break }
+        for j in start..b {
+            let follower = right[3*j]
+            let shift = follower-leader
+            if shift > initial+search { break }
+            if follower < config[7] || right[3*j+1] != kind || right[3*j+2] < config[2] { continue }
+            let confidence = std.num.min(left[3*i+2],right[3*j+2])
+            let reward = weight*confidence*confidence
+            // A high-confidence early arrival can require more repeats than
+            // the available audio allows. Check the exact edit before it
+            // can displace another, reachable choice in the search.
+            let score = if carbon_splice_chunk(config[6],leader,shift-initial,search) > 0.0 {
+                reward-carbon_phrase_cost(std.f64.abs(shift-initial),length,search)
+            } else { 0.0 }
+            let previous = 0u64
+            let k = n
+            while k > 0 {
+                k -= 1
+                let q = k*7
+                // No older chain can beat the current score if its entire
+                // prefix maximum plus a free transition cannot do so.
+                if path[q+6]+reward <= score { break }
+                if path[q] >= leader || path[q+1] >= follower { continue }
+                let correction = shift-(path[q+1]-path[q])
+                if carbon_splice_chunk(path[q],leader,correction,search) == 0.0 { continue }
+                let candidate = path[q+4]+reward-carbon_phrase_cost(std.f64.abs(correction),length,search)
+                if candidate > score {
+                    score = candidate
+                    previous = k+1
+                }
+            }
+            if score <= 0.0 { continue }
+            let p = 7*n
+            path[p] = leader
+            path[p+1] = follower
+            path[p+2] = kind
+            path[p+3] = confidence
+            path[p+4] = score
+            path[p+5] = previous.to_f64()
+            n += 1
+            if score > high { best = n; high = score }
+            path[p+6] = high
+            if n == room { break }
+        }
+        if n == room { break }
+    }
+    // Fill backwards from the tail and compact into chronological order.
+    let pos = out.len()
+    while best > 0 {
+        let p = 7*(best-1)
+        pos -= 4
+        for j in 0..4u64 { out[pos+j] = path[p+j] }
+        best = path[p+5].to_u64()
+    }
+    let used = out.len()-pos
+    if pos > 0 {
+        for j in 0..used { out[j] = out[pos+j] }
+    }
+    (1+used/4).to_u32()
+}
+
+test "Carbon phrase path chooses the stronger ordered chain, with bounded writes" {
+    let config: [f64;8] = [16.0,32.0,0.65,0.8,1.0,0.75,0.0,0.0]
+    let leader: [f64;9] = [8.0,1.0,1.0,24.0,2.0,1.0,40.0,3.0,1.0]
+    let follower: [f64;12] = [12.0,1.0,1.0,24.0,2.0,0.67,28.0,2.0,0.93,44.0,3.0,0.9]
+    let work: [f64;84] = [0.0;84]
+    let result: [f64;12] = [0.0;12]
+    assert carbon_phrase(config,leader,follower,mut work,mut result) == 4
+    assert result[1] == 12.0 && result[5] == 28.0 && result[9] == 44.0
+    assert result[7] == 0.93
+    assert carbon_phrase(config,leader[0..8],follower,mut work,mut result) == 0
+    assert carbon_phrase(config,leader,follower,mut work[0..83],mut result) == 0
+    assert result[5] == 28.0
+}
+

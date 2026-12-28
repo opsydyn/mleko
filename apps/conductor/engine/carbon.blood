@@ -3,9 +3,11 @@ namespace mleko
 // Carbon is a distinct performance surface in the shared compiler. Deck
 // bindings use the same name table as the other Mleko types. The wire
 // record is 328 f64s: 4 header, 2*6 decks, 2*5 routes, 8*4 reactions,
-// lock and pace metadata, 2 reserved, up to 64 keys of (beat, mix,
+// lock and pace metadata, phrase length and cue count, up to 64 keys of (beat, mix,
 // pull, scatter), 8 mix cues. Optional pace keys extend the record by
-// 2 slots each, retaining all offsets of the original Carbon record.
+// 2 slots each. Only scores with a phrase directive extend beyond 456.
+// Those store search, confidence, enabled, three pair weights and up to
+// 64 (deck, section, beat) markers. Earlier record sizes stay unchanged.
 fn Parser.carbon_source(mut p: Parser, mut row: [f64]) fails { Problem } {
     p.expect("source")?
     let start = p.at
@@ -80,15 +82,20 @@ fn Parser.carbon_route(mut p: Parser, echoing: bool, mut plan: [f64]) fails { Pr
     p.expect(")")?
 }
 
+fn Parser.carbon_section(mut p: Parser, allow_flow: bool) -> u64 fails { Problem } {
+    if allow_flow && p.take("flow")? { return 0 }
+    if p.take("buildup")? { return 1 }
+    if p.take("breakdown")? { return 2 }
+    if p.take("drop")? { return 3 }
+    if allow_flow { fail Problem { at: p.at, message: "Expected flow, buildup, breakdown or drop" } }
+    fail Problem { at: p.at, message: "Expected buildup, breakdown or drop" }
+}
+
 fn Parser.carbon_reaction(mut p: Parser, mut plan: [f64]) fails { Problem } {
     let start = p.at
     let deck = p.deck_id()?
     p.expect(".")?
-    let kind = if p.take("flow")? { 0u64 }
-        else if p.take("buildup")? { 1u64 }
-        else if p.take("breakdown")? { 2u64 }
-        else if p.take("drop")? { 3u64 }
-        else { fail Problem { at: p.at, message: "Expected flow, buildup, breakdown or drop" } }
+    let kind = p.carbon_section(true)?
     let slot = 26+16*deck+4*kind
     if plan[slot] > 0.0 { fail Problem { at: start, message: "Duplicate reaction to the same section" } }
     plan[slot] = 1.0
@@ -102,6 +109,15 @@ fn Parser.carbon_reaction(mut p: Parser, mut plan: [f64]) fails { Problem } {
         plan[320+deck*4+kind] = p.carbon_amount("mix")?
     }
     p.expect("}")?
+}
+
+fn Parser.carbon_enabled(mut p: Parser) -> f64 fails { Problem } {
+    if p.take(",")? {
+        p.argument("enabled")?
+        if p.take("false")? { return 0.0 }
+        p.expect("true")?
+    }
+    1.0
 }
 
 // The clock owner is single-valued. A second lock or a second leader
@@ -125,13 +141,59 @@ fn Parser.carbon_lock(mut p: Parser, mut plan: [f64]) fails { Problem } {
     p.argument("offset")?
     plan[58] = 1.0+follower.to_f64()
     plan[59] = p.beats(0.0,1.0,false)?
-    plan[61] = 1.0
-    if p.take(",")? {
-        p.argument("enabled")?
-        if p.take("false")? { plan[61] = 0.0 }
-        else { p.expect("true")? }
-    }
+    plan[61] = p.carbon_enabled()?
     p.expect(")")?
+}
+
+fn Parser.carbon_phrase_rule(mut p: Parser, mut plan: [f64]) fails { Problem } {
+    if plan[62] != 0.0 { fail Problem { at: p.at, message: "Use one phrase rule per score" } }
+    p.expect("(")?
+    p.argument("length")?
+    plan[62] = p.beats(1.0,128.0,true)?
+    p.expect(",")?
+    p.argument("search")?
+    plan[456] = p.beats(1.0,128.0,true)?
+    p.expect(",")?
+    p.argument("confidence")?
+    plan[457] = p.number(0.6,1.0,false)?
+    plan[458] = p.carbon_enabled()?
+    p.expect(")")?
+}
+
+fn Parser.carbon_pair_rule(mut p: Parser, mut plan: [f64]) fails { Problem } {
+    p.expect("(")?
+    let at = p.at
+    let slot = 458+p.carbon_section(false)?
+    if plan[slot] >= 0.0 { fail Problem { at, message: "Duplicate pair weight for this section" } }
+    p.expect(",")?
+    plan[slot] = p.carbon_amount("weight")?
+    p.expect(")")?
+}
+
+fn Parser.carbon_cue_rule(mut p: Parser, mut plan: [f64]) fails { Problem } {
+    let count = plan[63].to_u64()
+    if count >= 64 { fail Problem { at: p.at, message: "Use at most 64 phrase cues" } }
+    p.expect("(")?
+    let at = p.at
+    let deck = p.deck_id()?.to_f64()
+    p.expect(".")?
+    let kind = p.carbon_section(false)?.to_f64()
+    p.expect(",")?
+    p.argument("at")?
+    let beat = p.beats(0.0,1000000.0,true)?
+    p.expect(")")?
+    for i in 0..count {
+        let pos = 462+3*i
+        // A deck can enter only one section at a given beat.
+        if plan[pos] == deck && plan[pos+2] == beat {
+            fail Problem { at, message: "Duplicate phrase cue on this deck and beat" }
+        }
+    }
+    let slot = 462+3*count
+    plan[slot] = deck
+    plan[slot+1] = kind
+    plan[slot+2] = beat
+    plan[63] += 1.0
 }
 
 fn Parser.carbon_pace_key(mut p: Parser, mut plan: [f64]) fails { Problem } {
@@ -171,6 +233,7 @@ fn parse_carbon(source: [u8], mut plan: [f64]) -> str fails { Problem } {
     p.expect("{")?
     plan[0] = 1.0
     for slot in 320..328u64 { plan[slot] = -1.0 }
+    for slot in 459..462u64 { plan[slot] = -1.0 }
     p.carbon_source(mut plan[4..10])?
     p.carbon_source(mut plan[10..16])?
     p.expect("carbon")?
@@ -184,10 +247,13 @@ fn parse_carbon(source: [u8], mut plan: [f64]) -> str fails { Problem } {
     p.expect("{")?
     let keys = 0u64
     let pace_at = 0u64
+    let phrase_at = 0u64
+    let match_at = 0u64
     let prior = -1.0
     plan[20] = 0.5
     plan[25] = 0.5
     while !p.take("}")? {
+        let start = p.at
         if p.take("at")? {
             if keys == 64 { fail Problem { at: p.at, message: "Use at most 64 keys" } }
             p.expect("(")?
@@ -213,14 +279,35 @@ fn parse_carbon(source: [u8], mut plan: [f64]) -> str fails { Problem } {
             if pace_at == 0 { pace_at = p.at }
             p.carbon_pace_key(mut plan)?
         }
+        else if p.take("phrase")? {
+            phrase_at = start
+            p.carbon_phrase_rule(mut plan)?
+        }
+        else if p.take("pair")? {
+            if match_at == 0 { match_at = start }
+            p.carbon_pair_rule(mut plan)?
+        }
+        else if p.take("cue")? {
+            if match_at == 0 { match_at = start }
+            p.carbon_cue_rule(mut plan)?
+        }
         else if p.take("duck")? { p.carbon_route(false, mut plan)? }
         else if p.take("echo")? { p.carbon_route(true, mut plan)? }
         else if p.take("on")? { p.carbon_reaction(mut plan)? }
-        else { fail Problem { at: p.at, message: "Expected lock, pace, at, duck, echo or on" } }
+        else { fail Problem { at: p.at, message: "Expected lock, pace, phrase, pair, cue, at, duck, echo or on" } }
     }
     if keys == 0 { fail Problem { at: p.at, message: "Write at least one key at 0beat" } }
     if pace_at > 0 && plan[58] == 0.0 {
         fail Problem { at: pace_at, message: "Pace requires a pitch-preserving lock" }
+    }
+    if phrase_at > 0 && plan[58] == 0.0 {
+        fail Problem { at: phrase_at, message: "Phrase matching requires a pitch-preserving lock" }
+    }
+    if match_at > 0 && phrase_at == 0 {
+        fail Problem { at: match_at, message: "Pair and cue require a phrase rule" }
+    }
+    for slot in 459..462u64 {
+        if plan[slot] < 0.0 { plan[slot] = 1.0 }
     }
     plan[3] = keys.to_f64()
     p.expect("}")?
@@ -234,16 +321,16 @@ pub fn carbon_compile(source: [u8], mut plan: [f64], mut text: [u8]) -> u32 {
         copy_text("Carbon score buffers too small", mut text)
         return 1
     }
-    let next: [f64; 456] = [0.0; 456]
+    let next: [f64; 654] = [0.0; 654]
     let title = parse_carbon(source,mut next) catch {
         Problem { at, message } => {
             copy_text(message,mut text)
             return at.to_u32()+1
         }
     }
-    let size = 328+2*next[60].to_u64()
+    let size = if next[62] > 0.0 { 462+3*next[63].to_u64() } else { 328+2*next[60].to_u64() }
     if plan.len() < size {
-        copy_text("Carbon plan too small for pace keys",mut text)
+        copy_text("Carbon plan too small for score",mut text)
         return 1
     }
     for i in 0..size { plan[i] = next[i] }
@@ -467,4 +554,21 @@ test "Carbon lock selects the nearest beat and loops the authored pace" {
     assert carbon_pace(plan[0..331],0.0) == 0.0
     plan[0] = 77.0
     assert carbon_compile(src,mut plan[0..331],mut text) > 0 && plan[0] == 77.0
+}
+
+test "Carbon phrases append weighted section cues without touching smaller records" {
+    let plan: [f64;468] = [0.0;468]
+    let text: [u8;128] = [0;128]
+    let src = b"score \"Pair\" { source x : Deck = local(ink: ice, trim: 1) source y : Deck = local(ink: peach, trim: 1) carbon(master: x, cycle: 8beat) { lock(y, to: x, pitch: preserve, offset: 0beat) cue(x.drop, at: 32beat) phrase(length: 16beat, search: 48beat, confidence: 0.6, enabled: false) pair(breakdown, weight: 0) cue(y.buildup, at: 99beat) at(0beat, mix: 0, pull: 0, scatter: 0) } }"
+    plan[0] = 123.0
+    assert carbon_compile(src,mut plan[0..467],mut text) > 0
+    assert plan[0] == 123.0
+    assert carbon_compile(src,mut plan,mut text) == 0
+    assert plan[62] == 16.0 && plan[63] == 2.0
+    assert plan[456] == 48.0 && plan[457] == 0.6 && plan[458] == 0.0
+    assert plan[459] == 1.0 && plan[460] == 0.0 && plan[461] == 1.0
+    assert plan[462] == 0.0 && plan[463] == 3.0 && plan[464] == 32.0
+    assert plan[465] == 1.0 && plan[466] == 1.0 && plan[467] == 99.0
+    assert carbon_align(plan,1.0,4.3) == 4.0
+    assert carbon_pace(plan,1.0) == 1.0
 }
