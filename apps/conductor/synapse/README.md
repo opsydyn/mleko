@@ -89,3 +89,7 @@ The scheduler runs on the browser thread in cooperative batches, so background t
 ## Synapse Relay
 
 [Relay setup and agent protocol](relay/README.md) covers the separate, opt-in provider console. Run `npm run synapse:relay` after building and use its private local URL.
+
+## Synapse Ensemble
+
+[Ensemble](ensemble/README.md) delegates a shared objective through a typed task graph with independent review and explicit fallback agents. Build Synapse first, then run `npm run synapse:ensemble`.

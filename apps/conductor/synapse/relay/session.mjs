@@ -1,17 +1,25 @@
 import {Timeline} from '../model.mjs';
 import {phases} from './providers.mjs';
 
+export function validateAdapters(adapters){
+  if(!Array.isArray(adapters)||!adapters.length||adapters.length>6)throw Error('Configure one to six agents');
+  const names=new Set();
+  for(const a of adapters){
+    if(typeof a.name!=='string'||!/^[-a-zA-Z0-9_]{1,16}$/.test(a.name)||names.has(a.name)||
+       typeof a.step!=='function'||typeof a.label!=='string')throw Error('Invalid or duplicate agent');
+    names.add(a.name);
+  }
+}
+
 export class Relay {
   workers=new Map();
   trace=new Timeline();
   serial=0;
   start=performance.now();
   constructor(adapters,timeout=120000){
-    if(!Array.isArray(adapters)||!adapters.length||adapters.length>6)throw Error('Configure one to six agents');
+    validateAdapters(adapters);
     this.timeout=timeout;
     for(const a of adapters){
-      if(typeof a.name!=='string'||!/^[-a-zA-Z0-9_]{1,16}$/.test(a.name)||this.workers.has(a.name)||
-        typeof a.step!=='function'||typeof a.label!=='string')throw Error('Invalid or duplicate agent');
       const parent=this.workers.keys().next().value;
       const w={name:a.name,adapter:a,revision:0,task:null,state:'Idle',progress:0};
       this.workers.set(a.name,w);

@@ -16,9 +16,9 @@ export function provider({name,kind,model,url,keyEnv}){
     throw Error('Use HTTPS or loopback HTTP without embedded secrets');
   const key=keyEnv?process.env[keyEnv]:null;
   if(keyEnv&&!key)throw Error('Missing environment variable '+keyEnv);
-  return {name,label:kind+' · '+model+' · '+endpoint.host,async step({id,phase,prompt,outputs,signal,progress}){
+  return {name,label:kind+' · '+model+' · '+endpoint.host,async step({id,phase,prompt,outputs,signal,progress,ensemble=false}){
     const headers={'content-type':'application/json'};
-    const turns=[{role:'user',content:prompt+'\n\n'+instructions[0]}];
+    const turns=[{role:'user',content:ensemble?prompt:prompt+'\n\n'+instructions[0]}];
     for(const [index,content] of outputs.entries()){
       turns.push({role:'assistant',content},{role:'user',content:instructions[index+1]});
     }

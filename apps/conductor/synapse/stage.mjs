@@ -140,6 +140,11 @@ export function stage(canvas,engine,choose){
     });
     const map=new Map(points.map(n=>[n.agent,n]));
     for(const n of points)if(n.parent)link(map.get(n.parent),n,t,drive);
+    for(const n of points)for(const id of n.inputs??[]){
+      const a=map.get(id),pending=n.pending.includes(id);
+      link(a,n,t,drive);
+      arrow(a,n,pending?plan.wait.color:plan.handoff.color,still?.5:(t*.35)%1,pending);
+    }
     for(const n of points){
       if(n.waiting)arrow(n,map.get(n.waiting),plan.wait.color,still?.5:(n.waitMs/plan.wait.ms)%1,true);
       if(n.transfer&&at-n.transfer.at<plan.handoff.ms){

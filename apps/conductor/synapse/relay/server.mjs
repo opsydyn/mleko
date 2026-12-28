@@ -7,7 +7,10 @@ import {provider} from './providers.mjs';
 
 export function serve(adapters,port=8767){
   const relay=new Relay(adapters);
-  const html=readFileSync(new URL('../../dist/Relay.html',import.meta.url));
+  return consoleServer(relay,port,'Relay',()=>{for(const w of relay.workers.values())relay.clear(w)});
+}
+export function consoleServer(relay,port,name,close){
+  const html=readFileSync(new URL('../../dist/Synapse-'+name+'.html',import.meta.url));
   const token=randomBytes(32).toString('hex');
   const server=createServer(async(req,res)=>{
     const origin='http://127.0.0.1:'+server.address().port;
@@ -41,8 +44,8 @@ export function serve(adapters,port=8767){
       send(200,{ok:true});
     }catch{send(409,{error:'Command rejected. Check agent state and try again.'})}
   });
-  server.listen(port,'127.0.0.1',()=>console.error('Private Relay URL  http://127.0.0.1:'+server.address().port+'/#'+token));
-  server.on('close',()=>{for(const w of relay.workers.values())relay.clear(w)});
+  server.listen(port,'127.0.0.1',()=>console.error('Private '+name+' URL  http://127.0.0.1:'+server.address().port+'/#'+token));
+  server.on('close',close);
   return server;
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){

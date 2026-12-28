@@ -28,5 +28,14 @@ const relay=await build({
 const page=text('relay/index.html').replace('WORDMARK',()=>text('../assets/wordmark.svg'))
   .replace('/*STYLE*/',()=>text('style.css')+text('relay/style.css'))
   .replace('/*JS*/',()=>relay.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'));
-write('../dist/Relay.html',page);
-console.log('Built Relay.html',page.length);
+write('../dist/Synapse-Relay.html',page);
+console.log('Built Synapse-Relay.html',page.length);
+const ensemble=await build({
+  absWorkingDir:process.cwd(),entryPoints:['ensemble/app.mjs'],bundle:true,format:'iife',platform:'browser',target:'es2022',
+  minify:true,write:false,define:{WASM:JSON.stringify(read('synapse.wasm').toString('base64')),SCORE:JSON.stringify(text('Synapse.mleko')),
+    ENSEMBLE:JSON.stringify(text('ensemble/Ensemble.mleko'))}
+});
+const consoleHtml=text('ensemble/index.html').replace('WORDMARK',()=>text('../assets/wordmark.svg'))
+  .replace('/*STYLE*/',()=>text('style.css')+text('relay/style.css')+'#details,#slots{white-space:pre-wrap}#start{width:100%;background:#83ecd9;color:#0b1528;font-weight:600}')
+  .replace('/*JS*/',()=>ensemble.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'));
+write('../dist/Synapse-Ensemble.html',consoleHtml);

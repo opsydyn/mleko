@@ -149,3 +149,71 @@ pub fn syn_impact(edges: [u32], mut impact: [u32]) -> u32 {
     }
     1
 }
+
+// Ensemble wire: count, timeout seconds, then eight 13-word records.
+// Each record holds kind, slots, UTF-8 span and eight dependency flags.
+fn ensemble_parse(source: [u8], mut plan: [u32]) fails { Problem } {
+    let code = std.text.from_utf8_slice(source) catch {
+        std.Malformed { at } => { fail Problem { at, message: "Invalid UTF-8" } }
+    }
+    let p = Parser { code }
+    p.next()?
+    p.expect("ensemble")?
+    p.expect("{")?
+    p.expect("timeout")?
+    plan[1] = p.number(1.0,300.0,true)?.to_u32()
+    p.expect("s")?
+    let n = 0u64
+    let final_seen = false
+    while p.take("task")? {
+        if final_seen || n >= 8 { fail Problem { at: p.at, message: "Final must be last. Maximum eight tasks" } }
+        let id = (n+1).to_f64()
+        let number = p.number(id,id,true)?
+        let i = 2+n*13
+        p.expect(":")?
+        if p.take("Draft")? { plan[i] = 0 }
+        else if p.take("Review")? { plan[i] = 1 }
+        else { p.expect("Final")?; plan[i] = 2; final_seen = true }
+        p.expect("by")?
+        plan[i+1] = p.number(1.0,6.0,true)?.to_u32()
+        if p.take("fallback")? {
+            plan[i+2] = p.number(1.0,6.0,true)?.to_u32()
+            if plan[i+2] == plan[i+1] { fail Problem { at: p.at, message: "Choose a distinct fallback" } }
+        }
+        if p.take("after")? {
+            p.expect("(")?
+            let more = true
+            while more {
+                if n == 0 { fail Problem { at: p.at, message: "Dependencies must precede the task" } }
+                let dep = p.number(1.0,n.to_f64(),true)?.to_u64()-1
+                if plan[i+5+dep] != 0 { fail Problem { at: p.at, message: "Duplicate dependency" } }
+                plan[i+5+dep] = 1
+                more = p.take(",")?
+            }
+            p.expect(")")?
+        } else if plan[i] != 0 { fail Problem { at: p.at, message: "Review and Final need dependencies" } }
+        if !p.word().starts_with("\"") || p.end-p.at < 3 {
+            fail Problem { at: p.at, message: "Expected a quoted assignment" }
+        }
+        plan[i+3] = (p.at+1).to_u32()
+        plan[i+4] = (p.end-1).to_u32()
+        p.next()?
+        n += 1
+    }
+    p.expect("}")?
+    if !final_seen || p.at != p.code.len() { fail Problem { at: p.at, message: "End the ensemble with one Final task" } }
+    plan[0] = n.to_u32()
+}
+
+@export("mleko_ensemble_compile")
+pub fn ensemble_compile(source: [u8], mut plan: [u32], mut text: [u8]) -> u32 {
+    if plan.len() < 106 || text.len() < 100 { return 1 }
+    for i in 0u64..106 { plan[i] = 0 }
+    ensemble_parse(source, mut plan) catch {
+        Problem { at, message } => {
+            copy_text(message, mut text)
+            return at.to_u32()+1
+        }
+    }
+    0
+}
