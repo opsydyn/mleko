@@ -9,38 +9,40 @@ const stemPaths=[
   'M2 8q5-7 10-1t10-1M2 13q5-7 10-1t10-1M2 18q5-7 10-1t10-1'
 ];
 let showRacks=true;
-async function splitTrack(i,d,token){
+async function splitTrack(i,d,current){
   try{
     return await engine.splitDeck(i,d.buffer,n=>{
-      if(token!==loading[i])return false;
+      if(!current())return false;
       put(views[i].name,'Separating '+round(n*100)+'%');
       return true;
     });
   }catch{
-    if(token===loading[i])notify('Could not separate deck '+letters[i]+'. Try a shorter recording.');
+    if(current())notify('Could not separate deck '+letters[i]+'. Try a shorter recording.');
   }
 }
-async function prepareStems(i,d){
-  const token=loading[i];
-  busy[i]=true;
-  change();
-  try{
-    const split=await splitTrack(i,d,token);
-    if(split && decks[i]===d && loading[i]===token){
-      d.split=split;
-      transport.setParts(i,split);
-    }
-  }finally{
-    if(loading[i]===token){busy[i]=false;change();}
-  }
+function prepareStems(i,d,preview){
+  return deckJobs.queue(i,async current=>{
+    const needed=()=>current() && decks[i]===d && (preview?preview():!!plan.stems);
+    if(!needed())return;
+    const split=await splitTrack(i,d,needed);
+    if(!split || !needed())return;
+    // A preview of a stem score over an unsplit mix borrows only the
+    // recording. Its temporary layers die with the rehearsal.
+    if(preview)return split;
+    d.split=split;
+    transport.setParts(i,split);
+    return true;
+  },preview?'preview':'live').catch(()=>{
+    if(!disposed)notify('Could not prepare deck '+letters[i]+'.');
+  });
 }
 
 // Dry source-length export, before pitch, gain, sidechain and deck FX.
 // IEEE float retains signed overshoots and supports a clean DAW null test.
-function exportStem(i,k){
+async function exportStem(i,k){
   const d=decks[i],part=d?.split?.parts[k];
   if(!part)return;
-  const n=part.left.length;
+  const n=d.buffer.length;
   if(n*8>0xffffffff-48)return notify('This recording is too long for a standard WAV file.');
   try{
     const header=new DataView(new ArrayBuffer(56));
@@ -50,15 +52,31 @@ function exportStem(i,k){
     text(0,'RIFF');u32(4,48+n*8);text(8,'WAVEfmt ');u32(16,16);
     u16(20,3);u16(22,2);u32(24,48000);u32(28,384000);u16(32,8);u16(34,32);
     text(36,'fact');u32(40,4);u32(44,n);text(48,'data');u32(52,n*8);
-    const chunks=[header];
-    for(let base=0;base<n;base+=262144){
-      const size=Math.min(262144,n-base);
-      const chunk=new DataView(new ArrayBuffer(size*8));
-      for(let j=0;j<size;j++){
-        chunk.setFloat32(j*8,part.left[base+j],true);
-        chunk.setFloat32(j*8+4,part.right[base+j],true);
+    // Seal each small chunk into browser-managed storage as it is made.
+    // Reuse the staging arrays; never expand a full harmony plane or hold
+    // the entire interleaved WAV in JavaScript in addition to its Blob.
+    const chunks=[header],block=Math.min(65536,n);
+    const chunk=new DataView(new ArrayBuffer(block*8));
+    const left=part.readResidual?new Float32Array(block):part.left;
+    const right=part.readResidual?(d.buffer.numberOfChannels===1?left:new Float32Array(block)):part.right;
+    let deadline=performance.now()+8;
+    for(let base=0;base<n;base+=block){
+      const size=Math.min(block,n-base);
+      const offset=part.readResidual?0:base;
+      if(part.readResidual){
+        part.readResidual(0,base,left);
+        if(left!==right)part.readResidual(1,base,right);
       }
-      chunks.push(chunk);
+      for(let j=0;j<size;j++){
+        chunk.setFloat32(j*8,left[offset+j],true);
+        chunk.setFloat32(j*8+4,right[offset+j],true);
+      }
+      chunks.push(new Blob([new Uint8Array(chunk.buffer,0,size*8)]));
+      if(n>262144 && base+size<n && performance.now()>=deadline){
+        await new Promise(resolve=>setTimeout(resolve,0));
+        if(decks[i]!==d)return;
+        deadline=performance.now()+8;
+      }
     }
     const link=document.createElement('a');
     link.download=d.name+' - '+stemNames[k]+'.wav';

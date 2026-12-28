@@ -2,12 +2,12 @@
 
 Conductor is an independent prototype. These milestones describe the standalone player and its score editor. The main app and shared hardware library have their own release cycles.
 
-| Phase | Goal | Status in Patchbay |
+| Phase | Goal | Status |
 | --- | --- | --- |
 | 1 | Finish the Effect Knobs conversion for Phrases, Harmony and Handoff. | Implemented in Console |
 | 2 | Complete graphical routing, draft audition and score editing. | Implemented in Patchbay |
-| 3 | Harden real-time audio scheduling and memory management. | Next |
-| 4 | Implement adaptive stem-aware handoff. | Planned |
+| 3 | Harden real-time audio scheduling and memory management. | Implemented in the standalone browser player |
+| 4 | Implement adaptive stem-aware handoff. | Next |
 | 5 | Add hot cues, beat loops, monitoring and professional metering. | Planned |
 | 6 | Introduce session persistence and performance recording. | Planned |
 | 7 | Unify Conductor with the visual instrument and patching engine. | Planned |
@@ -22,6 +22,8 @@ Conductor is an independent prototype. These milestones describe the standalone 
 - Snap timeline points and record parameter gestures as typed score automation.
 - Complete source text, navigate Blood diagnostics, audition drafts and recover score text.
 
-## Phase 3 starting point
+## Phase 3 verification
 
-Measure queue headroom and missed deadlines while switching drafts, changing stems and seeking. Profile memory as recordings get longer and as files are replaced. Track cleanup after repeated rehearsals, including closing while audio is being prepared. Distinguish browser timing measurements from offline simulations and physical hardware tests.
+The hardware selector is adopted. Both decks now stage live changes before fading, refill a bounded queue and reuse ended buffers. Draft-only stems are released on close. Each deck limits import work and stores three stem estimates plus the original recording.
+
+The [comparison report](evidence/ConductorRealtime.html) covers browser playback, offline audio checks and memory. The [test instructions](README.md#diagnostics-and-reproduction) include the repeatable interruption and cancellation tests. Physical hardware testing remains deferred to phase 9.

@@ -12,7 +12,9 @@ const art=createCarbonArt($('carbon'),keyName);
 let hardware;
 let manual=-1,reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let renderId=0,dirty=true,toast,forecast,keyPreview,bridgePreview,displayed,lastKeys;
-const views=[],decks=[null,null],loading=[0,0],busy=[false,false];
+const views=[],decks=[null,null],busy=[false,false];
+const deckJobs=createCarbonImports(decks,busy,change);
+let disposed=false;
 const transport=matched ? createLockedTransport(context,evaluate,change,engine)
   : createCarbonTransport(context,evaluate,change);
 function input(i,t,playing,rate){
@@ -38,6 +40,8 @@ function snapshot(row){
 }
 const monitor=typeof createScoreMonitor==='function'?createScoreMonitor({transport,decks,busy,engine,prepareStems,notify}):undefined;
 window.mleko=Object.freeze({engine,transport,snapshot,
+  get memory(){return deckJobs.memory(monitor?.splits);},
+  get imports(){return deckJobs.stats;},
   get audition(){return monitor?.snapshot;},
   get auditionPlan(){return monitor?.activePlan;},
   // A silent read of both timelines for deterministic previews and export.
@@ -52,10 +56,12 @@ function notify(msg){
   toast=setTimeout(()=>put($('notice'),''),3350);
 }
 function refresh(){
+  if(disposed)return;
   dirty=true;
   if(!renderId)renderId=requestAnimationFrame(draw);
 }
 function change(){
+  if(disposed)return;
   const preview=matched && (plan.phrase?.enabled||plan.harmony||plan.conduct) && !transport.state(0).playing && !transport.state(1).playing
     ? transport.preview():undefined;
   if(conductView)conductView.preview=preview && transport.stemSignals(preview.timeA,preview.timeB,true,true,preview)?.conductor;
@@ -170,7 +176,10 @@ function apply(text,draft,live=false){
   if(matched)transport.configure(next,clocks);
   else transport.refresh();
   setPlan();
-  if(plan.stems)decks.forEach((d,i)=>{if(d && !d.split && !busy[i])prepareStems(i,d);});
+  if(plan.stems)decks.forEach((d,i)=>{
+    // A cancelled draft split must not strand an unsplit live recording.
+    if(d && !d.split && (!busy[i] || deckJobs.kind(i)==='preview'))prepareStems(i,d);
+  });
   if(!live && plan.counterpoint?.enabled)notify((plan.conduct?.enabled?'Rules':'Scenes')+' applied · Following deck '+letters[plan.master]);
   else if(!live && justStems)notify('Stem settings applied');
   else if(!live)notify('Score applied · Auto mix is following deck '+letters[plan.master]);
@@ -198,18 +207,39 @@ function adjustTimbre(values){
   $('timbreEdit').title='Formants '+pc('formants')+' · Bass '+pc('bass')+' · Transients '+pc('transients');
   hardware?.syncPanel();
 }
+// Run before the editor closes an audition. Teardown must not wake the
+// previous transport. Cached pages can be shown again without a reload.
+window.addEventListener('pagehide',event=>{
+  if(!event.persisted)disposed=true;
+  monitor?.stop(false);
+  transport.pause();
+  if(event.persisted)return;
+  deckJobs.dispose();
+  cancelAnimationFrame(renderId);
+  clearTimeout(toast);
+  layoutObserver.disconnect();
+  transport.dispose?.();
+  decks.fill(null);
+  context.close().catch(()=>{});
+});
 const editor=installCarbonEditor(engine.carbon,example,()=>{hardware?.flush();return source;},apply,()=>{
   const frame=snapshot();
   return (plan.master?frame.b:frame.a).beat<0?0:frame.phase;
 },monitor);
-function measure(buffer){
+async function measure(buffer,current){
   const a=buffer.getChannelData(0),b=buffer.numberOfChannels>1?buffer.getChannelData(1):a;
   const n=min(3600,a.length), bars=new Float32Array(n);
+  let deadline=performance.now()+8;
   for(let i=0;i<n;i++){
     let peak=0;
     for(let j=floor(i*a.length/n),stop=floor((i+1)*a.length/n);j<stop;j++)
       peak=max(peak,Math.abs(a[j]),Math.abs(b[j]));
     bars[i]=min(1,Math.pow(peak,.82));
+    if(!(i%8) && performance.now()>deadline){
+      await new Promise(resolve=>setTimeout(resolve,0));
+      if(!current())return;
+      deadline=performance.now()+8;
+    }
   }
   return bars;
 }
@@ -260,38 +290,50 @@ async function stereoRecording(buffer,current){
   }
   return out;
 }
-async function load(i,file){
-  const token=++loading[i],v=views[i];
-  busy[i]=true;put(v.name,'Reading audio…');change();
-  try{
-    const raw=file ? await file.arrayBuffer() : bytes(audioExamples[i]).buffer;
-    if(token!==loading[i])return;
-    const decoded=await new OfflineAudioContext(2,1,48000).decodeAudioData(raw);
-    if(token!==loading[i])return;
-    const buffer=await stereoRecording(decoded,()=>token===loading[i]);
-    if(!buffer||token!==loading[i])return;
+// Keep the raw bytes and multichannel decode out of scope during analysis
+// and separation. The prior playable recording stays live until commit.
+async function decodeRecording(file,i,current){
+  const raw=file ? await file.arrayBuffer() : bytes(audioExamples[i]).buffer;
+  if(!current())return;
+  const decoded=await new OfflineAudioContext(2,1,48000).decodeAudioData(raw);
+  if(!current())return;
+  return stereoRecording(decoded,current);
+}
+function load(i,file){
+  const v=views[i];
+  monitor?.stop();
+  put(v.name,'Reading audio…');
+  return deckJobs.queue(i,async current=>{
+    const buffer=await decodeRecording(file,i,current);
+    if(!buffer || !current())return;
     const scan=await engine.scanDeck(i,buffer,progress=>{
-      if(token!==loading[i])return false;
+      if(!current())return false;
       put(v.name,'Analysing '+round(progress*100)+'%');
       return true;
     });
-    if(token!==loading[i]||!scan)return;
+    if(!current() || !scan)return;
     const name=file?file.name.replace(/\.[^.]+$/,'')||file.name:['Night Current','Last Ride'][i];
-    const bars=measure(buffer);
+    const bars=await measure(buffer,current);
+    if(!bars || !current())return;
     const deck={scan,name,bars,buffer};
     if(plan.stems){
-      deck.split=await splitTrack(i,deck,token);
-      if(!deck.split||token!==loading[i])return;
+      deck.split=await splitTrack(i,deck,current);
+      if(!deck.split || !current())return;
     }
     deck.grid=scan.gridFor(plan.decks[i],plan);
     decks[i]=deck;
     hardware?.resetDeck(i);
     transport.load(i,buffer,deck.grid,deck.split);
-  }catch(e){
-    if(token===loading[i])notify('Deck '+letters[i]+' could not read this track. Try WAV, MP3 or FLAC.');
-  }finally{
-    if(token===loading[i]){busy[i]=false;change();}
-  }
+    return true;
+  }).catch(()=>{
+    if(!disposed)notify('Deck '+letters[i]+' could not read this track. Try WAV, MP3 or FLAC.');
+  }).then(loaded=>{
+    // A new score may have enabled stems while a failed replacement
+    // prevented apply() from preparing the previous recording.
+    if(!loaded && !disposed && !busy[i] && plan.stems && decks[i] && !decks[i].split)
+      return prepareStems(i,decks[i]);
+    return loaded;
+  });
 }
 function drawStrip(i,st){
   const d=decks[i],v=views[i],canvas=v.canvas;
@@ -520,6 +562,7 @@ if(typeof ConductorHardware!=='undefined')hardware=ConductorHardware.install(tra
   draft:editor.surface,timbre:()=>plan.timbre,edit:adjustTimbre,playing:()=>transport.state(0).playing||transport.state(1).playing
 });
 resize();
-new ResizeObserver(resize).observe($('stage'));
-new ResizeObserver(resize).observe(views[0].canvas);
+const layoutObserver=new ResizeObserver(resize);
+layoutObserver.observe($('stage'));
+layoutObserver.observe(views[0].canvas);
 await Promise.all([load(0),load(1)]);

@@ -18,7 +18,7 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
   }));
   const slots=i=>i===null?[0,1]:[i];
   let run=null,timer=null,resume,volume=.72,plan=borrowed?.plan??engine.carbon.current;
-  let misses=0, rendered=0;
+  let misses=0, rendered=0, launches=0;
   const current=()=>context.currentTime;
   const active=row=>row.playA||row.playB;
   function rowAt(at=current()){
@@ -228,20 +228,29 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     }
     const pcm=d.stretch.render(positions,!!plan.phrase?.enabled && !!plan.lock?.enabled,
       shifts.some(n=>n!==0)?shifts:undefined,!!rows[0].handoff || !!d.tune,compare?plan.timbre:undefined,compare,
-      plan.stems?d.split.parts:undefined);
+      plan.stems?d.split.parts:undefined,true);
     return pcm.parts??[pcm];
   }
-  function submit(i,streams,at,skip){
-    const v=run.voices[i];
-    if(!v||!streams)return;
+  // A Web Audio source is one-shot. Its sample storage is safe to recycle
+  // only after ended, never just because a stop has been requested.
+  const spare=[], retired=new Set(), tileBytes=tile*sampleRate/fps*2*4;
+  const maxSpare=32; // Two complete stereo stem tiles, including corrections.
+  let created=0,reused=0,activeSources=0,peakSources=0,retimed=0,disposed=false;
+  let minLead=Infinity,lateStarts=0,peakRender=0,peakQueue=0,reaper=null;
+  function stage(v,streams){
+    if(!v||!streams)return [];
+    const nodes=[];
     streams.forEach(([l,r,dl,dr],k)=>{
       const part=v.parts?.[k];
-      schedule(v,l,r,at,skip,part?.bus??v.sum);
-      if(v.compare)schedule(v,dl,dr,at,skip,part?.delta??v.difference);
+      nodes.push(attach(v,l,r,part?.bus??v.sum));
+      if(v.compare)nodes.push(attach(v,dl,dr,part?.delta??v.difference));
     });
+    return nodes;
   }
-  function schedule(v,l,r,at,skip,input){
-    const chunk=context.createBuffer(2,l.length,sampleRate);
+  function attach(v,l,r,input){
+    let chunk=spare.pop();
+    if(chunk)reused++;
+    else {chunk=context.createBuffer(2,l.length,sampleRate);created++;}
     chunk.copyToChannel(l,0);
     chunk.copyToChannel(r,1);
     const node=context.createBufferSource();
@@ -255,77 +264,122 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
       v.connected=true;
     }
     node.onended=()=>{
-      v.sources.delete(node);node.disconnect();
+      if(!release(v,node))return;
+      if(run && !disposed && spare.length<maxSpare)spare.push(chunk);
       if(v.retired && !v.sources.size)disconnect(v);
     };
     v.sources.add(node);
-    // Every tile is addressed from the original launch in integer output
-    // frames. A late timer can skip an expired prefix, never move a beat.
-    if(skip<chunk.duration)node.start(at+skip,skip);
-    else {v.sources.delete(node);node.disconnect();}
+    activeSources++;
+    peakSources=Math.max(peakSources,activeSources);
+    return node;
   }
-  function prepare(clock){
+  function release(v,node){
+    if(!v.sources.delete(node))return false;
+    node.onended=null;
+    node.disconnect();
+    activeSources--;
+    return true;
+  }
+  function prepare(clock,voices){
+    const began=current();
     const rows=Array.from({length:tile},()=>clock.next(1/fps));
-    return {rows,a:renderTile(0,rows),b:renderTile(1,rows)};
+    const a=stage(voices[0],renderTile(0,rows));
+    const b=stage(voices[1],renderTile(1,rows));
+    peakRender=Math.max(peakRender,current()-began);
+    return {rows,a,b};
   }
-  function extend(block=prepare(run.clock)){
+  function extend(block){
     const start=run.start+run.next/fps;
     const {rows,a,b}=block;
     for(let j=0;j<tile;j++){
       run.rows.push(rows[j]);
       automation(start+j/fps,rows[j],run.next===0 && j===0);
     }
-    // Both deck projections are complete. Use one launch instant and
-    // one recovery offset, even if the second render took longer.
-    const skip=Math.max(0,current()-start);
-    submit(0,a,start,skip);submit(1,b,start,skip);
+    // One output timestamp for every stem, correction and deck. Never
+    // trim a prefix on a single voice to compensate for a delayed callback.
+    for(const stream of [a,b])for(const node of stream){
+      const margin=start-current();
+      if(margin<=0)lateStarts++;
+      minLead=Math.min(minLead,margin);
+      node.start(start,0);
+    }
     run.next+=tile;rendered+=tile;
     if(!active(rows.at(-1)))run.ended=true;
   }
   function disconnect(v){
+    retired.delete(v);
+    for(const node of v.sources)release(v,node);
     for(const p of v.parts??[]){p.bus.disconnect();p.delta?.disconnect();}
     v.low?.disconnect();v.difference?.disconnect();v.sum?.disconnect();
     for(const {gain,delay} of v.taps){gain.disconnect();delay.disconnect();}
     for(const node of [v.dry,v.wet,v.output])node.disconnect();
   }
-  function retire(at){
+  // Some engines coalesce or delay ended events for nodes stopped before
+  // their start. Reclaim those graphs by audio time, never reuse their PCM.
+  function sweep(){
+    reaper=null;
+    for(const v of retired)if(current()>=v.untilRetired || context.state!=='running')disconnect(v);
+    if(retired.size)reaper=setTimeout(sweep,180);
+  }
+  function retire(at,replacing=false){
     if(timer!==null)clearInterval(timer);
     timer=null;
+    if(!replacing)spare.length=0;
     if(!run)return;
     for(const v of run.voices)if(v){
       v.retired=true;
+      v.untilRetired=at+fade+.080;
+      retired.add(v);
       output.hold(v.output.gain,at);
       v.output.gain.linearRampToValueAtTime(0,at+fade);
       for(const node of v.sources)node.stop(at+fade);
       if(!v.sources.size)disconnect(v);
     }
     run=null;
+    if(retired.size && reaper===null)reaper=setTimeout(sweep,240);
   }
   function capture(at){
     const row=rowAt(at);
     resume=row.handoff;
     decks[0].time=row.timeA;decks[0].playing=row.playA;
     decks[1].time=row.timeB;decks[1].playing=row.playB;
+    return row;
+  }
+  function recover(now){
+    // Restart from the last scheduled musical position. No expired tile
+    // is submitted, even when a render itself crossed the queue boundary.
+    misses++;
+    capture(now);
+    retire(now,true);
+    launch(now+lead());
+  }
+  function refill(target){
+    const began=current();
+    const due=()=>run.start+run.next/fps;
+    if(!run.ended && due()-began<.012)return false;
+    let blocks=0;
+    while(!run.ended && due()-current()<target){
+      const block=prepare(run.clock,run.voices);
+      if(due()-current()<.012){
+        for(const [i,nodes] of [block.a,block.b].entries())
+          for(const node of nodes)release(run.voices[i],node);
+        return false;
+      }
+      extend(block);
+      blocks++;
+      // Catch up after jitter, then yield to gestures and file analysis.
+      // Both the iteration count and available audio reserve bound work.
+      if(blocks>=4 || (due()-current()>.48 && (blocks>=2 || current()-began>.009)))break;
+    }
+    return true;
   }
   function pump(){
-    if(!run)return;
-    const now=current();
-    let index=Math.floor((now-run.start)*fps);
-    if(!run.ended && index>=run.next){
-      // After tab suspension recover in phase, without allocating a backlog
-      // of expired audio. Both players resume at the last queued position.
-      misses++;capture(now);retire(now);launch(now+lead());return;
-    }
-    let blocks=0;
-    while(!run.ended && run.next<index+horizon*fps){
-      extend();
-      // Refill incrementally to leave room for input and drawing.
-      if(plan.stems && run.next-index>38){
-        if(!borrowed || ++blocks>=2)break;
-      }
-    }
+    if(!run || disposed)return;
+    if(!refill(horizon))return recover(current());
+    const now=current(),index=Math.floor((now-run.start)*fps);
     const trim=Math.min(index-2-run.base,run.rows.length-2);
     if(trim>0){run.rows.splice(0,trim);run.base+=trim;}
+    peakQueue=Math.max(peakQueue,run.rows.length);
     const point=rowAt(now);
     const changed=point.playA!==decks[0].playing||point.playB!==decks[1].playing;
     if(changed){
@@ -334,29 +388,86 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
       onChange();
     }
   }
-  function launch(start,idle=true){
-    if(!decks.some(d=>d.playing))return;
-    const clock=createCarbonClock(engine.carbon,plan,decks,resume);
-    for(const d of decks)if(d.playing)d.stretch.reset();
-    // Cold stem projection can outlast the normal lead on a busy host.
-    // Prepare both decks before committing the first automation timestamp.
-    // Live replacements still meet the outgoing graph at its fixed fade.
-    const first=idle && plan.stems?prepare(clock):undefined;
-    if(first)start=Math.max(start,current()+.070);
+  function launch(start,prior){
+    if(!decks.some(d=>d.playing)){retire(current());return;}
+    // The old graph continues playing throughout construction and the
+    // first projection. Do not decide when to fade it until both are ready.
     const voices=decks.map(d=>d.playing?makeVoice(start,d):null);
+    let clock,first;
+    function project(){
+      clock=createCarbonClock(engine.carbon,plan,decks,resume);
+      for(const d of decks)if(d.playing)d.stretch.reset();
+      first=prepare(clock,voices);
+    }
+    function reanchor(){
+      // Re-read only freely running positions. Preserve explicit seeks,
+      // cues, paused decks and source replacements from the user's edit.
+      start=current()+lead();
+      const now=rowAt(start);
+      if(decks[0].playing && prior.playA && decks[0].time===prior.timeA)decks[0].time=now.timeA;
+      if(decks[1].playing && prior.playB && decks[1].time===prior.timeB)decks[1].time=now.timeB;
+      if(resume && resume===prior.handoff)resume=now.handoff;
+      prior=now;
+      retimed++;
+    }
+    try{
+      if(prior && start-current()<.04)reanchor();
+      project();
+      if(prior && start-current()<.035){
+        // A slow first pitch kernel can also outlast its reservation.
+        // Retry the position once only. The graph stays bounded under load.
+        for(const [i,nodes] of [first.a,first.b].entries())
+          for(const node of nodes)release(voices[i],node);
+        reanchor();
+        project();
+      }
+      start=Math.max(start,current()+(!prior && plan.stems ? .070 : .035));
+      for(const v of voices)if(v){
+        const gain=v.output.gain;
+        gain.cancelScheduledValues(0);
+        gain.setValueAtTime(0,start);
+        gain.linearRampToValueAtTime(1,start+fade);
+      }
+    }catch(error){
+      for(const voice of voices)if(voice)disconnect(voice);
+      throw error;
+    }
+    if(run && !run.ended && run.start+run.next/fps<start+fade)misses++;
+    retire(start,true);
+    launches++;
     run={clock,voices,start,base:0,next:0,rows:[],ended:false};
-    extend(first);pump();
-    if(run && timer===null)timer=setInterval(pump,65);
+    extend(first);
+    // Give the first callback enough runway for UI layout, compilation
+    // or a long frame. Keep the first start time and the regular work cap.
+    // Only the timer can trigger recovery, so a slow launch cannot recurse.
+    refill(.48);
+    timer=setInterval(pump,35);
   }
   function replace(edit){
-    // Schedule old and replacement buses to cross at the same instant.
-    const now=current(),at=now+lead(),idle=!run;
-    if(run)capture(at);
+    const at=current()+lead();
+    const prior=run?capture(at):undefined;
     edit();
-    const playing=decks.some(d=>d.playing);
-    retire(playing?at:now);
-    launch(at,idle);
+    launch(at,prior);
     onChange();
+  }
+  function dispose(){
+    if(disposed)return;
+    disposed=true;
+    retire(current());
+    resume=undefined;
+    for(const d of decks){
+      d.ticket++;
+      d.playing=false;
+      d.grid=d.split=d.stretch=null;
+      d.meter?.split.disconnect();
+      d.meter=undefined;
+    }
+    if(!borrowed){
+      if(reaper!==null)clearTimeout(reaper);
+      reaper=null;
+      for(const v of retired)disconnect(v);
+      output.master.disconnect();
+    }
   }
   function load(i,buffer,grid,split){
     if(!(buffer?.duration>0 && grid?.beatAt))throw TypeError('Missing recording or grid');
@@ -376,16 +487,30 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     if(run && plan.stems)replace(install);
     else install();
   }
+  // Changes that leave the musical clock, pitch projection, delay times
+  // and graph topology alone can use the existing scheduled PCM. These
+  // fingerprints are per immutable plan and go away with the draft.
+  const fingerprints=new WeakMap();
+  function fingerprint(score){
+    let value=fingerprints.get(score);
+    if(!value){
+      const {decks,keys,routes,reactions,title,stems,counterpoint,conduct,...clock}=score;
+      value={
+        audio:JSON.stringify([clock,!!stems,decks.map(d=>[d.tempo,d.origin]),
+          routes.filter(r=>r.kind==='echo').map(r=>[r.target,r.delay])]),
+        parts:JSON.stringify([stems,counterpoint,conduct]),
+        mix:JSON.stringify([keys,routes,reactions,decks,counterpoint?.enabled,title])
+      };
+      fingerprints.set(score,value);
+    }
+    return value;
+  }
   function configure(next,grids){
-    if(plan.stems && next.stems &&
-        JSON.stringify({...plan,stems:undefined,counterpoint:undefined,conduct:undefined})===
-        JSON.stringify({...next,stems:undefined,counterpoint:undefined,conduct:undefined})){
-      // Only the stem gains need re-queuing for scene edits. Entering or
-      // leaving Counterpoint also switches the deck fader's automation.
-      const balance=!!plan.counterpoint?.enabled!==!!next.counterpoint?.enabled;
+    const old=fingerprint(plan),updated=fingerprint(next);
+    if(old.audio===updated.audio){
       plan=next;
-      refreshParts();
-      if(balance)refresh();
+      if(plan.stems && old.parts!==updated.parts)refreshParts();
+      if(old.mix!==updated.mix)refresh();
       onChange();
       return;
     }
@@ -518,8 +643,15 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     const copies=decks.map((d,i)=>({...d,grid:grids[i],meter:undefined,playing:false,ticket:0}));
     return createLockedTransport(context,frame,()=>{},engine,{decks:copies,output,plan:score});
   }
-  return {play,pause,seek,nudge,audition,restartPair,cuePair,cueHandoff,load,setParts,stemSignals,configure,setLoop,setRate,setTune,performanceKeys,trimDeck,refresh,state,rowAt,preview,forecast,pump,enableMeters,levels,
-    get stats(){return {misses,rendered,queued:run?.rows.length||0};},
+  return {play,pause,dispose,seek,nudge,audition,restartPair,cuePair,cueHandoff,load,setParts,stemSignals,configure,setLoop,setRate,setTune,performanceKeys,trimDeck,refresh,state,rowAt,preview,forecast,pump,enableMeters,levels,
+    get stats(){
+      return {misses,rendered,launches,queued:run?.rows.length||0,peakQueue,
+        leadMs:run?Math.max(0,(run.start+run.next/fps-current())*1000):0,
+        minLeadMs:Number.isFinite(minLead)?minLead*1000:null,peakRenderMs:peakRender*1000,
+        lateStarts,retimed,createdBuffers:created,reusedBuffers:reused,activeSources,peakSources,
+        pooledBuffers:spare.length,audioBytes:(activeSources+spare.length)*tileBytes,
+        pendingRetirements:retired.size,tileBytes:decks.reduce((sum,d)=>sum+(d.stretch?.tileBytes??0),0)};
+    },
     get volume(){return volume;},
     set volume(x){
       if(!Number.isFinite(x))return;

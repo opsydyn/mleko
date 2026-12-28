@@ -94,6 +94,9 @@ with sync_playwright() as w,w.chromium.launch(executable_path=shutil.which("chro
         p.wait_for_timeout(130)
     key('record').click()
     wait('()=>mleko.auditionPlan?.keys.length>5')
+    report['takeQueue']=js('mleko.audition.stats')
+    assert report['takeQueue']['launches']==1
+    assert report['listening']['launches']==1
     keys=js('mleko.auditionPlan.keys')
     report['recorded']=[k['beat'] for k in keys]
     assert all((2*x)%1==0 for x in report['recorded'])

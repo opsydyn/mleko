@@ -5,6 +5,7 @@ only the Adaptive switch. Use a render clock to drive the rolling queue,
 keeping the native separator, timing, pitch, effects and output guard in
 the signal path. Only summary measurements leave the browser.
 """
+import argparse
 import hashlib
 import json
 from pathlib import Path
@@ -12,6 +13,9 @@ import shutil
 
 from playwright.sync_api import sync_playwright
 
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--reference',type=Path,help='Also compare both renders with an earlier packaged player')
+args = parser.parse_args()
 root = Path(__file__).resolve().parents[1]
 player = (root / 'dist/Carbon-Conductor.html').read_bytes()
 score = (root / 'Conductor.mleko').read_text()
@@ -170,6 +174,38 @@ with sync_playwright() as pw, pw.chromium.launch(
         assert frame.evaluate('mleko.source') == score
         runs[mode] = frame.evaluate(perform, dict(adaptive=mode == 'adaptive', seconds=seconds))
     report = page.evaluate(compare, seconds)
+    if args.reference:
+        reference = args.reference.read_bytes()
+        report['referenceSHA256'] = hashlib.sha256(reference).hexdigest()
+        report['parity'] = {}
+        for mode in ['adaptive','fixed']:
+            page.evaluate("mode=>{window.original=window[mode];document.body.appendChild(document.createElement('iframe'))}",mode)
+            frame = page.main_frame.child_frames[-1]
+            frame.evaluate(install, seconds)
+            frame.set_content(reference.decode())
+            frame.wait_for_function('()=>window.mleko && !mleko.busy && mleko.deck(0)?.separated && mleko.deck(1)?.separated')
+            assert frame.evaluate('mleko.source') == score
+            frame.evaluate(perform, dict(adaptive=mode == 'adaptive', seconds=seconds))
+            parity = page.evaluate("""mode=>{
+              const a=window.original,b=window[mode];
+              if(a.launch!==b.launch || JSON.stringify(a.points)!==JSON.stringify(b.points))
+                throw Error('Position or pitch differed from reference');
+              let worst=0,changed=0,compared=0;
+              for(let ch=0;ch<2;ch++){
+                const left=a.buffer.getChannelData(ch),right=b.buffer.getChannelData(ch);
+                if(left.length!==right.length)throw Error('Different lengths');
+                for(let j=0;j<left.length;j++){
+                  const delta=Math.abs(left[j]-right[j]);
+                  if(!Number.isFinite(delta))throw Error('Nonfinite stereo output');
+                  if(delta>0)changed++;
+                  if(delta>worst)worst=delta;
+                  compared++;
+                }
+              }
+              return {compared,changed,peakSampleError:worst,matchedClockRows:a.points.length};
+            }""",mode)
+            assert parity['peakSampleError'] < 1e-6,parity
+            report['parity'][mode] = parity
     report.update(runs=runs, chromium=browser.version, errors=errors,
                   playerSHA256=hashlib.sha256(player).hexdigest())
 

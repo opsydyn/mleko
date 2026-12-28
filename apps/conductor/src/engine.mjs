@@ -639,25 +639,40 @@ export async function makeEngine(binary, data, defaults = {}) {
     // separated samples, so a seek or pitch glide needs no warm-up.
     const frames=Math.ceil(buffer.length/480);
     const levels=new Float32Array(frames*4);
+    const sourceBytes=buffer.length*Math.min(buffer.numberOfChannels,2)*4;
+    const window=64*480; // ~640 ms at a time for the complementary role.
+    let deadline=performance.now()+10;
     for(let role=0;role<4;role++){
-      const {left,right}=result.parts[role];
+      const part=result.parts[role];
+      const left=part.readResidual?new Float32Array(window):part.left;
+      const right=part.readResidual?(buffer.numberOfChannels===1?left:new Float32Array(window)):part.right;
       let env=0;
       for(let j=0;j<frames;j++){
-        const stop=Math.min(buffer.length,(j+1)*480);
+        const start=j*480, size=Math.min(buffer.length-start,480);
+        const offset=part.readResidual?start%window:start;
+        if(part.readResidual && !offset){
+          part.readResidual(0,start,left);
+          if(left!==right)part.readResidual(1,start,right);
+        }
         let power=0;
-        for(let p=j*480;p<stop;p++)power+=left[p]*left[p]+right[p]*right[p];
-        const rms=Math.sqrt(power/(2*(stop-j*480)));
+        for(let p=offset;p<offset+size;p++)power+=left[p]*left[p]+right[p]*right[p];
+        const rms=Math.sqrt(power/(2*size));
         const v=Math.min(1,2.3*Math.sqrt(Math.max(0,rms-.0001)));
         env=Math.max(v,env*(role===1 ? .82 : .92));
         levels[j*4+role]=env;
-        if(j%1600===1599){
-          if(progress(.94+.015*(role+j/frames))===false)return;
+        if(j%64===63 && performance.now()>=deadline){
           await new Promise(resolve=>setTimeout(resolve,0));
+          if(progress(.94+.015*(role+j/frames))===false)return;
+          deadline=performance.now()+10;
         }
       }
     }
     if(progress(1)===false)return;
-    return {...result,levels,at(time){
+    return {parts:result.parts,levels,get pcmBytes(){return result.pcmBytes;},
+      get memory(){
+        const stemBytes=result.pcmBytes,envelopeBytes=levels.byteLength;
+        return {sourceBytes,stemBytes,envelopeBytes,totalBytes:sourceBytes+stemBytes+envelopeBytes};
+      },at(time){
       const t=time*100,n=Math.floor(t),u=t-n;
       if(!Number.isFinite(t)||t<0||n>=frames)return [0,0,0,0];
       const b=Math.min(frames-1,n+1);

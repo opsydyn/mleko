@@ -1,40 +1,55 @@
-# Conductor · Score selector review
+# Conductor · Real-time playback
 
-[Open the standalone player](dist/Carbon-Conductor.html) · [Desktop](evidence/ConductorSelectorScenes.png) · [Phone](evidence/ConductorSelectorPhone.png) · [Keyboard focus](evidence/ConductorSelectorFocus.png) · [Audition](evidence/ConductorSelectorStage.png)
+[Open Conductor](dist/Carbon-Conductor.html) · [Playback report](evidence/ConductorRealtime.html) · [Score editor](evidence/ConductorAudition.png) · [Startup score](Conductor.mleko) · [Roadmap](ROADMAP.md)
 
-Choose **Edit score → Scenes**. The upper key selects the panel. **Enable** beside Counterpoint controls whether the draft uses written scenes. Opening a bank leaves its enable state alone. The mint lamp marks the current selection. The separate focus outline shows what Enter or Space will select next.
+This standalone instrument includes the approved Effect Knobs selector and Phase 3 scheduling and memory changes. It runs locally in a browser. The main app, shared controls, .mleko syntax and Blood/WASM binary are unchanged. Processing stays on the device.
 
-![The current Patchbay tabs and proposed bank keys at the same width](evidence/ConductorSelectorReview.png)
+Choose **Edit score → Scenes**. The mint lamp indicates the selected bank. The separate **Enable** key controls whether the score uses that bank. Unavailable banks keep their positions and dim. Tab enters the selector. Arrow keys, Home and End move focus, then Enter or Space opens the bank. Moving focus leaves automation recording in the current panel. Source joins the bank on narrow screens.
 
-## Review
+## What changed
 
-In Patchbay, the thin underline and flat labels make the selector look like page navigation. Ten labelled hardware keys give each bank a fixed position and a visible press. Loading a score without a particular bank dims that key. It keeps its position and keyboard navigation skips it. This lets you reach for Scenes in the same place every time. The desktop bank adds 33 pixels of height at the 1512-pixel reference width. Narrow layouts reflow and include Source.
+- **Scheduling.** The player prepares audio for both decks before committing to a change. If setup runs long, it adjusts the transition time while the outgoing graph continues playing. All stems share one timestamp. Gain and stem choices that leave the audio clock and graph unchanged reuse the scheduled PCM.
+- **First refill.** The scheduler targets at least 480 ms of reserve before handing control back to the UI, with a limit of four additional blocks. Every 35 ms it checks the live queue against a 1.4-second target, or 2.6 seconds in audition. The 100 Hz musical clock and 160 ms PCM blocks are unchanged.
+- **Memory.** The player stores the recording and three estimated parts. It computes harmony from the residual in small windows. Ended sources release their sample buffers to a pool of at most 32. Pausing both decks clears the pool. Reusable rendering scratch stays available on loaded decks.
+- **File changes.** Each deck has one active job and retains only the newest waiting drop. The browser must finish any decode already in progress. Stale work cannot publish its result. Closing a draft cancels preparation and releases preview-only stems.
 
-Tab enters and leaves the selector as a group. Arrow keys move focus, Home and End reach the outer keys, and Enter or Space selects a bank. Moving focus alone leaves automation recording in its current panel. Switching panels retains the existing score editor behaviour.
+## Evidence and limits
 
-This review is a separate build of Patchbay. It uses the original Effect Knobs library and the same Blood/WASM module. No Phase 3 audio work is included.
+| Question | Measurement |
+| --- | --- |
+| How did live playback perform? | [Deck A](evidence/conductor-run-A.json) and [Deck B](evidence/conductor-run-B.json) each led for 90 seconds in muted Chromium. Both runs checked every scheduled source, musical phase, looping, visual decisions, continuity and cleanup. |
+| Can a retune outrun the old graph? | Adding 195 ms to graph construction produced a [122.9 ms gap](evidence/conductor-deadlines-baseline.json) in the selector build. The [new build](evidence/conductor-deadlines.json) scheduled an 8 ms overlap. It also survived a 600 ms stall after filling the queue. |
+| What happens at startup? | An [early Deck B run](evidence/conductor-preprime-B.json) missed one refill under load. A 310 ms block immediately after Play [reproduced a gap](evidence/conductor-preprime-startup.json). The [same test](evidence/conductor-startup.json) passed after the initial reserve was increased. [Cold start](evidence/conductor-cold.json) separately delayed the first projection on Deck B by 240 ms. |
+| Can it recover after a longer stall? | [Interrupting refills](evidence/conductor-recovery.json) for 2.1 seconds exhausted the queue once. Both decks restarted at the held musical position. A gap is possible if the browser stops servicing the scheduler. |
+| How much storage is saved? | A [three-minute stereo test](evidence/conductor-memory.json) used 276.48 MB of retained source and stem PCM, down from 345.60 MB. The four WAV exports and 100 Hz envelopes matched byte for byte. These numbers exclude transient decoding, export buffers and browser overhead. |
+| Do edits affect playback? | [Rehearsal](evidence/conductor-rehearsal.json) checked the live score, playheads and solo state. Pinning and recording avoided queue restarts. [Offline mix](evidence/conductor-mix.json) compared the adaptive and fixed stereo mix with the selector build at 48 kHz. [Pitch](evidence/conductor-tune.json) checked both leaders. |
+| Do replacements release old data? | [File drops](evidence/conductor-files.json) cover corrupt and overlapping imports. [Before](evidence/conductor-churn-baseline.json) and [after](evidence/conductor-churn.json) measurements cover repeated loads, two one-minute tracks, auditions and closing during preparation. Extra retained preview stems fell from 24.576 MB to zero on the eight-second pair. |
+| Does the hardware selector work? | [Selector checks](evidence/conductor-selector.json) exercised keyboard, mouse, simulated touch and recovery across 13 widths from 320 to 1512 px. [Mode keys](evidence/conductor-modes.json), [inspectors](evidence/conductor-inspector.json) and [studio controls](evidence/conductor-surface.json) have separate checks. |
 
-## Verification for this build
+Browser timing and offline signal comparisons cannot establish physical device latency, dropout rates or listening quality. The current player still uses browser timers. Long recordings consume memory proportional to their duration. Allow 92.16 MB per stereo minute at 48 kHz for the source and estimated stems, plus workspace and browser overhead. Accessing the legacy full-length harmony arrays directly materializes additional PCM.
 
-[Selector](evidence/conductor-selector.json) · [Enable switches](evidence/conductor-modes.json) · [Inspectors](evidence/conductor-inspector.json) · [Studio controls](evidence/conductor-surface.json)
+## Diagnostics and reproduction
 
-The four reports above include the review player’s SHA-256. Chromium ran offline with muted output and simulated touch. These checks cover 13 widths from 320 to 1512 pixels, all banks, keyboard focus, programmatic selection, reduced scores, recovery, inspector cues and draft edits. They do not test a physical touchscreen. Earlier illustrations and reports in the Patchbay reference below can still show the original tabs. Check report hashes before comparing results.
+Inspect `mleko.transport.stats` in the browser console for lead in milliseconds, misses, late starts, buffer reuse, queued rows and active sources. `audioBytes` estimates payload in scheduled and spare buffers. `tileBytes` covers reusable rendering scratch. `mleko.memory` reports recording, stem, envelope and waveform bytes per deck. `mleko.imports` reports per-deck import work. While listening to a draft use `mleko.audition?.stats`.
 
-To reproduce the selector tests from the kit, install Playwright and Chromium and run the following commands. The comparison script accepts the original Patchbay HTML as its only argument.
+Verify checksums before rerunning tests, which overwrite measurements. Use Blood 0.0.19 and Node 24 for a full rebuild. Browser checks need Python, Playwright and Chromium. The supplied [build log](evidence/conductor-build.log) covers 108 Blood tests and 630 JavaScript tests. From the extracted kit run the following commands.
 
 ```sh
 sha256sum --quiet -c CHECKSUMS.sha256
-python3 -B tests/conductor-selector.py
-python3 -B tests/conductor-modes.py
-python3 -B tests/conductor-inspector.py
-python3 -B tests/conductor-surface.py
+BLOOD_NO_VERDICT_CACHE=1 ./build.sh
+./verify-realtime.sh
 ```
+
+For fresh comparisons and the interactive report, run `./verify-realtime.sh ../mleko-prism-carbon-selector` in place of the last command with the approved selector kit extracted beside this directory. The test runner stops on the first failure. The comparison report uses actual recorded timing, so reruns can produce different values.
 
 ## Patchbay reference
 
+The following guide and earlier release notes are retained for score authoring. Historical images may show the former tabs. Refer to the measurements above for Phase 3 and use the player hash in each current report to identify its build.
+
+
 Conductor listens to two local recordings and arranges their estimated vocals, drums, bass and harmony. Write the rules for a buildup, drop or breakdown in a typed `.mleko` score. Blood/WASM chooses the parts on the musical grid. Web Audio and the animated strands follow the same choices.
 
-[Open Conductor](dist/Carbon-Conductor.html) · [Eight illustrated exercises](evidence/ConductorPatchbayGuide.html) · [Patchbay score](Patchbay.mleko) · [Roadmap](ROADMAP.md)
+[Open Conductor](dist/Carbon-Conductor.html) · [Eight illustrated exercises](evidence/ConductorPatchbayGuide.html) · [Startup score](Conductor.mleko) · [Roadmap](ROADMAP.md)
 
 ![Patching the draft with the live stage and highlighted score visible](evidence/ConductorPatchbay.png)
 
@@ -204,9 +219,9 @@ arrange(drop, priority: 1, vocals: other, drums: focus, bass: focus, harmony: au
 
 ## Limits
 
-Conductor is a deterministic musical scoring system. It cannot guarantee that two parts sound good together. Vocal and instrumental bleed can be noticeable, especially in mono or dense mixes. Harmony includes residual sound. A rest can leave echo tails. Short events may fall between decision beats. If detection struggles, pin the tempo and origin or write section cues in **Phrases**. Browser codec support and memory limit the files you can load. Allow roughly 115 MB per minute per stereo deck before browser overhead.
+Conductor is a deterministic musical scoring system. It cannot guarantee that two parts sound good together. Vocal and instrumental bleed can be noticeable, especially in mono or dense mixes. Harmony includes residual sound. A rest can leave echo tails. Short events may fall between decision beats. If detection struggles, pin the tempo and origin or write section cues in **Phrases**. Browser codec support and memory limit the files you can load. Allow 92.16 MB of retained source and stem PCM per stereo minute at 48 kHz before browser overhead.
 
-## Verification
+## Earlier verification
 
 - The [Patchbay example](evidence/conductor-example.json) was loaded through Open score. A cable change updated the audition while the live score stayed intact. The exported file matched the expected edit byte for byte. Applying it produced six keys, four routes and four section reactions.
 - [Audition and takes](evidence/conductor-rehearsal.json) measured a Web Audio peak of 0.343 and then silence after muting all draft stems. The test compared the original source, both held playheads, solo restoration, temporary and written choices, take recording, cancellation, undo and redo. Output was muted at the browser.

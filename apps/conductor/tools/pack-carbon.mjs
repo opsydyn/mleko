@@ -11,6 +11,7 @@ import { createCarbonCore } from '../src/carbon-core.mjs';
 import { createCarbonDrift } from '../src/carbon-drift.mjs';
 import { createCarbonSplit } from '../src/carbon-split.mjs';
 import { createCarbonStretch } from '../src/carbon-stretch.mjs';
+import { createCarbonImports } from '../src/carbon-import.mjs';
 import { createCarbonDeck } from '../src/carbon-deck.mjs';
 import { createAbsence } from '../src/absence.mjs';
 import { createConductorHistory, createConductorReader } from '../src/carbon-conductor.mjs';
@@ -57,7 +58,7 @@ const parts={
   SCORE:inline(source),
   WASM:inline(wasm.toString('base64')),
   DEMOS:inline(['loop','last-ride'].map(name=>readFileSync('assets/'+name+'.mp3').toString('base64'))),
-  LIB:[createCarbonHandoff,createCarbonTonal,createCarbonHarmonic,createCarbonPhrase,createCarbonArrangement,createCarbonCore,createCarbonDeck,createCarbonDrift,createCarbonStretch,createCarbonSplit,createAbsence,createCarbonOutput,createCarbonTransport,createConductorHistory,createConductorReader,createCarbonClock,createLockedTransport,createCarbonArt,carbonSyntax,installCarbonEditor,
+  LIB:[createCarbonHandoff,createCarbonTonal,createCarbonHarmonic,createCarbonPhrase,createCarbonArrangement,createCarbonCore,createCarbonImports,createCarbonDeck,createCarbonDrift,createCarbonStretch,createCarbonSplit,createAbsence,createCarbonOutput,createCarbonTransport,createConductorHistory,createConductorReader,createCarbonClock,createLockedTransport,createCarbonArt,carbonSyntax,installCarbonEditor,
     createChroma,createEcho,createVariations,createRefrainDetector,readEnsemble,createMotionClock,
     createStyleClock,readEntityScore,detectStructure,arrangeSections,createMilkCatalogue,
     createMilkSource,createMilkCore,'const milkCore=createMilkCore();',createScoreLinker,

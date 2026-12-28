@@ -31,31 +31,39 @@ export function createScoreMonitor({transport,decks,busy,engine,prepareStems,not
     const conductor=reader(plan,row.timeA,row.timeB,beat,row);
     return {cycleBeat:Math.max(0,beat)%plan.cycle,stems:{conductor},playing:false,leader:plan.master};
   }
-  function stop(){
+  function stop(restore=true){
     ++version;
     cache=undefined;
     const previous=active;
     active=null;
     if(!previous)return;
     previous.player?.pause();
+    previous.player?.dispose?.();
+    // A pending AudioContext.resume() or a fading voice may still have a
+    // reference to this session, but neither needs the original PCM now.
+    previous.splits.length=0;
+    previous.player=null;
     // Restore precisely the previously running decks, including solo.
     const {running}=previous;
-    if(running.length)transport.play(running.length===2?null:running[0])
+    if(restore && running.length)transport.play(running.length===2?null:running[0])
       .catch(()=>notify('Use Play to resume the original decks.'));
   }
   async function start(plan){
     if(!ready())throw Error('Load both decks and wait for analysis.');
     if(active)return update(plan);
     const id=++version;
-    if(plan.stems && decks.some(d=>!d.split)){
-      await Promise.all(decks.map((d,i)=>d.split?null:prepareStems(i,d)));
-      if(id!==version)return;
-      if(decks.some(d=>!d.split))throw Error('Stem separation is unavailable for this pair.');
+    cache=undefined;
+    let splits=decks.map(d=>d.split);
+    if(plan.stems && !splits.every(Boolean)){
+      const current=()=>id===version;
+      splits=await Promise.all(decks.map((d,i)=>d.split??prepareStems(i,d,current)));
+      if(!current())return;
+      if(!splits.every(Boolean))throw Error('Stem separation is unavailable for this pair.');
     }
     const grids=gridsFor(plan);
     const running=[0,1].filter(i=>transport.state(i).playing);
     transport.pause();
-    const session={plan,grids,running,player:null};
+    const session={plan,grids,running,splits,player:null};
     active=session;
     session.frame=(ta,tb,pa,pb,ra,rb,row)=>{
       const a=decks[0].scan.signals(session.grids[0],ta,pa,ra);
@@ -64,6 +72,9 @@ export function createScoreMonitor({transport,decks,busy,engine,prepareStems,not
     };
     try{
       session.player=transport.audition(plan,grids,session.frame);
+      splits.forEach((split,i)=>{
+        if(split && !decks[i].split)session.player.setParts(i,split);
+      });
       await session.player.play();
     }catch(error){
       if(id===version){stop();throw error;}
@@ -71,7 +82,7 @@ export function createScoreMonitor({transport,decks,busy,engine,prepareStems,not
   }
   function update(plan){
     if(!active?.player || plan===active.plan)return;
-    if(plan.stems && decks.some(d=>!d.split))throw Error('Restart audition to prepare stems.');
+    if(plan.stems && !active.splits.every(Boolean))throw Error('Restart audition to prepare stems.');
     const grids=gridsFor(plan);
     active.plan=plan;
     active.grids=grids;
@@ -83,6 +94,7 @@ export function createScoreMonitor({transport,decks,busy,engine,prepareStems,not
     active.player.refresh();
   }
   return {start,stop,probe,update,override,
+    get splits(){return active?.splits;},
     get snapshot(){return active?.player?probe(active.plan):undefined;},
     get activePlan(){return active?.plan;}};
 }

@@ -46,7 +46,7 @@ export function createCarbonStretch(wasm, reserve, refreshViews) {
     // overlap histories persist between calls, including tile boundaries.
     const colourTail = new Float32Array(2 * hop);
     const lowTail = new Float32Array(4 * hop);
-    let histories;
+    let histories, tile;
     let last = null, next = null, pending = false;
     function reset() {
       last = next = null;
@@ -54,9 +54,12 @@ export function createCarbonStretch(wasm, reserve, refreshViews) {
       colourTail.fill(0);
       lowTail.fill(0);
       pending = false;
-      histories = undefined;
+      if(histories)for(const history of histories)history.fill(0);
     }
-    function render(positions,phrase=false,shifts=undefined,glide=false,timbre=undefined,compare=false,parts=undefined) {
+    // Only the transport opts in. It copies each borrowed channel into a
+    // Web Audio buffer before requesting another tile on this attachment.
+    // Other callers retain ownership of their returned Float32Arrays.
+    function render(positions,phrase=false,shifts=undefined,glide=false,timbre=undefined,compare=false,parts=undefined,reuse=false) {
       const count = positions?.length;
       if (!Number.isInteger(count) || count < 1 || count > 128)
         throw RangeError('Use 1 to 128 Carbon grain positions');
@@ -80,22 +83,30 @@ export function createCarbonStretch(wasm, reserve, refreshViews) {
       const process = colour && (pending || shifts?.some(s=>s!==0));
       // The fourth channel is the exact complementary signal after
       // projection. Do not estimate independent lags or pitch curves.
-      if (parts && (parts.length!==4 || parts.some(p=>p.left.length!==buffer.length || p.right.length!==buffer.length)))
+      if (parts && (parts.length!==4 || parts.some((p,i)=>
+        i===3 && p.readResidual ? p.length!==buffer.length :
+        p.left.length!==buffer.length || p.right.length!==buffer.length)))
         throw RangeError('Expected four stereo components aligned with the source');
       workspace(process,low,!!parts);
-      let layers;
       if (parts) {
         histories ??= passes.history.map(h=>new Float32Array(h.size));
         passes.history.forEach((h,j)=>h.view.set(histories[j]));
-        layers=parts.map(()=>Array.from({length:compare?4:2},()=>new Float32Array(count*hop)));
       } else histories=undefined;
+      const channels=compare?4:2;
+      let result=reuse?tile:null;
+      if(!result || result.length!==channels || result[0].length!==count*hop || !!result.parts!==!!parts){
+        const allocate=()=>Array.from({length:channels},()=>new Float32Array(count*hop));
+        result=allocate();
+        if(parts)result.parts=parts.map(allocate);
+        if(reuse)tile=result;
+      }
+      const layers=result.parts;
       if (low) bass.view.set(lowTail);
       else lowTail.fill(0);
       if (process) residual.view.set(colourTail);
       else { colourTail.fill(0); pending = false; }
       tail.view.set(saved);
-      const l = new Float32Array(count * hop), r = new Float32Array(count * hop);
-      const dl = compare && new Float32Array(l.length), dr = compare && new Float32Array(r.length);
+      const [l,r,dl,dr]=result;
       for (let i = 0; i < count; i++) {
         const exact = positions[i] * rate;
         const centre = Math.round(exact);
@@ -107,6 +118,11 @@ export function createCarbonStretch(wasm, reserve, refreshViews) {
         const at = i * hop;
         if (centre >= buffer.length || centre <= -hop) {
           // A track can finish part way through a scheduled chunk.
+          // Silence the skipped grains even on a recycled tile.
+          if(reuse){
+            for(const lane of result)lane.fill(0,at,at+hop);
+            if(layers)for(const layer of layers)for(const lane of layer)lane.fill(0,at,at+hop);
+          }
           last = next = null;
           continue;
         }
@@ -154,7 +170,7 @@ export function createCarbonStretch(wasm, reserve, refreshViews) {
           r.set(output.view.subarray(hop),at);
         }
         if (layers) {
-          const sums = compare ? [l,r,dl,dr] : [l,r];
+          const sums=result;
           for(let k=0;k<3;k++) {
             sample(parts[k].left,parts[k].right);
             const {history,work,dst}=passes, h=history[k];
@@ -178,10 +194,10 @@ export function createCarbonStretch(wasm, reserve, refreshViews) {
       if (low) lowTail.set(bass.view.subarray(0,4 * hop));
       if (process) colourTail.set(residual.view);
       saved.set(tail.view);
-      const result=compare ? [l,r,dl,dr] : [l,r];
-      if(layers)result.parts=layers;
       return result;
     }
-    return Object.freeze({hop,render,reset});
+    return Object.freeze({hop,render,reset,get tileBytes(){
+      return tile?tile[0].byteLength*tile.length*(1+(tile.parts?.length??0)):0;
+    }});
   };
 }
