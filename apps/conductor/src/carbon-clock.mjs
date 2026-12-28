@@ -17,7 +17,7 @@ export function createCarbonClock(core,plan,tracks,resume) {
   const limit=x=>Math.min(2,Math.max(.5,x));
   const pace=t=>enabled && m.grid && m.grid.reliable!==false
     ? core.pace(m.grid.beatAt(t),plan) : 1;
-  let shift=null;
+  let shift=null,leaderWrapped=false;
   const phrasing=enabled && plan.phrase?.enabled && core.arrangement;
   let route=null,edit=0,index=0,review=Infinity;
   function phraseAt(clock,base){
@@ -90,13 +90,14 @@ export function createCarbonClock(core,plan,tracks,resume) {
     if(reason!=='locked'){shift=null;route=null;phrase=undefined;}
     const row={timeA:a.time,timeB:b.time,rateA:a.rate,rateB:b.rate,
       playA:a.playing,playB:b.playing,reason,pace:base,shift,phrase};
-    if(capture)capture(row);
+    if(capture)capture(row,leaderWrapped);
     if(plan.harmony)row.harmony=core.harmonic.at(plan,decks,reason);
     // Integrate the score's pace curve near the centre of this output
     // interval. The other clock follows its beat phase even across a
     // marker where one of the measured tempos changes.
     const delta=dt*limit(m.speed*pace(m.time+.5*dt*m.rate));
     const crossed=advance(m,delta);
+    leaderWrapped=crossed && m.loop;
     if(shift===null||crossed){
       advance(f,dt*f.rate);
       shift=null;
@@ -115,6 +116,9 @@ export function createCarbonClock(core,plan,tracks,resume) {
     if(!q||u<=0)return p;
     if(u>=1)return q;
     if(p.reason!==q.reason)return p;
+    // A loop can be shorter than a beat. Never borrow beat zero from
+    // the next pass while the clock still reports the outgoing source.
+    if(leader?q.timeB<p.timeB:q.timeA<p.timeA)return p;
     const lerp=(x,y)=>Math.abs(y-x)>.025?x:x+(y-x)*u;
     const s={...p,timeA:lerp(p.timeA,q.timeA),timeB:lerp(p.timeB,q.timeB)};
     if(s.reason==='locked'){

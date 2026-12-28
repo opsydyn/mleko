@@ -1,0 +1,53 @@
+"""Build the portable report only when every live run matches the delivered page."""
+import hashlib
+import json
+from pathlib import Path
+import re
+
+root=Path(__file__).resolve().parents[1]
+e=root/'evidence'
+build=(e/'conductor-build.log').read_text()
+player=hashlib.sha256((root/'dist/Carbon-Conductor.html').read_bytes()).hexdigest()
+def require(value, label):
+    if not value:
+        raise SystemExit('Cannot certify '+label)
+def read(name, bound=True):
+    result=json.loads((e/(name+'.json')).read_text())
+    if bound:
+        require(result['playerSHA256']==player,'a different player in '+name)
+    require(not result.get('errors') and not result.get('requests'),name)
+    return result
+
+blood=re.search(r'passed=(\d+) failed=0 skipped=0 refused=0',build)
+node=re.search(r'ℹ pass (\d+)\s+ℹ fail 0\s+ℹ cancelled 0\s+ℹ skipped 0',build)
+require(blood and node and 'Parity passed' in build and 'ok: 0 lint findings' in build,'engine build')
+runs=[read('endurance-'+i) for i in 'AB']
+for i,run in enumerate(runs):
+    require(run['leader']=='AB'[i] and run['checks'] and all(run['checks'].values()),'loop playback')
+    # Exclude decisions and wraps in the lookahead queue from the timeline.
+    run['decisions']=[d for d in run['decisions'] if d['sec']<=run['seconds']]
+    run['wrapsHeard']=run['decisions'][-1]['loop']
+    require(run['wrapsHeard']>0,'a completed leader loop')
+    del run['history']
+laps=json.loads((e/'conductor-laps.json').read_text())
+require(len(laps)==6 and all(x['seconds']==1800 and x['curveError']<1e-8 for x in laps),'simulated wraps')
+files=read('conductor-files')
+mix=read('conductor-mix')
+recovery=read('conductor-recovery')
+ui=read('conductor-player',False)
+cold=read('conductor-cold',False)
+soak=read('conductor-soak',False)
+require(len(files['drops'])>=10 and not files['stats']['misses'],'import')
+require(recovery['brief']['misses']==0 and recovery['expired']['misses']==recovery['stats']['misses']==1
+        and recovery['audit']['started']==recovery['audit']['ended'],'timer recovery')
+require(len(ui['sizes'])>=29 and not ui['stats']['misses'] and ui['droppedFiles']==2,'editor')
+require(cold['extraStartupMs']>=240 and all(x['tiles']['minMarginMs']>0 and x['stats']['misses']==0
+        for x in [cold,soak]),'cold start and live schedule')
+require(all(mix[m]['clippedFrames']==0 for m in ['adaptive','fixed']) and mix['matchedClockRows']==2000,'stereo output')
+summary=dict(wraps=sum(x['wraps'] for x in laps),blood=int(blood[1]),node=int(node[1]),mix=mix,files=len(files['drops']),sizes=len(ui['sizes']),
+             delay=cold['extraStartupMs'],recovery=recovery,player=player,runs=runs)
+page=(root/'tools/endurance.html').read_text()
+raw=json.dumps(summary,separators=(',',':'),allow_nan=False).replace('<',r'\u003c')
+page=page.replace('{{LOGO}}',(root/'assets/wordmark.svg').read_text()).replace('{{DATA}}',raw)
+(e/'Endurance.html').write_text(page)
+print('Report built for',player)

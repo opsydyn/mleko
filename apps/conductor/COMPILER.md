@@ -53,6 +53,8 @@ On a fresh start, the mixer renders the first 160 ms of stem audio for both deck
 
 The [clock](src/carbon-clock.mjs) retains up to 33 aligned beat positions. This covers two intervals at the maximum setting, including a follower that jumped during a phrase correction. A new seek projects any missing earlier positions from the current alignment. [The transport](src/carbon-locked.mjs) reuses the audio queue for changes to the selection rules, interval, fades or bypass. Live edits ramp over 14 ms before resuming scheduled automation. Changing the transport itself, loading a recording or switching the lead deck can restart the queue.
 
+On a lead track loop the host retains up to 17 additional positions from the previous pass. The opening decision fades from the previous selection, starting at the file boundary even with a pickup. A pending final fade shortens to fit the remaining source time. If an unfinished change would have 20 ms or less, the existing selection holds to the boundary. A zero fade still changes immediately at control resolution. Wrapping the other track alone preserves the current decision until the next decision beat. This affects routing. A source recording with a discontinuous loop can still have an audible seam.
+
 ### Host interface
 
 The 1,062-number native plan extends the earlier record at offset 1033. Five slots hold presence, enabled, interval, fade and confidence. Four rows follow in flow, buildup, breakdown and drop order. Each contains presence, priority and four selectors encoded as 0–7 for A, B, both, rest, auto, focus, other and scene. Earlier scores retain their original lengths.

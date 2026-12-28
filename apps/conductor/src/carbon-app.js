@@ -195,14 +195,63 @@ function measure(buffer){
   }
   return bars;
 }
+// Chromium returns the decoded channel count even with a two-channel
+// destination. Feed the same stereo recording to analysis, playback,
+// waveforms and exported stems. Keep ordinary mono and stereo untouched.
+async function stereoRecording(buffer,current){
+  const n=buffer.numberOfChannels;
+  if(n<=2)return buffer;
+  const h=Math.SQRT1_2;
+  // AudioBuffer exposes no speaker labels. Assume the conventional order
+  // L R C [LFE] surrounds, except for quad (L R SL SR). As in Web Audio's
+  // 5.1 fold, omit the dedicated effects channel. Preserve the full-range
+  // bass. For larger discrete layouts sum alternating channels on each side.
+  const layout={
+    3:[[1,0,h],[0,1,h]],
+    4:[[.5,0,.5,0],[0,.5,0,.5]],
+    5:[[1,0,h,h,0],[0,1,h,0,h]],
+    6:[[1,0,h,0,h,0],[0,1,h,0,0,h]],
+    7:[[1,0,h,0,.5,h,0],[0,1,h,0,.5,0,h]],
+    8:[[1,0,h,0,.5,0,.5,0],[0,1,h,0,0,.5,0,.5]]
+  }[n]??[0,1].map(side=>Array.from({length:n},(_,k)=>Number(k%2===side)));
+  const out=new AudioBuffer({length:buffer.length,numberOfChannels:2,sampleRate:buffer.sampleRate});
+  const channels=Array.from({length:n},(_,k)=>buffer.getChannelData(k));
+  const pair=[out.getChannelData(0),out.getChannelData(1)];
+  let peak=1,deadline=performance.now()+12;
+  // Apply a single linked trim only if the summed PCM exceeds full scale.
+  for(let pass=0;pass<2;pass++){
+    for(let start=0;start<buffer.length;start+=32768){
+      const end=min(buffer.length,start+32768);
+      for(const [side,dst] of pair.entries()){
+        if(pass===0){
+          for(const [k,gain] of layout[side].entries()){
+            if(!gain)continue;
+            const src=channels[k];
+            for(let j=start;j<end;j++)dst[j]+=src[j]*gain;
+          }
+          for(let j=start;j<end;j++)peak=max(peak,Math.abs(dst[j]));
+        }else for(let j=start;j<end;j++)dst[j]/=peak;
+      }
+      if(performance.now()>deadline){
+        await new Promise(resolve=>setTimeout(resolve,0));
+        if(!current())return;
+        deadline=performance.now()+12;
+      }
+    }
+    if(peak===1)break;
+  }
+  return out;
+}
 async function load(i,file){
   const token=++loading[i],v=views[i];
   busy[i]=true;put(v.name,'Reading audio…');change();
   try{
     const raw=file ? await file.arrayBuffer() : bytes(audioExamples[i]).buffer;
     if(token!==loading[i])return;
-    const buffer=await new OfflineAudioContext(2,1,48000).decodeAudioData(raw);
+    const decoded=await new OfflineAudioContext(2,1,48000).decodeAudioData(raw);
     if(token!==loading[i])return;
+    const buffer=await stereoRecording(decoded,()=>token===loading[i]);
+    if(!buffer||token!==loading[i])return;
     const scan=await engine.scanDeck(i,buffer,progress=>{
       if(token!==loading[i])return false;
       put(v.name,'Analysing '+round(progress*100)+'%');

@@ -1,10 +1,16 @@
-# Mleko · Counterpoint / Conductor
+# Mleko · Conductor playback checks
 
 Conductor listens to two local recordings and arranges their estimated vocals, drums, bass and harmony. Write the rules for a buildup, drop or breakdown in a typed `.mleko` score. Blood/WASM chooses the parts on the musical grid. Web Audio and the animated strands follow the same choices.
 
-[Open the offline player](dist/Carbon-Conductor.html) · [Watch 14 seconds of choreography](evidence/Conductor.mp4) · [Read the score](Conductor.mleko) · [Compiler reference](COMPILER.md#carbon-conductor)
+[Open the offline player](dist/Carbon-Conductor.html) · [Explore the playback report](evidence/Endurance.html) · [Read the score](Conductor.mleko) · [Compiler reference](COMPILER.md#carbon-conductor)
 
 ![Conductor during a drop](evidence/ConductorLive.png)
+
+## What changed
+
+A [45-second run of the previous release](evidence/endurance-original.json) reproduced a full-scale change in a routing coefficient at the first lead loop. The new player fades from the choice that actually closed the previous pass. It also refreshes the evidence on very short loops. A follower loop alone keeps the current choice until the next decision beat. If a fade would extend past the end, it shortens to fit. This can produce a quick change in a very short final interval. See [loop timing](COMPILER.md#how-the-choice-is-made).
+
+Multichannel imports now preserve centre and surround information in the stereo mix used for analysis, playback and stem export. The conversion assumes common channel orders and omits the dedicated effects channel. Mono and stereo keep their original signal path. See [channel layouts](FILES.md).
 
 ## Hear the handover
 
@@ -46,24 +52,28 @@ Conductor is a deterministic musical scoring system. It cannot guarantee that tw
 
 ## Verification
 
-- The [build log](evidence/conductor-build.log) covers 108 Blood and 612 JavaScript tests, plus shared engine parity. Two 30-minute simulated clock runs exercised opposing tempo drift and both lead decks.
+- The [build log](evidence/conductor-build.log) covers 108 Blood and 618 JavaScript tests, plus shared engine parity. Two 30-minute simulated clock runs exercised opposing tempo drift and both lead decks.
 - [Offline rendering](evidence/conductor-audio.json) compared the mixer output against isolated test tones through two competing section maps, confidence rejection, fades, bypass and solo. Peak sample error across the measured windows was below 9 × 10⁻⁸ of full scale.
 - The [real-time run](evidence/conductor-soak.json) measured 20 seconds of muted Chromium playback and the scheduled lookahead. It checked both decks' sections, individual gain and light values, interpolation near beat boundaries, beat lock, timing and queue continuity.
 - An early run trimmed the second deck's first eight buffers. The player now prepares both decks before committing the start time. The [slow startup test](evidence/conductor-cold.json) adds 240 ms of work to the second deck and verifies that both decks still start together, with every buffer submitted ahead of schedule.
 - [Browser checks](evidence/conductor-player.json) exercised 29 viewport widths from 320 to 1728 px, dropped recordings, all eight source choices, switching modes during playback, source round trips, invalid drafts and score downloads.
-- The [silent preview](evidence/Conductor.mp4) steps the production clock through 336 frames at 24 fps. Its [frame data](evidence/conductor-preview.json) record sections, positions, choices, confidence, fades and light levels. Capture speed is independent of display frame rate.
+- [Deck A led for three minutes](evidence/endurance-A.json) and [deck B led for two](evidence/endurance-B.json) during separate real-time runs in muted Chromium. Both recordings were set to loop. The observer checked scheduling, routing, beat phase, tempo and buffer cleanup, and sampled the visible choices between fades. The map excludes decisions still queued at pause. The raw JSON also includes the lookahead. These are scheduling checks with browser audio enabled and device output muted.
+- [Six 30-minute simulations](evidence/conductor-laps.json) exercised short and long loops at 100 Hz, alternating lead decks. They compared native weights around each wrap against an independently calculated equal-power fade. The most compressed case had just 36 ms left for a fade. Simulated clocks use synthetic evidence and do not render audio.
+- [Full stereo output](evidence/conductor-mix.json) compares two 20-second offline renders at 48 kHz. The same 2,000 positions and pitch settings drove Adaptive and fixed scenes. The analysis includes the compressor, output waveshaper and echoes. It checks sample peaks, silence, stereo difference, level-matched differences and low-end energy with a fourth-order 120 Hz Butterworth filter. These results apply to the bundled pair at the default level.
+- [File import checks](evidence/conductor-files.json) cover 10 drop scenarios including a centre-only 5.1 WAV, a corrupt file and overlapping imports.
+- [Interruption checks](evidence/conductor-recovery.json) hold the scheduling timer briefly, then for longer than the audio queue. The second hold deliberately causes an audible gap. The test requires exactly one reported queue miss and verifies the resumed positions, solo playback, seeks, speed changes and cleanup.
 
-Physical listening, sustained real-time performance on other devices and hardware GPU performance remain unverified. This is an independent prototype. The main app and prior Counterpoint release are unchanged.
+Physical listening, sustained real-time performance on other devices and hardware GPU performance remain unverified. This is an independent prototype. The main app and the prior Counterpoint and Conductor releases are unchanged.
 
 ## Reproduce
 
-Use Blood 0.0.19 and Node 24. Browser checks require Python 3, Playwright and Chromium. The optional preview uses FFmpeg and FFprobe. Verify the package before regenerating reports and screenshots, whose timings can vary.
+With Blood 0.0.19, Node 24, Python 3, Playwright, Chromium and FFmpeg installed, run the following inside the unpacked project. The suite reads the local HTML into an offline page, so it needs no file server or user gestures. Browser timing, screenshots and JSON can change. Verify the original checksums first.
 
 ```sh
 sha256sum --quiet -c CHECKSUMS.sha256
-BLOOD_NO_VERDICT_CACHE=1 ./build.sh
-./verify-conductor.sh --soak
-python3 -B tools/handoff-preview.py --conductor
+./verify-endurance.sh
 ```
+
+The [runner](verify-endurance.sh) stops on the first failed check and returns a nonzero exit status. A successful run produces the [interactive report](evidence/Endurance.html) and [desktop](evidence/Endurance.png) and [phone](evidence/EndurancePhone.png) screenshots. The previous release's baseline JSON stays archived. To run for 30 minutes per leader, set `LEAD_A_SECONDS=1800 LEAD_B_SECONDS=1800` before the command. The default live runs total five minutes and the other checks take additional time.
 
 [Project licence](LICENSE) · [Blood licence](licenses/blood/LICENSE) · [Third-party notices](licenses/blood/THIRD-PARTY-NOTICES.md)
