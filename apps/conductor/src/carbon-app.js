@@ -9,7 +9,7 @@ let source=example,plan=engine.compile(source);
 if(!plan.ok)throw Error(plan.message);
 const context=new AudioContext();
 const art=createCarbonArt($('carbon'),keyName);
-let hardware;
+let hardware,takeControls;
 let manual=-1,reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let renderId=0,dirty=true,toast,forecast,keyPreview,bridgePreview,displayed,lastKeys;
 const views=[],decks=[null,null],busy=[false,false];
@@ -40,7 +40,8 @@ function snapshot(row){
 }
 const monitor=typeof createScoreMonitor==='function'?createScoreMonitor({transport,decks,busy,engine,prepareStems,notify}):undefined;
 const performanceControls=typeof installCueSurface==='function'?installCueSurface():undefined;
-window.mleko=Object.freeze({engine,transport,snapshot,performance:performanceControls,
+if(typeof installTakeSurface==='function')takeControls=installTakeSurface();
+window.mleko=Object.freeze({engine,transport,snapshot,performance:performanceControls,take:takeControls,
   get memory(){return deckJobs.memory(monitor?.splits);},
   get imports(){return deckJobs.stats;},
   get audition(){return monitor?.snapshot;},
@@ -70,6 +71,7 @@ function change(){
   keyPreview=preview?.harmony;
   bridgePreview=preview?.handoff;
   performanceControls?.transportChanged();
+  takeControls?.transportChanged();
   const both=playingPair();
   $('together').disabled=!decks.every(Boolean);
   const map=$('sceneMap');
@@ -215,6 +217,7 @@ function adjustTimbre(values){
 window.addEventListener('pagehide',event=>{
   if(!event.persisted)disposed=true;
   monitor?.stop(false);
+  takeControls?.suspend(event.persisted);
   transport.pause();
   if(event.persisted)return;
   deckJobs.dispose();
@@ -302,28 +305,37 @@ async function decodeRecording(file,i,current){
   if(!current())return;
   return stereoRecording(decoded,current);
 }
+async function readDeck(i,file,current,draft,savedName){
+  const v=views[i];
+  const buffer=await decodeRecording(file,i,current);
+  if(!buffer || !current())return;
+  const scan=await engine.scanDeck(i,buffer,progress=>{
+    if(!current())return false;
+    put(v.name,'Analysing '+round(progress*100)+'%');
+    return true;
+  });
+  if(!current() || !scan)return;
+  const name=savedName??(file?file.name.replace(/\.[^.]+$/,'')||file.name:['Night Current','Last Ride'][i]);
+  const bars=await measure(buffer,current);
+  if(!bars || !current())return;
+  const deck={scan,name,bars,buffer,file:takeControls?file??null:null};
+  if((draft??plan).stems){
+    deck.split=await splitTrack(i,deck,current);
+    if(!deck.split || !current())return;
+  }
+  const target=draft??plan;
+  deck.grid=scan.gridFor(target.decks[i],target);
+  return deck;
+}
 function load(i,file){
+  if(takeControls?.restoring)return;
   const v=views[i];
   monitor?.stop();
   put(v.name,'Reading audio…');
   return deckJobs.queue(i,async current=>{
-    const buffer=await decodeRecording(file,i,current);
-    if(!buffer || !current())return;
-    const scan=await engine.scanDeck(i,buffer,progress=>{
-      if(!current())return false;
-      put(v.name,'Analysing '+round(progress*100)+'%');
-      return true;
-    });
-    if(!current() || !scan)return;
-    const name=file?file.name.replace(/\.[^.]+$/,'')||file.name:['Night Current','Last Ride'][i];
-    const bars=await measure(buffer,current);
-    if(!bars || !current())return;
-    const deck={scan,name,bars,buffer};
-    if(plan.stems){
-      deck.split=await splitTrack(i,deck,current);
-      if(!deck.split || !current())return;
-    }
-    deck.grid=scan.gridFor(plan.decks[i],plan);
+    const deck=await readDeck(i,file,current);
+    if(!deck || !current())return;
+    const {buffer}=deck;
     decks[i]=deck;
     hardware?.resetDeck(i);
     transport.load(i,buffer,deck.grid,deck.split);
@@ -510,7 +522,10 @@ for(let i=0;i<2;i++){
 }
 $('edit').onclick=editor.open;
 $('motion').onclick=()=>{reduced=!reduced;change();};
-$('studio').addEventListener('beforetoggle',e=>transport.editReserve?.(e.newState==='open'));
+$('studio').addEventListener('beforetoggle',e=>{
+  if(e.newState==='open')takeControls?.stopPreview();
+  transport.editReserve?.(e.newState==='open');
+});
 $('studio').addEventListener('close',()=>{transport.editReserve?.(false);refresh();});
 $('ce-code').addEventListener('beforeinput',e=>{
   if(e.inputType==='insertFromPaste' || e.data?.length>512)transport.editReserve?.(true);
@@ -536,7 +551,7 @@ function volume(n){
 $('volume').oninput=e=>volume(+e.target.value);
 $('mute').onclick=()=>{if(transport.volume){previous=+$('volume').value;volume(0);}else volume(previous);};
 document.addEventListener('keydown',e=>{
-  if($('studio').open||$('alignment').open||$('tonality').open||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,textarea,select')||e.target.closest('.hw'))return;
+  if(e.target.closest('dialog')||takeControls?.restoring||$('studio').open||$('alignment').open||$('tonality').open||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,textarea,select')||e.target.closest('.hw'))return;
   if(e.key===' ' && e.target.closest('button'))return;
   const button={' ':$('together'),a:views[0].play,b:views[1].play,m:$('auto'),c:matched&&plan.counterpoint&&$('sceneLock'),t:matched&&plan.timbre&&$('timbreLock'),h:matched&&plan.transition&&$('handoffLock'),k:matched&&plan.harmony&&$('keyLock'),l:matched&&$('beatLock'),p:matched&&plan.phrase&&$('phraseLock')}[e.key.toLowerCase()];
   if(button){e.preventDefault();hardware?.flush();button.click();}
@@ -562,14 +577,18 @@ document.addEventListener('drop',e=>{
   if($('alignment').open)$('alignment').close();
   if($('tonality').open)$('tonality').close();
   const [file,second]=e.dataTransfer.files;
-  if(!file)return;
+  if(!file||takeControls?.restoring)return;
+  if(takeControls && /\.mleko-session$/i.test(file.name)){
+    if($('studio').open)return put($('ce-message'),'Close the editor before restoring a session.');
+    return hardware?.openSessionFile(file);
+  }
   if(/\.mleko$/i.test(file.name)){editor.openFile(file);return;}
   if($('studio').open){put($('ce-message'),'Close the editor before dropping audio.');return;}
   if(second){load(0,file);load(1,second);}else load(side(e),file);
 });
 setPlan();
 if(typeof ConductorHardware!=='undefined')hardware=ConductorHardware.install(transport,{
-  performance:performanceControls,draft:editor.surface,timbre:()=>plan.timbre,edit:adjustTimbre,playing:()=>transport.state(0).playing||transport.state(1).playing
+  take:takeControls,performance:performanceControls,draft:editor.surface,timbre:()=>plan.timbre,edit:adjustTimbre,playing:()=>transport.state(0).playing||transport.state(1).playing
 });
 resize();
 const layoutObserver=new ResizeObserver(resize);

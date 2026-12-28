@@ -15,11 +15,14 @@ from playwright.sync_api import sync_playwright
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--reference',type=Path,help='Also compare both renders with an earlier packaged player')
-parser.add_argument('--cue', action='store_true', help='Use Cue with its default routing, compare to standard Conductor')
+target=parser.add_mutually_exclusive_group()
+target.add_argument('--take',action='store_true',help='Use Take with its recorder idle and compare with Cue')
+target.add_argument('--cue', action='store_true', help='Use Cue with its default routing, compare to standard Conductor')
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[1]
-player = (root / ('dist/Carbon-Cue.html' if args.cue else 'dist/Carbon-Conductor.html')).read_bytes()
-score = (root / 'Conductor.mleko').read_text()
+name='Take' if args.take else 'Cue' if args.cue else 'Conductor'
+player = (root / ('dist/Carbon-'+name+'.html')).read_bytes()
+score = (root / ('Cue.mleko' if args.take else 'Conductor.mleko')).read_text()
 seconds = 20
 errors = []
 
@@ -172,7 +175,7 @@ with sync_playwright() as pw, pw.chromium.launch(
         frame.evaluate(install, seconds)
         frame.set_content(player.decode())
         frame.wait_for_function('()=>window.mleko && !mleko.busy && mleko.deck(0)?.separated && mleko.deck(1)?.separated')
-        assert frame.evaluate('mleko.source') == ((root/'Cue.mleko').read_text() if args.cue else score)
+        assert frame.evaluate('mleko.source') == (root/(name+'.mleko')).read_text()
         runs[mode] = frame.evaluate(perform, dict(adaptive=mode == 'adaptive', seconds=seconds))
     report = page.evaluate(compare, seconds)
     if args.reference:
@@ -233,6 +236,6 @@ for window in report['sections']:
         assert window['adaptive']['lowpassRmsDbFS'] < window['fixed']['lowpassRmsDbFS'] - 6
 _, build, first_drop, rest, second_drop = [w['adaptive']['lowpassRmsDbFS'] for w in report['sections']]
 assert first_drop > build + 10 and first_drop > rest + 10 and second_drop > rest + 10
-path = root / ('evidence/conductor-cue-mix.json' if args.cue else 'evidence/conductor-mix.json')
+path = root / 'evidence' / ('conductor-'+(name.lower()+'-' if name!='Conductor' else '')+'mix.json')
 path.parent.mkdir(exist_ok=True)
 path.write_text(json.dumps(report, indent=2, allow_nan=False)+'\n')

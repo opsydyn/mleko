@@ -1,5 +1,28 @@
 # Mleko compiler and signal routing
 
+## Carbon Take
+
+[Take.mleko](Take.mleko) runs through the same typed Carbon compiler as Cue. The session container and the performance WAV are separate from the score. The player starts with a fresh, unrecorded session. Loading a score cannot arm the recorder, replace a stored session, change headphone routing or access a local audio path.
+
+### Version 1 session
+
+A `.mleko-session` contains a fixed 20-byte prefix, UTF-8 JSON metadata and contiguous binary attachments. Numeric prefix fields are unsigned 32-bit little-endian values.
+
+| Offset | Field |
+| --- | --- |
+| 0–7 | ASCII `MLEKOSES` |
+| 8–11 | Version 1 |
+| 12–15 | Metadata length in bytes, up to 128 KiB |
+| 16–19 | CRC32 of the metadata |
+
+The metadata includes the exact applied score and ordered decks. A null file selects the bundled recording for that deck. Each non-null file and the optional completed take carry their byte length, MIME type, name where applicable and CRC32. Attachments follow in A, B, take order, skipping null entries. CRC32 detects accidental damage. It does not authenticate the sender or encrypt the contents. The reader rejects unknown versions, truncation, extra data, unsupported values, invalid takes and invalid scores before publication.
+
+The container limit is 1 GiB including all headers. Each original is limited to 512 MiB. The stereo WAV is limited to 256 MiB and 900 seconds. Its 44-byte RIFF header describes signed 24-bit stereo PCM. Limits apply to stored bytes. Decoder and separator memory can be substantially larger, especially while staging new decks alongside the current ones.
+
+### Clock and recall
+
+The snapshot samples both playheads at one AudioContext instant. Each track retains source time, independent speed and tuning, and whole-file loop state. Cue pads and beat loops live in the score. A manual strike stores its phase override. A selected handoff stores the two arrival beats, landing flag and elapsed beats. To recover an overlap already in progress, the player asks Blood to rank candidates from the original start of the crossfade. It selects the saved pair and regenerates the stem schedule from the audio. Both decks are installed together, paused. Session state never contains executable code, precomputed gains, DSP memory or a reference to an external media URL.
+
 ## Carbon Cue
 
 [Cue.mleko](Cue.mleko) stores musical positions on each declared Deck. They follow the recording's own beat map, including tempo changes. These statements are optional siblings of `lock`, `scene` and `relay` inside `carbon`.

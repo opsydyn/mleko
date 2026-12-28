@@ -1,0 +1,92 @@
+/* Effect Knobs draws all faces, lenses and the seven-segment clock.
+   Only the transport spacing and session utilities belong to this player. */
+#takeRack{display:none}
+.withHardware #takeRack{
+ display:flex;align-items:center;gap:10px;min-width:0;
+ font:10px/1.2 var(--mono);font-variant-numeric:tabular-nums;
+}
+#takeScreen{display:flex;align-items:center;gap:9px}
+#takeLcd{width:82px;flex:none}
+.takeInfo{display:grid;gap:4px;width:66px;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+#takeState{font-weight:500;letter-spacing:.08em;color:#9de9ff}
+#takeRack:is([data-mode="Rec"],[data-mode="Error"]) #takeState{color:#ff8a80}
+#takeRack:is([data-mode="Ready"],[data-mode="Replay"]) #takeState{color:#8debd3}
+#takeRate{font-size:10px;letter-spacing:-.04em}
+.takeKeys{display:grid;align-items:center;grid-template-columns:62px 69px 69px 49px 82px;gap:4px}
+.takeKey{height:34px;min-width:0}
+.takeKey[data-take="record"] button{color:#ff8a80}
+.takeKey[data-take="record"] button[aria-pressed="true"]{opacity:1}
+.takeKey[data-take="session"]{margin-left:6px}
+@media(max-width:1440px){
+ .withHardware #top:has(#takeRack) #brand .tag{display:none}
+}
+@media(max-width:1210px){
+ .withHardware #top:has(#takeRack) #motion span{display:none}
+ .withHardware #takeRack{gap:6px}
+}
+@media(min-width:861px) and (max-width:1080px){
+ .takeKeys{grid-template-columns:repeat(3,39px) 43px 77px}
+ .takeKey{height:31px}
+}
+@media(min-width:861px) and (max-width:990px){
+ #takeScreen .takeInfo{display:none}
+}
+@media(min-width:861px) and (max-width:900px){
+ .withHardware #top:has(#takeRack) .controls{gap:8px}
+}
+@media(max-width:860px){
+ .withHardware #top:has(#takeRack){height:auto;display:grid;grid-template-columns:1fr auto;padding-block:8px 5px;row-gap:6px}
+ .withHardware #takeRack{grid-area:2/1/3/3;justify-self:center;gap:10px}
+}
+@media(max-width:550px){
+ .withHardware #takeRack{justify-self:stretch;gap:5px}
+ #takeScreen .takeInfo{display:none}
+ .takeKeys{flex:1;grid-template-columns:1fr 1fr 1fr .8fr 1.27fr}
+ .takeKey{height:33px}
+}
+@media(max-width:505px){
+ .takeKeys{gap:3px;grid-template-columns:repeat(3,minmax(30px,1fr)) minmax(40px,1.1fr) minmax(69px,1.86fr)}
+ .takeKey[data-take="session"]{margin:0}
+ #takeLcd{width:78px}
+}
+@media(max-width:350px){
+ .takeKey{height:29px}
+ .takeKeys{gap:2px;grid-template-columns:repeat(3,1fr) 38px 64px}
+}
+.takeDialog{
+ box-sizing:border-box;width:min(480px,calc(100vw - 28px));max-width:none;max-height:calc(100svh - 28px);
+ padding:24px;color:var(--ink);background:linear-gradient(140deg,#192336,#0c1321 70%);
+ border:1px solid #36445c;border-radius:12px;box-shadow:0 20px 65px #000b;
+ font:14px/1.5 Arial,sans-serif;overscroll-behavior:contain;
+}
+.takeDialog::backdrop{background:#020713c9;backdrop-filter:blur(6px)}
+.takeDialog .takeHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.takeDialog h2{font-size:25px;letter-spacing:-.035em;line-height:1.15;margin:0}
+.takeDialog h3{font-size:16px;margin:0}
+.takeDialog p{margin:8px 0 0;color:#bac5d6;overflow-wrap:anywhere}
+.takeDialog section{border-top:1px solid #313e51;margin-top:18px;padding-top:15px}
+.takeDialog .takeActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:13px}
+.takeDialog button{
+ border:1px solid #47536a;background:#192437;color:var(--ink);
+ border-radius:5px;min-height:36px;padding:7px 13px;font-size:13px;font-weight:600;
+}
+.takeDialog button:not(:disabled):hover{filter:brightness(1.24)}
+.takeDialog [data-take="close"] button{font-size:22px;line-height:1;width:36px;padding:0;background:transparent}
+.takeDialog [data-take="save"] button,.takeDialog [data-take="export"] button{
+ background:#96ebd9;border-color:transparent;color:#0b1c21
+}
+.takeDialog [data-take="forget"] button{color:#ffae99}
+#takeMessage{font:12px/1.45 var(--mono);margin-top:18px;color:#94ebd4}
+#takeMessage:empty{display:none}
+#takeMessage.failed{color:#ffab99}
+#takeConfirm{width:min(400px,calc(100vw - 28px))}
+#takeConfirm h2{font-size:21px}
+#takeConfirm .takeActions{justify-content:flex-end;margin-top:22px}
+#takeConfirm [data-take="confirm"] button{background:var(--b);border-color:transparent;color:#191114}
+@media(max-width:460px){
+ .takeDialog{padding:17px}
+ .takeDialog button{padding-inline:10px;min-height:40px}
+ .takeDialog [data-take="save"]{width:100%}
+ .takeActions span{flex:auto}
+ .takeActions button{width:100%}
+}

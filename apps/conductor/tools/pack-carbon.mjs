@@ -16,6 +16,9 @@ import { createCarbonDeck } from '../src/carbon-deck.mjs';
 import { createAbsence } from '../src/absence.mjs';
 import { createConductorHistory, createConductorReader } from '../src/carbon-conductor.mjs';
 import { createCarbonClock } from '../src/carbon-clock.mjs';
+import { createCarbonSession } from '../src/carbon-session.mjs';
+import { createCarbonRecorder } from '../src/carbon-recorder.mjs';
+import { prepareCarbonRecall } from '../src/carbon-recall.mjs';
 import { createCarbonMeter } from '../src/carbon-meter.mjs';
 import { createCarbonPhones } from '../src/carbon-phones.mjs';
 import { createLockedTransport } from '../src/carbon-locked.mjs';
@@ -46,27 +49,28 @@ const extraStyles=['rehearsal','patch','scene-tools','assist','selector'].map(na
 const track = JSON.parse(text('assets/track.json'));
 const wasm = readFileSync('dist/mleko.wasm');
 const engine = await makeEngine(wasm,track);
-for(const name of ['Carbon','Lock','Phrase','Harmony','Handoff','Timbre','Stems','Counterpoint','Conductor','Relay','Cue']){
+for(const name of ['Carbon','Lock','Phrase','Harmony','Handoff','Timbre','Stems','Counterpoint','Conductor','Relay','Cue','Take']){
 const matched=name!=='Carbon';
-const cue=name==='Cue';
+const take=name==='Take';
+const cue=name==='Cue'||take;
 const hardware=name==='Conductor'||name==='Relay'||cue;
 const source=text((name==='Relay'?'StemRelay':name)+'.mleko');
 const plan = engine.compile(source);
 if(!plan.ok || plan.kind!=='carbon') throw Error(plan.message ?? 'Missing Carbon score');
 const parts={
   HARDWARE:hardware?text('hardware/controls.js').replace(/<\/script/gi,'<\\/script'):'',
-  CSS:text('src/carbon.css')+'\n'+text('src/carbon-editor.css')+'\n'+text('src/carbon-matches.css')+'\n'+text('src/carbon-keys.css')+'\n'+text('src/carbon-handoff.css')+'\n'+text('src/carbon-timbre.css')+'\n'+text('src/carbon-stems.css')+'\n'+text('src/carbon-counterpoint.css')+'\n'+text('src/carbon-conductor.css')+(hardware?'\n'+text('src/carbon-hardware.css')+'\n'+text('src/carbon-panel.css')+'\n'+text('src/carbon-studio.css')+'\n'+text('src/carbon-routing-hardware.css')+'\n'+text('src/carbon-banks.css')+'\n'+text('src/carbon-inspector.css')+'\n'+extraStyles:'')+(cue?'\n'+text('src/carbon-cue.css'):''),
+  CSS:text('src/carbon.css')+'\n'+text('src/carbon-editor.css')+'\n'+text('src/carbon-matches.css')+'\n'+text('src/carbon-keys.css')+'\n'+text('src/carbon-handoff.css')+'\n'+text('src/carbon-timbre.css')+'\n'+text('src/carbon-stems.css')+'\n'+text('src/carbon-counterpoint.css')+'\n'+text('src/carbon-conductor.css')+(hardware?'\n'+text('src/carbon-hardware.css')+'\n'+text('src/carbon-panel.css')+'\n'+text('src/carbon-studio.css')+'\n'+text('src/carbon-routing-hardware.css')+'\n'+text('src/carbon-banks.css')+'\n'+text('src/carbon-inspector.css')+'\n'+extraStyles:'')+(cue?'\n'+text('src/carbon-cue.css'):'')+(take?'\n'+text('src/carbon-take.css'):''),
   EDITOR:text('src/carbon-editor.html'),
   WORDMARK:text('assets/wordmark.svg'),
   SCORE:inline(source),
   WASM:inline(wasm.toString('base64')),
   DEMOS:inline(['loop','last-ride'].map(name=>readFileSync('assets/'+name+'.mp3').toString('base64'))),
-  LIB:[...(cue?[createCarbonPhones,createCarbonMeter]:[]),createCarbonHandoff,createCarbonTonal,createCarbonHarmonic,createCarbonPhrase,createCarbonArrangement,createCarbonCore,createCarbonImports,createCarbonDeck,createCarbonDrift,createCarbonStretch,createCarbonSplit,createAbsence,createCarbonOutput,createCarbonTransport,createConductorHistory,createConductorReader,createCarbonClock,createLockedTransport,createCarbonArt,carbonSyntax,installCarbonEditor,
+  LIB:[...(take?[createCarbonSession,createCarbonRecorder,prepareCarbonRecall]:[]),...(cue?[createCarbonPhones,createCarbonMeter]:[]),createCarbonHandoff,createCarbonTonal,createCarbonHarmonic,createCarbonPhrase,createCarbonArrangement,createCarbonCore,createCarbonImports,createCarbonDeck,createCarbonDrift,createCarbonStretch,createCarbonSplit,createAbsence,createCarbonOutput,createCarbonTransport,createConductorHistory,createConductorReader,createCarbonClock,createLockedTransport,createCarbonArt,carbonSyntax,installCarbonEditor,
     createChroma,createEcho,createVariations,createRefrainDetector,readEnsemble,createMotionClock,
     createStyleClock,readEntityScore,detectStructure,arrangeSections,createMilkCatalogue,
     createMilkSource,createMilkCore,'const milkCore=createMilkCore();',createScoreLinker,
     makeEngine,hardware?extensions:''].join('\n'),
-  APP:'const matched='+matched+';\n'+(cue?text('src/carbon-cue.js')+'\n':'')+text('src/carbon-stems.js')+'\n'+text('src/carbon-counterpoint.js')+'\n'+text('src/carbon-conduct-ui.js')+'\n'+text('src/carbon-app.js')+'\n'+text('src/carbon-matches.js')+'\n'+text('src/carbon-keys.js')+'\n'+text('src/carbon-handoff-ui.js'),
+  APP:'const matched='+matched+';\n'+(take?text('src/carbon-take.js')+'\n':'')+(cue?text('src/carbon-cue.js')+'\n':'')+text('src/carbon-stems.js')+'\n'+text('src/carbon-counterpoint.js')+'\n'+text('src/carbon-conduct-ui.js')+'\n'+text('src/carbon-app.js')+'\n'+text('src/carbon-matches.js')+'\n'+text('src/carbon-keys.js')+'\n'+text('src/carbon-handoff-ui.js'),
 };
 const notices=['LICENSE','licenses/blood/LICENSE','licenses/blood/THIRD-PARTY-NOTICES.md']
   .map(text).join('\n').replaceAll('--','- -');

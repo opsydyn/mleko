@@ -1,4 +1,63 @@
-# Conductor · Cue
+# Conductor · Take
+
+[Standalone player](dist/Carbon-Take.html) · [Starting score](Take.mleko) · [Session controls](evidence/ConductorTakeSession.png) · [Phone layout](evidence/ConductorTakePhone.png) · [Roadmap](ROADMAP.md)
+
+Phase 6 adds a stereo recorder and session recall to the standalone two-deck instrument. Blood/WASM runs the score, musical clocks, audio processing and stem handoffs. Web Audio captures the finished master. The new controls use the bundled Effect Knobs library. The main app stays separate.
+
+![Take recording a two-deck performance](evidence/ConductorTakeLive.png)
+
+## Record a set
+
+1. Open **Carbon-Take.html** in a current desktop browser. Use the two built-in recordings or drop a local file on each side. **Play both** starts the decks.
+2. Press **REC** in the top strip and wait for **REC** on the display. Cue pads, loops, changes to scenes and stem levels, fader moves, master level and main mute all affect the recorded sound. You can start recording before playback to include a count-in or silence.
+3. Press the top **STOP** to finish the WAV. The decks keep playing. Pausing the decks alone leaves the recorder running. Use **PLAY** on the strip to hear the take. Replay pauses both decks, goes through master volume and current monitoring, and stops when you start a deck. Use **MAIN** to listen on ordinary stereo speakers.
+4. Press **WAV** to download the stereo 24-bit PCM file at the audio device's sample rate. Keep a copy before recording over the last take or leaving the page. A failed replacement leaves the previous successful take available.
+
+The recorder listens after the master gain, compressor and peak guard, before any headphone output selection. PFL and phones blend changes stay private. It captures whatever reaches the master, including an intentional score audition during recording. No microphone access is needed. The take is an audio performance, so replay does not move the original controls or regenerate visuals.
+
+New recordings require AudioWorklet. Use a browser that permits local processors for an offline file, localhost or HTTPS. If recording is unavailable, the rest of the player and existing WAV playback are still available. Recording ends automatically at **15 minutes or 256 MiB**, whichever comes first. At 96 kHz that is about 7 minutes 46 seconds. A small pool of reusable buffers tolerates short interface stalls. If the recorder cannot keep up, it reports an error and drops the incomplete take.
+
+## Keep a session
+
+Choose **SESSION** to open the storage panel.
+
+| Action | Result |
+| --- | --- |
+| Save on device | Store one explicit snapshot in this browser's IndexedDB. Replacing the slot requires confirmation. |
+| Restore | Reopen the saved set with both decks paused. Playback never starts automatically. |
+| Forget | Delete the local slot after confirming. The current decks, take and exported files stay intact. |
+| Export session | Download one portable `.mleko-session` file containing the setup, original local audio and latest completed WAV. |
+| Open session | Open a portable file or drop it onto the player. Confirm before the current set is replaced. |
+
+**Saving is manual.** The browser slot belongs to one origin and browser profile. Local file storage support varies. Use portable export for backups and moving between computers. Anyone with the portable file can extract the audio. Browser site-data clearing can remove the local slot. Take never automatically writes your recordings or sends them to a server.
+
+A session retains the applied typed score, both deck positions, speed trims, pitch offsets, file loops, hot cues, beat loops, automatic or manual fader position, volume, pre-mute level, motion preference and latest WAV. Built-in recordings are referenced by deck. Locally supplied files are embedded byte for byte. The normal **Edit score → Save .mleko** action still exports only the typed score.
+
+Recall validates the archive and checks its score in Blood. It decodes, analyses and, where needed, separates both sources before replacing either live deck. A saved handoff includes the selected phrase pair and elapsed landing beats. The engine checks the pair against the rebuilt grids and regenerates the relay schedule. Sessions omit pending edits, transient echo and stretch histories, output modes, PFL selection, phones levels and meter history. Your current monitor settings stay local. [Session format and limits](COMPILER.md#carbon-take) covers the file layout.
+
+## Phase 6 verification
+
+- [Hardware and browser reload](evidence/conductor-take-player.json) exercises the packed player's controls, recording, replay, downloads, local recall, import into a fresh browser profile, corrupted audio rejection and thirteen screen widths.
+- [Two local recordings](evidence/conductor-take-files.json) puts a diagnostic signal only in the selected headphones. The main recording contains zero samples from that channel, preserves master mute, and travels with both original files. A second file with valid checksums but invalid audio leaves the prior setup and take intact.
+- [Stem Relay recall](evidence/conductor-take-relay.json) saves and restarts a selected pair before transfer, mid-fade and after landing in both directions. [Device slot checks](evidence/conductor-take-storage.json) include an interrupted write and deletion across page loads.
+- [PCM checks](evidence/conductor-take-recorder.json) compare the active recorder against an independent reference at 44.1, 48 and 96 kHz and exercise two 480 ms interface stalls. [Accelerated offline renders](evidence/conductor-take-limits.json) verify both automatic limits and every encoded sample. These are accelerated tests, so they do not measure 15 minutes of real-time device performance.
+- [Stereo comparison](evidence/conductor-take-mix.json) checks fixed and adaptive arrangements against Cue. [Clean build](evidence/conductor-take-build.log) covers the compiler, lint, native and JavaScript suites and instrument parity.
+
+Chromium ran muted with the network disabled. Playwright served the exact packaged HTML from a local secure fixture because this environment blocks direct file navigation. Listening quality, physical audio devices, OS latency, GPU performance and browser-specific file storage policies remain unverified.
+
+## Rebuild Take
+
+Use Blood 0.0.19, Node 24 and Python with Playwright and Chromium. The kit includes the compiled hardware bundle, its checksums and the local library packages. Verify the initial files before generating new reports.
+
+```sh
+sha256sum --quiet -c CHECKSUMS.sha256
+BLOOD_NO_VERDICT_CACHE=1 ./build.sh
+./verify-take.sh
+```
+
+Pass the Phase 5 directory to compare with its original player, for example `./verify-take.sh ../mleko-prism-carbon-cue`. Without an argument, the script uses the Cue player built here. The accelerated size-limit test uses several hundred MiB of temporary memory. The following release notes cover earlier players. Historical evidence carries its original build identifiers.
+
+## Conductor · Cue
 
 [Open the offline player](dist/Carbon-Cue.html) · [Starting score](Cue.mleko) · [Typed score editor](evidence/ConductorCueEditor.png) · [Phone layout](evidence/ConductorCuePhone.png) · [Roadmap](ROADMAP.md)
 

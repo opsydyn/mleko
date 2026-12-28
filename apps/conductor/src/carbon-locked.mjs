@@ -24,6 +24,30 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
   let run=null,timer=null,resume,volume=.72,plan=borrowed?.plan??engine.carbon.current;
   let misses=0, rendered=0, launches=0;
   let phones=borrowed?.phones,meter;
+  // The tape observes the protected programme independently of the hardware
+  // routing matrix. Snapshot both playheads at the very same audio instant.
+  function takeIO(){
+    function snapshot(){
+      const at=current(),h=run?rowAt(at).handoff:resume;
+      const pair=h?.pair??h?.options?.[0];
+      const handoff=pair?{leader:pair.leader,follower:pair.follower,
+        landed:h.phase==='landed',elapsed:h.elapsed??0}:null;
+      const phase=run?run.clock.manual==='Hot cue':resume?.strike;
+      return {decks:[state(0,at),state(1,at)],volume,handoff,phase:phase?'strike':null};
+    }
+    // All fallible decoding, validation and native setup precede this point.
+    // Assign both deck records before anyone can observe a new grid.
+    function install(next,prepared){
+      retire(current());
+      plan=next;
+      resume=prepared.resume;
+      for(const [i,d] of decks.entries()){
+        d.ticket++;
+        Object.assign(d,prepared.tracks[i]);
+      }
+    }
+    return {snapshot,install,master:output.master,ceiling:output.ceiling};
+  }
   function enablePerformance(){
     if(!phones && !disposed && !borrowed){
       phones=createCarbonPhones(context,output);
@@ -745,7 +769,7 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     const copies=decks.map((d,i)=>({...d,grid:grids[i],meter:undefined,playing:false,ticket:0}));
     return createLockedTransport(context,frame,()=>{},engine,{decks:copies,output,phones,plan:score});
   }
-  return {enablePerformance,play,pause,dispose,fire,seek,nudge,editReserve,audition,restartPair,cuePair,cueHandoff,load,setParts,stemSignals,configure,setLoop,setRate,setTune,performanceKeys,trimDeck,refresh,state,rowAt,preview,forecast,pump,enableMeters,levels,
+  return {takeIO,enablePerformance,play,pause,dispose,fire,seek,nudge,editReserve,audition,restartPair,cuePair,cueHandoff,load,setParts,stemSignals,configure,setLoop,setRate,setTune,performanceKeys,trimDeck,refresh,state,rowAt,preview,forecast,pump,enableMeters,levels,
     get manualClock(){return run?run.clock.manual:(looping()?'Loop':null);},
     get stats(){
       return {misses,rendered,launches,queued:run?.rows.length||0,peakQueue,

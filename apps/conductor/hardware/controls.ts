@@ -1,6 +1,7 @@
 // A scoped Effect UI boundary for Conductor. The input handlers remain the
 // owners of transport and DSL changes. Reconcile also covers edits made by
 // the score editor, restore from mute and automatic crossfader movement.
+import { mountTake, type TakePort } from "./take.ts";
 import { mountPanel, type Score, type Clock } from "./panel.ts";
 import { deckSurface, type Transport } from "./decks.ts";
 import { mountPerformance, type PerformancePort } from "./performance.ts";
@@ -26,8 +27,9 @@ function request(input: HTMLInputElement, value: number) {
   input.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
-export function install(transport: Transport,score:Score & {performance?:PerformancePort}) {
+export function install(transport: Transport,score:Score & {performance?:PerformancePort,take?:TakePort}) {
   let panel: {sync():void,flush():void,clock(value:Clock):void}|undefined;
+  let takeRack: {sync():void,frame():void,openFile(file:File):void}|undefined;
   let performanceRack: {sync():void,frame(reduced:boolean):void,reset(i:number):void}|undefined;
   const surfaces: Array<{ frame: (reduced:boolean)=>void, reset: ()=>void }> = [];
   const refresh: Array<() => void> = [];
@@ -132,6 +134,10 @@ export function install(transport: Transport,score:Score & {performance?:Perform
       performanceRack=yield* mountPerformance(score.performance);
       refresh.push(performanceRack.sync);
     }
+    if(score.take){
+      takeRack=yield* mountTake(score.take);
+      refresh.push(takeRack.sync);
+    }
     panel=yield* mountPanel(score);
     document.body.classList.add("withHardware");
     surfaces.forEach(deck=>deck.frame(true));
@@ -142,12 +148,14 @@ export function install(transport: Transport,score:Score & {performance?:Perform
   window.addEventListener("pagehide", event => {
     if (!event.persisted) Effect.runFork(Fiber.interrupt(fiber));
   });
-  return { syncMeter:()=>performanceRack?.sync(),syncPanel:()=>panel?.sync(), flush:()=>panel?.flush(),
+  return { syncTake:()=>takeRack?.sync(),openSessionFile:(file:File)=>takeRack?.openFile(file),
+    syncMeter:()=>performanceRack?.sync(),syncPanel:()=>panel?.sync(), flush:()=>panel?.flush(),
     clock:(value:Clock)=>panel?.clock(value),
     sync: () => refresh.forEach(fn => fn()), balance: () => balance(),
     frame: (reduced:boolean) => {
       surfaces.forEach(deck=>deck.frame(reduced));
       performanceRack?.frame(reduced);
+      takeRack?.frame();
     },
     resetDeck: (i:number) => {
       surfaces[i]?.reset();
