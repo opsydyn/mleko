@@ -42,6 +42,8 @@ export function createCarbonRecorder(context,source,onChange=()=>{},options={}){
     }
   }
 
+  if(options.codecOnly)return {wavHeader,writePCM};
+
   function registerRecorder(){
     class StereoRecorder extends AudioWorkletProcessor{
       constructor(options){

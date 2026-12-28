@@ -129,3 +129,5 @@ The scheduler runs on the browser thread in cooperative batches, so background t
 [Synapse Translation](translation/README.md) adds beat-locked A/B loops, band isolation and mono monitoring to phrase comparison.
 
 [Synapse Correction](correction/README.md) adds human-reviewed EQ, compression and stereo proposals with three-way audition and recipe export.
+
+[Synapse Mastering](mastering/README.md) chains approved corrections, compares integrated loudness and true peak, and exports full-track 24-bit stereo WAV.

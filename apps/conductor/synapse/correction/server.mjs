@@ -13,12 +13,16 @@ class Correction extends Reference {
     return this.comparison&&task.role!=='Plan'?prompt+instructions(this.policy.memory.correction):prompt;
   }
 }
-const config=process.argv[2]??new URL('../autonomy/local.json',import.meta.url);
-const agents=String(config).endsWith('.mjs')?(await import(pathToFileURL(config))).default:
-  JSON.parse(readFileSync(config,'utf8')).map(provider);
-const compile=await compiler(readFileSync(new URL('../synapse.wasm',import.meta.url)),true,true,true,true,true,true,true,true,true,true);
-const library=new Knowledge(process.env.SYNAPSE_CORRECTION_DIR||join(homedir(),'.mleko','synapse-correction'));
-const session=new Correction(agents,compile,library);
-consoleServer(session,Number(process.env.PORT??8778),'Correction',()=>{
-  session.stop('Cancelled');library.close();
-});
+export async function serve(mastering){
+  const config=process.argv[2]??new URL('../autonomy/local.json',import.meta.url);
+  const agents=String(config).endsWith('.mjs')?(await import(pathToFileURL(config))).default:
+    JSON.parse(readFileSync(config,'utf8')).map(provider);
+  const compile=await compiler(readFileSync(new URL('../synapse.wasm',import.meta.url)),true,true,true,true,true,true,true,true,true,true,mastering);
+  const directory=mastering?process.env.SYNAPSE_MASTERING_DIR:process.env.SYNAPSE_CORRECTION_DIR;
+  const library=new Knowledge(directory||join(homedir(),'.mleko',mastering?'synapse-mastering':'synapse-correction'));
+  const session=new Correction(agents,compile,library);
+  consoleServer(session,Number(process.env.PORT??(mastering?8779:8778)),mastering?'Mastering':'Correction',()=>{
+    session.stop('Cancelled');library.close();
+  });
+}
+if(import.meta.url===pathToFileURL(process.argv[1]).href)await serve(false);

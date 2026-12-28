@@ -33,7 +33,7 @@ export function player(binary){
       gain.gain.setTargetAtTime(i===side?trim*factor:0,context.currentTime,.007);
     });
   }
-  async function start(songs,row,side,matched,plan,patch){
+  async function start(songs,row,side,matched,plan,patch,master){
     selection={side,matched};
     stop();
     const ticket=generation;
@@ -52,7 +52,7 @@ export function player(binary){
       if(!rendered||ticket!==generation)return;
       songs=[songs[0],rendered];
     }
-    const next=songs.map(({rate,left,right},i)=>{
+    function excerpt({rate,left,right},i){
       // For a transition, centre the same amount of lead-in on both sides.
       const start=plan?(i?0:row.mix.at):pair[i].boundary===undefined?pair[i].at:pair[i].boundary-lead;
       const at=Math.max(0,Math.round(rate*start)),n=Math.min(left.length-at,Math.round(rate*duration));
@@ -63,24 +63,36 @@ export function player(binary){
         const fade=Math.min(n>>1,Math.round(rate*.005));
         for(let j=0;j<fade;j++){dst[j]*=j/fade;dst[n-1-j]*=j/fade}
       }
+      return buffer;
+    }
+    function deck(buffer,{level,peak}){
       const source=context.createBufferSource(),gain=context.createGain();
       source.buffer=buffer;source.loop=true;source.loopEnd=duration;
       gain.gain.value=0;
       source.connect(gain).connect(monitor?.input??context.destination);
-      return {source,gain,level:pair[i].level,peak:pair[i].peak};
-    });
-    if(patch){
+      return {source,gain,level,peak};
+    }
+    const next=songs.map((song,i)=>deck(excerpt(song,i),pair[i]));
+    if(master){
+      const buffer=excerpt(master,0);
+      const {weighting}=await import('./compare.mjs');
+      let energy=0,peak=0;
+      for(let c=0;c<2;c++){
+        const filter=weighting(buffer.sampleRate);
+        for(const x of buffer.getChannelData(c)){
+          energy+=filter(x);peak=Math.max(peak,Math.abs(x));
+        }
+      }
+      if(ticket!==generation)return;
+      next.push(deck(buffer,{level:Math.max(-120,10*Math.log10(energy/buffer.length)-.691),peak}));
+    }else if(patch){
       const dry=next[0].source.buffer;
       const buffer=context.createBuffer(2,dry.length,dry.sampleRate);
       for(let c=0;c<2;c++)buffer.copyToChannel(dry.getChannelData(c),c);
       const {processCue}=await import('../correction/dsp.mjs');
       const stats=await processCue(buffer,patch,()=>ticket!==generation);
       if(!stats||ticket!==generation)return;
-      const source=context.createBufferSource(),gain=context.createGain();
-      source.buffer=buffer;source.loop=true;source.loopEnd=duration;
-      gain.gain.value=0;
-      source.connect(gain).connect(monitor.input);
-      next.push({source,gain,...stats});
+      next.push(deck(buffer,stats));
     }
     active=next;
     const at=context.currentTime+.025;

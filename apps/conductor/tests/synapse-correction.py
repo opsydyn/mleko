@@ -6,6 +6,7 @@ from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1]
 offline=os.environ.get('CORRECTION_RULES')=='1'
+mastering=os.environ.get('SYNAPSE_MASTER_TEST')=='1'
 calls=[]
 gate=threading.Event()
 class Provider(BaseHTTPRequestHandler):
@@ -21,6 +22,8 @@ class Provider(BaseHTTPRequestHandler):
             import re
             citation=re.search(r'\[[0-9a-f]{8}-F1\]',data['prompt'])
             output='Check the loudness gap.\nPATCH '+citation.group()+' eq 800 -2 comp -18 2 width 110' if citation else 'No reference measurements.'
+            if mastering and citation:
+                output+='\nPATCH '+citation.group().replace('F1','F2')+' eq 110 1.5 comp -18 1 width 100'
         self.wfile.write(json.dumps(dict(type='result',text=output)).encode())
 
 mock=ThreadingHTTPServer(('127.0.0.1',0),Provider)
@@ -32,8 +35,8 @@ with tempfile.TemporaryDirectory() as tmp:
     config=Path(tmp)/'agents.json'
     config.write_text(json.dumps([dict(name=name,kind='agent',model=name,url=f'http://127.0.0.1:{mock.server_port}/step')
         for name in ['Director','Scout','Designer','Critic','Editor']]))
-    proc=subprocess.Popen(['node','synapse/correction/server.mjs','synapse/correction/rules.mjs' if offline else str(config)],cwd=root,
-        env=dict(os.environ,PORT=str(port),SYNAPSE_CORRECTION_DIR=tmp),stderr=subprocess.PIPE,text=True)
+    proc=subprocess.Popen(['node','synapse/mastering/server.mjs' if mastering else 'synapse/correction/server.mjs','synapse/correction/rules.mjs' if offline else str(config)],cwd=root,
+        env=dict(os.environ,PORT=str(port),SYNAPSE_CORRECTION_DIR=tmp,SYNAPSE_MASTERING_DIR=tmp),stderr=subprocess.PIPE,text=True)
     try:
         private=proc.stderr.readline().strip().split()[-1]
         with sync_playwright() as pw:
@@ -90,7 +93,7 @@ with tempfile.TemporaryDirectory() as tmp:
             assert all('private-mix' not in b and 'secret-ref' not in b and len(b)<16000 for b in bodies)
             assert offline or any('PATCH [12345678-F1]' in c['prompt'] for c in calls)
             assert page.evaluate('starts.length')==0
-            click('.patchLink:has-text("Stereo")' if offline else '.patchLink')
+            click('.patchLink:has-text("Stereo")' if offline else '.patchLink:has-text("Loudness")' )
             status('cueStatus','Looping A')
             status('patchValues','90%' if offline else '800 Hz')
             assert page.is_disabled('#keepPatch') and not page.is_visible('#savePatch')
@@ -104,7 +107,7 @@ with tempfile.TemporaryDirectory() as tmp:
             a,b,c=page.evaluate('starts')
             assert a[0]==b[0]==c[0] and a[2]==b[2]==c[2]==4
             page.mouse.move(0,0)
-            if not offline: page.screenshot(path=root/'dist/Synapse-Correction.png')
+            if not offline and not mastering: page.screenshot(path=root/'dist/Synapse-Correction.png')
             click('#keepPatch')
             status('patchState','Approved')
             with page.expect_download() as download: click('#savePatch')
@@ -113,6 +116,44 @@ with tempfile.TemporaryDirectory() as tmp:
             assert 'private-mix' not in str(recipe)
             click('#dry')
             assert page.evaluate('starts.length')==3
+            if mastering:
+                assert page.is_visible('#bounce') and not page.is_visible('#exportMaster')
+                if not offline:
+                    click('#leavePair')
+                    click('.patchLink:has-text("Crest")')
+                    status('cueStatus','Looping A')
+                    page.wait_for_timeout(450)
+                    click('#compareB')
+                    page.wait_for_timeout(450)
+                    click('#wet')
+                    status('patchState','awaiting')
+                    click('#keepPatch')
+                    click('[aria-label="Move stage 2 up"]')
+                    assert 'Crest' in page.locator('#masterChain label').first.inner_text()
+                click('#bounce')
+                status('masterStatus','trim')
+                click('#playMaster')
+                status('cueStatus','Looping master')
+                count=page.evaluate('starts.length')
+                click('#masterRef');click('#rawMix');click('#playMaster')
+                assert page.evaluate('starts.length')==count
+                assert page.locator('#masterReadings tr').count()==3
+                assert float(page.locator('#masterReadings tr:nth-child(2) td:nth-child(3)').inner_text())<=-1
+                page.mouse.move(0,0)
+                page.eval_on_selector('#reference','el=>el.scrollTop=0')
+                if not offline: page.screenshot(path=root/'dist/Synapse-Mastering.png')
+                with page.expect_download() as wav: click('#exportMaster')
+                with wave.open(str(wav.value.path()),'rb') as audio:
+                    assert audio.getparams()[:4]==(2,3,48000,576000)
+                page.set_viewport_size(dict(width=390,height=844))
+                assert page.evaluate('document.querySelector("#reference").scrollWidth <= document.querySelector("#reference").clientWidth+1')
+                page.locator('#masterChain input').first.uncheck()
+                assert not page.is_visible('#exportMaster')
+                if not offline:
+                    page.locator('#patchBank button').last.click()
+                    click('#dropPatch')
+                page.set_viewport_size(dict(width=1440,height=880))
+                print('Mastering approvals, playback, WAV, bypass and mobile passed')
             click('#findingList button:nth-child(2)')
             assert not page.is_visible('#patchPanel')
             click('#patchBank button')
@@ -120,7 +161,7 @@ with tempfile.TemporaryDirectory() as tmp:
             click('#dropPatch')
             assert page.locator('#patchBank button').count()==0
             click('#leavePair')
-            click('.patchLink:has-text("Stereo")' if offline else '.patchLink')
+            click('.patchLink:has-text("Stereo")' if offline else '.patchLink:has-text("Loudness")' )
             assert page.is_disabled('#keepPatch')
             page.set_viewport_size(dict(width=390,height=844))
             assert page.evaluate('document.querySelector("#reference").scrollWidth <= document.querySelector("#reference").clientWidth+1')

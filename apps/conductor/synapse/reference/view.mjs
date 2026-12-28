@@ -1,3 +1,4 @@
+import {desk} from '../mastering/desk.mjs';
 import {rack} from '../correction/rack.mjs';
 import {lockPlan} from '../translation/stretch.mjs';
 import {phraseMap} from '../alignment/map.mjs';
@@ -12,7 +13,14 @@ export function reference({binary,engine,palette,context,request,sync}){
   const translation=$('monitorRack');
   const dialog=$('reference'),files=[null,null],audio=player(translation?binary:null);
   let settings,reviewPolicy,playTicket=0,prepared=false;
-  const review=$('correctionRack')?rack({open,listen,stop}):null;
+  const master=$('masterDesk')?desk({
+    scope:()=>({songs:pair?.songs,policy:context().policy?.mastering}),stop,
+    audition(index){
+      if(review.patch){stop();review.reset()}
+      listen(index);
+    }
+  }):null;
+  const review=$('correctionRack')?rack({open,listen,stop,changed:master?.update}):null;
   function monitor(){
     if(!settings||!focus)return;
     const plan=settings.locked?lockPlan(focus):null;
@@ -72,7 +80,7 @@ export function reference({binary,engine,palette,context,request,sync}){
       (mapping??((p.reference.relative?'Relative position':'Elapsed time')+' · ~'+p.reference.window+' s windows'))+' · '+p.instruments.megabytes+' MB / '+p.instruments.seconds+' s per file · '+lab.used+' of '+p.laboratory.runs+' runs used. One approval uses one run.');
   }
   function stop(){
-    playTicket++;audio.stop();side=-1;prepared=false;review?.playing(-1,false);
+    playTicket++;audio.stop();side=-1;prepared=false;review?.playing(-1,false);master?.playing(-1);
     for(const id of ['listenA','listenB'])$(id).setAttribute('aria-pressed','false');
     text('cueStatus','Select a finding to loop it. Switch A/B at the same playback position.');
   }
@@ -92,17 +100,19 @@ export function reference({binary,engine,palette,context,request,sync}){
     status();
   }
   function listen(index){
-    if(index===2&&!review?.patch)index=0;
+    const programme=review?.patch?null:master?.song;
+    if(index===2&&!review?.patch&&!programme)index=0;
+    master?.playing(programme?index:-1);
     const restart=side<0;
     side=index;
     ['listenA','listenB'].forEach((id,i)=>$(id).setAttribute('aria-pressed',String(i===side)));
     const matched=$('matchPair').checked&&Math.min(focus.mix.level,focus.ref.level)>-70;
     const plan=monitor();
-    const status=()=>text('cueStatus','Looping '+['A','B','corrected mix'][side]+' · '+(plan??cueRange(focus)).duration.toFixed(2)+' s · '+($('matchPair').checked&&Math.min(focus.mix.level,focus.ref.level)>-70?'level matched':'original balance'));
+    const status=()=>text('cueStatus','Looping '+['A','B',programme?'master':'corrected mix'][side]+' · '+(plan??cueRange(focus)).duration.toFixed(2)+' s · '+($('matchPair').checked&&Math.min(focus.mix.level,focus.ref.level)>-70?'level matched':'original balance'));
     if(restart){
       const ticket=++playTicket;
       text('cueStatus','Preparing cue…');
-      audio.start(pair.songs,focus,index,matched,plan,review?.patch).then(()=>{
+      audio.start(pair.songs,focus,index,matched,plan,review?.patch,programme).then(()=>{
         if(ticket===playTicket){prepared=true;review?.playing(side,true);status()}
       }).catch(e=>{if(ticket===playTicket){stop();text('cueStatus',e.message)}});
     }else{
@@ -201,7 +211,7 @@ export function reference({binary,engine,palette,context,request,sync}){
       const rows=pair?.rows.filter(f=>output?.includes('['+f.id+']'))??[];
       const limits=review&&policy?.approved&&policy.reference.permit&&policy.instruments.taffeta&&policy.reasoning.experiments?
         policy.correction:null;
-      const scope=JSON.stringify(limits);
+      const scope=JSON.stringify([limits,policy?.mastering]);
       if(review&&scope!==reviewPolicy){
         if(review.patch)stop();
         review.clear();reviewPolicy=scope;

@@ -1,6 +1,6 @@
 import {proposals} from './patch.mjs';
 const $=id=>document.getElementById(id);
-export function rack({open,listen,stop}){
+export function rack({open,listen,stop,changed}){
   let current,timer;
   const bank=new Map(),heard=new Set();
   const keys=['dry','compareB','wet'];
@@ -48,10 +48,10 @@ export function rack({open,listen,stop}){
   keys.forEach((id,i)=>$(id).onclick=()=>listen(i));
   $('keepPatch').onclick=()=>{
     if(!current||heard.size!==3)return;
-    bank.set(current.key,current);draw();
+    bank.set(current.key,current);draw();changed?.([...bank.values()]);
   };
   $('dropPatch').onclick=()=>{
-    stop();bank.delete(current.key);reset();
+    stop();if(bank.delete(current.key))changed?.([...bank.values()]);reset();
   };
   $('savePatch').onclick=()=>{
     if(!current||!bank.has(current.key))return;
@@ -66,7 +66,8 @@ export function rack({open,listen,stop}){
   return {
     playing,
     select(row){if(current?.row!==row)reset()},
-    clear(){bank.clear();reset()},
+    reset,
+    clear(){bank.clear();reset();changed?.([])},
     get patch(){return current?.patch},
     links(output,rows,p,author){
       return proposals(output,rows,p).map(patch=>{

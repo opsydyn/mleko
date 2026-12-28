@@ -1,6 +1,6 @@
 // Observe the protected stereo programme on a parallel branch. The tap has
 // no return path to the speakers. All state is local to this AudioContext.
-export function createCarbonMeter(context,source){
+export function createCarbonMeter(context,source,offlinePublish){
   // This kernel also runs in the offline file's inline AudioWorklet. It
   // never transfers PCM to the UI and retains only 60 short summaries.
   function meterKernel(rate,publish){
@@ -99,6 +99,9 @@ export function createCarbonMeter(context,source){
     }
     return {process,reset(){clips=0;left.reset();right.reset();}};
   }
+
+  // Offline consumers drive the same kernel without an audio graph.
+  if(offlinePublish)return meterKernel(context.sampleRate,offlinePublish);
 
   function registerMeter(){
     class ProgrammeMeter extends AudioWorkletProcessor {

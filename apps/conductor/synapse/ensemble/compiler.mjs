@@ -1,10 +1,10 @@
-export async function compiler(binary,autonomous=false,memory=false,cognition=false,reasoning=false,laboratory=false,instruments=false,reference=false,alignment=false,translation=false,correction=false){
+export async function compiler(binary,autonomous=false,memory=false,cognition=false,reasoning=false,laboratory=false,instruments=false,reference=false,alignment=false,translation=false,correction=false,mastering=false){
   const {instance:{exports:w}}=await WebAssembly.instantiate(binary,{});
   w.__wasm_call_ctors?.();
   const alloc=n=>w.blood_alloc(n,16)>>>0;
   const src=alloc(16384),plan=alloc(106*4),msg=alloc(256);
   const decoder=new TextDecoder();
-  const parse=correction?w.mleko_correction_compile:translation?w.mleko_translation_compile:alignment?w.mleko_alignment_compile:reference?w.mleko_reference_compile:instruments?w.mleko_instruments_compile:laboratory?w.mleko_laboratory_compile:reasoning?w.mleko_reasoning_compile:cognition?w.mleko_cognition_compile:memory?w.mleko_memory_compile:autonomous?w.mleko_autonomy_compile:w.mleko_ensemble_compile;
+  const parse=mastering?w.mleko_mastering_compile:correction?w.mleko_correction_compile:translation?w.mleko_translation_compile:alignment?w.mleko_alignment_compile:reference?w.mleko_reference_compile:instruments?w.mleko_instruments_compile:laboratory?w.mleko_laboratory_compile:reasoning?w.mleko_reasoning_compile:cognition?w.mleko_cognition_compile:memory?w.mleko_memory_compile:autonomous?w.mleko_autonomy_compile:w.mleko_ensemble_compile;
   return (source,slots)=>{
     if(typeof source!=='string')throw Error('Missing score');
     const bytes=new TextEncoder().encode(source);
@@ -28,6 +28,7 @@ export async function compiler(binary,autonomous=false,memory=false,cognition=fa
       if(alignment)plan.memory.phrases={beats:data[41],similarity:data[42],flexible:!!data[43]};
       if(translation)plan.memory.translation={locked:!!data[44],band:['full','low','mid','high'][data[45]],mono:!!data[46]};
       if(correction)plan.memory.correction={eq:data[47],ratio:data[48],width:data[49]};
+      if(mastering)plan.memory.mastering={stages:data[50],headroom:data[51],wav:!!data[52]};
       return plan;
     }
     for(let i=0;i<data[0];i++){
