@@ -267,8 +267,16 @@ export async function makeEngine(binary, data, defaults = {}) {
   // Strings in a Milk archive or in a legacy score cannot switch the language.
   function isCarbon(source) {
     if(typeof source!=='string')return false;
-    const head=source.slice(0,16384).replace(/"[^"\n\r]*"|#[^\n\r]*/g,s=>s[0]==='#'?' ':'""');
-    return /^\s*score\s*""\s*\{\s*source\s+\w+\s*:\s*Deck\b/.test(head);
+    // Read just the header. Comments can precede a multi-megabyte take.
+    const token=/\s+|#[^\n\r]*|"[^"\n\r]*"|\w+|\S/y;
+    for(const expect of ['score','"','{','source',null,':','Deck']){
+      let match;
+      do{match=token.exec(source);}while(match&&/^[\s#]/.test(match[0]));
+      if(!match)return false;
+      const word=match[0];
+      if(expect===null?!/^\w+$/.test(word):expect==='"'?!/^".*"$/.test(word):word!==expect)return false;
+    }
+    return true;
   }
   function compile(source, options = {}) {
     if(isCarbon(source)){
@@ -1367,6 +1375,7 @@ export async function makeEngine(binary, data, defaults = {}) {
     modulate,
     wasm,
     compile,
+    isCarbon,
     imports: modules.imports,
     link(source, options = {}) {
       if(isCarbon(source)){

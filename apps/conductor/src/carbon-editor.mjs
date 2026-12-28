@@ -1,6 +1,6 @@
 // Blood owns validation. Locate the editable values in a checked draft by
 // token boundaries, never by searching inside titles or comments.
-export function carbonSyntax(source) {
+export function carbonSyntax(source,valid=true) {
   const parts=[], words=[], keys=[], routes=[], controls=[], gestures=[], projections=[], reactions=[], decks=[], pace=[], pairs=[], cues=[], overrides=[], scenes=[];
   const roles=['vocals','drums','bass','harmony'],motions=['veil','sparks','rings','threads'];
   const stems=Array(8).fill(null),sidechains=Array(8).fill(null),relays=Array(4).fill(null);
@@ -8,8 +8,52 @@ export function carbonSyntax(source) {
   const sections=['flow','buildup','breakdown','drop'],arrangements=Array(4).fill(null);
   const nl=source.match(/\r\n?|\n/)?.[0]??'\n';
   const lex=/#[^\r\n]*|"[^"\r\n]*"?|\s+|[A-Za-z_]\w*|\d+(?:\.\d+)?|./gu;
-  for(const m of source.matchAll(lex)) {
+  // Large scores have thousands of nearly identical statements. Keep their
+  // source spans and materialize individual tokens only when an edit needs
+  // them. One plain text node replaces the per-token highlighting overlay.
+  const compact=source.length>64*1024;
+  const gap=/(?:\s|#[^\r\n]*[\r\n])*/.source;
+  const identifier=/([A-Za-z_]\w*)/.source,number=/(\d+(?:\.\d+)?)/.source;
+  const row=new RegExp(['gesture',/\(/.source,identifier,/\./.source,identifier,',',
+    number,'beat',',',number,',',identifier,/\)/.source].join(gap),'dy');
+  const targets=new Map();
+  class Gesture {
+    constructor(m){
+      const [,owner,field,beat,value,curve]=m.indices;
+      this.start=m.index;this.end=row.lastIndex;this.kind='gesture';
+      const target=m[1]+'.'+m[2];
+      if(!targets.has(target))targets.set(target,target);
+      this.target=targets.get(target);
+      this.ownerAt=owner[0];this.fieldAt=field[0];
+      this.beatAt=beat[0];this.beatEnd=beat[1];
+      this.valueAt=value[0];this.valueEnd=value[1];
+      this.curveAt=curve[0];this.curveEnd=curve[1];
+    }
+    token(start,end,kind='value'){return {start,end,text:source.slice(start,end),kind};}
+    get owner(){return this.token(this.ownerAt,this.ownerAt+this.target.indexOf('.'),'field');}
+    get field(){return this.token(this.fieldAt,this.fieldAt+this.target.length-this.target.indexOf('.')-1);}
+    get beat(){return this.token(this.beatAt,this.beatEnd);}
+    get value(){return this.token(this.valueAt,this.valueEnd);}
+    get curve(){return this.token(this.curveAt,this.curveEnd);}
+  }
+  if(compact)parts.push({text:source,kind:'',start:0,end:source.length});
+  for(let m;(m=lex.exec(source));){
     const text=m[0];
+    if(compact){
+      // In an invalid draft the controls are disabled. Keep only the header
+      // for suggestions. A malformed file may contain millions of symbols.
+      if(!valid && words.length>4096){lex.lastIndex=0;break;}
+      if(text[0]==='#'||/^\s/.test(text))continue;
+      if(text==='gesture'){
+        row.lastIndex=m.index;
+        const statement=row.exec(source);
+        if(statement){
+          words.push(new Gesture(statement));
+          lex.lastIndex=row.lastIndex;
+          continue;
+        }
+      }
+    }
     let kind='';
     if(text[0]==='#')kind='comment';
     else if(/^["\d]|^(auto|preserve|compatible|exact|gradual|linear|exchange|blend|impact|space|fixed|native_key|matched_key|none|veil|sparks|rings|threads|both|rest|[A-G]b?_(major|minor)|true|false|peach|ice|rose|gold|cream|lime|orange)$/.test(text))kind='value';
@@ -17,12 +61,46 @@ export function carbonSyntax(source) {
     else if(/^(score|source|local|carbon|at|duck|echo|project|control|note|cc|osc|on|pace|lock|pair|phrase|cue|harmony|key|transition|hotcue|beatloop|relay|timbre|stem|sidechain|counterpoint|scene|conduct|arrange)$/.test(text))kind='command';
     else if(/^\w/.test(text))kind='field';
     const token={text,kind,start:m.index,end:m.index+text.length};
-    parts.push(token);
+    if(!compact)parts.push(token);
     if(kind!=='comment' && !/^\s/.test(text))words.push(token);
+  }
+  // Large-file completion and diagnostics only need the surrounding call.
+  // Read a small lexical window rather than rebuilding the whole token list.
+  function partsNear(offset){
+    if(!compact)return parts;
+    const tokens=[],start=Math.max(0,offset-4096),end=Math.min(source.length,offset+512);
+    for(const m of source.slice(start,end).matchAll(lex)){
+      const text=m[0],at=start+m.index;
+      tokens.push({text,start:at,end:at+text.length,kind:text[0]==='#'?'comment':''});
+    }
+    return tokens;
+  }
+  // The text area normalizes CRLF to LF. Preserve the actual file's offsets
+  // and spelling, even when changing one word in a mixed-line-ending score.
+  function sourceOffset(field){
+    let at=field;
+    for(let i=source.indexOf('\r\n');i>=0 && i<at;i=source.indexOf('\r\n',i+2))at++;
+    return at;
+  }
+  function fieldEdit(value){
+    if(!source.includes('\r'))return value;
+    const old=source.replace(/\r\n?/g,'\n');
+    if(old===value)return source;
+    let start=0,a=old.length,b=value.length;
+    while(start<a && old[start]===value[start])start++;
+    while(a>start && b>start && old[a-1]===value[b-1]){a--;b--;}
+    return source.slice(0,sourceOffset(start))+value.slice(start,b).replaceAll('\n',nl)+source.slice(sourceOffset(a));
+  }
+  function lineAt(offset){
+    let line=1;
+    const newline=/\r\n?|\n/g;
+    for(let m;(m=newline.exec(source)) && m.index<offset;)line++;
+    return line;
   }
   let header={},lock,phrase,harmony,timbre,counterpoint,conduct,transition,onTension,onResolve;
   const word=i=>words[i]?.text;
   for(let i=0;i<words.length;i++){
+    if(words[i] instanceof Gesture){gestures.push(words[i]);continue;}
     const cmd=word(i);
     const on=cmd==='on' && word(i+2)==='.' && word(i+4)==='{';
     if(!on && (word(i+1)!=='(' || !['at','carbon','local','duck','echo','project','control','gesture','lock','pace','phrase','pair','cue','harmony','key','transition','hotcue','beatloop','relay','timbre','stem','sidechain','counterpoint','scene','conduct','arrange'].includes(cmd)))continue;
@@ -143,15 +221,34 @@ export function carbonSyntax(source) {
     else if(cmd==='pace')pace.push(stmt);
     else routes.push(stmt);
   }
-  function replace(changes) {
-    let result=source;
-    for(const [token,value] of changes.slice().sort(([a],[b])=>b.start-a.start))
-      result=result.slice(0,token.start)+value+result.slice(token.end);
-    return result;
+  const maxBytes=64*1024*1024;
+  function checkSize(text){
+    if(text.length>maxBytes || (text.length>maxBytes/3 && new TextEncoder().encode(text).length>maxBytes))
+      throw Error('A Carbon score can contain up to 64 MiB of UTF-8 text.');
+    return text;
   }
-  const lineStart=key=>1+Math.max(source.lastIndexOf('\n',key.start-1),source.lastIndexOf('\r',key.start-1));
+  function replace(changes) {
+    if(!changes.length)return source;
+    const pieces=[];
+    let at=0;
+    for(const [token,value] of changes.slice().reverse().sort(([a],[b])=>a.start-b.start)){
+      pieces.push(source.slice(at,token.start),value);
+      at=token.end;
+    }
+    pieces.push(source.slice(at));
+    return checkSize(pieces.join(''));
+  }
+  let lineFrom=-1,lineEnd=-1,indent='';
   function indentOf(key){
-    return source.slice(lineStart(key),key.start).match(/^[ \t]*/)[0];
+    if(key.start<lineFrom || key.start>=lineEnd){
+      lineFrom=key.start;
+      while(lineFrom>0 && source[lineFrom-1]!=='\n' && source[lineFrom-1]!=='\r')lineFrom--;
+      const newline=/[\r\n]/g;
+      newline.lastIndex=key.start;
+      lineEnd=newline.exec(source)?.index??source.length;
+      indent=source.slice(lineFrom,key.start).match(/^[ \t]*/)[0];
+    }
+    return indent;
   }
   function insertion(key,text) {
     const indent=indentOf(key);
@@ -165,10 +262,12 @@ export function carbonSyntax(source) {
       'at('+point.beat+'beat, mix: '+point.mix+', pull: '+point.pull+', scatter: '+point.scatter+')');
   }
   function deletion(key) {
-    const comments=parts.filter(t=>t.kind==='comment' && key.start<t.start && t.end<key.end);
-    if(comments.length)return [key,comments.map(t=>t.text+nl).join('')];
-    const start=lineStart(key),tail=source.slice(key.end).match(/^[ \t]*(?:\r\n?|\n)/);
-    if(tail && /^[ \t]*$/.test(source.slice(start,key.start)))
+    const comments=source.slice(key.start,key.end).match(/#[^\r\n]*/g);
+    if(comments)return [key,comments.map(comment=>comment+nl).join('')];
+    let start=key.start;
+    while(start>0 && (source[start-1]===' '||source[start-1]==='\t'))start--;
+    const tail=source.slice(key.end).match(/^[ \t]*(?:\r\n?|\n)/);
+    if(tail && (!start || source[start-1]==='\n'||source[start-1]==='\r'))
       return [{start,end:key.end+tail[0].length},''];
     return [key,''];
   }
@@ -197,57 +296,89 @@ export function carbonSyntax(source) {
   // Match by lane and beat before editing individual tokens. Inserting a
   // point near the beginning must not move every later point's comments,
   // reformat its literals or disturb intervening non-gesture statements.
-  function setGestures(points){
-    if(!Array.isArray(points)||points.length>128)throw Error('Use up to 128 gesture points');
-    const seen=new Set();
-    // Blood accepts at most ten characters per number and no exponents.
-    const decimal=n=>n.toFixed(9-String(Math.floor(n)).length).replace(/\.?0+$/,'');
-    const rows=points.map(({target,beat,value,curve})=>{
+  function setGestures(rows){
+    if(!Array.isArray(rows))throw Error('Choose a list of gesture points');
+    // ECMAScript prints the shortest decimal that round trips to the same
+    // double. Expand tiny exponents to the decimal grammar accepted by Blood.
+    function decimal(n){
+      const text=String(n),e=text.indexOf('e-');
+      if(e<0)return text;
+      return '0.'+'0'.repeat(+text.slice(e+2)-1)+text.slice(0,e).replace('.','');
+    }
+    const indices=new Map();
+    const n=gestures.length,m=rows.length;
+    for(let i=0;i<m;i++){
+      const {target,beat,value,curve}=rows[i];
       if(typeof target!=='string'||!/^[A-Za-z_]\w*\.[A-Za-z_]\w*$/.test(target))
         throw Error('Choose a gesture target');
-      if(!Number.isFinite(beat)||beat<0||beat>65535)throw Error('Enter a beat between 0 and 65535');
+      if(!Number.isFinite(beat)||beat<0||beat>1000000)throw Error('Enter a beat between 0 and 1000000');
       if(!Number.isFinite(value)||value<0||value>1)throw Error('Enter a gesture value between 0 and 1');
       if(!['linear','smooth','hold','release'].includes(curve))throw Error('Choose a gesture curve');
-      const time=decimal(beat),key=target+' '+time;
-      if(seen.has(key))throw Error('Use one point per beat on '+target);
-      seen.add(key);
-      return {target,beat:time,value:decimal(value),curve};
-    });
-    const format=p=>'gesture('+p.target+', '+p.beat+'beat, '+p.value+', '+p.curve+')';
-    const n=gestures.length,m=rows.length;
+      if(!indices.has(target))indices.set(target,new Map());
+      const lane=indices.get(target);
+      if(lane.has(beat))throw Error('Use one point per beat on '+target);
+      lane.set(beat,i);
+    }
+    function format(start,end,separator){
+      const chunks=[],batch=[];
+      let length=0;
+      for(let i=start;i<end;i++){
+        const p=rows[i];
+        const text='gesture('+p.target+', '+decimal(p.beat)+'beat, '+decimal(p.value)+', '+p.curve+')';
+        length+=text.length+(i>start?separator.length:0);
+        if(length>maxBytes)throw Error('A Carbon score can contain up to 64 MiB of UTF-8 text.');
+        batch.push(text);
+        if(batch.length===1024){chunks.push(batch.join(separator));batch.length=0;}
+      }
+      if(batch.length)chunks.push(batch.join(separator));
+      return chunks.join(separator);
+    }
     if(!n){
       if(!m)return source;
       const key=controls.at(-1)??projections.at(-1)??keys.at(-1);
-      return insertAfter(key,rows.map(format).join(nl+indentOf(key)));
+      return insertAfter(key,format(0,m,nl+indentOf(key)));
     }
-    // The longest common subsequence of coordinates anchors each batch of
-    // additions and deletions. The score limit bounds this table at 129².
-    const same=(i,j)=>gestures[i].target===rows[j].target && +gestures[i].beat.text===+rows[j].beat;
-    const keep=Array.from({length:n+1},()=>new Uint8Array(m+1));
-    for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)
-      keep[i][j]=same(i,j)?1+keep[i+1][j+1]:Math.max(keep[i+1][j],keep[i][j+1]);
+    // Coordinates are unique. Their longest common subsequence is the
+    // longest increasing subsequence of new indices in old order (O(n log n),
+    // linear storage). Keep its original spans, including adjacent comments.
+    const previous=new Int32Array(n),tails=new Int32Array(n),positions=new Int32Array(n);
+    const anchors=new Uint8Array(n);
+    let count=0;
+    for(let i=0;i<n;i++){
+      const g=gestures[i],next=indices.get(g.target)?.get(+g.beat.text);
+      if(next===undefined)continue;
+      positions[i]=next;
+      let low=0,high=count;
+      while(low<high){
+        const mid=(low+high)>>>1;
+        if(positions[tails[mid]]<next)low=mid+1;
+        else high=mid;
+      }
+      previous[i]=low?tails[low-1]:-1;
+      tails[low]=i;
+      if(low===count)count++;
+    }
+    for(let i=count?tails[count-1]:-1;i>=0;i=previous[i])anchors[i]=1;
     const changes=[];
     function patch(old,row){
-      const [owner,field]=row.target.split('.');
-      if(old.owner.text!==owner)changes.push([old.owner,owner]);
-      if(old.field.text!==field)changes.push([old.field,field]);
-      if(+old.beat.text!==+row.beat)changes.push([old.beat,row.beat]);
-      if(+old.value.text!==+row.value)changes.push([old.value,row.value]);
+      if(old.target!==row.target){
+        const [owner,field]=row.target.split('.');
+        if(old.owner.text!==owner)changes.push([old.owner,owner]);
+        if(old.field.text!==field)changes.push([old.field,field]);
+      }
+      if(+old.beat.text!==row.beat)changes.push([old.beat,decimal(row.beat)]);
+      if(+old.value.text!==row.value)changes.push([old.value,decimal(row.value)]);
       if(old.curve.text!==row.curve)changes.push([old.curve,row.curve]);
     }
     let i=0,j=0;
-    while(i<n||j<m){
-      let a=i,b=j;
-      while(a<n&&b<m&&!same(a,b)){
-        if(keep[a+1][b]>=keep[a][b+1])a++;
-        else b++;
-      }
-      if(a===n||b===m){a=n;b=m;}
+    for(let a=0;a<=n;a++){
+      if(a<n&&!anchors[a])continue;
+      const b=a<n?positions[a]:m;
       while(i<a&&j<b)patch(gestures[i++],rows[j++]);
       while(i<a)changes.push(deletion(gestures[i++]));
       if(j<b){
         const key=gestures[i]??gestures.at(-1),separator=nl+indentOf(key);
-        const text=rows.slice(j,b).map(format).join(separator);
+        const text=format(j,b,separator);
         changes.push(i===n?insertion(key,text):[{start:key.start,end:key.start},text+separator]);
         j=b;
       }
@@ -560,7 +691,7 @@ export function carbonSyntax(source) {
     if(oldUnit)changes.push([oldUnit,'']);
     return replace(changes);
   }
-  return {controls,setControl,gestures,setGestures,projections,setProjection,hotcues,beatloops,setPad,setBeatLoop,parts,keys,routes,reactions,decks,header,lock,pace,phrase,pairs,cues,harmony,overrides,setHarmony,addOverride,removeOverride,
+  return {controls,setControl,gestures,setGestures,projections,setProjection,hotcues,beatloops,setPad,setBeatLoop,parts,partsNear,fieldEdit,sourceOffset,lineAt,keys,routes,reactions,decks,header,lock,pace,phrase,pairs,cues,harmony,overrides,setHarmony,addOverride,removeOverride,
     roles,stems,sidechains,setStem,setSidechain,
     counterpoint,scenes,setCounterpoint,setScene,insertScene,removeScene,
     conduct,arrangements,sections,choices,setConduct,setArrange,
@@ -595,7 +726,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase,monitor,
   const pad=x=>String(x).padStart(2,'0');
   const round=x=>Math.round(x*1000)/1000;
   const label=(key)=>key[0].toUpperCase()+key.slice(1);
-  const filename=()=>draft?.gestures||draft?.title==='Trace'?'Carbon-Trace.mleko':
+  const filename=()=>draft?.title==='Longplay'?'Carbon-Longplay.mleko':draft?.gestures||draft?.title==='Trace'?'Carbon-Trace.mleko':
     draft?.controls||draft?.title==='Port'?'Carbon-Port.mleko':draft?.projections||draft?.title==='Stage'?'Carbon-Stage.mleko':draft?.performance&&draft?.title==='Take'?'Carbon-Take.mleko':draft?.performance?'Carbon-Cue.mleko':draft?.relay?'Carbon-Relay.mleko':draft?.conduct?'Carbon-Conductor.mleko':draft?.counterpoint?'Carbon-Counterpoint.mleko':((draft?.title??'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64)||'Carbon')+
     (draft?.stems?'-Stems':draft?.timbre?'-Timbre':draft?.transition?'-Handoff':draft?.harmony?'-Harmony':draft?.phrase?'-Phrase':draft?.lock?'-Lock':'')+'.mleko';
   // Keep marker references in source order. The playback plan can sort the
@@ -615,7 +746,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase,monitor,
     if(!scroll||narrow.matches||!draft?.ok)return;
     const focus=bankFocus(dialog.dataset.panel);
     if(!focus)return;
-    const line=last.slice(0,focus.start).split('\n').length;
+    const line=syntax.lineAt(focus.start);
     code.scrollLeft=0;
     code.scrollTop=Math.max(0,line-5)*parseFloat(getComputedStyle(code).lineHeight);
     sync();
@@ -652,7 +783,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase,monitor,
     const focus=bankFocus(view==='source'?from:view)??(showTone?(syntax.timbre??syntax.harmony):
       showStem?stemFocus():showScenes?sceneFocus():showConduct?conductFocus():null);
     if(focus && draft?.ok && (!narrow.matches || view==='source')){
-      const line=last.slice(0,focus.start).split('\n').length;
+      const line=syntax.lineAt(focus.start);
       code.scrollTop=Math.max(0,line-(showConduct?8:showTone || showScenes?5:3))*parseFloat(getComputedStyle(code).lineHeight);
       code.scrollLeft=0;
     }
@@ -670,14 +801,19 @@ export function installCarbonEditor(core,example,current,apply,getPhase,monitor,
   }
   function push(snapshot){
     undo.push(snapshot);
-    if(undo.length>100)undo.shift();
+    // Bound the text retained by the undo stack for multi-megabyte edits.
+    let chars=0;
+    for(let i=undo.length-1;i>=0;i--){
+      chars+=undo[i].text.length;
+      if(chars>64*1024*1024 || undo.length-i>100){undo.splice(0,i+1);break;}
+    }
     redo.length=0;
   }
   function snapshot(){
     return {text:last,index,lane,stemSlot,focusChain,sceneIndex,sectionIndex,relayIndex};
   }
   function render(){
-    syntax=carbonSyntax(last);
+    syntax=carbonSyntax(last,draft.ok);
     const frag=document.createDocumentFragment();
     const marked=new Map([...syntax.routes,...syntax.reactions,...syntax.projections,syntax.phrase,...syntax.pairs,...syntax.cues,syntax.harmony,...syntax.overrides,
       syntax.transition,syntax.onTension,syntax.onResolve,...syntax.relays,syntax.timbre,...syntax.stems,...syntax.sidechains,syntax.counterpoint,...syntax.scenes,
@@ -779,7 +915,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase,monitor,
     if(!scenePanel.hidden)drawScenes();
     else markScene();
   }
-  function change(text,{record=true,requireValid=false,select=index,sceneAt=sceneIndex,sectionAt=sectionIndex}={}){
+  function change(text,{record=true,requireValid=false,fromField=false,select=index,sceneAt=sceneIndex,sectionAt=sectionIndex}={}){
     const checked=core.check(text);
     if(requireValid && !checked.ok){
       render();assist?.refresh();warn(checked.message);
@@ -788,7 +924,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase,monitor,
     }
     if(record && text!==last)push(snapshot());
     last=text;draft=checked;index=select;sceneIndex=sceneAt;sectionIndex=sectionAt;
-    if(code.value!==text){
+    if(!fromField && code.value!==text){
       const {scrollLeft,scrollTop}=code;
       code.value=text;
       code.scrollTop=scrollTop;code.scrollLeft=scrollLeft;
@@ -855,7 +991,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase,monitor,
     index=(i+draft.keys.length)%draft.keys.length;
     draw();
     if(!narrow.matches){
-      const line=last.slice(0,syntax.keys[index].start).split('\n').length;
+      const line=syntax.lineAt(syntax.keys[index].start);
       const h=parseFloat(getComputedStyle(code).lineHeight);
       const top=h*(line-1);
       if(top<code.scrollTop || top+2*h>code.scrollTop+code.clientHeight)
@@ -919,7 +1055,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase,monitor,
   }):null;
   function followPatch(rule){
     if(!rule || narrow.matches || !draft?.ok)return;
-    const line=last.slice(0,rule.start).split('\n').length;
+    const line=syntax.lineAt(rule.start);
     code.scrollTop=Math.max(0,line-4)*parseFloat(getComputedStyle(code).lineHeight);
     code.scrollLeft=0;
     sync();
@@ -951,7 +1087,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase,monitor,
   const stemFocus=()=>(focusChain && syntax?.sidechains[stemSlot]) || syntax?.stems[stemSlot] || syntax?.lock;
   function followStem(){
     if(narrow.matches || !draft.ok || !stemFocus())return;
-    const line=last.slice(0,stemFocus().start).split('\n').length;
+    const line=syntax.lineAt(stemFocus().start);
     code.scrollTop=Math.max(0,line-4)*parseFloat(getComputedStyle(code).lineHeight);
     code.scrollLeft=0;
     sync();
@@ -1023,7 +1159,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase,monitor,
   const sceneFocus=()=>syntax.scenes[sceneIndex]??syntax.counterpoint??syntax.stems.at(-1);
   function followScene(){
     if(narrow.matches || !sceneFocus())return;
-    const line=last.slice(0,sceneFocus().start).split('\n').length;
+    const line=syntax.lineAt(sceneFocus().start);
     code.scrollTop=Math.max(0,line-4)*parseFloat(getComputedStyle(code).lineHeight);
     code.scrollLeft=0;
     sync();
@@ -1145,7 +1281,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase,monitor,
   const conductFocus=()=>syntax.arrangements[sectionIndex]??syntax.conduct??syntax.counterpoint;
   function followConduct(){
     if(narrow.matches||!conductFocus())return;
-    const line=last.slice(0,conductFocus().start).split('\n').length;
+    const line=syntax.lineAt(conductFocus().start);
     code.scrollTop=Math.max(0,line-8)*parseFloat(getComputedStyle(code).lineHeight);
     code.scrollLeft=0;
     sync();
@@ -1258,7 +1394,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase,monitor,
     const first=!draft.transition;
     if(!checkedEdit(text))return false;
     if(first && draft.transition && !narrow.matches){
-      const line=last.slice(0,syntax.transition.start).split('\n').length;
+      const line=syntax.lineAt(syntax.transition.start);
       code.scrollLeft=0;
       code.scrollTop=Math.max(0,line-3)*parseFloat(getComputedStyle(code).lineHeight);
       sync();
@@ -1276,7 +1412,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase,monitor,
     if(!scroll||narrow.matches)return;
     const rule=bankFocus('handoff');
     if(!rule)return;
-    const line=last.slice(0,rule.start).split('\n').length;
+    const line=syntax.lineAt(rule.start);
     code.scrollLeft=0;
     code.scrollTop=Math.max(0,line-4)*parseFloat(getComputedStyle(code).lineHeight);
     sync();
@@ -1691,8 +1827,8 @@ export function installCarbonEditor(core,example,current,apply,getPhase,monitor,
     rehearsal?.stop();
     const id=++ticket;
     try{
-      if(file.size>16384)throw Error('Choose a Carbon score up to 16 KiB.');
-      const text=await file.text();
+      if(file.size>64*1024*1024)throw Error('Choose a Carbon score up to 64 MiB.');
+      const text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(await file.arrayBuffer());
       if(id!==ticket||!dialog.open)return;
       mutedCues.clear();
       if(narrow.matches)panel('source');
@@ -1713,7 +1849,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase,monitor,
     if(bulkTimer===null)return;
     clearTimeout(bulkTimer);
     bulkTimer=null;
-    if(dialog.open && code.value!==last)change(code.value);
+    if(dialog.open && code.value!==last)change(syntax.fieldEdit(code.value),{fromField:true});
   }
   code.addEventListener('beforeinput',event=>{
     flushBulk();
@@ -1724,13 +1860,12 @@ export function installCarbonEditor(core,example,current,apply,getPhase,monitor,
   for(const name of ['keydown','pointerdown','click','focusout'])
     dialog.addEventListener(name,flushBulk,true);
   code.oninput=event=>{
-    if(bulkTimer===null)change(code.value);
+    if(bulkTimer===null)change(syntax.fieldEdit(code.value),{fromField:true});
     else event.stopPropagation(); // Completion needs a fully checked draft.
   };
   code.onkeyup=code.onclick=()=>{
     if(!draft?.ok)return;
-    const at=last.includes('\r') ?
-      last.match(/\r\n|[\s\S]/g).slice(0,code.selectionStart).join('').length:code.selectionStart;
+    const at=syntax.sourceOffset(code.selectionStart);
     for(const [kind,rows] of [['cue',syntax.cues],['key',syntax.overrides]]){
       const index=rows.findIndex(m=>m.start<=at && at<=m.end);
       if(index>=0){

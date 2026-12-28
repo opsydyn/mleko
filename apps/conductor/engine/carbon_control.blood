@@ -102,6 +102,15 @@ fn Parser.carbon_control_rule(mut p: Parser, mut plan: [f64]) fails { Problem } 
 // edges per device. Blood decides the destination and gate semantics.
 @export("mleko_carbon_control")
 pub fn carbon_control(plan: [f64], index: u32, value: f64, mut out: [f64]) -> u32 {
+    carbon_control_at(plan,index,value,mut out,16384.0)
+}
+
+@export("mleko_carbon_trace_control")
+pub fn carbon_trace_control(plan: [f64], index: u32, value: f64, mut out: [f64]) -> u32 {
+    carbon_control_at(plan,index,value,mut out,67108864.0)
+}
+
+fn carbon_control_at(plan: [f64], index: u32, value: f64, mut out: [f64], limit: f64) -> u32 {
     if plan.len() < 1124 || plan[0] != 1.0 || !carbon_valid(plan[1119],48.0) ||
        out.len() < 3 || !std.f64.is_finite(value) { return 0 }
     let n = plan[1119].to_u64()
@@ -112,7 +121,7 @@ pub fn carbon_control(plan: [f64], index: u32, value: f64, mut out: [f64]) -> u3
     let a = plan[k+2]
     let b = plan[k+3]
     if kind == 3.0 {
-        if !carbon_valid(a,16384.0) || !carbon_valid(b,16384.0) || a < 1.0 || b-a < 2.0 || b-a > 64.0 { return 0 }
+        if !carbon_valid(a,limit) || !carbon_valid(b,limit) || a < 1.0 || b-a < 2.0 || b-a > 64.0 { return 0 }
     } else if !carbon_valid(a,16.0) || a < 1.0 || !carbon_valid(b,127.0) { return 0 }
     let target = plan[k].to_u64()
     let trigger = (target >= 2 && target < 5) || (target >= 5 && target < 35 && (target-5)%15 < 9)

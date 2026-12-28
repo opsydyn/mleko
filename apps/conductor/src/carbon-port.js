@@ -96,13 +96,14 @@ function installPort(){
     });
   }
   const router=createPortRouter({core,plan:()=>plan,allowed,level,apply:applyControl,signal:feedback,
+    capture:(...event)=>traceControls?.capture(...event),
     learned:b=>{
       captured=true;
       protocol=type(b);fill(b);
       notice='Captured '+label(b)+' · Assign to '+target()+' or cancel';
       sync();
     }});
-  const io=createPortInput({receive:router.receive,reset(bus){
+  const io=createPortInput({timed:true,receive:router.receive,reset(bus){
     router.reset(bus);release(bus);traceControls?.disconnect(bus);
     if(router.state.learning)router.learn(false);
   },update:sync});

@@ -87,7 +87,7 @@ test('Trace compiler diagnoses discrete controls, unsupported units, conflicts a
       .concat(['dawn.bass','mix.gain','dusk.unknown','gesture.fader','unknown.vocals','ring.fold']))
     reject('gesture('+target+', 0beat, 1, linear)');
   for(const args of ['0s, 1, linear','16bar, 1, hold','2, 1, linear','2beat, 1beat, smooth',
-      '65535.1beat, 1, hold','-1beat, 1, linear','1beat, -1, linear','2beat, 1.01, linear',
+      '1000000.1beat, 1, hold','-1beat, 1, linear','1beat, -1, linear','2beat, 1.01, linear',
       '2beat, 1, fade','2beat, 1','2beat, 1, linear, hold','at: 2beat, 1, hold'])
     reject('gesture(mix.position, '+args+')');
   const {src,invalid}=reject('gesture(mix.volume, 4beat, 0, hold)\ngesture(mix.volume, 4.0beat, 1, linear)');
@@ -97,15 +97,15 @@ test('Trace compiler diagnoses discrete controls, unsupported units, conflicts a
   assert.match(reject('gesture(mix.volume, 1beat, 1, linear)',plain.replaceAll('dawn','mix')).invalid.message,/Rename/);
 });
 
-test('A full 128-key native schedule coexists with the original Port bindings and survives preview switches',()=>{
+test('A multi-page native schedule coexists with the original Port bindings and survives preview switches',()=>{
   const records=Array.from({length:128},(_,i)=>({target:'mix.volume',beat:(127-i)/4,value:i/128,curve:'linear'}));
   const src=add(records.map(row).join('\n'));
   const current=engine.compile(src);
   assert(current.ok,current.message);
   assert.deepEqual(current.gestures,records);
-  const invalid=core.check(add('gesture(silk.opacity, 0beat, 1, linear)',src));
-  assert(!invalid.ok);
-  assert.match(invalid.message,/128 gesture/);
+  const extended=checked(add('gesture(silk.opacity, 0beat, 1, linear)',src));
+  assert.equal(extended.gestures.length,129);
+  assert.equal(core.gestureFrame(extended,0)['silk.opacity'],1);
   const legacy=checked(port);
   assert.equal(legacy.gestures,undefined);
   assert.deepEqual(core.gestureFrame(legacy,1),{});
@@ -215,4 +215,105 @@ test('A complete 21-lane schedule agrees with an independent reference at 10,000
     }
   }
   assert(error<1e-14);
+});
+
+test('Trace preserves adjacent binary64 beats and values, including expanded subnormals and UTF-8 comments',()=>{
+  const tiny='0.'+'0'.repeat(323)+'5';
+  const records=[
+    ['1.0000000000000002','0.12345678901234567'],
+    ['1','0.12345678901234566'],
+    ['0','0'],
+    [tiny,tiny],
+    ['999999.9999999999','0.9999999999999999'],
+    ['1000000.000','1.0000000000000000']
+  ];
+  const score='\ufeff# ✨ Échos\r\n'+add(records.map(([beat,value])=>
+    'gesture(mix.position, '+beat+'beat, '+value+', smooth)').join('\n'));
+  const p=checked(score);
+  for(const [i,[beat,value]] of records.entries()){
+    assert.equal(p.gestures[i].beat,Number(beat));
+    assert.equal(p.gestures[i].value,Number(value));
+    assert.equal(core.gestureFrame(p,Number(beat))['mix.position'],Number(value));
+  }
+  assert.equal(p.gestures[3].value,Number.MIN_VALUE);
+  for(const row of ['1beat, 1.00000000000000000001','1000000.0000000000001beat, 0',
+      '0beat, 0.'+'0'.repeat(335),'0beat, 0.'+'0'.repeat(323)+'1','1e-10beat, 0','0beat, .5']){
+    const bad=core.check(add('gesture(mix.volume, '+row+', linear)'));
+    assert.equal(bad.ok,false,row);
+  }
+  const duplicate=add('gesture(mix.position, 1.0000000000000000001beat, 1, linear)',score);
+  const invalid=core.check(duplicate);
+  assert(!invalid.ok);
+  assert.equal(invalid.offset,duplicate.indexOf('1beat, 0.12345678901234566'));
+  assert.match(invalid.message,/one gesture/);
+});
+
+test('Trace seeks a 100,000-key performance across page boundaries, preserving OSC and the live plan',()=>{
+  const count=100000;
+  // Reverse order and interleave two lanes. Exact binary fractions let us
+  // check every sampled evaluation without tolerance or time-based assertions.
+  const source=Array.from({length:count},(_,i)=>{
+    const beat=49999-(i>>1), value=(beat%256)/256;
+    return row({target:i%2?'ring.bend':'mix.volume',beat:beat+70000,
+      value:i%2?1-value:value,curve:i%2?'hold':'linear'});
+  }).join('\n');
+  const code=add(source);
+  const live=engine.compile(code);
+  assert(live.ok,live.message);
+  assert.equal(live.gestures.length,count);
+  assert.equal(live.gestures.at(-1).beat,70000);
+  assert.equal(live.gestures[0].beat,119999);
+  assert(Object.isFrozen(live.gestures)&&live.gestures.every(Object.isFrozen));
+  const osc=live.controls.findIndex(c=>c.kind==='osc');
+  assert(osc>=0);
+  assert.equal(core.control(live,osc,.7).target,live.controls[osc].target);
+  assert.deepEqual(live.controls,checked(port).controls);
+  const preview=engine.compile(add('gesture(mix.volume, 0beat, 0.875, hold)',plain),{preview:true});
+  assert.equal(engine.current,live);
+  engine.wasm.memory.grow(1);
+  const memory=engine.wasm.memory.buffer.byteLength;
+  for(let n=0;n<50000;n++){
+    const t=(n*7919)%50000;
+    const a=(t%256)/256,b=t===49999?a:((t+1)%256)/256;
+    if(n%31===0)assert.deepEqual(core.gestureFrame(preview,70000+t),{'mix.volume':.875});
+    const frame=core.gestureFrame(live,70000+t+.5);
+    assert.equal(frame['mix.volume'],(a+b)/2);
+    assert.equal(frame['ring.bend'],1-a);
+  }
+  assert.deepEqual(core.gestureFrame(live,69999.999999),{});
+  assert.equal(engine.wasm.memory.buffer.byteLength,memory);
+  const badCode=code.replace(source,()=>source+'\n  gesture(mix.volume, 119999.0beat, 1, release)');
+  const error=engine.compile(badCode);
+  assert(!error.ok);
+  assert.equal(error.offset,badCode.indexOf('119999.0beat'));
+  assert.equal(error.column,23);
+  assert.equal(engine.current,live);
+  assert.deepEqual(core.gestureFrame(live,70001),{'mix.volume':1/256,'ring.bend':255/256});
+  assert.equal(core.control(live,osc,.7).target,live.controls[osc].target);
+  // Distinct drafts force new native parses. Reuse the high-water allocation.
+  const first=checked(code+' # draft 0');
+  const size=engine.wasm.memory.buffer.byteLength;
+  for(let i=1;i<=3;i++)assert.equal(checked(code+' # draft '+i).gestures.length,count);
+  assert.equal(engine.wasm.memory.buffer.byteLength,size);
+  assert.deepEqual(core.gestureFrame(first,70000.5),{'mix.volume':1/512,'ring.bend':1});
+});
+
+test('Trace releases and resumes correctly at the first key of a new page',()=>{
+  const rows=Array.from({length:258},(_,i)=>row({target:'mix.volume',beat:i,
+    value:i===128?1:0,curve:i===128?'release':i===127?'smooth':'linear'}));
+  const plan=checked(add(rows.join('\n')));
+  for(const beat of [127.25,128,128.75,129,257,130,128,127.25]){
+    const value=core.gestureFrame(plan,beat)['mix.volume'];
+    assert.equal(value,beat===127.25?.15625:beat>=128&&beat<129?undefined:0);
+  }
+});
+
+test('Trace limits score bytes, rejects malformed Unicode and retains the current score',()=>{
+  const live=engine.current;
+  for(const score of ['#\ud800\n'+plain,plain+'#\udc01',plain+'#'.repeat(64*1024*1024)]){
+    const failure=core.check(score);
+    assert.equal(failure.ok,false);
+    assert.match(failure.message,/Unicode|64 MiB/);
+  }
+  assert.equal(engine.current,live);
 });

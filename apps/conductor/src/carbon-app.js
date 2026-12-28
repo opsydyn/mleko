@@ -256,7 +256,8 @@ const editor=installCarbonEditor(engine.carbon,example,()=>{hardware?.flush();re
 },monitor,()=>traceControls?.keep()??true);
 if(hasStage)stageControls=installCarbonStage(art);
 if(typeof installPort==='function')portControls=installPort();
-if(typeof installTrace==='function')traceControls=installTrace();
+if(typeof installLongplay==='function')traceControls=installLongplay();
+else if(typeof installTrace==='function')traceControls=installTrace();
 async function measure(buffer,current){
   const a=buffer.getChannelData(0),b=buffer.numberOfChannels>1?buffer.getChannelData(1):a;
   const n=min(3600,a.length), bars=new Float32Array(n);
@@ -562,9 +563,9 @@ function mix(value){
   manual=value;
   transport.refresh();change();
 }
-$('mix').oninput=()=>{
+$('mix').oninput=event=>{
   const value=Number($('mix').value)/1000;
-  if(!traceControls?.touch('mix.position',value))mix(value);
+  if(!traceControls?.touch('mix.position',value,'panel',event.timeStamp))mix(value);
   stageControls?.strike('fader');
 };
 $('auto').onclick=()=>mix(manual<0?Number($('mix').value)/1000:-1);

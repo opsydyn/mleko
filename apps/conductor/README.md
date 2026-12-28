@@ -1,18 +1,20 @@
-# Conductor · Trace
+# Conductor · Longplay
 
-[Open Trace](dist/Carbon-Trace.html) · [Starting score](Trace.mleko) · [Recorded performance](evidence/ConductorTraceRecorded.mleko) · [Phone layout](evidence/ConductorTracePhone.png) · [Gesture reference](COMPILER.md#carbon-trace)
+[Open Longplay](dist/Carbon-Longplay.html) · [Starting score](Longplay.mleko) · [Recorded performance](evidence/ConductorLongplayRecorded.mleko) · [Phone layout](evidence/ConductorLongplayPhone.png) · [Gesture reference](COMPILER.md#carbon-trace)
 
-Press **Replay** to hear the opening of Trace. The balance sweeps across the decks. Deck A’s bass falls away as the ring disperses on beat eight. It returns with the picture on beat ten. The score hands the remaining controls back to the underlying arrangement on beat sixteen.
+Longplay extends Trace with full-length, editable gesture lanes in Blood/WASM. Start with **Replay**. The first 16 beats bring back the original Trace movement. A second movement shapes the width of the silk over 64 beats. The [starting score](Longplay.mleko) has 529 individually editable points. The [controller example](evidence/ConductorLongplayRecorded.mleko) has 4,789.
 
-![Trace playing the opening movement](evidence/ConductorTraceLive.png)
+The balance sweeps across the decks. Deck A’s bass falls away as the ring disperses on beat eight. It returns with the picture on beat ten. The mix and ring return to the arrangement on beat sixteen.
+
+![Longplay playing the opening movement](evidence/ConductorLongplayLive.png)
 
 ## Record a performance
 
-1. Open **Carbon-Trace.html**. Start with the two demo tracks or drop a recording onto each deck. Wait for separation to finish. Use a track with a steady pulse on the master deck, or set its tempo and origin in **Edit score**.
+1. Open **Carbon-Longplay.html**. Start with the two demo tracks or drop a recording onto each deck. Wait for separation to finish. Use a track with a steady pulse on the master deck, or set its tempo and origin in **Edit score**.
 2. Select **ring.morph** as the destination and press **Write**. The keys now read **Keep**, **Play** and **Cancel**. Press **Play** and turn the **Perform** knob. Try the crossfader and the stem knobs in the mixer too. A stationary playhead writes one value per lane at the current beat.
-3. Press **Keep** to put the pass in the applied score. **Cancel** discards it. Keep leaves playback running. **Replay** lets go of live overrides and restarts the pair from the beginning with score automation enabled. A scored beat loop still applies.
+3. Press **Keep** to put the pass in the applied score. **Cancel** discards it. Keep leaves playback running. Pause first for very dense sets because formatting and checking millions of numbers can outlast the queued audio. **Replay** lets go of live overrides and restarts the pair from the beginning with score automation enabled. A scored beat loop still applies.
 4. Use **Read** to compare the performance with the underlying arrangement. **Return** releases manual balance and live overrides. **Fold** hides the envelope display while keeping the transport keys available.
-5. Press **Edit score** and save the score to carry the choreography to another copy of Trace. **Session** saves the applied score with deck setup and audio. Opening the score, loading a track or saving a session first tries to keep an armed pass. Cancel the pass before switching if you want to discard it.
+5. Press **Edit score** and save the score to carry the choreography to another copy of Longplay. **Session** saves the applied score with deck setup and audio. Opening the score, loading a track or saving a session first tries to keep an armed pass. Cancel the pass before switching if you want to discard it.
 
 The red **REC** key at the top still captures a stereo WAV. The **Write** key captures editable beat positions and values. Audio recording and gesture recording are independent. Both can run at once.
 
@@ -20,11 +22,13 @@ The red **REC** key at the top still captures a stereo WAV. The **Write** key ca
 
 Press **I/O** and enable MIDI in a supported browser. Channel 1 CC 16 controls the fader, 17 the level, 18 scatter, 19 morph and 20–27 the eight stems. With **Pickup** lit, move the controller through the displayed position before it takes over. Use **Learn** and **Assign** to map a different device. Only accepted movements reach the recorder.
 
-For OSC, run `node tools/port-osc.mjs --trace` in the extracted kit. Open `http://127.0.0.1:8088/`, enable OSC in **I/O** and send floats between 0 and 1 to UDP port 9000 on 127.0.0.1. Try `/port/morph` and `/port/b/drums`. See [the bridge guide](OSC.md) for all eleven default paths, sender examples and limits. Both inputs start off. Recorded choreography needs no device or bridge to play back.
+For OSC, run `node tools/port-osc.mjs --longplay` in the extracted kit. Open `http://127.0.0.1:8088/`, enable OSC in **I/O** and send floats between 0 and 1 to UDP port 9000 on 127.0.0.1. Try `/port/morph` and `/port/b/drums`. See [the bridge guide](OSC.md) for all eleven default paths, sender examples and limits. Both inputs start off. Recorded choreography needs no device or bridge to play back.
 
-![Recording controller movements](evidence/ConductorTraceWrite.png)
+![Recording controller movements](evidence/ConductorLongplayWrite.png)
 
 ## Shape a pass
+
+**Zoom** shows the entire score or a window of 64, 16, 4, 1 or ⅛ beat. Enter a beat in **From** to inspect a particular turn. **Follow** tracks the playhead. Turn Follow off and use **Prev** and **Next** to step through individual points. The graph groups peaks that share a pixel. Playback and editing always use the complete lane.
 
 The bright line shows the selected destination. Fainter lines show other scored lanes. The amber line tracks the master beat and the pink line shows incoming movement. Tap the grid to create a point, or use **Add** at the playhead. Drag to move a point. Pick a grid in **Snap** to quantize recording and direct manipulation. Type exact beat or percentage values in the inspector. Use **Prev** and **Next** to select a point, then change its outgoing curve or press **Delete**. With the graph focused, arrow keys select points and adjust values. Gesture edits support **Undo** and **Redo** until another editor changes the source.
 
@@ -34,28 +38,36 @@ The bright line shows the selected destination. Fainter lines show other scored 
     gesture(ring.scatter, 10beat, 0, release)
 ```
 
-These three lines from [Trace.mleko](Trace.mleko) live inside `carbon(...)`. The ring begins to break up on beat six and reaches 95% at beat eight. At beat ten, the regular `project` rule regains control. The graph and source both edit these statements. Dropping [the exported test performance](evidence/ConductorTraceRecorded.mleko) on the player opens a second score. Apply it and press **Replay** to try the recorded movements.
+These three lines from [Longplay.mleko](Longplay.mleko) live inside `carbon(...)`. The ring begins to break up on beat six and reaches 95% at beat eight. At beat ten, the regular `project` rule regains control. The graph and source both edit these statements. Dropping [the exported test performance](evidence/ConductorLongplayRecorded.mleko) on the player opens a second score. Apply it and press **Replay** to try the recorded movements.
 
 ## Scope and limits
 
 - There are 21 lanes. They cover balance, performance level, eight stem gains and eleven visual controls. While writing, `mix.volume` is a performance trim applied before the protected master. The master dial and mute remain independent safety controls. Stem gestures preserve the base score level, routing, sidechains, mutes and solo choices.
 - The master deck's source grid is the clock. A seek or loop replays the corresponding beats, including after a tempo change. A stopped master holds its beat even when the follower plays. Transport commands, hot cue launches, monitoring, speed and tuning remain live. A note mapped to a continuous destination records its normalized velocity and release.
-- The pass stores up to 2,048 distinct lane and time pairs. Free capture resolves to 1/96 beat. Keep replaces points between the first and last recorded beat on each touched lane. It preserves endpoints, then fits the strongest changes into the remaining 128 points and 16 KiB per score. Dense movements can lose detail. If even the endpoints cannot fit, the previous score stays live.
+- **Free** preserves every distinct destination and beat at binary64 precision. Choose a snap grid for intentional quantization. At a repeated beat, including while paused, the latest value on that destination wins. Keep replaces the touched interval on each lane. A gap longer than half a beat holds the previous value until the next movement. A loop plays the same source beats again. This is source-relative automation, so consecutive laps do not become independent takes.
+- Each standalone score can hold up to 64 MiB of UTF-8 text and beat positions from 0 to 1,000,000. The achievable duration depends on movement density and available memory. For scale, the two-hour automated test produced 53,155,671 bytes at 100 movements per second across 21 lanes. At 64 MiB, **Keep** holds an oversized pass for export. Press **Parts** repeatedly to download separate scores and check the files before **Cancel**. Each includes the deck setup and keeps its absolute beats. These parts do not chain automatically.
+- The editor uses plain text with local completion and diagnostics for scores above 65,536 characters. A draft larger than tab storage stays in memory unless you opt into **Keep on device**. Save the score or a session before closing the page. Longplay has a separate local session slot and reads earlier small Trace sessions.
+- Physical controller resolution, device timestamps, audio sample rate and display refresh still matter. The live monitor can combine rapid updates. Recording captures admitted events before that step. The transport retains two seconds of recent clock history for delayed input in the same run. Very late messages, OSC network delivery and device jitter cannot be reconstructed exactly.
+- The two-hour test exercises automation in accelerated musical time. The demo tracks and recorded example are short. Full audio tracks still require enough memory for decoding and stem separation. The independent stereo WAV recorder retains its 900-second and 256 MiB limits.
 - This is the standalone browser player. It includes a dedicated session slot, the original visual modules and the same Effect Knobs package as Port. The main app remains separate.
 
-## Verify Trace
+## Verify Longplay
 
-[Browser and controller tests](evidence/conductor-trace-player.json) · [Rendered audio](evidence/conductor-trace-render.json) · [Clean build](evidence/conductor-trace-build.log)
+[Two-hour gesture simulation](evidence/conductor-longplay-stress.json) · [Million-movement recovery](evidence/conductor-longplay-overflow.json) · [Large draft recovery](evidence/conductor-longplay-draft.json) · [OSC loopback](evidence/conductor-longplay-loopback.log)
 
-Use Blood 0.0.19, Node 24, Python with Playwright and Chromium. The hardware bundle is included. The tests use muted Chromium, synthetic MIDI and real loopback UDP. They generate a new local recording of the controller pass each time. The offline render checks compare the player with gestures removed to Port, measure the supplied choreography, isolate trim and stem changes, and render the pass just exported by the browser. Physical MIDI, Mac audio routing, listening and GPU endurance remain open.
+The stress check generates 720,000 movements, serializes and compiles the score, restores a binary session, checks each beat and value, then tests 100,000 out-of-order seeks and midpoints. A second run fills the recorder with one million movements, exceeds the real 64 MiB limit, then compiles two independent recovery scores and compares every key. The browser test imports a separate 100,000-point draft, reloads it and compares the SHA-256 digest of the exported file. In the performance test, a virtual MIDI burst carries 4,224 messages with explicit timestamps. The checks include audio and visual controls, soft pickup, zoom, source edits, replay without a connected controller, and 14 viewport widths.
+
+[Browser and controller tests](evidence/conductor-longplay-player.json) · [Rendered audio](evidence/conductor-longplay-render.json) · [Clean build](evidence/conductor-longplay-build.log)
+
+Use Blood 0.0.19, Node 24, Python with Playwright and Chromium. The hardware bundle is included. Allow at least 2 GiB free memory for the stress check. The tests use muted Chromium, synthetic MIDI and real loopback UDP. They generate a new local recording of the controller pass each time. The offline render checks compare the player with gestures removed to Port, measure the supplied choreography, isolate trim and stem changes, and render the pass just exported by the browser. At 48 kHz, the test also places a 146-sample mute between two adjacent scheduler rows. In this build, the measured cut starts one sample after the calculated onset and ends on the expected sample. Physical MIDI, Mac audio routing, listening and GPU endurance remain open.
 
 ```sh
 sha256sum --quiet -c CHECKSUMS.sha256
 BLOOD_NO_VERDICT_CACHE=1 ./build.sh
-./verify-trace.sh
+./verify-longplay.sh
 ```
 
-Use `./verify-trace.sh ../mleko-prism-carbon-port` to compare with the original Port release as in the supplied report. The default compares with Port rebuilt from this kit. Earlier release notes and evidence follow.
+Use `./verify-longplay.sh ../mleko-prism-carbon-port` to compare with the original Port release as in the supplied report. The default compares with Port rebuilt from this kit. The smaller [Trace score](Trace.mleko) is also included. Its player is rebuilt from the same sources. Historical reports for Trace and earlier versions refer to the original releases.
 
 ---
 

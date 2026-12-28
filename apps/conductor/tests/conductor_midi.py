@@ -8,8 +8,11 @@ Object.defineProperty(navigator,'requestMIDIAccess',{value:async opts=>{
   permissionsRequested.push(opts);
   return access;
 }});
-window.sendMidi=bytes=>controller.dispatchEvent(Object.assign(new Event('midimessage'),
-  {data:Uint8Array.from(bytes)}));
+window.sendMidi=(bytes,stamp)=>{
+  const e=Object.assign(new Event('midimessage'),{data:Uint8Array.from(bytes)});
+  if(stamp!==undefined)Object.defineProperty(e,'timeStamp',{value:stamp});
+  return controller.dispatchEvent(e);
+};
 window.unplug=()=>{
   controller.state='disconnected';
   access.dispatchEvent(new Event('statechange'));

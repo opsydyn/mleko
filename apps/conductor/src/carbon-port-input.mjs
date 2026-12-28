@@ -1,6 +1,6 @@
 // Device identities stay in this document. The compiler deals only in
 // channel/number pairs and OSC paths. No MIDI output or SysEx is requested.
-export function createPortInput({receive,reset,update,env=globalThis}){
+export function createPortInput({receive,reset,update,timed=false,env=globalThis}){
   let access,input,selected='',stream,ready=false,port=null,epoch=0,waiting=false;
   let midiMessage='',oscMessage='',disposed=false;
   const devices=()=>Array.from(access?.inputs.values()??[]).filter(v=>v.state!=='disconnected');
@@ -11,7 +11,7 @@ export function createPortInput({receive,reset,update,env=globalThis}){
     const status=d[0]>>4;
     if(status!==8 && status!==9 && status!==11)return;
     receive({kind:status===11?'cc':'note',channel:1+(d[0]&15),number:d[1]},
-      status===8?0:d[2]/127);
+      status===8?0:d[2]/127,...(timed?[event.timeStamp]:[]));
   }
   function detach(){
     const old=input;
@@ -102,7 +102,7 @@ export function createPortInput({receive,reset,update,env=globalThis}){
         try{msg=JSON.parse(event.data);}catch{return;}
         if(!msg||typeof msg.path!=='string'||msg.path.length>64||
            !/^\/[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*$/.test(msg.path)||!Number.isFinite(msg.value))return;
-        receive({kind:'osc',path:msg.path},msg.value);
+        receive({kind:'osc',path:msg.path},msg.value,...(timed?[event.timeStamp]:[]));
       };
       socket.onerror=()=>{
         if(socket!==stream)return;
@@ -121,7 +121,7 @@ export function createPortInput({receive,reset,update,env=globalThis}){
 
 // Only rising edges launch buttons. Continuous input is coalesced per
 // destination so a fast hardware stream cannot flood the audio graph.
-export function createPortRouter({core,plan,allowed,level,apply,signal,learned,
+export function createPortRouter({core,plan,allowed,level,apply,signal,learned,capture,
   now=()=>performance.now(),schedule=(fn,ms)=>setTimeout(fn,ms),cancel=id=>clearTimeout(id)}){
   let last,signature,learning=false,pickup=true,muted=false,closed=false;
   const routes=new Map(),latches=new Map(),queue=new Map(),sent=new Map();
@@ -165,7 +165,7 @@ export function createPortRouter({core,plan,allowed,level,apply,signal,learned,
     },wait);
     queue.set(target,pending);
   }
-  function receive(binding,raw){
+  function receive(binding,raw,stamp){
     if(closed||!Number.isFinite(raw))return;
     sync();
     const key=address(binding),bus=protocol(binding);
@@ -215,6 +215,8 @@ export function createPortRouter({core,plan,allowed,level,apply,signal,learned,
       }
       s.previous=value;
       s.applied=value;
+      // Record all admitted samples. Only live monitoring is coalesced.
+      capture?.(target,value,bus,stamp);
       dispatch(target,value,bus);
     }
     signal(binding,raw,status);

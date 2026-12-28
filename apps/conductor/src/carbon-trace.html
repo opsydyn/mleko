@@ -20,7 +20,7 @@
       <div id="trHead"></div>
     </div>
     <div class="trInspector">
-      <label>Beat<input type="number" min="0" max="65535" step="any" id="trBeat"></label>
+      <label>Beat<input type="number" min="0" max="1000000" step="any" id="trBeat"></label>
       <label>Level %<input type="number" min="0" max="100" step="any" id="trLevel"></label>
       <label>Curve<select id="trCurve"><option value="linear">Linear</option><option value="smooth">Smooth</option><option value="hold">Hold</option><option value="release">Release</option></select></label>
       <div class="trKeys trPoint">
@@ -30,6 +30,9 @@
     </div>
     <div class="trTools">
       <label>Snap<select id="trSnap" aria-label="Beat snap"><option value="0">Free</option><option value="0.0625">1/16</option><option value="0.25">1/4</option><option value="0.5">1/2</option><option value="1">1 beat</option></select></label>
+      <label>Zoom<select id="trZoom" aria-label="Beats in view"><option value="0">Fit</option><option>64</option><option>16</option><option>4</option><option>1</option><option value="0.125">1/8</option></select></label>
+      <label>From<input type="number" min="0" max="1000000" step="any" id="trFrom" aria-label="First visible beat" disabled value="0"></label>
+      <span class="trKeys trChase"><span data-trace-key="follow"></span></span>
       <span id="trMessage" role="status"></span>
       <span id="trIndex"></span>
     </div>

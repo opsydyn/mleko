@@ -51,3 +51,8 @@ The [comparison report](evidence/ConductorRealtime.html) covers browser playback
 ## Performance automation
 
 [Trace](Trace.mleko) extends Port while physical testing remains deferred. It introduces 21 typed beat-based gesture lanes, MIDI, OSC and console recording, graphical edits and replay. The [automated checks](verify-trace.sh) include an exported pass, session recall without the input devices, visual readbacks during playback and after seeks, rendered PCM and compatibility with Port. Hardware and listening checks still belong to phase 9.
+
+
+## Long-form performance automation
+
+[Longplay](Longplay.mleko) extends Trace with timestamped capture, indexed Blood/WASM replay, zoom and playhead follow, precise source edits, recovery in parts and v2 session storage. [Automated checks](verify-longplay.sh) cover a two-hour simulated performance, a 100,000-point draft, a controller burst, session recall, rendered stereo audio and visual replay. The remaining hardware work includes real-time long sets on a Mac, physical MIDI timing, audio routing, listening and GPU endurance.

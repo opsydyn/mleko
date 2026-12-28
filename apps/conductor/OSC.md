@@ -2,6 +2,10 @@
 
 The optional Node bridge lets a controller, DAW or show-control tool on this computer send OSC over UDP. The player runs in a browser. The bridge handles small control messages and never receives the audio tracks or recording.
 
+## Longplay
+
+Run `node tools/port-osc.mjs --longplay` from the kit. Put the player flag before the port numbers. Enable OSC under **I/O**, select **Free** on the Gestures panel and press **Write**, then **Play**. **Keep** saves all accepted movements at distinct beats into the applied score. The timestamp is the browser’s receipt time. UDP loss, bridge rate limits and controller precision still apply. The [Longplay score](Longplay.mleko) uses Port’s default mappings.
+
 ## Trace
 
 For the Trace player use `node tools/port-osc.mjs --trace` instead of the Port command below. Put `--trace` before any HTTP or UDP options. Enable OSC under **I/O**, press **Write** on the gesture rack, then **Play**. Send values for any mapped continuous lane. Press **Keep** to write the movements into the applied score. Replaying a saved pass needs no OSC traffic.

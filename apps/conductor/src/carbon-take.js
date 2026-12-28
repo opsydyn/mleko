@@ -2,7 +2,10 @@
 // transport state and optional local device slot separate from the DSL.
 function installTakeSurface(){
   const io=transport.takeIO();
-  const session=createCarbonSession(engine.carbon.check,undefined,typeof installTrace==='function'?'mleko.conductor.trace':typeof installPort==='function'?'mleko.conductor.port':hasStage?'mleko.conductor.stage':undefined);
+  const longplay=typeof installLongplay==='function';
+  const session=createCarbonSession(engine.carbon.check,undefined,longplay?'mleko.conductor.longplay':
+    typeof installTrace==='function'?'mleko.conductor.trace':typeof installPort==='function'?'mleko.conductor.port':
+    hasStage?'mleko.conductor.stage':undefined);
   let slot=null,storage=false,operation='',message='',error=null;
   let take=null,preview=null,closed=false,epoch=0;
   const sync=()=>{if(!closed)hardware?.syncTake();};
@@ -91,9 +94,7 @@ function installTakeSurface(){
   }
   async function restore(blob,token){
     if(!blob)throw Error('No session in this slot');
-    const saved=await session.unpack(blob);
-    const draft=engine.carbon.check(saved.source);
-    if(!draft.ok)throw Error(draft.message);
+    const {data:saved,plan:draft}=await session.stage(blob);
     const current=()=>!closed && epoch===token;
     const prepared=[];
     // Stage one recording at a time without retiring either live deck.
@@ -190,7 +191,8 @@ function installTakeSurface(){
         await updateSlot();
         message='Session saved in this browser';
       }else{
-        download(blob,traceControls?'Conductor-Trace.mleko-session':portControls?'Conductor-Port.mleko-session':hasStage?'Conductor-Stage.mleko-session':'Conductor-Take.mleko-session');
+        download(blob,longplay?'Conductor-Longplay.mleko-session':traceControls?'Conductor-Trace.mleko-session':
+          portControls?'Conductor-Port.mleko-session':hasStage?'Conductor-Stage.mleko-session':'Conductor-Take.mleko-session');
         message='Exported the score, deck setup and audio';
       }
       return true;

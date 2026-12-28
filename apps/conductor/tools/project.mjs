@@ -4,6 +4,7 @@ import { closeSync, constants, fstatSync, openSync, readSync, realpathSync } fro
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+const carbonLimit = 64 * 1024 * 1024;
 const fileLimit = 512 * 1024;
 const projectLimit = 2 * 1024 * 1024;
 const fileCount = 32;
@@ -21,17 +22,27 @@ function localScore(root, name) {
   return file;
 }
 
-function readScore(path, buffer, remaining) {
+function readScore(path, buffer, remaining, allowCarbon) {
   const fd = openSync(path, constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW);
   try {
-    if (!fstatSync(fd).isFile()) throw Error('Expected a regular score file');
+    const stat = fstatSync(fd);
+    if (!stat.isFile()) throw Error('Expected a regular score file');
     // Bound the read itself even if a file grows while the project loads.
-    const limit = Math.min(fileLimit, remaining) + 1;
+    // A standalone Deck score cannot import files. Only its entry point
+    // can use the larger budget, and its typed header is checked below.
+    const large = allowCarbon && stat.size > fileLimit;
+    if (large && stat.size > carbonLimit) throw Error('Score exceeds 64 MiB');
+    const limit = large ? stat.size + 1 : Math.min(fileLimit, remaining) + 1;
+    if (large) buffer = Buffer.allocUnsafe(limit);
     let size = 0;
     while (size < limit) {
       const n = readSync(fd, buffer, size, limit - size);
       if (!n) break;
       size += n;
+    }
+    if (large) {
+      if (size === limit) throw Error('Score grew during read');
+      return buffer.subarray(0, size);
     }
     if (size > fileLimit) throw Error('Score exceeds 512 KiB');
     if (size > remaining) throw Error('Project exceeds 2 MiB');
@@ -55,10 +66,12 @@ export function loadProject(engine, path) {
     let code, imports;
     try {
       if (sources.size >= fileCount) throw Error('Project exceeds 32 files');
-      const bytes = readScore(localScore(root, name), buffer, remaining);
+      const bytes = readScore(localScore(root, name), buffer, remaining, name === filename && engine.isCarbon);
       remaining -= bytes.length;
       code = decoder.decode(bytes);
-      imports = engine.imports(code, name);
+      const carbon = name === filename && engine.isCarbon?.(code);
+      if (!carbon && bytes.length > fileLimit) throw Error('Score exceeds 512 KiB');
+      imports = carbon ? [] : engine.imports(code, name);
     } catch (error) {
       error.file = name;
       if (code !== undefined && Number.isInteger(error.offset)) {

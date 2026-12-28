@@ -54,11 +54,32 @@ export function installScoreAssist({read,replace,current,visual}){
     try{return op(device?window.localStorage:window.sessionStorage);}
     catch{return null;}
   };
+  // Large scores can exceed Web Storage quota. Device opt-in alone may
+  // spill these drafts to IndexedDB. A tiny pointer in the same slot keeps
+  // the existing recovery and discard flow. Tab-only drafts never spill.
+  function deviceDraft(action,ref,text){
+    return new Promise(resolve=>{
+      const open=indexedDB.open('mleko.carbon.drafts',1);
+      open.onupgradeneeded=()=>open.result.createObjectStore('drafts');
+      open.onerror=()=>resolve(null);
+      open.onsuccess=()=>{
+        const db=open.result,tx=db.transaction('drafts',action==='get'?'readonly':'readwrite');
+        const drafts=tx.objectStore('drafts');
+        const req=action==='put'?drafts.put(text,ref):drafts[action](ref);
+        tx.oncomplete=()=>resolve(action==='get'?req.result:true);
+        tx.onabort=()=>resolve(null);
+        db.close();
+      };
+    }).catch(()=>null);
+  }
   function load(device){
     return access(device,storage=>{
-      const value=JSON.parse(storage.getItem(slot));
-      return typeof value?.text==='string' && Number.isFinite(value.time)
-        ?{...value,device}:null;
+      const stored=storage.getItem(slot),value=JSON.parse(stored);
+      if(!Number.isFinite(value?.time))return null;
+      if(typeof value.text==='string')return {text:value.text,time:value.time,device,stored};
+      if(device && typeof value.ref==='string' && value.ref.startsWith(slot+'.'))
+        return {ref:value.ref,time:value.time,device,stored};
+      return null;
     });
   }
   function erase(entry){
@@ -66,6 +87,7 @@ export function installScoreAssist({read,replace,current,visual}){
       // Another tab may have replaced the persisted draft meanwhile.
       if(storage.getItem(slot)===entry.stored)storage.removeItem(slot);
     });
+    if(entry?.ref)deviceDraft('delete',entry.ref);
   }
   function status(value){
     if(note.textContent!==value)note.textContent=value;
@@ -77,18 +99,30 @@ export function installScoreAssist({read,replace,current,visual}){
       erase(snapshot);snapshot=null;status('');return;
     }
     if(snapshot?.text===text && snapshot.device===keep.checked)return;
-    const time=Date.now(),stored=JSON.stringify({time,text});
-    let device=keep.checked;
-    const write=()=>access(device,s=>{s.setItem(slot,stored);return true;});
-    let saved=write();
+    const time=Date.now(),device=keep.checked;
+    const stored=text.length<=5*1024*1024?JSON.stringify({time,text}):null;
+    const saved=stored && access(device,s=>{s.setItem(slot,stored);return true;});
+    if(snapshot && (snapshot.device!==device || !saved || snapshot.ref))erase(snapshot);
+    const entry=snapshot={text,time,device,stored:saved?stored:null};
     if(!saved && device){
-      keep.checked=device=false;
-      saved=write();
-    }
-    if(snapshot && (snapshot.device!==device||!saved))erase(snapshot);
-    snapshot={text,time,device,stored:saved?stored:null};
-    status(saved?(device?'On device':'In tab'):'In memory');
-    note.title=saved?(device?'Draft saved locally until applied or discarded.':'Reload this tab to recover the draft.'):
+      status('Saving…');
+      const ref=entry.ref=slot+'.'+time+'.'+Math.random();
+      deviceDraft('put',ref,text).then(ok=>{
+        if(entry!==snapshot && entry!==pending){erase(entry);return;}
+        const pointer=JSON.stringify({time,ref});
+        if(ok && access(true,s=>{s.setItem(slot,pointer);return true;}))entry.stored=pointer;
+        else{
+          erase(entry);entry.ref=null;entry.device=false;
+          if(active)keep.checked=false;
+        }
+        if(active && snapshot===entry)savedStatus(entry);
+        if(active && pending===entry)offer();
+      });
+    }else savedStatus(entry);
+  }
+  function savedStatus({stored,device}){
+    status(stored?(device?'On device':'In tab'):'In memory');
+    note.title=stored?(device?'Draft saved locally until applied or discarded.':'Reload this tab to recover the draft.'):
       'Browser storage unavailable. Save a checked score before leaving this page.';
   }
   function offer(){
@@ -103,7 +137,6 @@ export function installScoreAssist({read,replace,current,visual}){
     // Never save the newly opened example over an unread recovery.
     const tab=load(false),device=load(true);
     pending=snapshot??tab??device;
-    if(pending && !snapshot)pending.stored=JSON.stringify({time:pending.time,text:pending.text});
     snapshot=null;
     keep.checked=!!pending?.device;
     status('');
@@ -125,12 +158,19 @@ export function installScoreAssist({read,replace,current,visual}){
     keep.checked=false;
   }
   keep.onchange=save;
-  restore.onclick=()=>{
+  restore.onclick=async()=>{
     if(!pending)return;
+    const entry=pending;
+    if(entry.ref && typeof entry.text!=='string'){
+      const text=await deviceDraft('get',entry.ref);
+      if(pending!==entry)return;
+      if(typeof text!=='string'){status('Draft unavailable');return;}
+      entry.text=text;
+    }
     snapshot=pending;pending=null;offer();
     if(matchMedia('(max-width:835px)').matches)dialog.querySelector('[data-view=source]').click();
     replace(snapshot.text);
-    if(snapshot)status(!snapshot.stored?'In memory':snapshot.device?'On device':'In tab');
+    if(snapshot)savedStatus(snapshot);
     code.focus();
   };
   discard.onclick=()=>{
@@ -140,12 +180,6 @@ export function installScoreAssist({read,replace,current,visual}){
   // The compiler indexes the original UTF-16 text, including CRLF. The
   // textarea exposes a single LF and the highlighted text retains both.
   const toField=(text,i)=>text.slice(0,i).replace(/\r\n?/g,'\n').length;
-  function toSource(text,i){
-    if(!text.includes('\r\n'))return i;
-    let at=0;
-    for(let n=0;n<i;n++)at+=text.startsWith('\r\n',at)?2:1;
-    return at;
-  }
   function locate(index){
     const walk=document.createTreeWalker(ink,NodeFilter.SHOW_TEXT);
     let node;
@@ -162,7 +196,7 @@ export function installScoreAssist({read,replace,current,visual}){
     code.setAttribute('aria-invalid',String(!draft.ok));
     if(draft.ok)return;
     const start=Math.min(text.length,Math.max(0,draft.offset??0));
-    const token=syntax.parts.find(t=>t.start<=start && t.end>start);
+    const token=syntax.partsNear(start).find(t=>t.start<=start && t.end>start);
     const end=token && !/^\s/.test(token.text)?token.end:start;
     problem=[toField(text,start),toField(text,end)];
     const found=locate(start);
@@ -189,8 +223,11 @@ export function installScoreAssist({read,replace,current,visual}){
   }
   jump.onclick=reveal;
   function cursor(){
-    const before=code.value.slice(0,code.selectionStart),line=before.split('\n');
-    const value='Ln '+line.length+' · '+([...line.at(-1)].length+1);
+    const {syntax}=read();
+    const before=code.value.slice(0,code.selectionStart);
+    let column=1;
+    for(const c of before.slice(before.lastIndexOf('\n')+1))column++;
+    const value='Ln '+syntax.lineAt(syntax.sourceOffset(before.length))+' · '+column;
     if(position.textContent!==value)position.textContent=value;
   }
 
@@ -212,7 +249,7 @@ export function installScoreAssist({read,replace,current,visual}){
   if(visual?.controlTargets)parameters.control='by';
   if(visual)parameters.project='by depth';
   function candidates(text,syntax,start,end){
-    const prefix=syntax.parts.filter(t=>t.end<=start && t.kind!=='comment' && !/^\s/.test(t.text)).map(t=>t.text);
+    const prefix=syntax.partsNear(start).filter(t=>t.end<=start && t.kind!=='comment' && !/^\s/.test(t.text)).map(t=>t.text);
     const prev=prefix.at(-1),field=prefix.at(-2);
     const deckNames=syntax.decks.map(d=>d.name).filter(Boolean);
     const [a='dawn',b='dusk']=deckNames;
@@ -306,10 +343,15 @@ export function installScoreAssist({read,replace,current,visual}){
     };
     const free=visual?.projectionTargets.find(t=>!syntax.projections.some(p=>p.target===t));
     if(free)names.project='('+free+', by: '+a+'.energy, depth: 0.8)';
-    if(visual?.gestureTargets && syntax.gestures.length<128){
-      const used=new Set(syntax.gestures.filter(p=>p.target==='mix.position').map(p=>+p.beat.text));
+    if(visual?.gestureTargets){
+      const used=new Set();
+      for(const point of syntax.gestures)if(point.target==='mix.position')used.add(+point.beat.text);
       let beat=0;
       while(used.has(beat))beat+=4;
+      if(beat>1000000){
+        beat=0;
+        while(used.has(beat))beat+=0.25;
+      }
       names.gesture='(mix.position, '+beat+'beat, 0.5, linear)';
     }
     if(visual?.controlTargets){
@@ -349,8 +391,8 @@ export function installScoreAssist({read,replace,current,visual}){
   function complete(explicit=false){
     hide();
     const {syntax,text}=read();
-    const caret=toSource(text,code.selectionStart),right=toSource(text,code.selectionEnd);
-    const token=syntax.parts.find(t=>t.start<caret && t.end>=caret);
+    const caret=syntax.sourceOffset(code.selectionStart),right=syntax.sourceOffset(code.selectionEnd);
+    const token=syntax.partsNear(caret).find(t=>t.start<caret && t.end>=caret);
     if(token && (token.kind==='comment'||token.text.startsWith('"')))return;
     const word=token && /^[A-Za-z_]\w*$/.test(token.text) && caret===right;
     const start=word?token.start:caret,end=word?token.end:right;

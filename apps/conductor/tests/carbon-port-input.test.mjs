@@ -399,3 +399,28 @@ test('Keeping a pass drains the final control value once and only once',()=>{
   assert.deepEqual(h.output,[['mix.position',.1,'midi'],['ring.scatter',.1,'midi'],
     ['mix.position',.9,'midi'],['ring.scatter',.9,'midi']]);
 });
+
+test('Longplay records accepted timestamps before the live monitor timer, respecting pickup, bypass and held controls',()=>{
+  const applied=[],recorded=[];
+  let armed=true;
+  const router=createPortRouter({core,plan:()=>defaultPlan,allowed:()=>armed,level:()=>.5,
+    apply:(...row)=>applied.push(row),capture:(...row)=>recorded.push(row),
+    signal(){},learned(){},now:()=>1,schedule:()=>0,cancel(){}});
+  router.receive(fader,0,3); // unacquired
+  router.receive(fader,.5,4);
+  for(let i=0;i<8192;i++)router.receive(fader,i/8192,4.2+i*.0001);
+  assert.equal(applied.length,1);
+  assert.equal(recorded.length,8193);
+  assert.deepEqual(recorded[1],['mix.position',0,'midi',4.2]);
+  assert.deepEqual(recorded.at(-1),['mix.position',8191/8192,'midi',4.2+8191*.0001]);
+  router.flush();
+  assert.equal(applied.length,2);
+  router.bypass(true);router.receive(pos,1,7);router.bypass(false);
+  router.learn(true);router.receive(pos,.999,8);
+  armed=false;router.receive(fader,.5,9);armed=true;
+  router.receive(play,1,10);
+  assert.equal(recorded.length,8193);
+  router.receive(pos,.12345678901234566,11);
+  assert.deepEqual(recorded.at(-1),['mix.position',.12345678901234566,'osc',11]);
+  router.dispose();
+});

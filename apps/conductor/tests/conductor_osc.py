@@ -9,8 +9,8 @@ root = Path(__file__).resolve().parents[1]
 
 
 @contextmanager
-def bridge(trace=False):
-    command = ['node', 'tools/port-osc.mjs', *(['--trace'] if trace else []), '--http', '0', '--udp', '0']
+def bridge(trace=False, longplay=False):
+    command = ['node', 'tools/port-osc.mjs', *(['--longplay'] if longplay else ['--trace'] if trace else []), '--http', '0', '--udp', '0']
     proc = subprocess.Popen(command, cwd=root, stdout=subprocess.PIPE, text=True)
     try:
         banner = proc.stdout.readline()

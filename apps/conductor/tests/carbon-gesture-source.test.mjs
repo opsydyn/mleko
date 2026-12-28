@@ -79,18 +79,21 @@ test('Trace edits keep comments, unchanged literals and interspersed calls in pl
     assert(removed.includes(comment));
 });
 
-test('Source edits round recorder precision to Blood literals and reject unsafe or colliding values',()=>{
+test('Source edits preserve binary64 gesture precision in Blood literals and reject unsafe or colliding values',()=>{
   const tree=carbonSyntax(port);
   const rows=[point('mix.volume',.00000001,.00000002),point('dawn.vocals',12345.1234,.12345678),
-    point('dusk.sub',65535,1),point('ring.abstract',10,0)];
-  checked(tree.setGestures(rows),rows);
-  checked(tree.setGestures([point('silk.width',50/3,1/3)]),[point('silk.width',16.6666667,.33333333)]);
+    point('dusk.sub',65535,1),point('ring.abstract',10,0),point('silk.width',50/3,1/3),
+    point('mix.position',Number.MIN_VALUE,Number.MIN_VALUE),point('mix.position',1e-74,1e-75),
+    point('ring.abstract',999999.9999999999,1/127),point('ring.abstract',1000000,1-Number.EPSILON),
+    a,{...a,beat:a.beat+1e-10}];
+  const text=tree.setGestures(rows);
+  assert.doesNotMatch(text,/\d[eE][+-]\d/);
+  checked(text,rows);
   for(const patch of [{target:'mix.volume) #'}, {target:'mix..position'}, {target:'a.b.c'},
-    {curve:'step'}, {curve:'linear)'}, {beat:-1}, {beat:65536}, {beat:NaN}, {value:-.1},
+    {curve:'step'}, {curve:'linear)'}, {beat:-1}, {beat:1000001}, {beat:NaN}, {value:-.1},
     {value:'1'}, {value:Infinity}, {value:1.1}])
     assert.throws(()=>tree.setGestures([{...a,...patch}]));
-  assert.throws(()=>tree.setGestures([a,{...a,beat:a.beat+1e-10}]),/one point/);
-  assert.throws(()=>tree.setGestures(Array(129).fill(a)),/128/);
+  assert.throws(()=>tree.setGestures([a,{...a,value:.35}]),/one point/);
   assert.equal(carbon.check(tree.setGestures([{...a,target:'mix.play'}])).ok,false);
 });
 
@@ -109,4 +112,60 @@ test('All 21 lanes and 128 source points survive arbitrary order and scoped batc
     const draft=text.slice(0,i);
     assert.equal(carbonSyntax(draft).parts.map(t=>t.text).join(''),draft);
   }
+});
+
+
+test('Longplay retains every point across a 100,000-point export, edit, seek and clear',()=>{
+  const base=port.replaceAll('\n','\r\n').replace('"Port"','"Longplay"');
+  const rows=Array.from({length:100000},(_,i)=>point(
+    i%2?'mix.position':'ring.scatter',i*1.234567890123,(i%127)/127,i%2?'smooth':'hold'));
+  const text=carbonSyntax(base).setGestures(rows);
+  const syntax=carbonSyntax(text);
+  assert.equal(syntax.gestures.length,rows.length);
+  assert.equal(syntax.parts.length,1);
+  assert.equal(syntax.parts[0].text,text);
+  assert.equal(syntax.setGestures(rows),text);
+  const plan=carbon.check(text);
+  assert(plan.ok,plan.message);
+  assert.equal(plan.gestures.length,rows.length);
+  for(let i=0;i<rows.length;i++){
+    const g=syntax.gestures[i];
+    assert.equal(g.target,rows[i].target);
+    assert.equal(+g.beat.text,rows[i].beat);
+    assert.equal(+g.value.text,rows[i].value);
+    assert.equal(g.curve.text,rows[i].curve);
+    assert.equal(plan.gestures[i].beat,rows[i].beat);
+    assert.equal(plan.gestures[i].value,rows[i].value);
+  }
+  for(const i of [99999,0,50001,128,99998]){
+    const {beat,target,value}=rows[i];
+    assert.equal(carbon.gestureFrame(plan,beat)[target],value);
+  }
+  const i=50001, focus=syntax.gestures[i];
+  for(const token of [focus.owner,focus.field,focus.beat,focus.value,focus.curve])
+    assert.equal(text.slice(token.start,token.end),token.text);
+  assert.equal(syntax.partsNear(focus.beat.start).find(t=>t.start===focus.beat.start).text,focus.beat.text);
+  const edited=rows.with(i,{...rows[i],value:1/3});
+  const replacement=text.slice(0,focus.value.start)+String(1/3)+text.slice(focus.value.end);
+  assert.equal(syntax.setGestures(edited),replacement);
+  assert.equal(syntax.fieldEdit(replacement.replaceAll('\r\n','\n')),replacement);
+  assert.equal(syntax.setGestures([]),base);
+  assert.equal(carbon.current,live);
+});
+
+test('Large mixed-layout scores preserve comments, CRLF and non-gesture rules during edits',()=>{
+  const base='# '+'x'.repeat(65536)+'\n'+port.replaceAll('\n','\r\n');
+  const text=base.replace('    # Local OSC',
+    '    gesture ( mix. # field\r\n      position, 6.000 beat, 0.220, linear )  # keep\r\n    # Local OSC')
+    .replace('    # Eight cue','    gesture(silk.opacity, 0beat, 0.5, hold)\r\n    # Eight cue');
+  const syntax=checked(text,[b,a]);
+  const edited=syntax.setGestures([b,c,{...a,value:1/127}]);
+  assert.equal(edited,text.replace('    gesture (','    gesture(ring.scatter, 2.75beat, 0.85, smooth)\n    gesture (')
+    .replace('0.220,',String(1/127)+','));
+  const changes=text.replace('0.220','0.225');
+  assert.equal(syntax.fieldEdit(changes.replaceAll('\r\n','\n')),changes);
+  const cleared=carbonSyntax(edited).setGestures([]);
+  assert(cleared.includes('# field'));
+  assert(cleared.includes('# keep'));
+  checked(cleared,[]);
 });

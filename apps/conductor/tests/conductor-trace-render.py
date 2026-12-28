@@ -18,10 +18,12 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--reference', type=Path, default=root / 'dist/Carbon-Port.html',
                     help='Original Port player to compare with the score without gestures')
 parser.add_argument('--recorded',type=Path,help='Pass exported by the companion MIDI and OSC test')
+parser.add_argument('--longplay', action='store_true')
 args = parser.parse_args()
-player = (root / 'dist/Carbon-Trace.html').read_bytes()
+name='Longplay' if args.longplay else 'Trace'
+player = (root / f'dist/Carbon-{name}.html').read_bytes()
 reference = args.reference.read_bytes()
-source = (root / 'Trace.mleko').read_text()
+source = (root / f'{name}.mleko').read_text()
 port = (root / 'Port.mleko').read_text()
 seconds = 10
 report = dict(playerSHA256=hashlib.sha256(player).hexdigest(),
@@ -44,6 +46,9 @@ def variant(statements):
 trim = variant(['gesture(mix.volume, 1beat, 0.5, hold)',
                 'gesture(mix.volume, 4beat, 0, hold)',
                 'gesture(mix.volume, 8beat, 1, release)'])
+# A short cut entirely between two transport rows on the demo clock.
+micro = variant(['gesture(mix.volume, 4beat, 0, hold)',
+                 'gesture(mix.volume, 4.007beat, 1, release)'])
 # Suppress just the drum buses on both sides, regardless of which one the
 # adaptive arrangement selects. No master or crossfader changes in this run.
 stems = variant([f'gesture({deck}.drums, {beat}beat, {value}, {curve})'
@@ -64,7 +69,11 @@ compare = """({seconds,latency})=>{
   const beat=n=>{
     const row=port.beats.findIndex(t=>t>=n);
     if(row<0)throw Error('Missing beat '+n);
-    return row*sr/100;
+    if(!row)return 0;
+    // Locate the beat inside this clock row. Rounding up to the next
+    // scheduler tick would hide a missing short cut or an early release.
+    const a=port.beats[row-1],b=port.beats[row];
+    return Math.round((row-1+(n-a)/(b-a))*sr/100);
   };
   if(!trim.trims.every((v,i)=>{
     const t=trim.beats[i];
@@ -97,8 +106,12 @@ compare = """({seconds,latency})=>{
   }
   const recorded=window.renderCaptured;
   if(recorded && JSON.stringify(recorded.points)!==clocks)throw Error('Different recorded clock');
-  const gate=measure(trim);
-  return {sampleRate:sr,analysisFrames:frames,latencyFrames:latency,matchedClockRows:port.points.length,
+  const gate=measure(trim),cut=measure(window.renderMicro,beat(4)-480,beat(4)+480);
+  const micro={startFrame:beat(4),endFrame:beat(4.007),
+    observedStart:cut.quietStart,observedEnd:cut.quietEnd,
+    startErrorSamples:cut.quietStart-beat(4),endErrorSamples:cut.quietEnd-beat(4.007),
+    rowsDuringCut:window.renderMicro.trims.filter(v=>v===0).length};
+  return {micro,sampleRate:sr,analysisFrames:frames,latencyFrames:latency,matchedClockRows:port.points.length,
     recorded:recorded?measure(recorded):null,baseline:measure(plain),choreography:measure(score),opening:measure(score,0,3*sr),
     faderRange:[Math.min(...score.mixes),Math.max(...score.mixes)],
     afterRelease:measure(score,beat(17),frames),
@@ -117,7 +130,7 @@ with sync_playwright() as pw, pw.chromium.launch(
     page = browser.new_page(offline=True, reduced_motion='reduce')
     page.on('pageerror', lambda e: report['errors'].append(str(e.stack or e)))
     page.on('request', lambda r: report['requests'].append(r.url[:80]))
-    variants = [('Port', None), ('Plain', plain), ('Score', None), ('Trim', trim), ('Stems', stems)]
+    variants = [('Port', None), ('Plain', plain), ('Score', None), ('Trim', trim), ('Stems', stems), ('Micro', micro)]
     if args.recorded:
         variants.append(('Captured', args.recorded.read_text()))
         report['recordedSHA256'] = hashlib.sha256(args.recorded.read_bytes()).hexdigest()
@@ -152,13 +165,16 @@ if args.recorded:
 volume = report['volume']
 assert volume['clippedFrames'] == 0
 assert volume['zero']['peak'] < 1e-6 and volume['zero']['baselineDbFS'] > -55
-# The player ramps to each 100 Hz row. Allow a row plus a rendering quantum.
-assert max(abs(volume[k]) for k in ['muteEdgeErrorMs','releaseEdgeErrorMs']) < 13
+# One brief dropout between rows has to survive at the PCM boundary.
+cut = report['micro']
+assert cut['rowsDuringCut'] == 0 and cut['endFrame'] - cut['startFrame'] > 96, cut
+assert max(abs(cut[k]) for k in ('startErrorSamples','endErrorSamples')) <= 3, cut
+assert max(abs(volume[k]) for k in ['muteEdgeErrorMs','releaseEdgeErrorMs']) < .1
 half, released = volume['half'], volume['released']
 assert abs(half['rmsDbFS']-half['baselineDbFS']+6.0206) < .25
 assert abs(released['rmsDbFS']-released['baselineDbFS']) < .25
 assert released['differenceDbFS'] < -90
 assert max(half['longestQuietMs'],released['longestQuietMs']) < 20
-path = root / 'evidence/conductor-trace-render.json'
+path = root / f'evidence/conductor-{name.lower()}-render.json'
 path.parent.mkdir(exist_ok=True)
 path.write_text(json.dumps(report, indent=2, allow_nan=False)+'\n')

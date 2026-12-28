@@ -95,3 +95,19 @@
  .trLegend{margin-right:0;justify-content:flex-start}
  .trKeys .ioKey[data-trace-key="replay"],.trKeys .ioKey[data-trace-key="return"]{flex:1.2}
 }
+#traceRack .trTools :is(#trZoom,#trFrom){margin:0;height:25px;font-size:11px;width:78px}
+#traceRack .trTools #trZoom{width:63px}
+.trKeys.trChase{flex:0 0 74px}
+.trChase .ioKey{height:28px;min-width:0}
+#trIndex{white-space:nowrap}
+.trTools{gap:clamp(7px,1vw,17px)}
+@media(max-width:1090px){
+ .trTools{flex-wrap:wrap}
+ #trMessage{flex-basis:100%;order:3}
+ #trIndex{margin-left:auto}
+}
+@media(max-width:615px){
+ #traceRack .trTools label{gap:5px}
+ .trTools{justify-content:flex-start}
+ .trKeys.trChase{flex-basis:69px}
+}

@@ -1,9 +1,21 @@
 // Thin adapter for the native Carbon score record. Each checked score owns a
 // snapshot. Native scratch buffers can be reused by previews and hot edits.
 export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmonic, handoff) {
-  const source = reserve(Uint8Array, 16384);
+  // One reusable transaction buffer, sized by source bytes and possible
+  // gesture declarations. Normal render frames never grow this buffer.
+  const maxBytes = 64 * 1024 * 1024;
+  let scratch = 0, capacity = 0;
+  function ensureScratch(size) {
+    if (size <= capacity) return;
+    const next = 2 ** Math.ceil(Math.log2(Math.max(16384,size)));
+    const ptr = wasm.blood_alloc(next,16) >>> 0;
+    if (!ptr) throw Error('Could not reserve Carbon compiler memory');
+    if (scratch) wasm.blood_free(scratch,capacity);
+    scratch = ptr;
+    capacity = next;
+  }
   const text = reserve(Uint8Array, 512);
-  const wire = reserve(Float64Array, 1953);
+  const wire = reserve(Float64Array, 1312);
   const state = reserve(Float64Array, 21);
   const relayModes = ['', 'auto','space','impact','blend','fixed'];
   const timelines = new WeakMap();
@@ -60,29 +72,78 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
     }
     return targets;
   }
-  let current = null, installed = null;
+  // Keep the entire private lane index in reclaimable host memory. Only the
+  // page touched by the current playhead plus its next interpolation endpoint
+  // ever needs to cross the ABI, even on a seek or a preview switch.
+  const indexes = new WeakMap();
+  const pageSize = 128, stride = 1 + (pageSize+1)*3;
+  const pages = reserve(Float64Array,21*stride);
+  const from = new Float64Array(21), until = new Float64Array(21);
+  let resident;
+  function selectPages({index,id},beat) {
+    const dst=pages.view;
+    for(let i=0;i<index.length;i++){
+      const lane=index[i], at=i*stride;
+      if(!lane){dst[at]=0;continue;}
+      if(id===resident && beat>=from[i] && beat<until[i])continue;
+      let lo=0, hi=Math.ceil(lane.length/(3*pageSize));
+      while(hi-lo>1){
+        const mid=(hi+lo)>>>1;
+        if(lane[mid*pageSize*3]<=beat)lo=mid;
+        else hi=mid;
+      }
+      const start=lo*pageSize*3, end=start+pageSize*3;
+      from[i]=lo?lane[start]:-Infinity;
+      until[i]=lane[end]??Infinity;
+      const slice=lane.subarray(start,end+3);
+      dst[at]=slice.length/3;
+      dst.set(slice,at+1);
+    }
+    resident=id;
+  }
 
+  let current = null, installed = null, recent;
   function check(raw) {
     if (typeof raw !== 'string') return {ok:false, offset:0, line:1, column:1, message:'Expected a Carbon score'};
+    // The editor and session loader can commit exactly the checked snapshot.
+    if (recent?.raw===raw) return recent.plan;
     const skip = Number(raw.startsWith('\ufeff'));
     const code = raw.slice(skip);
     const fail = (message, at = 0) => {
-      const lines = code.slice(0,at).split(/\r\n|\n|\r/);
-      return {ok:false, offset:skip+at, line:lines.length, column:[...lines.at(-1)].length+1, message};
+      let line=1, column=1;
+      for(let i=0;i<at;i++){
+        const c=code.charCodeAt(i);
+        if(c===13 || c===10){
+          if(c===13 && code.charCodeAt(i+1)===10)i++;
+          line++;
+          column=1;
+        }else if(c<0xdc00 || c>0xdfff)column++;
+      }
+      return {ok:false, offset:skip+at, line, column, message};
     };
-    if (code.length > source.size) return fail('Score exceeds 16 KiB');
+    if (raw.length > maxBytes) return fail('Score exceeds 64 MiB');
+    if (raw.isWellFormed ? !raw.isWellFormed() : /[\ud800-\udfff]/u.test(raw))
+      return fail('Expected well-formed Unicode in the score');
     const bytes = encoder.encode(code);
-    if (bytes.length > source.size) return fail('Score exceeds 16 KiB');
+    if (bytes.length+3*skip > maxBytes) return fail('Score exceeds 64 MiB');
+    // Count possible rows only for sizing. Blood resolves comments, strings,
+    // fields, units and syntax. Even the shortest valid row exceeds 24 bytes.
+    let rows=0;
+    for(let i=code.indexOf('gesture');i>=0 && rows*24<bytes.length;i=code.indexOf('gesture',i+7))rows++;
+    const words=1+6*rows, offset=(bytes.length+3)&~3;
+    ensureScratch(offset+words*4);
+    new Uint8Array(wasm.memory.buffer,scratch,bytes.length).set(bytes);
+    const error = wasm.mleko_carbon_trace_compile(scratch,bytes.length,wire.ptr,wire.size,
+      text.ptr,text.size,scratch+offset,words);
     refreshViews();
-    source.view.set(bytes);
-    const error = wasm.mleko_carbon_compile(source.ptr,bytes.length,wire.ptr,wire.size,text.ptr,text.size);
-    refreshViews();
+    installed=null;
     const label = decoder.decode(text.view.subarray(0,text.view.indexOf(0)));
-    if (error) return fail(label,decoder.decode(bytes.subarray(0,error-1)).length);
+    const position=byte=>bytes.length===code.length?byte:decoder.decode(bytes.subarray(0,byte)).length;
+    if (error) return fail(label,position(error-1));
+    const marks=new Uint32Array(wasm.memory.buffer,scratch+offset,words);
     // Successful compiles clear the extension tags of shorter records.
     // Keep a private copy of just the occupied part of the wire.
-    const length=wire.view[1312]?1313+5*wire.view[1312]:
-      wire.view[1119]?1120+4*wire.view[1119]:wire.view[1096]?1119:wire.view[1079]?1096:wire.view[1062]?1079:wire.view[1033]?1062:wire.view[934]?937+6*wire.view[936]:wire.view[869]?934:wire.view[864]?869:wire.view[852]?864:wire.view[654]?660+3*wire.view[659]:
+    const length=wire.view[1119]?1120+4*wire.view[1119]:wire.view[1096]?1119:wire.view[1079]?1096:wire.view[1062]?1079:wire.view[1033]?1062:wire.view[934]?937+6*wire.view[936]:wire.view[869]?934:wire.view[864]?869:wire.view[852]?864:wire.view[654]?660+3*wire.view[659]:
       wire.view[62]?462+3*wire.view[63]:328+2*wire.view[60];
     const data = wire.view.slice(0,length);
     if (data[0]!==1) throw Error('Unsupported Carbon record');
@@ -189,18 +250,51 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
           {target,kind:kind===1?'cc':'note',channel:a,number:b});
       }));
     }
-    let gestures;
-    if(data[1312]){
+    let gestures, index;
+    if(marks[0]){
       const names=gestureTargets({decks});
-      gestures=new Array(data[1312]);
+      // Blood supplies byte spans for validated decimal literals. Use the
+      // host's correctly rounded string-to-binary64 conversion exactly once.
+      const literal=bytes.length===code.length
+        ? i=>code.slice(marks[i],marks[i+1])
+        : i=>decoder.decode(bytes.subarray(marks[i],marks[i+1]));
+      const number=i=>{
+        const text=literal(i), value=Number(text);
+        // Reject nonzero literals that would silently underflow to zero.
+        return value===0 && text.length>325 && /[1-9]/.test(text)?NaN:value;
+      };
+      gestures=new Array(marks[0]);
+      const lanes=names.map(()=>[]);
       for(let i=0;i<gestures.length;i++){
-        const k=1313+5*i;
-        gestures[data[k+4]]=Object.freeze({target:names[data[k]],beat:data[k+1],value:data[k+2],curve:curves[data[k+3]]});
+        const k=1+6*i, lane=marks[k];
+        const beat=number(k+2), value=number(k+4);
+        if(Number.isNaN(beat)||Number.isNaN(value))
+          return fail('Gesture number is too small for binary64',position(marks[k+(Number.isNaN(beat)?2:4)]));
+        gestures[i]=Object.freeze({target:names[lane],beat,value,curve:curves[marks[k+1]]});
+        lanes[lane].push(i);
       }
       Object.freeze(gestures);
+      index=new Array(names.length);
+      for(let lane=0;lane<lanes.length;lane++){
+        const order=lanes[lane];
+        if(!order.length)continue;
+        order.sort((a,b)=>gestures[a].beat-gestures[b].beat);
+        const points=index[lane]=new Float64Array(3*order.length);
+        for(let j=0;j<order.length;j++){
+          const i=order[j], k=3*j, key=gestures[i];
+          if(j && key.beat===points[k-3])
+            return fail('Use one gesture per destination at each beat',position(marks[3+6*i]));
+          points[k]=key.beat;
+          points[k+1]=key.value;
+          points[k+2]=marks[2+6*i];
+        }
+      }
     }
     const plan = Object.freeze({ok:true,kind:'carbon',title:label,decks,master,cycle,keys,routes,reactions,lock,pace,phrase,harmony,transition,timbre,stems,counterpoint,conduct:conductor,...(relay?{relay}:{}),...(performance?{performance}:{}),...(projections?{projections}:{}),...(controls?{controls}:{}),...(gestures?{gestures}:{})});
     records.set(plan,data);
+    // Retaining the resident id never pins a discarded score or its index.
+    if(index)indexes.set(plan,{index,id:Symbol()});
+    recent=bytes.length>16384?{raw,plan}:undefined;
     installed=data;
     return plan;
   }
@@ -232,17 +326,19 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
     const length=install(plan);
     if(!Number.isInteger(index)||index<0||index>=(plan.controls?.length??0)||!Number.isFinite(value))
       throw RangeError('Expected a bound controller index and finite value');
-    const n=wasm.mleko_carbon_control(wire.ptr,length,index,value,output.ptr,output.size);
+    const n=wasm.mleko_carbon_trace_control(wire.ptr,length,index,value,output.ptr,output.size);
     if(n!==3)throw RangeError('Invalid controller binding');
     const v=output.view;
     return {target:controlTargets(plan)[v[0]],trigger:v[1]===1,value:v[2]};
   }
   function gestureFrame(plan,beat){
-    const length=install(plan);
+    if(!records.has(plan))throw Error('Expected a checked Carbon score from this engine');
     if(!Number.isFinite(beat))throw RangeError('Expected a finite gesture beat');
     if(!plan.gestures)return {};
+    refreshViews();
+    selectPages(indexes.get(plan),beat);
     const names=gestureTargets(plan);
-    const n=wasm.mleko_carbon_gesture_frame(wire.ptr,length,beat,output.ptr,output.size);
+    const n=wasm.mleko_carbon_trace_frame(pages.ptr,pages.size,beat,output.ptr,output.size);
     if(n!==names.length)throw RangeError('Invalid gesture schedule');
     const result={};
     for(let i=0;i<n;i++)if(output.view[i]>=0)result[names[i]]=output.view[i];

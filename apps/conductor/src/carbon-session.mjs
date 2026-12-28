@@ -1,10 +1,13 @@
-// v1 file layout: magic, version, JSON byte length and CRC32 (20 bytes,
-// little endian), UTF-8 JSON, then any original A, B and take bytes.
+// Both versions begin with magic, version, JSON byte length and CRC32
+// (20 bytes, little endian), then UTF-8 JSON. v1 keeps the score inline.
+// v2 stores {size,crc} in source and follows the header with raw UTF-8
+// .mleko bytes. Any original A, B and take bytes come last in both versions.
 // CRC32 catches accidental damage. Audio decoding and grid checks belong to
 // the player's staging step, before either live deck is replaced.
 export function createCarbonSession(check, db, name='mleko.conductor.session'){
-  const magic='MLEKOSES', version=1, prefix=20, maxHeader=128*1024;
+  const magic='MLEKOSES', prefix=20, maxHeader=128*1024;
   const MiB=1024*1024, maxFile=512*MiB, maxTake=256*MiB, maxTotal=1024*MiB;
+  const maxInline=16385, maxScore=64*MiB;
   const encoder=new TextEncoder(), decoder=new TextDecoder('utf-8',{fatal:true});
   const known=new WeakSet();
   function requireValue(ok,message){if(!ok)throw new Error(message);}
@@ -16,14 +19,22 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
   const mediaType=s=>typeof s==='string' && s.length<=128 &&
     /^(?:(?:audio|video)\/[a-z0-9.+_-]+|application\/(?:octet-stream|ogg))?$/.test(s);
 
+  function validateScore(source){
+    const plan=check(source);
+    requireValue(plan.ok && plan.kind==='carbon',plan.message || 'Expected a Carbon score');
+    return plan;
+  }
+
   // Project onto the persisted fields explicitly. In particular, a session
   // cannot select output channels, start a deck or execute a monitor action.
   function snapshot(input){
     requireValue(object(input),'Invalid session');
     const {source,decks,volume,manual,reduced,take,previous=.72,phase=null,handoff=null}=input;
-    requireValue(typeof source==='string' && source.length<=16385,'Invalid session score');
-    const plan=check(source);
-    requireValue(plan.ok && plan.kind==='carbon',plan.message || 'Expected a Carbon score');
+    requireValue(typeof source==='string','Invalid session score');
+    requireValue(source.length<=maxScore,'Session score exceeds 64 MiB');
+    // Blob would silently replace an unpaired surrogate with U+FFFD.
+    requireValue(source.isWellFormed?source.isWellFormed():!/[\ud800-\udfff]/u.test(source),
+      'Invalid Unicode in session score');
     requireValue(valid(volume,0,1) && valid(previous,0,1) && (manual===-1 || valid(manual,0,1)) &&
       typeof reduced==='boolean','Invalid session mixer settings');
     requireValue(phase===null || phase==='strike','Invalid manual clock');
@@ -57,13 +68,28 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
     for(let j=0;j<bytes.length;j++)v=table[(v^bytes[j])&255]^(v>>>8);
     return (v^-1)>>>0;
   }
-  async function checksum(blob){
+  async function checksum(blob,visit){
     let value=0;
     for(let i=0;i<blob.size;i+=MiB){
       const bytes=new Uint8Array(await blob.slice(i,i+MiB).arrayBuffer());
       value=crc(bytes,value);
+      visit?.(bytes);
     }
     return value;
+  }
+  async function readScore(body,expected){
+    // Preserve a leading BOM and carry partial characters across slices.
+    const utf8=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}),parts=[];
+    let actual;
+    try{
+      actual=await checksum(body,bytes=>parts.push(utf8.decode(bytes,{stream:true})));
+      parts.push(utf8.decode());
+    }catch(error){
+      if(error instanceof TypeError)throw new Error('Damaged session score (invalid UTF-8)');
+      throw error;
+    }
+    requireValue(actual===expected,'Damaged session score');
+    return parts.join('');
   }
   async function wavInfo(blob){
     requireValue(blob.size>44 && blob.size<=maxTake,'Invalid session take size');
@@ -79,7 +105,14 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
   }
   async function pack(input){
     const data=snapshot(input),parts=[];
-    let size=0;
+    const score=data.source.length>maxInline?new Blob([data.source]):null;
+    let size=score?.size??0;
+    requireValue(size<=maxScore,'Session score exceeds 64 MiB');
+    validateScore(data.source);
+    if(score){
+      parts.push(score);
+      data.source={size,crc:await checksum(score)};
+    }
     async function attachment(blob,take=false){
       if(blob===null)return null;
       requireValue(blob instanceof Blob && integer(blob.size,1,take?maxTake:maxFile),
@@ -99,18 +132,19 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
     requireValue(header.length<=maxHeader && size+prefix+header.length<=maxTotal,'Session too large');
     const bytes=new Uint8Array(prefix),view=new DataView(bytes.buffer);
     bytes.set(encoder.encode(magic));
-    view.setUint32(8,version,true);
+    view.setUint32(8,score?2:1,true);
     view.setUint32(12,header.length,true);
     view.setUint32(16,crc(header),true);
     const result=new Blob([bytes,header,...parts],{type:'application/x-mleko-session'});
     known.add(result);
     return result;
   }
-  async function unpack(blob){
+  async function stage(blob){
     requireValue(blob instanceof Blob && integer(blob.size,prefix+1,maxTotal),'Invalid session file size');
     const view=new DataView(await blob.slice(0,prefix).arrayBuffer());
     requireValue([...magic].every((c,i)=>view.getUint8(i)===c.charCodeAt(0)),'Choose a .mleko-session file');
-    requireValue(view.getUint32(8,true)===version,'Unsupported session version');
+    const version=view.getUint32(8,true);
+    requireValue(version===1 || version===2,'Unsupported session version');
     const count=view.getUint32(12,true);
     requireValue(count>0 && count<=maxHeader && count+prefix<=blob.size,'Invalid session header size');
     const bytes=new Uint8Array(await blob.slice(prefix,prefix+count).arrayBuffer());
@@ -118,8 +152,18 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
     let parsed;
     try{parsed=JSON.parse(decoder.decode(bytes));}
     catch{throw new Error('Invalid session header');}
-    const data=snapshot(parsed);
     let cursor=prefix+count;
+    requireValue(object(parsed),'Invalid session');
+    if(version===2){
+      const desc=parsed.source;
+      requireValue(object(desc) && integer(desc.size,1,maxScore) && integer(desc.crc,0,0xffffffff) &&
+        cursor+desc.size<=blob.size,'Invalid session score attachment');
+      parsed.source=await readScore(blob.slice(cursor,cursor+desc.size),desc.crc);
+      cursor+=desc.size;
+    }else{
+      requireValue(typeof parsed.source==='string' && parsed.source.length<=maxInline,'Invalid session score');
+    }
+    const data=snapshot(parsed),plan=validateScore(data.source);
     async function attachment(desc,take=false){
       if(desc===null)return null;
       requireValue(object(desc) && integer(desc.size,1,take?maxTake:maxFile) && integer(desc.crc,0,0xffffffff) &&
@@ -134,8 +178,9 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
     data.take=await attachment(data.take,true);
     requireValue(cursor===blob.size,'Unexpected bytes after session');
     data.takeInfo=data.take?await wavInfo(data.take):null;
-    return data;
+    return {data,plan};
   }
+  async function unpack(blob){return (await stage(blob)).data;}
 
   // A single operation owns each connection. Access the browser API only
   // on demand, so storage restrictions cannot disable portable session files.
@@ -192,6 +237,6 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
     pending=task.catch(()=>{});
     return task;
   }
-  return Object.freeze({pack,unpack,save:blob=>run('save',blob),load:()=>run('load'),
+  return Object.freeze({pack,unpack,stage,save:blob=>run('save',blob),load:()=>run('load'),
     clear:()=>run('clear'),info:()=>run('info')});
 }

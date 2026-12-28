@@ -86,8 +86,8 @@ async function exportStem(i,k){
   }catch{notify('Not enough space for this WAV. Try a shorter file.');}
 }
 
-function editLiveStem(index,patch){
-  if(patch.gain!==undefined && traceControls?.touchStem(index,patch.gain))return;
+function editLiveStem(index,patch,stamp){
+  if(patch.gain!==undefined && traceControls?.touchStem(index,patch.gain,stamp))return;
   editStripScore(carbonSyntax(source).setStem(index,patch));
 }
 function editStripScore(text){
@@ -125,7 +125,7 @@ function buildStemRack(v,i){
     const mute=control('.stemMute','Mute'),solo=control('.stemSolo','Solo');
     const gain=control('input','Level'),wav=control('.stemWav','Download dry 32-bit WAV');
     open.onclick=()=>editor.open('stems',index);
-    gain.oninput=()=>editLiveStem(index,{gain:round(Number(gain.value)*10)/1000});
+    gain.oninput=event=>editLiveStem(index,{gain:round(Number(gain.value)*10)/1000},event.timeStamp);
     solo.onclick=()=>editLiveStem(index,{solo:!plan.stems[index].solo});
     mute.onclick=()=>editLiveStem(index,{mute:!plan.stems[index].mute});
     wav.onclick=()=>exportStem(i,k);

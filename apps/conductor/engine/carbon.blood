@@ -475,8 +475,11 @@ fn Parser.carbon_pace_key(mut p: Parser, mut plan: [f64]) fails { Problem } {
     p.expect(")")?
 }
 
-fn parse_carbon(source: [u8], mut plan: [f64]) -> str fails { Problem } {
-    if source.len() > 16384 { fail Problem { at: 0, message: "Score exceeds 16 KiB" } }
+fn parse_carbon(source: [u8], mut plan: [f64], mut marks: [u32]) -> str fails { Problem } {
+    if marks.len() > 0 {
+        if source.len() > 67108864 { fail Problem { at: 0, message: "Score exceeds 64 MiB" } }
+        marks[0] = 0
+    } else if source.len() > 16384 { fail Problem { at: 0, message: "Score exceeds 16 KiB" } }
     let code = std.text.from_utf8_slice(source) catch {
         std.Malformed { at } => { fail Problem { at, message: "Invalid UTF-8" } }
     }
@@ -605,7 +608,8 @@ fn parse_carbon(source: [u8], mut plan: [f64]) -> str fails { Problem } {
         else if p.take("duck")? { p.carbon_route(false, mut plan)? }
         else if p.take("echo")? { p.carbon_route(true, mut plan)? }
         else if p.take("gesture")? {
-            let lane = p.carbon_gesture_rule(mut plan)?
+            let lane = if marks.len() > 0 { p.carbon_trace_rule(mut marks)? }
+                else { p.carbon_gesture_rule(mut plan)? }
             if lane >= 2 && lane < 10 && gesture_stem_at == 0 { gesture_stem_at = start }
         }
         else if p.take("control")? { p.carbon_control_rule(mut plan)? }
@@ -722,12 +726,26 @@ fn parse_carbon(source: [u8], mut plan: [f64]) -> str fails { Problem } {
 
 @export("mleko_carbon_compile")
 pub fn carbon_compile(source: [u8], mut plan: [f64], mut text: [u8]) -> u32 {
+    // Preserve the fixed wire for existing ABI consumers.
+    let marks: [u32;1] = [0;1]
+    carbon_compile_into(source,mut plan,mut text,mut marks[0..0])
+}
+
+// The compact mixer plan and the variable-length token stream are independent.
+// Marks are transaction scratch and must only be consumed after success.
+@export("mleko_carbon_trace_compile")
+pub fn carbon_trace_compile(source: [u8], mut plan: [f64], mut text: [u8], mut marks: [u32]) -> u32 {
+    if marks.len() == 0 { copy_text("Gesture buffer too small",mut text); return 1 }
+    carbon_compile_into(source,mut plan,mut text,mut marks)
+}
+
+fn carbon_compile_into(source: [u8], mut plan: [f64], mut text: [u8], mut marks: [u32]) -> u32 {
     if plan.len() < 328 || text.len() < 81 {
         copy_text("Carbon score buffers too small", mut text)
         return 1
     }
     let next: [f64; 1953] = [0.0; 1953]
-    let title = parse_carbon(source,mut next) catch {
+    let title = parse_carbon(source,mut next,mut marks) catch {
         Problem { at, message } => {
             copy_text(message,mut text)
             return at.to_u32()+1

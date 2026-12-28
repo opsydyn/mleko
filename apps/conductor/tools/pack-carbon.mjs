@@ -38,7 +38,7 @@ import { createMilkCatalogue } from '../src/milk/catalogue.mjs';
 import { createMilkSource } from '../src/milk/source.mjs';
 import { createMilkCore } from '../src/milk/core.mjs';
 import { createScoreLinker } from '../src/modules.mjs';
-import {createGesturePass} from '../src/carbon-trace.mjs';
+import {createGesturePass,gestureParts} from '../src/carbon-trace.mjs';
 import {createPortAudio} from '../src/carbon-port-audio.mjs';
 import {createPortRouter,createPortInput} from '../src/carbon-port-input.mjs';
 import { stageArtBundle } from './stage-art.mjs';
@@ -54,9 +54,10 @@ const extraStyles=['rehearsal','patch','scene-tools','assist','selector'].map(na
 const track = JSON.parse(text('assets/track.json'));
 const wasm = readFileSync('dist/mleko.wasm');
 const engine = await makeEngine(wasm,track);
-for(const name of ['Carbon','Lock','Phrase','Harmony','Handoff','Timbre','Stems','Counterpoint','Conductor','Relay','Cue','Take','Stage','Port','Trace']){
+for(const name of ['Carbon','Lock','Phrase','Harmony','Handoff','Timbre','Stems','Counterpoint','Conductor','Relay','Cue','Take','Stage','Port','Trace','Longplay']){
 const matched=name!=='Carbon';
-const trace=name==='Trace';
+const longplay=name==='Longplay';
+const trace=name==='Trace'||longplay;
 const port=name==='Port'||trace;
 const stage=name==='Stage'||port;
 const take=name==='Take'||stage;
@@ -82,9 +83,9 @@ const parts={
     createChroma,createEcho,createVariations,createRefrainDetector,readEnsemble,createMotionClock,
     createStyleClock,readEntityScore,detectStructure,arrangeSections,createMilkCatalogue,
     createMilkSource,createMilkCore,'const milkCore=createMilkCore();',createScoreLinker,
-    makeEngine,hardware?extensions:'',...(trace?[createGesturePass]:[]),...(port?[createPortAudio,createPortInput,createPortRouter]:[]),
+    makeEngine,hardware?extensions:'',...(trace?[createGesturePass,gestureParts]:[]),...(port?[createPortAudio,createPortInput,createPortRouter]:[]),
     ...(stage?[stageArtBundle(),createStageSignals,text('src/carbon-stage-patch.mjs').replace(/^export /gm,'')]:[])].join('\n'),
-  APP:'const matched='+matched+';\n'+(trace?text('src/carbon-trace.js')+'\n':'')+(port?text('src/carbon-port.js')+'\n':'')+(stage?text('src/carbon-stage.js')+'\n':'')+(take?text('src/carbon-take.js')+'\n':'')+(cue?text('src/carbon-cue.js')+'\n':'')+text('src/carbon-stems.js')+'\n'+text('src/carbon-counterpoint.js')+'\n'+text('src/carbon-conduct-ui.js')+'\n'+text('src/carbon-app.js')+'\n'+text('src/carbon-matches.js')+'\n'+text('src/carbon-keys.js')+'\n'+text('src/carbon-handoff-ui.js'),
+  APP:'const matched='+matched+';\n'+(longplay?'function installLongplay(){return installTrace();}\n':'')+(trace?text('src/carbon-trace.js')+'\n':'')+(port?text('src/carbon-port.js')+'\n':'')+(stage?text('src/carbon-stage.js')+'\n':'')+(take?text('src/carbon-take.js')+'\n':'')+(cue?text('src/carbon-cue.js')+'\n':'')+text('src/carbon-stems.js')+'\n'+text('src/carbon-counterpoint.js')+'\n'+text('src/carbon-conduct-ui.js')+'\n'+text('src/carbon-app.js')+'\n'+text('src/carbon-matches.js')+'\n'+text('src/carbon-keys.js')+'\n'+text('src/carbon-handoff-ui.js'),
 };
 const notices=['LICENSE','licenses/blood/LICENSE','licenses/blood/THIRD-PARTY-NOTICES.md']
   .map(text).join('\n').replaceAll('--','- -');

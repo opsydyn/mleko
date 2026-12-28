@@ -2,6 +2,8 @@
 
 ## Carbon Trace
 
+[Longplay](Longplay.mleko) implements the long-form Trace path in the standalone Carbon players. Existing gesture syntax is unchanged.
+
 Inside a Carbon score, `gesture(destination, beat, value, curve)` assigns an absolute beat on the score master’s source grid. The Port binding carries a live message to a destination. Trace records the resulting normalized value, so playback works with no controller connected. Controller and gesture rules may coexist on a destination.
 
 ```mleko
@@ -16,7 +18,7 @@ The example fades into a new form, holds it for two beats and returns ownership 
 | Field | Accepted values |
 | --- | --- |
 | Destination | `mix.position`, `mix.volume`, `vocals`, `drums`, `sub` or `harmony` qualified by a declared deck name, or any of the eleven Stage destinations below |
-| Beat | A decimal from `0beat` through `65535beat`, including fractional beats |
+| Beat | A decimal from `0beat` through `1000000beat`, including fractional beats |
 | Value | A unitless decimal between 0 and 1 inclusive |
 | Curve | `linear` interpolates, `smooth` uses cubic smoothstep, `hold` retains a constant value, `release` yields to the underlying signal |
 
@@ -24,13 +26,17 @@ Before the first point and after a release, a lane is inactive. A release suppli
 
 ### Runtime and editing
 
-The compiler emits up to 128 points. Slot 1312 carries the count followed by five float64 values per point in lane and beat order. They are lane index, beat, value, curve index and original source index. The maximum length is 1953 slots. Scores without gestures retain the earlier record lengths. Lanes 0–1 address balance and trim, 2–9 address deck stem gains, and 10–20 match the visual target order. Curve IDs 0–3 correspond to linear, smooth, hold and release.
+The entry point `mleko_carbon_trace_compile` validates the typed score in Blood. Its separate gesture table stores a lane, a curve and two pairs of byte offsets per point. Lanes 0–1 address balance and trim, 2–9 address deck stem gains and 10–20 match the visual target order. Curve IDs 0–3 correspond to linear, smooth, hold and release. The original fixed-record ABI remains available for legacy clients.
 
-The Blood export `mleko_carbon_gesture_frame` evaluates all 21 lanes at an arbitrary beat. A negative slot is inactive. The JS bridge exposes `core.gestureFrame(plan,beat)` as an object containing only active values. The native evaluator is stateless across seeks. `plan.gestures` preserves source order for the text editor. `carbonSyntax(source).setGestures(points)` preserves untouched tokens, comments and line endings. All edits pass the compiler before installation.
+The [adapter](src/carbon-core.mjs) converts validated decimal spans to binary64 with a single rounding, rejects duplicate coordinates, preserves source order in the frozen `plan.gestures` and creates a sorted index for each destination. Rounded-underflow values are rejected. Numeric serialization expands tiny exponents back into decimals. `carbonSyntax(source).setGestures(points)` retains unchanged token spellings, comments and line endings. Undo uses full score snapshots with a size budget.
 
-The transport samples the master’s grid at each scheduled 100 Hz row. Balance feeds the ordinary native mixer. Performance level multiplies both dry and wet deck gains before the master. The stem engine reads temporary absolute gains for the active row and restores the underlying plan after evaluation. Its decisions and sidechains still apply. The browser ramps AudioParams between rows, so a held step can start changing up to one 10 ms row before reaching its target. The visual compositor replaces individual projection values at the current playhead. Draft audition uses separate clocks and the draft’s own compiled record.
+The standalone file limit is 64 MiB of UTF-8 including any BOM. The CLI recognizes the same typed Deck entry point and applies that budget only to standalone Carbon scores. Other limits on the base mix cycle and other statements are unchanged. The editor uses a compact representation above 65,536 code units.
 
-The recorder stores applied MIDI, OSC and panel values in a bounded working buffer. Quantization deduplicates same-lane moves within a tick. On Keep, each touched range replaces its old keys. An iterative fit preserves lane endpoints, adds holds before long gaps and retains the points of greatest vertical error until the deviation is within 0.003 or the remaining score budget is exhausted. Undo restores the previous text in one operation. See [the standalone guide](README.md#record-a-performance) for the controls.
+The host locates the active page on each lane by binary search. A page contains up to 128 points plus the next interpolation endpoint. It is reused until a seek, a page crossing or a plan change. Blood searches and interpolates each page in `mleko_carbon_trace_frame`. The bridge exposes `core.gestureFrame(plan,beat)` with active destinations only. A preview has its own immutable index. Controllers use `mleko_carbon_trace_control` on the same base record.
+
+The master grid supplies the beat for all live inputs, audio and visuals. The transport keeps 100 Hz clock rows and queues intermediate gain events for mix and stem points between adjacent rows, including across tiles. It anchors jumps, entries and releases one output sample before each change where space permits. Web Audio ramps between scheduled values. Smooth curves and visual output are still sampled. The mixer applies performance trim to both sends before the protected master. Scored stems keep their routing, adaptive decisions, sidechains, mutes and solos. Visual overrides are evaluated at the current display beat.
+
+The recorder accepts normalized values after pickup, mapping and bypass checks, before monitor coalescing. Browser timestamps map to the live audio run with two seconds of retained clock history. Sorted capture pages accept reverse seeks. Free capture has no implicit quantization, point cap or simplification. Each target and beat pair keeps the latest value. A rest exceeding half a beat yields an outgoing hold. Keep replaces each touched interval, preserving other points and unrelated statements. In case of overflow, the previous score stays live and Parts exports separate scores with the original absolute beat positions. See [the standalone guide](README.md#record-a-performance).
 
 ## Carbon Port
 
@@ -114,11 +120,11 @@ A `.mleko-session` contains a fixed 20-byte prefix, UTF-8 JSON metadata and cont
 | Offset | Field |
 | --- | --- |
 | 0–7 | ASCII `MLEKOSES` |
-| 8–11 | Version 1 |
+| 8–11 | Version 1 or 2 |
 | 12–15 | Metadata length in bytes, up to 128 KiB |
 | 16–19 | CRC32 of the metadata |
 
-The metadata includes the exact applied score and ordered decks. A null file selects the bundled recording for that deck. Each non-null file and the optional completed take carry their byte length, MIME type, name where applicable and CRC32. Attachments follow in A, B, take order, skipping null entries. CRC32 detects accidental damage. It does not authenticate the sender or encrypt the contents. The reader rejects unknown versions, truncation, extra data, unsupported values, invalid takes and invalid scores before publication.
+Version 1 includes the applied score in JSON. The writer uses version 2 above 16,385 UTF-16 code units. Version 2 places a `{size,crc}` reference in the metadata and the exact UTF-8 score bytes immediately after it, before the audio. The reader validates the 64 MiB bound, UTF-8, checksum and compiled score before installation. Both versions include the ordered decks. A null file selects the bundled recording for that deck. Each non-null file and the optional completed take carry their byte length, MIME type, name where applicable and CRC32. Attachments follow in A, B, take order, skipping null entries. CRC32 detects accidental damage. It does not authenticate the sender or encrypt the contents. The reader rejects unknown versions, truncation, extra data, unsupported values, invalid takes and invalid scores before publication.
 
 The container limit is 1 GiB including all headers. Each original is limited to 512 MiB. The stereo WAV is limited to 256 MiB and 900 seconds. Its 44-byte RIFF header describes signed 24-bit stereo PCM. Limits apply to stored bytes. Decoder and separator memory can be substantially larger, especially while staging new decks alongside the current ones.
 
@@ -644,7 +650,7 @@ A route targets one Deck and reads a signal from the other. A Deck can receive o
 
 ### Runtime
 
-Use `engine.check(text)` for a preview and `engine.compile(text)` to commit a valid score. Both paths return an immutable Carbon plan or a diagnostic. The dedicated source editor accepts at most 16 KiB of UTF-8. `engine.scanDeck(index, buffer)` keeps one listener per deck and returns grid construction and deterministic signal lookup. Use `scan.gridFor(plan.decks[index])` and `scan.signals(grid, seconds, playing, rate)` to supply a frame to `engine.carbon.frame({a, b, mix}, plan)`. The manual fader sentinel is −1. The packed instrument also exposes `mleko.frameAt(secondsA, secondsB)` for a silent view at original speed.
+Use `engine.check(text)` for a preview and `engine.compile(text)` to commit a valid score. Both paths return an immutable Carbon plan or a diagnostic. The standalone Carbon source editor accepts up to 64 MiB of UTF-8. `engine.scanDeck(index, buffer)` keeps one listener per deck and returns grid construction and deterministic signal lookup. Use `scan.gridFor(plan.decks[index])` and `scan.signals(grid, seconds, playing, rate)` to supply a frame to `engine.carbon.frame({a, b, mix}, plan)`. The manual fader sentinel is −1. The packed instrument also exposes `mleko.frameAt(secondsA, secondsB)` for a silent view at original speed.
 
 Blood implements the [typed grammar and two-clock evaluator](engine/carbon.blood), [performance envelopes](engine/carbon_lanes.blood) and existing [beat grid](engine/grid.blood). The shared host builds the section map and coordinates decoding, Web Audio scheduling, Canvas 2D drawing and source editing. The WASM entry points are `mleko_carbon_compile`, `mleko_carbon_frame` and `mleko_carbon_lanes`. The 328-double base record holds a header, two deck declarations, four possible routes, eight visual section rules, up to 64 keys starting at offset 64, and eight optional section mix targets at 320–327. The [adapter](src/carbon-core.mjs) handles storage and preview isolation.
 

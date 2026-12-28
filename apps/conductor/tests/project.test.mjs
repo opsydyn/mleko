@@ -158,3 +158,16 @@ test('limits count the root, UTF-8 bytes and distinct reachable files exactly on
   write(names[0], page + 'x');
   assert.throws(() => load([names[0]]), /512 KiB/);
 });
+
+test('Standalone Longplay scores exceed project limits without changing multi-file import limits',async t=>{
+  const {write}=workspace(t),engine=await build();
+  const head='# '+'x'.repeat(2*1024*1024)+'\n';
+  const code=head+read('Longplay.mleko').toString();
+  const entry=write('Solo.mleko',code);
+  const loaded=loadProject(engine,entry);
+  assert.equal(loaded.source,code);
+  assert.equal(engine.check(code).gestures.length,529);
+  assert.deepEqual(loaded.files,{});
+  const ordinary=write('Main.mleko',head+main);
+  assert.throws(()=>loadProject(engine,ordinary),/512 KiB/);
+});

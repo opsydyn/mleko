@@ -15,18 +15,46 @@ function installTrace(){
     return transport.gesturesAt(row.timeA,row.timeB);
   };
   const clamp=(n,lo,hi)=>min(hi,max(lo,n));
+  const snap=$('trSnap'),zoom=$('trZoom'),startBox=$('trFrom');
   const snapped=t=>{
-    const grid=Number($('trSnap').value)||.001;
-    return clamp(round(round(t/grid)*grid*10000)/10000,0,65535);
+    const grid=Number(snap.value);
+    return clamp(grid?round(t/grid)*grid:t,0,1000000);
   };
+  const tracks=new Map();
+  let end=0,from=0,follow=false,selection=0;
+  function lower(rows,beat){
+    let lo=0,hi=rows.length;
+    while(lo<hi){
+      const mid=(lo+hi)>>>1;
+      if(rows[mid].beat<beat)lo=mid+1;else hi=mid;
+    }
+    return lo;
+  }
   let target='ring.morph',choice=4,reading=true,pass,heads={},drag,selected,track=[],span=16;
+  let recovery;
   let previousSource=source,previous=plan,committing=false,lastRead=0,paintId=0;
   let lastBeat=0,windowWidth=0,live={},origins={},userMessage='';
   const undo=[],redo=[];
   const idFor=name=>core.gestureTargets(plan).indexOf(name);
   const ink=name=>colors[(idFor(name)+colors.length)%colors.length];
-  const grouped=()=>[...new Set(points().map(p=>p.target))];
-  const custom=name=>points().some(p=>p.target===name);
+  const custom=name=>tracks.has(name);
+  function view(start){
+    const length=Number(zoom.value);
+    from=length?clamp(start,0,1000000-length):0;
+    startBox.disabled=!length;
+    if(document.activeElement!==startBox)startBox.value=from;
+    invalidate();
+  }
+  function locate(beat){
+    const length=Number(zoom.value);
+    if(length&&(beat<from||beat>=from+length))view(beat-length/2);
+  }
+  zoom.onchange=()=>{
+    view((follow||pass?lastBeat:selected?.beat??lastBeat)-Number(zoom.value)/2);
+  };
+  startBox.onchange=()=>{
+    follow=false;view(startBox.valueAsNumber||0);startBox.value=from;keys();
+  };
   function message(text='',warning=false){
     userMessage=text;
     put($('trMessage'),text||(pass?'Move the Perform knob or a mapped control. Keep writes the score.':
@@ -43,31 +71,32 @@ function installTrace(){
     const writing=!!pass,over=Object.keys(live).length||manual>=0;
     rack.classList.toggle('writing',writing);
     rack.classList.toggle('read',reading);
-    put($('trState'),writing?(pass.full?'FULL':pass.size?'WRITING':'ARMED'):over?'LIVE':reading?'READ':'BYPASS');
-    put($('trCount'),writing?pass.size+' MOVES':points().length+' / 128');
+    put($('trState'),recovery?'HELD':writing?(pass.size?'WRITING':'ARMED'):over?'LIVE':reading?'READ':'BYPASS');
+    put($('trCount'),writing?pass.size+' MOVES':points().length+' KEYS');
     if(writing){
       const count=pass.targets.length;
       put($('trIndex'),count?count+(count===1?' lane':' lanes'):'Ready');
     }
     face('read','Read','Play score gestures',mint,reading,writing);
-    face('write',writing?'Keep':'Write',writing?'Write this pass to the score':'Arm gesture recording',rose,writing);
+    face('write',recovery?'Parts':writing?'Keep':'Write',recovery?'Download next score part':writing?'Write this pass to the score':'Arm gesture recording',rose,writing);
     face('replay',writing?(playingPair()?'Pause':'Play'):'Replay',writing?'Play or pause both decks':'Release overrides and restart both decks with gestures',ice);
     face('return',writing?'Cancel':'Return',writing?'Discard this pass':'Return all live overrides to the score',gold);
     face('undo','Undo','Undo gesture edit',mint,undefined,writing||!undo.length);
     face('redo','Redo','Redo gesture edit',mint,undefined,writing||!redo.length);
     face('fold',$('trSurface').hidden?'Show':'Fold','Toggle envelope editor',violet);
+    face('follow','Follow','Follow playhead in zoomed view',ice,follow);
     face('prev','Prev','Previous point',ice,undefined,writing||track.length<2);
     face('next','Next','Next point',ice,undefined,writing||track.length<2);
-    face('add','Add','Add a point at the playhead',mint,undefined,writing||points().length>=128);
+    face('add','Add','Add a point at the playhead',mint,undefined,writing);
     face('delete','Delete','Delete selected point',rose,undefined,writing||!selected);
   }
   function select(index){
-    selected=track[index];
-    if(selected)choice=selected.beat;
+    selection=index;selected=track[index];
+    if(selected){choice=selected.beat;if(!pass&&!follow)locate(choice);}
     const locked=!selected||!!pass;
     for(const input of [beatBox,levelBox,curve])input.disabled=locked;
     beatBox.value=selected?.beat??'';
-    levelBox.value=selected?Number((selected.value*100).toFixed(8)):'';
+    levelBox.value=selected?selected.value*100:'';
     curve.value=selected?.curve??'linear';
     put($('trIndex'),selected?'Key '+(index+1)+' / '+track.length:'Empty lane');
     rack.style.setProperty('--part',ink(target));
@@ -75,17 +104,26 @@ function installTrace(){
     keys();invalidate();
   }
   function updateLane(){
-    track=points().filter(p=>p.target===target).sort(byTime);
-    let at=0;
-    for(let i=1;i<track.length;i++)
-      if(Math.abs(track[i].beat-choice)<Math.abs(track[at].beat-choice))at=i;
+    track=tracks.get(target)??[];
+    let at=lower(track,choice);
+    if(at&&(!track[at]||choice-track[at-1].beat<=track[at].beat-choice))at--;
     select(at);
   }
+  let indexed;
   function rebuild(){
-    const all=targets(),active=grouped();
+    if(indexed!==plan){
+      indexed=plan;tracks.clear();end=0;
+      for(const p of points()){
+        if(!tracks.has(p.target))tracks.set(p.target,[]);
+        tracks.get(p.target).push(p);
+        end=max(end,p.beat);
+      }
+      for(const rows of tracks.values())rows.sort(byTime);
+    }
+    const all=targets(),active=[...tracks.keys()];
     if(!all.includes(target))target=active[0]??all[0];
     lane.replaceChildren(...all.map(name=>{
-      const n=points().filter(p=>p.target===name).length;
+      const n=tracks.get(name)?.length??0;
       return new Option(name+(n?'  ·  '+n:''),name);
     }));
     lane.value=target;
@@ -104,19 +142,23 @@ function installTrace(){
     keys();
   }
   function reset(){
-    pass=null;drag=null;live={};origins={};reading=true;
+    recovery=null;pass=null;drag=null;live={};origins={};reading=true;
     undo.length=redo.length=0;
     previous=plan;previousSource=source;
-    message();rebuild();
+    follow=false;zoom.value='0';view(0);message();rebuild();
   }
   function onScore(){
     if(committing||source===previousSource)return;
-    const changed=JSON.stringify(previous.gestures)!==JSON.stringify(plan.gestures);
+    const old=previous.gestures??[];
+    const changed=old.length!==points().length||old.some((p,i)=>{
+      const q=points()[i];
+      return p.target!==q.target||p.beat!==q.beat||p.value!==q.value||p.curve!==q.curve;
+    });
     previous=plan;previousSource=source;
     drag=null;
     undo.length=redo.length=0;
     if(changed){
-      pass=null;reading=true;resetLive();message();
+      recovery=null;pass=null;reading=true;resetLive();message();
     }
     rebuild();
   }
@@ -135,7 +177,8 @@ function installTrace(){
     if(before!==code){
       commit(code);
       undo.push(before);
-      if(undo.length>48)undo.shift();
+      // A few very long scores can outweigh dozens of short edits.
+      while(undo.length>1&&(undo.length>48||undo.reduce((n,t)=>n+t.length,0)>24*1024*1024))undo.shift();
       redo.length=0;
     }
     message(description);
@@ -148,35 +191,50 @@ function installTrace(){
     message('Gesture edit '+(from===undo?'undone':'restored'));
     rebuild();
   }
+  function savePart(){
+    const part=recovery.pending??=recovery.files.next().value;
+    if(!part)throw Error('No more parts.');
+    const checked=core.check(part.source);
+    if(!checked.ok)throw Error(checked.message);
+    const link=document.createElement('a');
+    link.download='Longplay-Part-'+String(part.number).padStart(3,'0')+'.mleko';
+    link.href=URL.createObjectURL(new Blob([part.source],{type:'text/plain;charset=utf-8'}));
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+    recovery.pending=null;
+    message('Part '+part.number+' exported. '+(part.last?
+      'Check your downloads before Cancel. Parts restarts export.':'Press Parts for the next file.'));
+    if(part.last)recovery.files=gestureParts(source,recovery.list,carbonSyntax);
+  }
   function keep(){
     if(!pass)return true;
+    if(recovery){message('Save all Parts before closing this pass.',true);return false;}
+    let list;
     portControls.flush();
     try{
       const names=pass.targets;
       if(names.length){
-        // Fit within both the point count and the existing UTF-8 score
-        // budget. The original source stays live if no such pass fits.
-        const writer=carbonSyntax(source),encoder=new TextEncoder();
-        let budget=128,list;
-        for(;;){
-          list=pass.finish(points(),budget);
-          const bytes=encoder.encode(writer.setGestures(list)).length;
-          if(bytes<=16384)break;
-          budget=list.length-Math.max(1,Math.ceil((bytes-16384)/65));
-          if(budget<=0)throw Error('Score full. Shorten the score or cancel this pass.');
-        }
+        list=pass.finish(points());
         target=names.at(-1);
         choice=pass.points(target).at(-1).beat;
         save(list,'Kept '+pass.size+' movements across '+names.length+(names.length===1?' lane':' lanes')+' · Replay from the start');
       }else message('No movements captured');
-      pass=null;resetLive();rebuild();return true;
-    }catch(error){message(error.message,true);notify(error.message);return false;}
+      recovery=null;pass=null;resetLive();rebuild();return true;
+    }catch(error){
+      if(list&&/64 MiB/.test(error.message)){
+        recovery={list,files:gestureParts(source,list,carbonSyntax)};
+        keys();
+        message('Pass held at 64 MiB. Press Parts to export separate scores. Cancel discards.',true);
+      }else message(error.message,true);
+      notify(error.message);return false;
+    }
   }
   function press(id){
     if(heads[id]?.disabled||takeControls?.restoring||$('studio').open)return;
     if(previousSource!==source)onScore();
     try{
       if(id==='write'){
+        if(recovery)return savePart();
         if(pass)return keep();
         if(busy.some(Boolean)||!decks.every(Boolean))throw Error('Wait for the decks to finish loading.');
         portControls.flush();
@@ -186,7 +244,7 @@ function installTrace(){
       if(id==='return'){
         const writing=!!pass;
         portControls.flush();
-        pass=null;resetLive();message(writing?'Pass discarded':'Live controls released');rebuild();
+        recovery=null;pass=null;resetLive();message(writing?'Pass discarded':'Live controls released');rebuild();
       }
       if(id==='replay'){
         if(pass)return toggle();
@@ -195,17 +253,23 @@ function installTrace(){
         transport.play().catch(()=>message('Check the audio output and press Replay again.',true));
         message('Playing the score from the start');
       }
+      if(id==='follow'){
+        follow=!follow;
+        if(follow&&!Number(zoom.value))zoom.value='16';
+        if(follow)view(lastBeat-Number(zoom.value)/4);
+        keys();invalidate();
+      }
       if(id==='fold'){$('trSurface').hidden=!$('trSurface').hidden;keys();invalidate();}
       if(id==='undo')history(undo,redo);
       if(id==='redo')history(redo,undo);
-      if(id==='prev'||id==='next')select((track.indexOf(selected)+(id==='prev'?-1:1)+track.length)%track.length);
+      if(id==='prev'||id==='next')select((selection+(id==='prev'?-1:1)+track.length)%track.length);
       if(id==='delete'){
         save(points().filter(p=>p!==selected),'Removed a point from '+target);
       }
       if(id==='add'){
         const time=snapped(moment().beat);
-        const here=track.findIndex(p=>Math.abs(p.beat-time)<1e-8);
-        if(here>=0){select(here);message('There is already a key at this beat. Change its level or position.');return;}
+        const here=lower(track,time);
+        if(track[here]?.beat===time){select(here);message('There is already a key at this beat. Change its level or position.');return;}
         insert(time,dial.valueAsNumber/1000);
       }
     }catch(e){message(e.message,true);}
@@ -223,7 +287,17 @@ function installTrace(){
       save(list,'Updated '+target+' at beat '+point.beat);
     }catch(e){message(e.message,true);choice=selected.beat;updateLane();}
   }
-  function touch(name,value,bus='panel'){
+  function capture(name,value,bus,stamp){
+    if(!pass||recovery||!targets().includes(name))return;
+    const beat=transport.gesturePosition(stamp);
+    if(!pass.push(name,beat,value,Number(snap.value))){
+      message('Beat outside the supported score range.',true);
+      return;
+    }
+    if(pass.size===650000)message('Dense pass. Pause before Keep. Scores above 64 MiB can be exported in parts.',true);
+    invalidate();
+  }
+  function touch(name,value,bus='panel',stamp){
     if(!Number.isFinite(value)||!targets().includes(name))return false;
     const visual=core.projectionTargets.includes(name);
     // Preserve Port's normal live actions outside a pass. A manual touch
@@ -232,22 +306,18 @@ function installTrace(){
       if(name in live){delete live[name];delete origins[name];keys();}
       return false;
     }
-    const {beat}=moment();
-    if(pass&&!pass.push(name,beat,value,Number($('trSnap').value))){
-      message('Capture buffer full or beat outside range. Keep or cancel this pass.',true);
-      return true;
-    }
+    if(pass&&bus!=='midi'&&bus!=='osc')capture(name,value,bus,stamp);
     if(name==='mix.position')manual=-1;
     live[name]=value;origins[name]=bus;
-    if(target!==name&&pass){target=name;lane.value=name;choice=beat;updateLane();}
+    if(target!==name&&pass){target=name;lane.value=name;choice=lastBeat;updateLane();}
     if(pass)invalidate();
     if(!visual)transport.refreshGestures(name);
     if(bus==='dial'&&visual)portControls.clearVisuals(name);
     keys();refresh();
     return true;
   }
-  function touchStem(index,value){
-    return touch(core.gestureTargets(plan)[2+index],value);
+  function touchStem(index,value,stamp){
+    return touch(core.gestureTargets(plan)[2+index],value,'panel',stamp);
   }
   function disconnect(bus){
     let changed=false;
@@ -267,7 +337,10 @@ function installTrace(){
     const {beat,values}=sample.gestures;
     lastBeat=beat;
     put($('trClock'),letters[plan.master]+' '+beat.toFixed(2).padStart(6,'0'));
-    if(!$('trSurface').hidden)position();
+    if(!$('trSurface').hidden){
+      if(follow&&Number(zoom.value)&&(beat<from||beat>=from+span))view(Math.floor(beat/span)*span);
+      position();
+    }
     // Update readbacks independently of pointer events and of the 100 Hz
     // audio queue. Do not disturb the base stem gain stored in the score.
     const now=performance.now();
@@ -293,12 +366,13 @@ function installTrace(){
   }
   function position(){
     const el=$('trHead');
-    el.hidden=lastBeat>span;
-    el.style.transform='translateX('+(12+(windowWidth-24)*lastBeat/span)+'px)';
+    el.hidden=lastBeat<from||lastBeat>from+span;
+    el.style.transform='translateX('+(12+(windowWidth-24)*(lastBeat-from)/span)+'px)';
   }
   function invalidate(){
     if(!paintId)paintId=requestAnimationFrame(()=>{paintId=0;paint();});
   }
+  const envelopes=new WeakMap();
   function paint(){
     const w=graph.clientWidth,h=graph.clientHeight;
     if(!w||!h)return;
@@ -307,15 +381,43 @@ function installTrace(){
     graph.width=round(w*ratio);graph.height=round(h*ratio);
     const c=graph.getContext('2d');
     c.scale(ratio,ratio);
-    const next=points().map(p=>drag?.point===p?drag.next:p);
-    const raw=pass?.points(target)??[];
-    if(!drag)span=max(16,Math.ceil(max(0,...next.map(p=>p.beat),raw.at(-1)?.beat??0)/4)*4);
-    const x=t=>12+t/span*(w-24),y=v=>h-12-v*(h-38);
+    if(!drag)span=Number(zoom.value)||max(16,Math.ceil(max(end,pass?.end??0)/4)*4);
+    const to=from+span,pixel=span/(w-24);
+    const x=t=>12+(t-from)/pixel,y=v=>h-12-v*(h-38);
+    // Keep the peaks of dense pixels for the scope only. The inspector,
+    // keyboard, hit test, playback and serialization use the full lane.
+    function visible(rows){
+      const cached=envelopes.get(rows);
+      if(!drag&&cached&&cached.from===from&&cached.to===to&&cached.w===w)return cached.reduced;
+      const lo=max(0,lower(rows,from)-1),hi=min(rows.length,lower(rows,to)+2);
+      let view=rows.slice(lo,hi);
+      if(drag&&rows===track){
+        view=view.filter(p=>p!==drag.point);
+        view.splice(lower(view,drag.next.beat),0,drag.next);
+      }
+      if(view.length<=w*2)return view;
+      const reduced=[];
+      for(let j=0;j<view.length;){
+        const edge=from+(Math.floor((view[j].beat-from)/pixel)+1)*pixel;
+        let low=view[j],high=low;
+        do{
+          const p=view[j++];
+          if(p.value<low.value)low=p;
+          if(p.value>high.value)high=p;
+        }while(j<view.length&&view[j].beat<edge);
+        if(low===high)reduced.push(low);
+        else if(low.beat<high.beat)reduced.push(low,high);
+        else reduced.push(high,low);
+      }
+      if(!drag)envelopes.set(rows,{from,to,w,reduced});
+      return reduced;
+    }
+    const raw=pass?.points(target,from,to,pixel)??[];
     position();
     c.font='10px '+getComputedStyle(rack).getPropertyValue('--mono');
     c.textAlign='center';
-    const stride=2**max(0,Math.ceil(Math.log2(span*37/(w-24))));
-    for(let i=0;i<=span;i+=stride){
+    const stride=2**max(-10,Math.ceil(Math.log2(span*(to>999||span<4?85:37)/(w-24))));
+    for(let i=Math.ceil(from/stride)*stride;i<=to;i+=stride){
       c.fillStyle=i%4?'#152032':'#24354a';
       c.fillRect(round(x(i)),18,1,h-18);
       c.fillStyle=i%4?'#7788a3':'#abbdd5';
@@ -336,7 +438,7 @@ function installTrace(){
           c.lineTo(u,y(b.value));
         }
       }
-      if(!recorded&&rows.at(-1).curve!=='release')c.lineTo(x(span),y(rows.at(-1).value));
+      if(!recorded&&rows.at(-1).curve!=='release')c.lineTo(x(to),y(rows.at(-1).value));
       c.strokeStyle=color;c.lineWidth=active?2:1.35;
       c.globalAlpha=active?1:.42;
       c.shadowColor=color;c.shadowBlur=active?6:0;c.stroke();c.shadowBlur=0;
@@ -345,7 +447,8 @@ function installTrace(){
         c.beginPath();c.arc(x(p.beat),y(p.value),4,0,2*Math.PI);
         c.fillStyle=color;c.fill();
       }
-      if(active&&!recorded)for(const p of rows){
+      if(active&&!recorded)for(const p of rows.length>w/9?[drag?.next??selected]:rows){
+        if(!p||p.beat<from||p.beat>to)continue;
         const picked=p===selected||p===drag?.next;
         c.beginPath();c.arc(x(p.beat),y(p.value),picked?6:4,0,2*Math.PI);
         c.fillStyle=picked?'#fff5dc':p.curve==='release'?'#060c17':color;
@@ -354,18 +457,23 @@ function installTrace(){
       }
       c.globalAlpha=1;
     }
-    for(const name of grouped())if(name!==target)
-      path(next.filter(p=>p.target===name).sort(byTime),ink(name),false);
-    path(next.filter(p=>p.target===target).sort(byTime),ink(target),true);
-    path(raw,rose,true,true);
+    for(const [name,rows] of tracks)if(name!==target)
+      path(visible(rows),ink(name),false);
+    path(visible(track),ink(target),true);
+    path(visible(raw),rose,true,true);
   }
   function readPointer(event){
     const rect=graph.getBoundingClientRect();
     const x=event.clientX-rect.left-12,y=rect.height-12-(event.clientY-rect.top);
-    const beat=snapped(x/(rect.width-24)*span);
-    const value=round(clamp(y/(rect.height-38),0,1)*1000)/1000;
-    const distance=p=>Math.hypot(x-p.beat/span*(rect.width-24),y-p.value*(rect.height-38));
-    const near=track.slice().sort((a,b)=>distance(a)-distance(b))[0];
+    const scale=span/(rect.width-24);
+    const beat=snapped(from+x*scale);
+    const value=clamp(y/(rect.height-38),0,1);
+    const distance=p=>Math.hypot(x-(p.beat-from)/scale,y-p.value*(rect.height-38));
+    const end=from+(x+12)*scale;
+    let near;
+    if(!drag)for(let i=lower(track,from+(x-12)*scale);i<track.length&&track[i].beat<=end;i++){
+      if(!near||distance(track[i])<distance(near))near=track[i];
+    }
     return {beat,value,point:near&&distance(near)<12?near:undefined};
   }
   graph.onpointerdown=e=>{
@@ -375,7 +483,7 @@ function installTrace(){
       try{insert(beat,value);}catch(err){message(err.message,true);}
       return;
     }
-    select(track.indexOf(point));drag={point,next:point,id:e.pointerId};
+    select(lower(track,point.beat));drag={point,next:point,id:e.pointerId};
     graph.setPointerCapture(e.pointerId);
   };
   graph.onpointermove=e=>{
@@ -393,24 +501,26 @@ function installTrace(){
   graph.onkeydown=e=>{
     if(pass||!selected)return;
     const n=e.key==='ArrowUp'?1:e.key==='ArrowDown'?-1:0;
-    if(n)replace({...selected,value:clamp(round(selected.value*100+n)/100,0,1)});
+    if(n)replace({...selected,value:clamp(selected.value+n/100,0,1)});
     else if(e.key==='Delete'||e.key==='Backspace')press('delete');
-    else if(e.key==='ArrowLeft'||e.key==='ArrowRight')select((track.indexOf(selected)+(e.key==='ArrowLeft'?-1:1)+track.length)%track.length);
+    else if(e.key==='ArrowLeft'||e.key==='ArrowRight')select((selection+(e.key==='ArrowLeft'?-1:1)+track.length)%track.length);
     else return;
     e.preventDefault();
   };
   for(const field of [beatBox,levelBox,curve])field.onchange=()=>{
     if(!selected||pass)return;
-    replace({...selected,beat:beatBox.valueAsNumber,value:levelBox.valueAsNumber/100,curve:curve.value});
+    const change=field===beatBox?{beat:beatBox.valueAsNumber}:
+      field===levelBox?{value:levelBox.valueAsNumber/100}:{curve:curve.value};
+    replace({...selected,...change});
   };
   lane.onchange=()=>{target=lane.value;choice=lastBeat;updateLane();message();refresh();};
-  dial.oninput=()=>touch(target,dial.valueAsNumber/1000,'dial');
+  dial.oninput=event=>touch(target,dial.valueAsNumber/1000,'dial',event.timeStamp);
   rack.keys={face:id=>heads[id],press};
   transport.setGestureOverride(overlay);
   const observer=new ResizeObserver(invalidate);
   observer.observe(graph);reset();
-  return Object.freeze({touch,touchStem,panelChanged,level,disconnect,onScore,reset,keep,frame,
-    read:()=>({target,beat:lastBeat,reading,writing:!!pass,count:pass?.size??0,selected,
+  return Object.freeze({capture,touch,touchStem,panelChanged,level,disconnect,onScore,reset,keep,frame,
+    read:()=>({target,beat:lastBeat,reading,from,span,follow,writing:!!pass,count:pass?.size??0,selected,
       overrides:{...live},message:userMessage}),
     dispose(){observer.disconnect();cancelAnimationFrame(paintId);transport.setGestureOverride(undefined);}});
 }

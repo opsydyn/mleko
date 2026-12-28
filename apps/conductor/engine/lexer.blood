@@ -3,7 +3,7 @@ namespace mleko
 // Offsets are UTF-8 bytes throughout the compiler and its exported ABI.
 struct Problem { at: u64, message: str }
 struct Binding { name: str, kind: Kind, reg: u64 = 0, form: Form = Form {} }
-struct Parser { code: str, at: u64 = 0, end: u64 = 0, names: Vec<Binding> = [] }
+struct Parser { code: str, at: u64 = 0, end: u64 = 0, names: Vec<Binding> = [], wide_decimal: bool = false }
 
 fn digit(b: u8) -> bool { b >= '0' && b <= '9' }
 fn letter(b: u8) -> bool {
@@ -45,7 +45,10 @@ fn Parser.next(mut p: Parser) fails { Problem } {
     } else if ch < 32 || ch >= 127 {
         fail Problem { at: p.at, message: "Use ASCII outside of names in quotes and comments" }
     }
-    if i - p.at > 80 { fail Problem { at: p.at, message: "Token exceeds 80 bytes" } }
+    if i - p.at > 80 {
+        if !p.wide_decimal || !digit(ch) { fail Problem { at: p.at, message: "Token exceeds 80 bytes" } }
+        if i - p.at > 336 { fail Problem { at: p.at, message: "Gesture number exceeds 336 bytes" } }
+    }
     p.end = i
 }
 

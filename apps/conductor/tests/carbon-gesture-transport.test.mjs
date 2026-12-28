@@ -181,3 +181,46 @@ test('Absolute-time gestures affect native handoff submixes without retiming the
   assert(stems.gains[0]>0 && stems.gains[0]<core.relayFrame(relay,stems.levels,schedule,0).gains[0]);
   assert.deepEqual(stems.relay.weights,expected.weights);
 });
+
+test('Rapid turns on a stem and both mix sends survive between clock rows and when gains are refreshed',async t=>{
+  const score=check(source.replace('    # Follow',`
+    gesture(mix.volume, 0.006beat, 0.12345678901234566, linear)
+    gesture(mix.volume, 0.008beat, 1, linear)
+    gesture(dawn.vocals, 0.006beat, 0.3125, linear)
+    gesture(dawn.vocals, 0.008beat, 0.5, linear)
+    gesture(mix.volume, 0.324beat, 0.4, linear)
+    # Follow`));
+  const {transport,sources,context}=fixture(t,score);
+  await transport.play();
+  const {main,echo,voice}=buses(sources),start=sources[0].when;
+  const at=(lane,t)=>lane.events.find(e=>Math.abs(e.at-(start+t))<1e-10)?.value;
+  near(at(voice,.003),.3125);
+  near(at(main,.003),.9*.12345678901234566);
+  near(at(echo,.003),.3*.12345678901234566);
+  near(at(main,.004),.9);
+  near(at(voice,.004),.5);
+  near(at(main,.162),.36); // first interval of the second tile
+  context.currentTime=start+.001;
+  transport.refreshGestures('mix.volume');
+  near(at(main,.003),.9*.12345678901234566);
+  near(at(main,.004),.9);
+  const stamp=performance.now();
+  context.currentTime=start+.065;
+  const a=transport.gesturePosition(stamp-.25);
+  const b=transport.gesturePosition(stamp);
+  near(b-a,.0005);
+});
+
+test('A held step and a release retain their prior state to one sample before the edge',async t=>{
+  const score=check(source.replace('1, linear)\n    gesture(mix.volume, 1beat, 0, hold)',`1, hold)
+    gesture(mix.volume, 0.008beat, 0, hold)
+    gesture(mix.volume, 0.02beat, 1, release)`));
+  const {transport,sources}=fixture(t,score);
+  await transport.play();
+  const {main}=buses(sources),start=sources[0].when;
+  const gain=t=>main.events.find(e=>Math.abs(e.at-(start+t))<1e-10)?.value;
+  near(gain(.004-1/48000),.9);
+  near(gain(.004),0);
+  near(gain(.01-1/48000),0);
+  near(gain(.01),.9);
+});
