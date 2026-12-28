@@ -46,13 +46,13 @@ export function createCarbonRecorder(context,source,onChange=()=>{},options={}){
     class StereoRecorder extends AudioWorkletProcessor{
       constructor(options){
         super();
-        const {batch,end}=options.processorOptions;
+        const {batch,end,slabs}=options.processorOptions;
         this.batch=batch;this.end=end;
         this.frames=0;this.used=0;this.done=false;
         this.silence=new Float32Array(128);
-        // Three seconds of spare slabs absorb short main-thread or disk
+        // The bounded pool absorbs short main-thread or disk
         // stalls. Only fully written slabs return to the real-time pool.
-        this.spare=Array.from({length:end?1:24},()=>new Uint8Array(batch*6));
+        this.spare=Array.from({length:end?1:slabs},()=>new Uint8Array(batch*6));
         this.port.onmessage=({data})=>{
           if(data==='stop')this.finish();
           else if(data==='dispose'){this.done=true;this.port.close();}
@@ -93,7 +93,7 @@ export function createCarbonRecorder(context,source,onChange=()=>{},options={}){
             // A finite offline context is paced by suspend/resume on the
             // host. Its message loop can remain asleep between suspends.
             if(this.end)this.spare.push(new Uint8Array(this.batch*6));
-            else {this.finish('Recorder queue full. Take discarded.');return false;}
+            else {this.finish('Recorder queue full. Recording interrupted.');return false;}
           }
           this.slab??=this.spare.pop();
           const k=Math.min(n-i,this.batch-this.used);
@@ -112,8 +112,12 @@ export function createCarbonRecorder(context,source,onChange=()=>{},options={}){
   // temporary file. Joining the finalized file and header uses Blob slices
   // and never seeks through or re-encodes the performance.
   async function openSink(){
+    if(options.openSink){
+      const sink=await options.openSink(sampleRate);
+      if(sink)return sink;
+    }
     const storage='storage' in options?options.storage:globalThis.navigator?.storage;
-    if(storage?.getDirectory){
+    if(!options.openSink&&storage?.getDirectory){
       let dir,name,writer;
       const unlink=async()=>{
         if(dir&&name)await dir.removeEntry(name).catch(()=>{});
@@ -180,7 +184,7 @@ export function createCarbonRecorder(context,source,onChange=()=>{},options={}){
   }
   function fail(run,reason){
     if(run!==active)return;
-    error=reason?.name==='QuotaExceededError'?'Insufficient recording space. Take discarded.':
+    error=reason?.name==='QuotaExceededError'?'Insufficient recording space. Recording interrupted.':
       reason.message||String(reason);
     status='error';
     run.arming?.reject(Error(error));run.arming=null;
@@ -193,7 +197,7 @@ export function createCarbonRecorder(context,source,onChange=()=>{},options={}){
   // on the file across replacement or clear while its object URL is active.
   function retained(run,body){
     const {sink,frames,startFrame}=run;
-    if(body.size!==6*frames)throw Error('Incomplete stereo recording. Take discarded.');
+    if(body.size!==6*frames)throw Error('Incomplete stereo recording.');
     const header=wavHeader(frames);
     const blob=new Blob([header,body],{type:'audio/wav'});
     let pins=1,retained=true;
@@ -206,14 +210,18 @@ export function createCarbonRecorder(context,source,onChange=()=>{},options={}){
     function unpin(){if(!--pins)void sink.remove();}
     function release(){if(retained){retained=false;unpin();}}
     return {blob,frames,startFrame,endFrame:startFrame+frames,sampleRate,seconds:frames/sampleRate,
-      corrections:run.corrections,mode:'worklet',format:header.byteLength===80?'RF64':'RIFF',storage:sink.storage,pin,release};
+      corrections:run.corrections,id:sink.id,mode:'worklet',format:header.byteLength===80?'RF64':'RIFF',storage:sink.storage,pin,release};
   }
   async function finish(run){
     try{
       if(!run.frames)throw Error('No audio captured. Start a longer take.');
       detach(run);
       status='stopping';
+      // Detaching the audio clock ends its watchdog. File close can also
+      // hang, including when the last partial packet could not be flushed.
+      run.timer=setTimeout(()=>fail(run,'Storage did not finish in time.'),options.closeTimeout??8000);
       const body=await run.sink.finish();
+      clearTimeout(run.timer);
       if(active!==run)return;
       const next=retained(run,body);
       result?.release();
@@ -226,9 +234,9 @@ export function createCarbonRecorder(context,source,onChange=()=>{},options={}){
     if(!Number.isSafeInteger(total)||!Number.isSafeInteger(used)||used<1||
        used*6>bytes.length||run.startFrame==null||total!==run.frames+used||
        (clock&&!clock.packet(run.frames,used,total)))
-      throw Error('Discontinuous audio data. Take discarded.');
+      throw Error('Discontinuous audio data.');
     options.onPCM?.(bytes.subarray(0,used*6),total,{startFrame:run.startFrame,corrections:run.corrections});
-    const written=run.sink.append(bytes.subarray(0,used*6));
+    const written=run.sink.append(bytes.subarray(0,used*6),{startFrame:run.startFrame,corrections:run.corrections});
     run.frames=total;
     const acknowledge=()=>{
       if(run!==active)return;
@@ -276,7 +284,7 @@ export function createCarbonRecorder(context,source,onChange=()=>{},options={}){
     const batch=Math.ceil(sampleRate/((offline?2:8)*128))*128;
     const tap=run.node=new AudioWorkletNode(context,'carbon-stereo-recorder',{
       numberOfInputs:1,numberOfOutputs:0,channelCount:2,channelCountMode:'explicit',
-      processorOptions:{batch,end:offline?context.length:0}
+      processorOptions:{batch,end:offline?context.length:0,slabs:options.openSink?64:24}
     });
     tap.onprocessorerror=()=>fail(run,'The audio recorder stopped unexpectedly.');
     tap.port.onmessage=({data})=>{
@@ -298,7 +306,7 @@ export function createCarbonRecorder(context,source,onChange=()=>{},options={}){
         }
         if(data.error)return fail(run,data.error);
         if(data.done){
-          if(data.frames!==run.frames)throw Error('Incomplete take. Recording discarded.');
+          if(data.frames!==run.frames)throw Error('Incomplete take.');
           return finish(run);
         }
         append(run,data);
@@ -314,7 +322,7 @@ export function createCarbonRecorder(context,source,onChange=()=>{},options={}){
   function state(){
     const row=active??result;
     const frames=row?.frames??0,startFrame=row?.startFrame??null;
-    return {status,mode:row?'worklet':'',frames,seconds:frames/sampleRate,sampleRate,error,
+    return {status,committed:active?.committed??0,mode:row?'worklet':'',frames,seconds:frames/sampleRate,sampleRate,error,
       storage:active?.sink?.storage??result?.storage??null,format:active?null:result?.format??null,
       startFrame,endFrame:startFrame==null?null:startFrame+frames,
       corrections:row?.corrections?.length??0,autoStopped:false,limitSeconds:null};

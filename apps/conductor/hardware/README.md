@@ -120,3 +120,9 @@ The strip shows elapsed hours, minutes and seconds, storage mode and PCM size wh
 ## Cinema movie controls
 
 [Cinema](../src/carbon-cinema.html) uses the existing Effect Knobs push buttons through the [Port key mount](port.ts). **Movie** becomes **Cancel** during export. **To disk** appears only where the browser can provide a writable file handle. Progress and status belong to the player. The player owns the encoder and releases its outputs. The controls library has no video or filesystem dependencies.
+
+## Safeguard on the Live player
+
+The standalone Live build adds a recorder strip with an Effect Knobs monitor control and four Effect Knobs keys. **Mute Out** controls the physical safety mute independently of the printed master mute. **Next movie** selects full or still motion before REC. **MKV export** selects Public or Archive at save time. The Recovery key opens the local takes and storage dialog. The browser host manages all file handles, permissions, storage leases and error states. No new components were added to the hardware library.
+
+The [current guide](../README.md) supersedes the earlier take and movie descriptions for Safeguard.

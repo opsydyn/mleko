@@ -14,7 +14,37 @@ export function createCarbonOutput(context){
     const x = i/2048 - 1, y = Math.abs(x);
     return y <= 0.8 ? x : Math.sign(x)*(0.8 + 0.2*Math.tanh((y-0.8)/0.2));
   });
-  master.connect(guard).connect(ceiling).connect(context.destination);
+  master.connect(guard).connect(ceiling);
+
+  // The recorder taps ceiling. A take already contains that protected signal
+  // and joins it downstream at unity, before either listening control. The
+  // phones matrix can insert itself between trim and safety without changing
+  // the printed programme. Safety also silences any private channels.
+  const playback=context.createGain(), trim=context.createGain(), safety=context.createGain();
+  safety.channelInterpretation='discrete';
+  ceiling.connect(playback).connect(trim).connect(safety).connect(context.destination);
+
+  let level=1,muted=false;
+  const monitorOutput=Object.freeze({
+    get state(){return {level,muted};},
+    set(patch){
+      const {level:next,muted:cut}={level,muted,...patch};
+      if(!Number.isFinite(next)||next<0||next>1||typeof cut!=='boolean')
+        throw RangeError('Monitor level must be within 0–1 and mute must be on or off');
+      const now=context.currentTime;
+      function ramp(param,target){
+        if(now===0){param.value=target;return;}
+        const from=param.value;
+        hold(param,now);
+        param.setValueAtTime(from,now);
+        param.linearRampToValueAtTime(target,now+.004);
+      }
+      if(next!==level)ramp(trim.gain,next);
+      if(cut!==muted)ramp(safety.gain,cut?0:1);
+      level=next;muted=cut;
+      return {level,muted};
+    }
+  });
 
   function hold(param, now) {
     if (param.cancelAndHoldAtTime) param.cancelAndHoldAtTime(now);
@@ -36,7 +66,7 @@ export function createCarbonOutput(context){
     output.connect(master);
     return {dry,wet,delay,output};
   }
-  return {master,ceiling,hold,voice};
+  return {master,ceiling,hold,voice,playback,trim,safety,monitorOutput};
 }
 
 // The audio clock owns both independent playheads. Blood evaluates the pair

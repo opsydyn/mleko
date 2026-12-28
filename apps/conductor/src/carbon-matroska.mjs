@@ -1,10 +1,11 @@
 // Streaming Matroska muxer. One cluster per picture keeps 1 µs ticks
 // within the signed 16-bit Block timecode range even for fractional-rate
 // audio. Batch adjacent clusters to keep disk traffic off the frame clock.
-export async function createCarbonMatroska({write,patch,frames,sampleRate,codec,score,clock,live=false,avcC}){
+export async function createCarbonMatroska({write,patch,frames,sampleRate,codec,score,clock,live=false,avcC,includeScore=true}){
   function check(ok,reason){if(!ok)throw Error('Cinema MKV: '+reason);}
   const positive=n=>Number.isSafeInteger(n)&&n>0;
   check(typeof write==='function'&&(!patch||typeof patch==='function'),'invalid output');
+  check(typeof includeScore==='boolean','invalid movie privacy option');
   check(!live||typeof patch==='function','live recording requires a seekable output');
   check(positive(sampleRate)&&sampleRate>=8000&&sampleRate<=384000,'invalid stereo format');
   const codecs={vp8:'V_VP8',vp9:'V_VP9',mjpeg:'V_MJPEG',avc:'V_MPEG4/ISO/AVC'};
@@ -12,7 +13,7 @@ export async function createCarbonMatroska({write,patch,frames,sampleRate,codec,
   if(avcC instanceof ArrayBuffer)avcC=new Uint8Array(avcC);
   check(!avcC||(avcC instanceof Uint8Array&&avcC.length>=7&&avcC[0]===1),'invalid AVC configuration');
   function endpoint(frames,score,clock){
-    check(positive(frames)&&typeof score==='string','invalid stereo length or score');
+    check(positive(frames)&&(!includeScore||typeof score==='string'),'invalid stereo length or score');
     check(positive(clock?.count)&&clock.count===Math.ceil(frames*60/sampleRate),'invalid frame count');
     const last=clock.at(clock.count-1);
     const stop=last.us+Math.max(1,last.duration);
@@ -79,17 +80,17 @@ export async function createCarbonMatroska({write,patch,frames,sampleRate,codec,
     const attachments=join(head(0x1941a469,attachment.length+source.length),attachment);
     return {source,attachments};
   }
-  function directory(start,cues,scoreAt=start+info.length+tracks.length){
+  function directory(start,cues,scoreAt=start+info.length+tracks.length,withScore=includeScore){
     const entry=(id,at)=>group(0x4dbb,tag(0x53ab,uint(id)),number(0x53ac,at,8));
     return group(0x114d9b74,entry(0x1549a966,start),entry(0x1654ae6b,start+info.length),
-      entry(0x1941a469,scoreAt),...(patch?[entry(0x1c53bb6b,cues)]:[]));
+      ...(withScore?[entry(0x1941a469,scoreAt)]:[]),...(patch?[entry(0x1c53bb6b,cues)]:[]));
   }
   const start=directory(0,0).length;
   const unknown=bytes(1,255,255,255,255,255,255,255);
-  const {source,attachments}=live?{source:bytes(),attachments:bytes()}:attach(score);
+  const {source,attachments}=live||!includeScore?{source:bytes(),attachments:bytes()}:attach(score);
   const header=join(ebml,uint(0x18538067),unknown,directory(start,0),info,tracks,attachments);
   await write(header);
-  if(!live)await write(source);
+  if(!live&&includeScore)await write(source);
   // Cues and SeekHead offsets are relative to the Segment payload.
   let position=start+info.length+tracks.length+attachments.length+source.length;
   let index=0,prior,finished=false,pending=0,endSample=0,endUs=0;
@@ -155,7 +156,7 @@ export async function createCarbonMatroska({write,patch,frames,sampleRate,codec,
     }
     finished=true;
     await flush();
-    if(live){
+    if(live&&includeScore){
       scoreAt=position;
       const {source,attachments}=attach(final.score);
       await write(attachments);
@@ -171,6 +172,25 @@ export async function createCarbonMatroska({write,patch,frames,sampleRate,codec,
     if(patch){
       const length=position+cueHeader.length+cueBytes;
       await patch(ebml.length+4,join(size(length,8),directory(start,position,scoreAt),...(live?[describe(endUs)]:[])));
+      // The private live spool puts the score between clusters and cues.
+      // Export a second view by slicing out that entire attachment. Replace
+      // the removed Seek entry with an EBML Void so existing cluster offsets
+      // remain exact even for multi-hour recordings. Never scan media bytes.
+      if(live&&includeScore){
+        const origin=ebml.length+12;
+        const publicLength=length-(position-scoreAt);
+        const seek=directory(start,scoreAt,undefined,false);
+        const space=tag(0xec,new Uint8Array(start-seek.length-2));
+        const prefix=join(ebml,uint(0x18538067),size(publicLength,8),seek,space,describe(endUs),tracks);
+        check(prefix.length===header.length,'invalid audience header');
+        return blob=>{
+          check(blob?.size===origin+length,'incorrect private movie length');
+          const clean=new Blob([prefix,blob.slice(prefix.length,origin+scoreAt),
+            blob.slice(origin+position)],{type:'video/x-matroska'});
+          check(clean.size===origin+publicLength,'incorrect audience movie length');
+          return clean;
+        };
+      }
     }
   }
   return {add,finish};

@@ -84,10 +84,11 @@ function installTrace(){
       const locked=!film.ready||!film.capable||writing&&!recovery||takeControls.capturing||takeControls.playing;
       if(cells.has('live'))face('live','Live','Encode 1080p60 during linked recording',rose,film.enabled,
         writing||takeControls.capturing||takeControls.playing||!linked||film.active||film.arming);
-      face('movie',film.active?'Cancel':'Movie',film.active?'Cancel movie export':'Download 1080p60 movie with stereo and score',
+      const share=takeControls.safety&&!takeControls.safety.archive?' without score':' with score';
+      face('movie',film.active?'Cancel':'Movie',film.active?'Cancel movie export':'Download 1080p60 stereo movie'+share,
         film.active?rose:ice,film.active,locked&&!film.active);
       cells.get('disk').hidden=!film.direct;
-      face('disk','To disk','Stream movie directly to a local file',mint,undefined,locked||film.active||!film.direct);
+      face('disk','To disk','Stream movie to a local file'+share,mint,undefined,locked||film.active||!film.direct);
     }
     face('read','Read','Play score gestures',mint,reading,writing);
     face('write',recovery?'Parts':writing?'Keep':'Write',recovery?'Download next score part':writing?'Write this pass to the score':'Arm gesture recording',rose,writing,!!paired);
@@ -219,7 +220,7 @@ function installTrace(){
     if(part.last)recovery.files=gestureParts(source,recovery.list,carbonSyntax);
   }
   function keep(){
-    if(paired){message('Press STOP on the recorder to keep linked audio and gestures.',true);return false;}
+    if(paired){notify('Stop linked recording before changing tracks or score.');message('Press STOP on the recorder to keep linked audio and gestures.',true);return false;}
     if(!pass)return true;
     if(recovery){message('Save all Parts before closing this pass.',true);return false;}
     let list;
@@ -344,6 +345,7 @@ function installTrace(){
       message('Beat outside the supported score range.',true);
       return;
     }
+    paired?.edit?.(beat,Number(snap.value));
     if(pass.size===650000)message('Dense pass. Pause before Keep. Scores above 64 MiB can be exported in parts.',true);
     invalidate();
   }

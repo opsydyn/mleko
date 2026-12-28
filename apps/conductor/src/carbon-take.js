@@ -6,11 +6,12 @@ function installTakeSurface(){
   const livePage=typeof createLiveCapture==='function';
   const duplex=typeof installDuplex==='function';
   const longplay=typeof installLongplay==='function';
-  const session=createCarbonSession(engine.carbon.check,undefined,livePage?'mleko.conductor.live':cinema?'mleko.conductor.cinema':duplex?'mleko.conductor.duplex':longplay?'mleko.conductor.longplay':
+  const session=createCarbonSession(engine.carbon.check,undefined,livePage?'mleko.conductor.safeguard':cinema?'mleko.conductor.cinema':duplex?'mleko.conductor.duplex':longplay?'mleko.conductor.longplay':
     typeof installTrace==='function'?'mleko.conductor.trace':typeof installPort==='function'?'mleko.conductor.port':
     hasStage?'mleko.conductor.stage':undefined);
   let slot=null,storage=false,operation='',message='',error=null;
   let take=null,preview=null,closed=false,epoch=0;
+  let safety,baseline;
   let writing,reader,cue=0,stopping=false,previewEpoch=0;
   const linked=()=>duplex&&traceControls?.linked;
   const tape=duplex?$('duplexRail'):null;
@@ -24,6 +25,7 @@ function installTakeSurface(){
     const offset=live?length:preview?.frame()??cue;
     const state=live?(writing?'L/R + SCORE':'STEREO'):take?.sync?'SYNCED':take?'STEREO':linked()?'L/R + SCORE':'STEREO';
     cinema?.update(live,linked());
+    safety?.paint(read(),live);
     put($('duplexMode'),state);
     put($('duplexFormat'),live?(r.storage==='opfs'?'DISK':'BUFFER'):(take?.format??'24 BIT'));
     put($('duplexTime'),elapsed((scrubbing?cursor.valueAsNumber:offset)/rate));
@@ -51,17 +53,20 @@ function installTakeSurface(){
       void complete(result).then(sync).catch(e=>{abortLink();error=e.message;sync();});
     }
     if(recorder.state.error && !error){
-      abortLink();error=recorder.state.error;message='';
+      abortLink();safety?.finish();error=recorder.state.error+(safety?' Open Recovery to check for saved audio.':'');message='';
       notify(error);
     }
     sync();
-  },{clock:engine.sync,onPCM:cinema?.pcm});
+  },{clock:engine.sync,onPCM:cinema?.pcm,openSink:livePage?rate=>safety.open(rate,
+    {source,baseline:writing&&baseline!==source?baseline:undefined,linked:!!writing,grids:cinema.tape?.grids},
+    safeguardCapture(writing,cinema.tape)):undefined});
   const capturing=()=>stopping||['starting','recording','stopping'].includes(recorder.state.status);
   const restoring=()=>operation==='open'||operation==='restore';
   function read(){
     const r=recorder.state,active=capturing();
     const status=operation==='arming'?'starting':stopping?'stopping':active?r.status:take?'ready':r.status;
     return {
+      safety:safety?{...safety.state,locked:active||operation==='arming'}:undefined,id:take?.id,committed:r.committed,
       status,playing:!!preview,hasTake:!!take,busy:!!operation||(!active&&(busy.some(Boolean)||!decks.every(Boolean))),
       files:decks.filter(d=>d?.file).length,slot:slot&&{...slot},storage,message,error,
       sampleRate:active?r.sampleRate:take?.sampleRate??r.sampleRate,
@@ -81,6 +86,7 @@ function installTakeSurface(){
     catch{slot=null;storage=false;}
     sync();
   }
+  if(livePage)safety=installSafetyDesk({io,cinema,linked,read,act,sync});
   void updateSlot();
   const urls=new Map();
   function revoke(url){
@@ -104,6 +110,7 @@ function installTakeSurface(){
   }
   async function complete(result){
     const captured=writing;
+    if(take?.mode==='recovered')take.release();
     take=result;cue=0;reader=null;
     if(captured){
       transport.observeTake(null);writing=null;
@@ -133,7 +140,7 @@ function installTakeSurface(){
     if(traceControls?.read().writing&&!(take.sync&&traceControls.read().recovery))throw Error('Keep or cancel the gesture pass before replaying a take.');
     transport.pause();
     const ticket=++previewEpoch;
-    const player=createDuplexPlayback(context,io.master,engine.sync,take,e=>{
+    const player=createDuplexPlayback(context,io.playback,engine.sync,take,e=>{
       if(ticket!==previewEpoch)return;
       stopPreview();
       if(e){error=e.message;notify(error);sync();}
@@ -195,7 +202,7 @@ function installTakeSurface(){
     io.install(checked,playback);
     source=saved.source;plan=checked;
     stageControls?.reset();portControls?.reset();traceControls?.reset();
-    manual=saved.manual;reduced=saved.reduced;previous=saved.previous*100;
+    manual=saved.manual;previous=saved.previous*100;
     prepared.forEach((deck,i)=>{decks[i]=deck;hardware?.resetDeck(i);});
     if(manual>=0)$('mix').value=round(manual*1000);
     volume(saved.volume*100);
@@ -203,12 +210,14 @@ function installTakeSurface(){
     // reroute the outputs or start playback on the musician's behalf.
     transport.enablePerformance().meter.reset();
     reader=restoredReader;cue=0;
+    if(take?.mode==='recovered')take.release();
     take=saved.take?{...saved.takeInfo,blob:saved.take,mode:'session',storage:'session',sync:saved.sync}:null;
     cinema?.set(take);
     recorder.clear();
     setPlan();
     hardware?.sync();
     hardware?.frame(reduced);
+    safety?.announce('');
     message='Session restored · Both decks paused';
     notify(message);
     return true;
@@ -223,24 +232,60 @@ function installTakeSurface(){
         if(!reader||!take?.sync?.cinema||preview)return false;
         operation=action;
         sync();
-        return await cinema.movie(take,reader,action==='disk',download);
+        return await cinema.movie(take,reader,action==='disk',download,safety?.archive??true);
+      }
+      if(safety&&action==='score'){
+        const code=take?.sync?.cinema?.score??take?.sync?.source;
+        if(!code)return false;
+        download(new Blob([code],{type:'text/plain'}),'Safeguard-Take.mleko',()=>{});
+        return true;
+      }
+      if(safety&&action==='unload'){
+        if(!take?.id)return false;
+        stopPreview();
+        if(take.mode==='recovered')take.release();
+        take=reader=null;cue=0;cinema.set(null);recorder.clear();
+        safety.announce('');stageControls?.reset();refresh();
+        return true;
+      }
+      if(safety&&action==='recover'){
+        if(!traceControls.keep())return false;
+        operation='recover';sync();
+        const restored=await safety.recover(file);
+        let sample;
+        try{
+          if(closed){restored.release();return false;}
+          sample=restored.sync?createDuplexReader(engine,restored.sync,restored.frames):null;
+        }catch(e){restored.release();throw e;}
+        stopPreview();transport.pause();
+        if(take?.mode==='recovered')take.release();
+        recorder.clear();
+        take=restored;reader=sample;cue=0;
+        cinema.set(take);stageControls?.reset();
+        message=(take.complete?'Recovered complete take':'Recovered saved portion · The unsaved tail may be missing')+' · '+take.seconds.toFixed(2)+' s';
+        safety.announce(message);notify(message);refresh();
+        return true;
       }
       if(action==='record'){
         if(preview)return false;
+        if(linked()&&!traceControls.keep())return false;
+        operation='arming';sync();
+        if(context.state==='suspended')await context.resume();
+        const videoAllowed=!safety||await safety.preflight();
+        if(closed)return false;
         if(linked()){
-          if(!traceControls.keep())return false;
-          if(cinema?.read().enabled){
-            operation='arming';sync();
+          if(cinema?.read().enabled&&videoAllowed){
             await cinema.prepare();
             if(closed){cinema.abortLive();return false;}
             operation='';
           }
-          const baseline=traceControls.read().reading?source:carbonSyntax(source).setGestures([]);
+          baseline=traceControls.read().reading?source:carbonSyntax(source).setGestures([]);
           writing=createDuplexMap(engine.sync,context.sampleRate,baseline);
           transport.observeTake(writing);
           traceControls.beginLinked(writing);
           cinema?.arm(writing);
         }
+        operation='';
         await recorder.start();
         if(!closed && recorder.state.status==='recording'){
           message=cinema&&writing?'Recording stage, stereo and gestures':writing?'Recording stereo and gestures · STOP keeps both':'Recording the stereo master';
@@ -307,6 +352,7 @@ function installTakeSurface(){
         document.querySelector('main').inert=false;
         $('top').inert=false;
       }
+      if(action==='stop'||(action==='record'&&recorder.state.status!=='recording'))safety?.finish();
       operation='';stopping=false;sync();traceControls?.panelChanged();
     }
   }
@@ -321,11 +367,12 @@ function installTakeSurface(){
       if(capturing())void act('stop');
       return;
     }
-    cinema?.disarm();cinema?.cancel();cinema?.dispose();closed=true;
+    cinema?.disarm();cinema?.cancel();cinema?.dispose();closed=true;safety?.dispose();
+    if(take?.mode==='recovered')take.release();
     for(const url of urls.keys())revoke(url);
     urls.clear();transport.observeTake(null);writing=null;recorder.dispose();take=reader=null;
   }
-  return Object.freeze({act,read,cinema,stopPreview,seek,playback,rail,
+  return Object.freeze({act,read,cinema,safety,stopPreview,seek,playback,rail,
     sample:frame=>reader?.(frame),
     get playing(){return !!preview;},get capturing(){return capturing();},suspend,transportChanged,
     get restoring(){return restoring();}});

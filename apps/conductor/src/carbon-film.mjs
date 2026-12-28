@@ -2,7 +2,7 @@ import {createCarbonMatroska} from './carbon-matroska.mjs';
 
 // Render on the recording's sample clock. The encoder, paint and disk may
 // run at different speeds. None of them is allowed to advance the timeline.
-export async function renderCarbonFilm({clock,take,score,write,patch,paint,progress,signal,
+export async function renderCarbonFilm({clock,take,score,includeScore=true,write,patch,paint,progress,signal,
   muxer=createCarbonMatroska,Encoder=globalThis.VideoEncoder,Frame=globalThis.VideoFrame}){
   const {frames,sampleRate,blob}=take,header=blob.size-frames*6;
   const {count}=clock;
@@ -57,7 +57,7 @@ export async function renderCarbonFilm({clock,take,score,write,patch,paint,progr
     }
     if(!encoder)throw Error('This device has no supported VP9 or VP8 encoder for 1080p60.');
     check();
-    const mux=await muxer({write,patch,frames,sampleRate,codec,score,clock});
+    const mux=await muxer({write,patch,frames,sampleRate,codec,score:includeScore?score:undefined,includeScore,clock});
     let audio,first=0;
     progress?.(0,codec);
     for(let i=0;i<count;i+=batch){

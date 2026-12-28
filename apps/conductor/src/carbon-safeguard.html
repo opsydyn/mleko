@@ -1,0 +1,38 @@
+<section id="safeRack" aria-label="Safeguard recording and monitoring">
+  <div class="safeLcd">
+    <strong id="safeTitle">Safeguard</strong>
+    <div><b id="safeClock">Checking storage</b><span id="safeTracks">Stereo · Score · Movie</span></div>
+  </div>
+  <span class="hw" data-safe-key="safeLibrary"></span>
+  <div class="safeChannel">
+    <span class="safeLabel">Monitor</span>
+    <input id="safeLevel" type="range" min="0" max="100" step=".1" value="100" aria-label="Main monitor level">
+    <span class="hw" data-safe-key="safeMute"></span>
+  </div>
+  <div class="safeChannel"><span class="safeLabel">Next movie</span><span class="hw" data-safe-key="safeMotion"></span></div>
+  <div class="safeChannel"><span class="safeLabel">MKV export</span><span class="hw" data-safe-key="safeShare"></span></div>
+  <div id="safeAlert" role="status" hidden></div>
+</section>
+<dialog id="safeDialog" class="takeDialog" aria-labelledby="safeHeading">
+  <div class="takeHead"><h2 id="safeHeading">Recovery</h2><button id="safeClose" type="button" aria-label="Close recovery" autofocus>×</button></div>
+  <p id="safeQuota"></p>
+  <p id="safeGuardStatus" role="status"></p>
+  <section>
+    <h3>Local takes</h3>
+    <p>Each checkpoint keeps stereo and any linked score, gestures and stage data. Recovery opens the take paused and leaves your decks in place. Save a session separately to keep the original tracks.</p>
+    <div class="takeActions"><button id="safeScore" hidden>Download take score</button><button id="safeUnload" hidden>Unload take</button></div>
+    <div id="safeList"></div>
+    <div id="safeConfirm" hidden><p id="safeQuestion"></p><div class="takeActions"><button id="safeCancel">Cancel</button><button id="safeAccept"></button></div></div>
+  </section>
+  <section>
+    <h3>Storage</h3>
+    <p id="safePersistence"></p>
+    <div class="takeActions"><button id="safeTemp" hidden>Allow temporary recording</button><button id="safePersist">Keep on device</button><button id="safeClean">Clear unused movie files</button></div>
+    <p>Recovery uses private storage in this browser on this device. Clearing site data removes these takes. A session can render a movie again. Download the finished MKV separately.</p>
+  </section>
+  <section>
+    <h3>Output settings</h3>
+    <p>Master and its mute print to the recording. Monitor level controls main listening only. Mute Out silences the physical outputs while recording continues.</p>
+    <p>Still monitor changes only the screen. Select Still before REC for a stationary movie. Full motion can include flashes. A public MKV contains picture and stereo. Archive embeds your score, comments and controller mappings.</p>
+  </section>
+</dialog>

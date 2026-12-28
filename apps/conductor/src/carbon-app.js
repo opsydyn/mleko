@@ -11,7 +11,8 @@ const context=new AudioContext();
 const hasStage=typeof createCarbonStageArt==='function';
 const art=hasStage?await createCarbonStageArt($('carbon'),binary):createCarbonArt($('carbon'),keyName);
 let hardware,takeControls,stageControls,portControls,traceControls;
-let manual=-1,reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const motionSetting=matchMedia('(prefers-reduced-motion:reduce)');
+let manual=-1,reduced=motionSetting.matches,movieReduced=false;
 let renderId=0,dirty=true,toast,forecast,keyPreview,bridgePreview,displayed,lastKeys;
 const views=[],decks=[null,null],busy=[false,false];
 const deckJobs=createCarbonImports(decks,busy,change);
@@ -576,6 +577,12 @@ for(let i=0;i<2;i++){
   };
 }
 $('edit').onclick=editor.open;
+motionSetting.addEventListener('change',e=>{reduced=e.matches;change();});
+if($('safeRack')){
+  document.title='Mleko · Conductor Live · Safeguard';
+  $('motion').title='Reduce monitor motion only. Set movie motion separately before recording.';
+  $('motion').querySelector('span').textContent='Still monitor';
+}
 $('motion').onclick=()=>{reduced=!reduced;change();};
 $('studio').addEventListener('beforetoggle',e=>{
   if(e.newState==='open')takeControls?.stopPreview();

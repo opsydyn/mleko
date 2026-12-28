@@ -68,3 +68,7 @@ The [player checks](tests/conductor-duplex-player.py) exercise linked recording 
 [Cinema](Cinema.mleko) records the visual controls, two deck envelopes, section maps, projection leader and motion state alongside Duplex audio and automation. Its [version 4 session](COMPILER.md#cinema-video-clock) keeps the recorded stage separate from later edits. **Movie** renders 1920 × 1080 at 60 fps and includes the original stereo PCM and a copy of the recorded score in a seekable Matroska file. **To disk** supports direct sequential writes and patches the seek table on completion.
 
 [Video checks](verify-cinema.sh) cover the Blood clock, section tracking, real WebCodecs exports and simulated multi-hour offsets. Real-time 60 fps display on physical hardware, long-run thermal performance and the native file picker remain unverified.
+
+## Safeguard · Standalone phase 1
+
+[Safeguard](SAFEGUARD.md) adds checkpoint recovery, playback and monitor separation, space estimates, recording headroom, cache cleanup, independent movie motion and explicit score sharing. The [verification record](evidence/README.md) covers browser and simulated failures. Continuous source replacement during a linked set and physical Mac validation remain later milestones.

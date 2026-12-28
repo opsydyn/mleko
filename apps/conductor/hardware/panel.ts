@@ -79,7 +79,7 @@ const timbreKeys:KeySpec[]=[
   ["timbreEdit","EDIT","#7be9ce","Edit Timbre settings"]
 ];
 const masterKeys:KeySpec[]=[
-  ["mute","MUTE","#ff786f","Mute master"],
+  ["mute","MUTE","#ff786f","Mute master and recorded programme"],
   ["together","PLAY BOTH","#92ffe2","Play both"],
   ["stemToggle","STEMS","#cfadff","Show or hide stems"],
   ["auto","AUTO","#fff0c9","Auto balance"]

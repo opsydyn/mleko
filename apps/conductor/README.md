@@ -1,53 +1,36 @@
-# Conductor Live
+# Mleko · Conductor Live / Safeguard
 
-[Player](dist/Carbon-Live.html) · [Starting score](Live.mleko) · [Recorded score](evidence/Live-recorded.mleko) · [Decoded picture](evidence/live-picture.png) · [Controls](evidence/live-ready.png)
+[Player](dist/Carbon-Live.html) · [Starting score](Live.mleko) · [Controls](hardware/README.md) · [Recording internals](SAFEGUARD.md) · [Verification](evidence/README.md)
 
-Record the stage, protected stereo master and score gestures together at **1920 × 1080, 60 fps**. Blood/WASM sets the clock. The player renders and encodes during the performance. This independent build uses the existing Conductor hardware controls. It has its own session slot and requires no installation in Mleko.
+Safeguard is an independent Conductor Live build. The HTML contains the Blood/WASM engine, SIMD renderer, local demo material and Effect Knobs controls. Everything runs on your device. It uses its own recovery directory and session slot. No changes to the main app or shared hardware library are required.
 
-## Record a performance
+## Playing and recording
 
-Use current desktop Chromium. The single HTML file includes the engine, renderer, scores, controls and two demo decks. For reliable local storage and audio permissions, run `python3 -m http.server 8088 --bind 127.0.0.1 --directory dist` in the extracted kit and open [Live on localhost](http://127.0.0.1:8088/Carbon-Live.html). For OSC, use `node tools/port-osc.mjs --live` instead. Both options keep processing on the device.
+Use current desktop Chromium with site storage enabled. For consistent access to recovery files, use a stable local address. From this folder, run `python3 -m http.server 8765 --bind 127.0.0.1 --directory dist` and open [the player](http://127.0.0.1:8765/Carbon-Live.html). Reopen with the same browser profile, protocol, host and port. Opening the single HTML directly also works in browsers that provide the required local file APIs. Some browsers restrict storage or audio processors on local files.
 
-1. Use the demo decks or drop audio onto the decks. Wait for analysis. To play a long set with the short examples, enable Loop on both decks.
-2. Leave **Link** and **Live** lit. Press **REC**. Wait for **CAPTURE** before the first cue. Warmup compiles the worker projectors and opens private storage before the recorder starts.
-3. Press **Play both**, then ride a fader, adjust a visual lane or use a mapped controller. Recording can also start during playback. The movie strip reports the encoded count and the number of pending pictures. It captures the stage without menus or screen sharing.
-4. Press **STOP** and wait for **READY**. **Movie** downloads the finished MKV. **To disk** streams the finished file to a destination chosen with the system picker. Neither requires a second render after a successful live capture.
-5. **WAV** saves the uncompressed stereo master. **Session → Export session** saves the source material, editable score, chronological control moves, scene tape and stereo for later rehearsal. Save the movie separately before replacing the take or closing the player. A reopened session supports Cinema's deferred render.
+1. Choose **Still monitor** if you prefer a stationary stage on screen. The monitor follows the operating system motion preference on startup. Choose **Still** under **Next movie** before REC for stationary movie output. **Full** can contain flashes and fast motion even on a still monitor.
+2. Drop a track on either deck or use the bundled pair. Choose **Link** to capture stereo, gestures and stage data. **Live** adds encoding during recording. Turn Live off for deferred rendering. Turn Link off for stereo alone.
+3. Check the estimated remaining time and recording mode on the Safeguard strip. The main **Master** gain and mute affect the printed signal. **Monitor** controls main listening volume. **Mute Out** silences physical listening outputs including cue while recording continues.
+4. Press **REC** and wait for recording to begin before the first cue. Press **Play Both** or start individual decks. A linked take keeps its two sources fixed until STOP. The saved time indicates the last closed checkpoint. Avoid sleeping the machine or suspending the tab.
+5. Press **STOP** and wait for the take to finish. **Play** auditions the recorded mix through the monitor path. **WAV** downloads 24-bit PCM stereo with RF64 for long files.
+6. **Session → Export session** includes the current decks, their source audio where supplied, the editable project and the retained take. Local audio attachments have a 512 MiB limit per source. Save your finished movie separately.
+7. **Public** is the default for **Movie** and **To disk**. The resulting MKV contains picture and stereo. Choose **Archive** to include the applied score, including comments and controller mappings. The two versions use identical encoded media for the same live take. Archive alone cannot recreate a session's chronological controller stream. **To disk** requires the browser's file picker API.
 
-Turn **Live** off for deferred Cinema rendering. Turn **Link** off for stereo only. If the live encoder, projector or movie writer stalls, the movie strip reports the reason. Once the take has been retained, **Movie** can render from its captured stage and audio. Studio monitors and displays can refresh less often than the recording.
+## After an interruption
 
-## What the file preserves
+Open **Recovery** on the Safeguard strip. Its key shows the number of local takes when present. Select a take, press **Recover** and confirm. The recorder verifies consecutive checkpoints and stops at the first unreadable or missing segment. A partial recovery explicitly warns that the tail may be missing. It never joins audio across a gap.
 
-The AudioWorklet sends the same 24-bit interleaved stereo packets to the WAV writer and live recorder. The private headphone mix stays separate. The [Blood clock](engine/carbon_sync.blood) maps picture number to an absolute microsecond timestamp and a sample offset. It waits for complete intervals and clips the final interval to the exact end of the delivered stereo. It uses 735 samples at 44.1 kHz and 800 at 48 kHz. Fractional intervals at other rates share a single absolute time base. Clock corrections, jumps, loops, master changes and gestures are addressed relative to the delivered samples.
+* The recovered take opens paused. Use **Play**, **WAV**, or render its linked stage with **Movie**. The original source tracks are not needed for this playback.
+* **Recovery → Download take score** exports the recovered linked score. Open it separately in the score editor to resume editing. Recovering a take leaves the currently loaded score and decks alone. Export a session before leaving to preserve the original source tracks as well.
+* **Unload take** releases the loaded copy and its temporary movie. The local checkpoints remain available. **Remove** permanently removes a selected recovery copy after confirmation. Another tab or an in-progress download can hold a file open.
+* **Keep on device** requests persistent browser storage. The browser may decline. **Clear unused movie files** removes abandoned Safeguard movie spools after confirmation. It leaves audio checkpoints, active files, other versions and downloads alone.
+* This build retains local checkpoints including audio, score and recorded gestures until removed or evicted. Private browsing, clearing site data or changing browser profile can lose access. Keep independent exports of important work.
+* Without writable private storage and Web Locks, choose **Allow temporary recording** in Recovery to use session-only chunks. This mode has no restart recovery or live encoder. Download the WAV and export a session before leaving.
 
-The [live scene reader](src/carbon-cinema.mjs) and [Duplex map](src/carbon-duplex.mjs) interpolate measured inputs and apply accepted gestures at their sample positions. The two-frame lookahead and audio packet buffer allow recent observations to arrive. The master is a freshly rendered sequence of scenes. A delayed meter update, input received after its frame was encoded, reduced motion or stationary transport can cause held values. Save the session to preserve exact move order across repeated beats.
+## Build and verification
 
-The [live recorder](src/carbon-live.mjs) feeds up to three projectors with independent Blood/WASM instances. An auxiliary [SIMD rasterizer](src/carbon-live-raster.c) accelerates pixels at full size. The portable Canvas path works without SIMD. One WebCodecs encoder requests 20 Mb/s H.264, with VP9 and VP8 alternatives. Video is lossy. The [Matroska writer](src/carbon-matroska.mjs) interleaves stereo, appends the applied UTF-8 **Live.mleko** score at STOP and patches duration and seek information. The score includes comments, control mappings and edits. Review the score before sharing a movie. The MKV can be opened with VLC or mpv.
+Use Node 24 or later. Run `node tools/pack-carbon.mjs --live-only` to regenerate the player from the bundled controls and binaries. Run `sh test.sh` for the regression suite. Run `sh verify-safeguard.sh` for the additional browser and failure checks. Browser tests use Python 3, Playwright, Chromium, FFmpeg and ffprobe. Run capture tests sequentially on an idle machine.
 
-## Limits and recovery
+The audio clock and WAV/RF64 headers use the existing Blood engine. To rebuild that binary use Blood 0.0.19 from the engine directory with `blood build mleko --target wasm32-unknown --emit cdylib -o ../dist/mleko.wasm`. The stage's SIMD helper uses `sh tools/build-live-raster.sh`. The optional hardware rebuild runs `npm ci` and `npm run build` inside hardware. The runtime has no package installation step.
 
-- A completed Live movie has passed a one-for-one index, timestamp, stereo continuity and final-length check. The recorder never skips a late picture to catch up. More than 180 pending scene and audio packets (three seconds), an omitted encoder packet, a format change or a failed write rejects the live output. A good stereo take and score remain usable independently.
-- Hardware, CPU contention, WebCodecs support and disk speed determine throughput. Keep the tab active and the machine awake. During Live the local monitor uses the actual queued pictures at a lower display cadence. The controls refresh independently from the audio worklet. For a demanding show, test the current device first.
-- Live requires writable browser-private storage (OPFS). Budget roughly 11 GB per hour at the requested video bitrate and 48 kHz stereo, including a separate WAV. Allow additional room for downloads and sessions. Nine unsubmitted pictures and ten encoder requests are the maximum, even when the scene queue fills. The monitor refreshes less often under pressure. Scene logs, controller history, seek indexes and files grow with duration. Storage exhaustion or an audio device stall can also interrupt stereo recording. Single-score automation currently has the Longplay 64 MiB editing limit.
-- The two demo tracks are existing local assets. No network service or external media is required.
-
-## Rebuild and verify
-
-Use Node 24 or later. `node tools/pack-carbon.mjs --live-only` reproduces the self-contained player from the supplied modules. To rebuild the clock, use Blood 0.0.19 in `engine` and run `blood build mleko --target wasm32-unknown --emit cdylib -o ../dist/mleko.wasm`. Rebuild the optional SIMD module with `sh tools/build-live-raster.sh` using Clang and wasm-ld 19. The [hardware sources](hardware/README.md) and bundled controls are included.
-
-Run `./test.sh` for the regression suite. `./verify-live.sh` adds a reference image comparison and a real-time browser test with looping decks. Those checks use Python 3, Playwright, Chromium, FFmpeg and ffprobe. The test uses an offline fixture in a secure origin. It checks every audio and video timestamp, decodes every picture, and compares the stereo bytes and final score to the player exports. Set `SECONDS_LIVE` to change the test length. Long clock and multi-gigabyte marker tests exercise arithmetic and file offsets separately from encoding performance.
-
-## Verification on the delivered build
-
-Tests used muted, offline Chromium on a shared Linux CPU. There was no physical GPU or Mac audio device available. The browser exercised its real AudioWorklet, file storage and WebCodecs encoder. The automated **To disk** test provided a private writable file in place of the native file picker.
-
-| Check | Result |
-| --- | --- |
-| [Looping two-deck performance](evidence/live-60-loop.json) | 60.311 seconds of 44.1 kHz stereo. 241 gestures. 3,619 decoded pictures at 1920 × 1080 and 60 fps. 3,619 distinct thumbnails and 7,238 matching timestamps. |
-| Encoding during that performance | 3,607 pictures encoded before STOP. The last 12 and file finalization took 808 ms. Peak backlog was 56. No transport misses or late starts. |
-| [Example session](evidence/Live-recorded.mleko-session) and [download checks](evidence/live-10.json) | 625 pictures and 39 controller movements over 10.408 seconds. Both exports passed byte comparison of extracted 24-bit PCM and the final score. |
-| [Missing picture](evidence/live-recovery.json) | With the third encoder callback suppressed, the player refused the damaged stream. Stereo and gestures survived. Deferred Movie recovered all 102 pictures. |
-| [Stage comparison](evidence/live-raster.json) | Fourteen pre-compression comparisons, including a 96-member swarm, against the Canvas reference. Minimum PSNR 46.57 dB. Pixel differences remain around antialiased strokes and textures. |
-| [Container](evidence/live-mux.log) | Four codec round trips and a 5.05 GB simulated file, including attachment and seek offsets beyond 4 GiB. |
-
-A 60 fps file has one picture per interval of the delivered audio clock. The looping test ran for 60.599 seconds of test wall time before the stop click and recorded 65 device-clock corrections. It preserved every delivered sample. It cannot restore sound never delivered by a device. The [long clock test](tests/live-clock.test.mjs) simulates four hours and ten minutes. Full-duration video recording on physical hardware remains unverified.
+Earlier milestones are documented in [the prior roadmap](ROADMAP.md) and [the compiler history](COMPILER.md). Safeguard supersedes their recording, replay and export behaviour for this build.

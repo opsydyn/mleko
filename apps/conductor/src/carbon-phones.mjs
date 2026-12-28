@@ -2,6 +2,9 @@
 // monitor matrix downstream of those fades and independent of deck automation.
 export function createCarbonPhones(context, output) {
   const {ceiling, hold} = output, destination = context.destination;
+  // The main trim is local. PFL and the phones reference keep their own
+  // level. Route every physical channel through the final safety cut.
+  const {playback=ceiling,trim=ceiling,safety=destination}=output;
   const originalCount = destination.channelCount, originalLayout = destination.channelInterpretation;
   const canFour = () => (destination.maxChannelCount || destination.channelCount) >= 4;
   let current = {pfl:[false,false], mode:'main', level:0.5, blend:0, four:canFour()};
@@ -29,17 +32,17 @@ export function createCarbonPhones(context, output) {
   for (const input of inputs) input.connect(align);
   const pfl = gain(1), reference = gain(0), phones = gain(current.level);
   align.connect(limiter).connect(pfl).connect(phones);
-  ceiling.connect(reference).connect(phones);
+  playback.connect(reference).connect(phones);
 
   const front = gain(1), main = gain(1), preview = gain(0);
   const left = gain(0,1), right = gain(0,1), split = own(context.createChannelMerger(2));
-  ceiling.connect(main).connect(front);
+  trim.connect(main).connect(front);
   phones.connect(preview).connect(front);
   phones.connect(left).connect(split,0,0);
-  ceiling.connect(right).connect(split,0,1);
+  trim.connect(right).connect(split,0,1);
   split.connect(front);
-  ceiling.disconnect(destination);
-  front.connect(destination);
+  trim.disconnect(safety);
+  front.connect(safety);
 
   // Only negotiate a different hardware format on an explicit FOUR request.
   // Keep it on this device so ordinary switches can fade out 3/4.
@@ -68,8 +71,8 @@ export function createCarbonPhones(context, output) {
         b.connect(quad,i,i+2);
       }
     }
-    front.disconnect(destination);
-    quad.connect(destination);
+    front.disconnect(safety);
+    quad.connect(safety);
     quadActive=true;
   }
   function set(node, value, now) {
@@ -101,8 +104,8 @@ export function createCarbonPhones(context, output) {
     }
     set(main,1,now);
     if(quadActive){
-      quad.disconnect(destination);
-      front.connect(destination);
+      quad.disconnect(safety);
+      front.connect(safety);
       quadActive=false;
       restoreLayout();
     }
@@ -141,10 +144,11 @@ export function createCarbonPhones(context, output) {
   function dispose() {
     if (disposed) return;
     disposed = true;
-    for (const node of [main,reference,right]) ceiling.disconnect(node);
+    for (const node of [main,right]) trim.disconnect(node);
+    playback.disconnect(reference);
     for (const node of nodes) node.disconnect();
     if (quadActive) restoreLayout();
-    ceiling.connect(destination);
+    trim.connect(safety);
   }
   return {connect,configure,outputChanged,get state(){ return snapshot(); },dispose};
 }

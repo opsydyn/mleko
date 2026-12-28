@@ -81,7 +81,10 @@ function installCarbonStage(visual){
   function preview(frame,visual,i,backlog){
     // Monitor the encoded picture, with the same aspect as the master.
     // Reading the frame for display is optional, and never gates encoding.
-    if(failed||studio.open||!canvas.width||!canvas.height)return;
+    // Encoded frames may be moving even while this monitor must be still.
+    // Test the current preference at presentation time, including the tail
+    // of queued frames arriving after a toggle or STOP.
+    if(reduced||visual?.reduced||failed||studio.open||!canvas.width||!canvas.height)return;
     const now=performance.now();
     const interval=backlog>48?220:backlog>20?120:expanded()?30:63;
     if(i&&now-monitorTime<interval)return;
@@ -116,7 +119,9 @@ function installCarbonStage(visual){
     // Keep the output quiet when the user requests reduced motion.
     // The audio meter continues to run independently.
     if(reduced&&!dirty&&last&&!shot)return;
-    if(takeControls?.cinema?.running&&!panel&&!audition)return;
+    // For still movies keep the live deck monitor moving if requested.
+    // The movie workers can reuse their static picture independently.
+    if(!reduced&&takeControls?.cinema?.monitoring&&!panel&&!audition)return;
     if(!dirty&&now-clock<1000/(panel?30:60)-1)return;
     clock=now;
     try{

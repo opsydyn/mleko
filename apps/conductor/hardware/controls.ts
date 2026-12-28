@@ -81,10 +81,10 @@ export function install(transport: Transport,score:Score & {performance?:Perform
       balance = () => {};
     }));
 
-    for (const input of document.querySelectorAll<HTMLInputElement>("#volume, .stemRow > input, #traceTouch")) {
+    for (const input of document.querySelectorAll<HTMLInputElement>("#volume, #safeLevel, .stemRow > input, #traceTouch")) {
       const master = input.id === "volume", trace = input.id === "traceTouch";
       const index = input.closest<HTMLElement>(".stemRow")?.dataset.stem;
-      const key = trace ? "trace-dial" : master ? "master" : "gain-" + index;
+      const key = input.id === "safeLevel" ? "monitor-gain" : trace ? "trace-dial" : master ? "master" : "gain-" + index;
       const slot = host(input, "hwGain");
       const dial = document.createElement("div");
       dial.className = "hwKnob";

@@ -149,6 +149,20 @@ test('WebCodecs packets reach the bundled Matroska writer with the attached scor
   assert(movie.includes(Buffer.from([0,1,2,3,4,5])));
 });
 
+test('Deferred audience export omits the source and its directory entry on seekable and append-only outputs',async()=>{
+  for(const seekable of [true,false]){
+    const {options}=fixture({frames:1903});
+    const chunks=[];
+    await renderCarbonFilm({...options,muxer:undefined,includeScore:false,
+      write:bytes=>chunks.push(Buffer.from(bytes)),patch:seekable?(at,b)=>chunks[0].set(b,at):undefined});
+    const clean=Buffer.concat(chunks);
+    assert(!clean.includes(options.score)&&!clean.includes('Cinema.mleko'));
+    assert(!clean.includes(Buffer.from('1941a469','hex')));
+    assert(clean.includes(Buffer.from('1f43b675','hex')));
+    assert(clean.includes(Buffer.from('1c53bb6b','hex')));
+  }
+});
+
 test('Cinema rejects broken encoders, missing frames, bad inputs and cancellation without finishing',async()=>{
   for(const [bad,expected] of [
     ['duplicate',/invalid frame/],['missing',/omitted frame/],['encode',/Cannot encode/],

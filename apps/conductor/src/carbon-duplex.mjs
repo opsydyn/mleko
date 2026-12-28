@@ -4,7 +4,7 @@
 export function createDuplexMap(clock,rate,source){
   function log(){
     const pages=[],width=4096;
-    let length=0;
+    let length=0,dirty=0;
     function put(frame,x,y){
       const page=Math.floor(length/width),i=(length%width)*3;
       const data=pages[page]??=new Float64Array(width*3);
@@ -18,7 +18,21 @@ export function createDuplexMap(clock,rate,source){
         out.set(pages[i/width].subarray(0,3*Math.min(length-i,width)),3*i);
       return out;
     };
-    return {put,all,at,get length(){return length;},truncate(frame){while(length&&at(length-1)>=frame)length--;}};
+    function delta(){
+      const from=dirty,rows=[];
+      for(;dirty<length;dirty++)rows.push(at(dirty),at(dirty,1),at(dirty,2));
+      return {from,rows};
+    }
+    function restore({from,rows}){
+      if(!Number.isSafeInteger(from)||from>length||from<0||rows.length%3)throw Error('Broken clock journal.');
+      length=from;
+      for(let i=0;i<rows.length;i+=3)put(rows[i],rows[i+1],rows[i+2]);
+      dirty=length;
+    }
+    return {put,all,at,delta,restore,get length(){return length;},truncate(frame){
+      while(length&&at(length-1)>=frame)length--;
+      dirty=Math.min(dirty,length);
+    }};
   }
   const map=log(),events=log(),held=new Map();
   function point(at,beat,jump=false){
@@ -151,7 +165,24 @@ export function createDuplexMap(clock,rate,source){
     if(cinema)record.cinema=cinema.finish(position,frames);
     return record;
   }
-  return {point,move,finish,liveReader,initial(id,value){held.set(id,value);}};
+  // Journal the changed suffix only. A cue can truncate future anchors
+  // already logged with an earlier worklet packet.
+  let edits=[];
+  function edit(beat,grid){
+    const i=events.length-1;
+    if(i>=0)edits.push([events.at(i),events.at(i,1),beat,events.at(i,2),grid]);
+  }
+  function journal(){
+    const part={clock:map.delta(),events:events.delta(),held:[...held],edits};
+    edits=[];
+    return part;
+  }
+  function restore(part){
+    map.restore(part.clock);
+    events.restore(part.events);
+    for(const [id,value] of part.held)held.set(id,value);
+  }
+  return {point,move,finish,liveReader,edit,journal,restore,initial(id,value){held.set(id,value);}};
 }
 
 // The take is frozen against its pre-punch score. A separately editable
@@ -185,15 +216,17 @@ export function createDuplexReader(engine,record,frames){
 
 // Read small PCM windows directly, including RF64 in browsers whose media
 // decoder understands only RIFF. Audio and visuals share one launch time.
-// The master remains the sole route to the listener.
-export function createDuplexPlayback(context,master,clock,take,ended){
+// A printed take must bypass the programme volume, guard and ceiling.
+export function createDuplexPlayback(context,playback,clock,take,ended){
   const {blob,sampleRate:rate,frames}=take;
   const header=blob.size-frames*6;
   if(header!==44&&header!==80)throw Error('Invalid stereo take length');
-  const sources=new Set();
-  let stopped=false,launch=Infinity,next=0,origin=0,timer,pumping=false;
+  const sources=new Set(),hz=context.sampleRate||rate;
+  // origin and frame() count recorded frames. Schedule every output block
+  // on the device's integer grid so elapsed time cannot accumulate roundoff.
+  let stopped=false,launch=Infinity,next=0,total=0,origin=0,timer,pumping=false;
   const frame=()=>Math.min(frames,origin+Math.max(0,Number.isFinite(launch)?
-    clock.offset(0,rate,Math.max(0,context.currentTime-launch)):0));
+    clock.offset(0,rate,Math.max(0,context.currentTime-launch/hz)):0));
   function stop(){
     stopped=true;
     clearInterval(timer);
@@ -204,39 +237,86 @@ export function createDuplexPlayback(context,master,clock,take,ended){
     }
     sources.clear();
   }
+  // Letting each AudioBufferSource independently convert a half-second
+  // chunk can double a boundary sample. Share one fractional phase between
+  // both channels and read the neighbouring PCM on both sides of each cut.
+  // As in carbon_tune.blood, use a DC-normalised Blackman-windowed sinc.
+  // Common device pairs use exact rational phases. Cap the bank for unusual
+  // rates, and skip conversion entirely when recording and output match.
+  const ratio=Math.max(1,rate/hz),half=hz===rate?0:Math.ceil(48*ratio);
+  let gcd=rate;
+  for(let n=hz;n;)[gcd,n]=[n,gcd%n];
+  const phases=Math.min(2048,hz/gcd);
+  const bank=new Map();
+  function kernel(phase){
+    const key=Math.round(phase*phases/hz);
+    if(bank.has(key))return bank.get(key);
+    const taps=new Float32Array(2*half),cut=.95/ratio;
+    let sum=0;
+    for(let i=0;i<taps.length;i++){
+      const t=i+1-half-key/phases,a=Math.cos(Math.PI*t/half);
+      const sinc=t===0?cut:Math.sin(cut*Math.PI*t)/(Math.PI*t);
+      taps[i]=sinc*(.34+.5*a+.16*a*a);
+      sum+=taps[i];
+    }
+    for(let i=0;i<taps.length;i++)taps[i]/=sum;
+    bank.set(key,taps);
+    return taps;
+  }
+  async function read(first,count){
+    const base=origin+Math.floor(first/hz)*rate,phase0=(first%hz)*rate;
+    const start=half?base+Math.floor(phase0/hz)-half+1:origin+first;
+    const end=half?base+Math.floor((phase0+(count-1)*rate)/hz)+half+1:start+count;
+    const lo=Math.max(origin,start),hi=Math.min(frames,end);
+    const block=await blob.slice(header+lo*6,header+hi*6).arrayBuffer();
+    if(stopped)return;
+    if(block.byteLength!==(hi-lo)*6)throw Error('Incomplete stereo recording.');
+    const bytes=new DataView(block),buffer=context.createBuffer(2,count,hz);
+    const left=buffer.getChannelData(0),right=buffer.getChannelData(1);
+    const a=half?new Float32Array(end-start):left,b=half?new Float32Array(end-start):right;
+    for(let i=lo-start,k=0;i<hi-start;i++,k+=6){
+      a[i]=(bytes.getUint16(k,true)+(bytes.getInt8(k+2)<<16))/8388608;
+      b[i]=(bytes.getUint16(k+3,true)+(bytes.getInt8(k+5)<<16))/8388608;
+    }
+    if(half)for(let i=0;i<count;i++){
+      const tick=phase0+i*rate,offset=Math.floor(tick/hz);
+      const taps=kernel(tick-offset*hz),p=base+offset-start-half+1;
+      let l=0,r=0;
+      for(let j=0;j<taps.length;j++){
+        l+=taps[j]*a[p+j];r+=taps[j]*b[p+j];
+      }
+      left[i]=Math.max(-1,Math.min(1,l));
+      right[i]=Math.max(-1,Math.min(1,r));
+    }
+    return buffer;
+  }
   async function fill(){
     if(pumping||stopped)return;
     pumping=true;
     try{
-      while(!stopped&&next<frames&&next-frame()<rate*2){
-        const first=next,count=Math.min(Math.floor(rate/2),frames-first);
-        const block=await blob.slice(header+first*6,header+(first+count)*6).arrayBuffer();
+      while(!stopped&&next<total&&next-(frame()-origin)*hz/rate<hz*2){
+        const first=next,count=Math.min(Math.floor(hz/2),total-first);
+        const buffer=await read(first,count);
         if(stopped)return;
-        if(block.byteLength!==count*6)throw Error('Incomplete stereo recording.');
-        const bytes=new DataView(block),buffer=context.createBuffer(2,count,rate);
-        for(let side=0;side<2;side++){
-          const samples=buffer.getChannelData(side);
-          for(let i=0,k=side*3;i<count;i++,k+=6)
-            samples[i]=(bytes.getUint16(k,true)+(bytes.getInt8(k+2)<<16))/8388608;
-        }
-        if(!Number.isFinite(launch))launch=context.currentTime+.065;
-        const at=launch+(first-origin)/rate;
+        if(!Number.isFinite(launch))launch=Math.round((context.currentTime+.065)*hz);
+        const at=(launch+first)/hz;
         if(at<context.currentTime)throw Error('Take playback stopped because storage could not keep up.');
         const node=context.createBufferSource();
         node.buffer=buffer;
-        node.connect(master);
+        node.connect(playback);
         sources.add(node);
         next+=count;
         node.onended=()=>{
           sources.delete(node);node.disconnect();
-          if(!stopped&&first+count===frames){stop();ended();}
+          if(!stopped&&first+count===total){stop();ended();}
         };
         node.start(at);
       }
     }finally{pumping=false;}
   }
   async function play(start=0){
-    origin=next=Math.max(0,Math.min(frames-1,Math.round(start)));
+    origin=Math.max(0,Math.min(frames-1,Math.round(start)));
+    total=hz===rate?frames-origin:Math.max(1,Math.round((frames-origin)*hz/rate));
     await context.resume();
     if(stopped)return;
     await fill();

@@ -46,12 +46,13 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
         Object.assign(d,prepared.tracks[i]);
       }
     }
-    return {snapshot,install,master:output.master,ceiling:output.ceiling};
+    return {snapshot,install,master:output.master,ceiling:output.ceiling,
+      playback:output.playback,monitorOutput:output.monitorOutput};
   }
   function enablePerformance(){
     if(!phones && !disposed && !borrowed){
       phones=createCarbonPhones(context,output);
-      meter=createCarbonMeter(context,output.ceiling);
+      meter=createCarbonMeter(context,output.playback);
     }
     return {phones,meter};
   }
@@ -702,6 +703,7 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
       for(const v of retired)disconnect(v);
       meter?.dispose();phones?.dispose();
       output.master.disconnect();
+      output.safety.disconnect();
     }
   }
   function load(i,buffer,grid,split){
@@ -946,6 +948,7 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
         pooledBuffers:spare.length,audioBytes:(activeSources+spare.length)*tileBytes,
         pendingRetirements:retired.size,tileBytes:decks.reduce((sum,d)=>sum+(d.stretch?.tileBytes??0),0)};
     },
+    get monitorOutput(){return output.monitorOutput;},
     get volume(){return volume;},
     set volume(x){
       if(!Number.isFinite(x))return;

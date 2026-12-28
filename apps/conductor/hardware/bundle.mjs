@@ -3,7 +3,7 @@ import {build} from "esbuild";
 import {readFileSync, writeFileSync} from "node:fs";
 const built=await build({
   entryPoints:["controls.ts"], bundle:true, format:"iife", globalName:"ConductorHardware",
-  target:"es2022", platform:"browser", conditions:["@effect-knobs/source","@pleat/source","production"],
+  target:"es2022", preserveSymlinks:true, platform:"browser", conditions:["@effect-knobs/source","@pleat/source","production"],
   minify:true, write:false, legalComments:"inline", metafile:true,
   define:{"process.env.NODE_ENV":'"production"'}
 });

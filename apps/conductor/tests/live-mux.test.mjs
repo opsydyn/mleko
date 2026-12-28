@@ -45,11 +45,37 @@ async function record({sampleRate=48000,frames=sampleRate+17,codec='vp9',avcC,vi
   if(clock.count>=16)assert(sink.size>header,'video must reach the writer before STOP');
   assert(!sink.patched);
   assert(!sink.read().includes(score));
-  await mux.finish({frames,clock,score});
+  const audience=await mux.finish({frames,clock,score});
   assert(sink.patched);
   await assert.rejects(mux.finish({frames,clock,score}),/closed/);
-  return {movie:sink.read(),clock,pcm};
+  return {movie:sink.read(),clock,pcm,audience};
 }
+
+test('Audience view strips all source bytes, keeps identical clusters and index, and rejects a truncated spool',async()=>{
+  const {movie,audience}=await record({sampleRate:44101,frames:44101+236});
+  const spool=new Blob([movie]);
+  const publicMovie=audience(spool);
+  assert.equal(publicMovie.type,'video/x-matroska');
+  const clean=Buffer.from(await publicMovie.arrayBuffer());
+  assert(!clean.includes('Live.mleko')&&!clean.includes(score)&&!clean.includes('text/plain'));
+  assert(!clean.includes(Buffer.from('1941a469','hex')));
+  const location=(file,id)=>{
+    const origin=file.indexOf(Buffer.from('18538067','hex'))+12;
+    assert.equal(file.readBigUInt64BE(origin-8)-(1n<<56n),BigInt(file.length-origin));
+    const entry=Buffer.from('53ab84'+id+'53ac88','hex'),index=file.indexOf(entry);
+    assert(index>=origin);
+    const at=origin+Number(file.readBigUInt64BE(index+entry.length));
+    assert.equal(file.toString('hex',at,at+4),id);
+    return at;
+  };
+  const info='1549a966',tracks='1654ae6b',scoreId='1941a469',cues='1c53bb6b';
+  for(const id of [info,tracks])assert.equal(location(clean,id),location(movie,id));
+  assert.deepEqual(clean.subarray(location(clean,info),location(clean,cues)),
+    movie.subarray(location(movie,info),location(movie,scoreId)));
+  assert.deepEqual(clean.subarray(location(clean,cues)),movie.subarray(location(movie,cues)));
+  assert.throws(()=>audience(spool.slice(0,-1)),/movie length/);
+  assert.deepEqual(Buffer.from(await spool.arrayBuffer()),movie);
+});
 
 for(const [sampleRate,frames] of [[48000,96000],[44101,44101+735],[11025,11026],[359999,6000]]){
   test('Live appends the final score and patches every top-level offset at '+sampleRate+' Hz',async()=>{
@@ -120,7 +146,7 @@ if(process.env.LIVE_MUX_PROBE==='1'){
       const video=codec==='avc'?box('mdat'):codec==='mjpeg'?raw:raw.subarray(44);
       const avcC=codec==='avc'?Uint8Array.from(box('avcC')).buffer:undefined;
       const sampleRate=44100,frames=sampleRate/2+37;
-      const {movie,pcm,clock}=await record({codec,video,avcC,sampleRate,frames});
+      const {movie,pcm,clock,audience}=await record({codec,video,avcC,sampleRate,frames});
       const dir=mkdtempSync(join(tmpdir(),'livesink-'));
       t.after(()=>rmSync(dir,{recursive:true,force:true}));
       const path=join(dir,'take.mkv'),source=join(dir,'score.mleko');
@@ -137,6 +163,12 @@ if(process.env.LIVE_MUX_PROBE==='1'){
       assert.equal(attached.tags.filename,'Live.mleko');
       assert.deepEqual(ffmpeg('-dump_attachment:t:0',source,'-i',path,'-map','0:a','-c:a','copy','-f','s24le','pipe:1'),pcm);
       assert.equal(readFileSync(source,'utf8'),score);
+      writeFileSync(path,new Uint8Array(await audience(new Blob([movie])).arrayBuffer()));
+      const clean=JSON.parse(execFileSync('ffprobe',['-v','error','-count_frames','-of','json',
+        '-show_entries','stream=codec_name,nb_read_frames,sample_rate,width,height,avg_frame_rate:stream_tags=filename:format=duration',path]));
+      assert.deepEqual(clean.streams,[picture,stereo]);
+      assert.equal(clean.format.duration,probe.format.duration);
+      assert.deepEqual(ffmpeg('-i',path,'-map','0:a','-c:a','copy','-f','s24le','pipe:1'),pcm);
     });
   }
 }
@@ -160,7 +192,7 @@ if(process.env.LIVE_LONG_MUX==='1')test('Live >4 GiB offsets remain exact when t
     await mux.add(i,true,payload,audio,live.at(i));
   const clock=sync.video(frames,sampleRate),last=clock.count-1;
   await mux.add(last,true,payload,audio.subarray(0,41*6),clock.at(last));
-  await mux.finish({clock,frames,score});
+  const audience=await mux.finish({clock,frames,score});
   const origin=header.indexOf(Buffer.from('18538067','hex'))+12;
   assert.equal(header.readBigUInt64BE(origin-8)-(1n<<56n),BigInt(size-origin));
   for(const [id,at] of [['1941a469',attachmentAt],['1c53bb6b',cuesAt]]){
@@ -170,5 +202,22 @@ if(process.env.LIVE_LONG_MUX==='1')test('Live >4 GiB offsets remain exact when t
     assert.equal(header.readBigUInt64BE(off),BigInt(at-origin));
   }
   assert(maxWrite<=1024*1024);
-  t.diagnostic(JSON.stringify({bytes:size,frames:clock.count,attachmentAt,cuesAt,maxWrite}));
+  // Node 24 native Blob.slice requires uint32 offsets. Model a >4 GiB
+  // source by checking the true slice boundaries and returning repeated
+  // immutable blocks of the requested size without a second 5 GB buffer.
+  const block=new Blob([new Uint8Array(4194304)]);
+  const spans=[];
+  const file={size,slice(from,to=size){
+    spans.push([from,to]);
+    const n=to-from;
+    return new Blob([...Array(Math.floor(n/block.size)).fill(block),block.slice(0,n%block.size)]);
+  }};
+  const clean=audience(file);
+  assert.deepEqual(spans,[[header.length,attachmentAt],[cuesAt,size]]);
+  assert.equal(clean.size,size-(cuesAt-attachmentAt));
+  const prefix=Buffer.from(await clean.slice(0,header.length).arrayBuffer());
+  assert.equal(prefix.readBigUInt64BE(origin-8)-(1n<<56n),BigInt(clean.size-origin));
+  const cueEntry=Buffer.from('53ab841c53bb6b53ac88','hex');
+  assert.equal(prefix.readBigUInt64BE(prefix.indexOf(cueEntry)+cueEntry.length),BigInt(attachmentAt-origin));
+  t.diagnostic(JSON.stringify({bytes:size,publicBytes:clean.size,frames:clock.count,attachmentAt,cuesAt,maxWrite}));
 });

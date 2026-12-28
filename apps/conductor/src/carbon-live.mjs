@@ -20,7 +20,10 @@ export function liveProjector(){
         return;
       }
       const {i,shot,point}=data,ts=performance.now();
-      art.draw(shot.sample,shot.params,shot.reduced,{leader:shot.leader,grid:grids[shot.leader]});
+      // Reuse a still canvas only in this fixed-size, private worker. Every
+      // submission still receives its own timestamp, duration and frame.
+      if(!shot.reduced||!art.last?.reduced)
+        art.draw(shot.sample,shot.params,shot.reduced,{leader:shot.leader,grid:grids[shot.leader]});
       const td=performance.now();
       const init={timestamp:point.us,duration:Math.max(1,point.duration)};
       const frame=art.surface?new VideoFrame(art.surface,{...init,format:'RGBX',codedWidth:1920,codedHeight:1080})
@@ -234,10 +237,11 @@ export function createLiveCapture({engine,rate,binary,library,projector,preview,
     if(!active())return;
     if(stats.written!==final.clock.count||stats.encoded!==stats.written)
       throw Error('Incomplete video stream');
-    await mux.finish(final);
+    const toAudience=await mux.finish(final);
     if(!active())return;
     const file=await output.finish();
     if(!active()){await file.remove();return;}
+    if(toAudience)file.audience=toAudience(file.blob);
     stats.drainMs=Math.round(performance.now()-stopAt);
     stats.status='ready';stats.bytes=file.bytes;
     done=true;release();

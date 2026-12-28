@@ -6,11 +6,27 @@ function installCinema(){
   let tape,timer,scene,controller,progress=0,total=0,detail='',last,error='';
   let lastSeen=-Infinity;
   const hasLive=typeof createLiveCapture==='function';
-  let enabled=hasLive,capture,stored,report;
+  let enabled=hasLive,capture,stored,report,stillMovie=false,recordedMotion;
+  const motionMode=still=>still?'still':'full';
+  function takeMotion(rows){
+    if(!rows?.length)return;
+    // Older v4 takes could switch motion midway through a performance.
+    const first=rows[2]&4;
+    for(let i=26;i<rows.length;i+=24)if((rows[i]&4)!==first)return 'mixed';
+    return motionMode(first);
+  }
   const name='Conductor-Live.mkv';
   function toggle(){if(hasLive&&!capture&&!tape&&!controller)enabled=!enabled;}
   function abortLive(){
     capture?.abort();capture=null;
+  }
+  // Keep the failure report until STOP, preserving stereo, the controller
+  // map and scene tape for deferred Movie even when Live must surrender disk.
+  function protectAudio(reason='Reserved space for stereo'){
+    if(!capture||['failed','ready'].includes(capture.read().status))return false;
+    capture.abort(reason instanceof Error?reason:Error(reason));
+    refreshFilm();
+    return true;
   }
   function retire(){
     stored?.release();stored=null;report=null;
@@ -40,13 +56,20 @@ function installCinema(){
     // Pin temporary output through downloads, including across replacement.
     let pins=1;
     const release=()=>{if(!--pins)void file.remove();};
-    stored={blob:file.blob,release,pin(){pins++;return release;}};
+    stored={blob:file.blob,audience:file.audience,release,pin(){
+      pins++;
+      let held=true;
+      return ()=>{if(held){held=false;release();}};
+    }};
     progress=total;
     last={frames:report.written,bytes:file.bytes,storage:'opfs',codec:report.codec};
     detail=total+' frames · 0 dropped · '+(file.bytes/1048576).toFixed(1)+' MiB · Movie to save';
     return detail;
   }
   function arm(writing){
+    // Lock the programme setting once per take. Monitor preferences are
+    // local and may change at any time without altering the recorded flags.
+    stillMovie=movieReduced;
     tape=createCinemaTape(engine,context.sampleRate,decks.map(d=>d.grid));
     if(capture?.read().status==='armed'){
       try{capture.start(writing.liveReader(engine,tape));}
@@ -65,7 +88,7 @@ function installCinema(){
   function observe(sample,leader,params){
     if(!tape)return;
     const now=context.currentTime;
-    tape.capture(now,sample,leader,plan.master,params,reduced);
+    tape.capture(now,sample,leader,plan.master,params,stillMovie);
     lastSeen=now;
   }
   function disarm(){
@@ -77,12 +100,14 @@ function installCinema(){
     if(!linked)abortLive();
     retire();
     const data=take?.sync?.cinema;
+    recordedMotion=takeMotion(data?.rows);
     scene=data?createCinemaScene(data,core.projectionTargets):null;
     total=data?engine.sync.video(take.frames,take.sampleRate).count:0;
     detail=error='';progress=0;last=null;
   }
   function status(){
     return {capable,direct,enabled,arming:capture?.read().status==='arming',live:liveState(),active:!!controller,recording:!!tape,ready:!!scene,frames:total,
+      motion:tape?motionMode(stillMovie):recordedMotion??motionMode(movieReduced),
       progress,detail,error,last};
   }
   function refreshFilm(){
@@ -102,21 +127,37 @@ function installCinema(){
         linked&&enabled?'REC encodes live · Movie saves after STOP':linked?'Press REC to capture the stage':'Enable Link for video'));
     display.style.setProperty('--render',controller&&total?100*progress/total+'%':'0%');
   }
-  async function movie(take,reader,toDisk,download){
+  async function movie(take,reader,toDisk,download,includeScore=true){
     if(!scene||!take?.sync?.cinema||!reader||controller)return false;
+    if(typeof includeScore!=='boolean')throw Error('Choose Public or Archive before saving.');
+    const edition=includeScore?'Archive with score':'Public movie';
     if(stored){
-      if(!toDisk){download(stored.blob,name,stored.pin());return true;}
+      const blob=includeScore?stored.blob:stored.audience;
+      const suggestedName=includeScore?name:'Conductor-Live-Audience.mkv';
+      if(!blob)throw Error('Public movie unavailable. No file exported.');
+      const saved=()=>{
+        last={...last,bytes:blob.size,includeScore};
+        detail=edition+' · '+(toDisk?'Saved':'Download requested')+' · '+(blob.size/1048576).toFixed(1)+' MiB';
+        notify(detail);refreshFilm();return true;
+      };
+      if(!toDisk){
+        const release=stored.pin();
+        try{download(blob,suggestedName,release);}
+        catch(e){release();throw e;}
+        return saved();
+      }
       const job=controller=new AbortController();
+      const release=stored.pin();
       try{
-        const handle=await window.showSaveFilePicker({suggestedName:name,
+        const handle=await window.showSaveFilePicker({suggestedName,
           types:[{description:'Matroska video',accept:{'video/x-matroska':['.mkv']}}]});
         refreshFilm();
         const output=await handle.createWritable();
-        await stored.blob.stream().pipeTo(output,{signal:job.signal});
-        notify('Live movie saved');return true;
+        await blob.stream().pipeTo(output,{signal:job.signal});
+        return saved();
       }catch(e){
         notify(e.name==='AbortError'?'Save cancelled':e.message);return false;
-      }finally{controller=null;refreshFilm();}
+      }finally{release();controller=null;refreshFilm();}
     }
     const job=controller=new AbortController();
     const {signal}=job;
@@ -124,7 +165,7 @@ function installCinema(){
     let out,canvas;
     try{
       // Request the destination while the hardware key still has activation.
-      const opening=openCinemaOutput(toDisk);
+      const opening=openCinemaOutput(toDisk,globalThis,includeScore);
       refreshFilm();
       out=await opening;
       signal.throwIfAborted();
@@ -133,7 +174,7 @@ function installCinema(){
       const visual=await createCarbonStageArt(canvas,binary);
       visual.resize({width:1920,height:1080});
       const info=await renderCarbonFilm({
-        clock,take,score:take.sync.cinema.score,write:out.write,patch:out.patch,signal,
+        clock,take,includeScore,score:take.sync.cinema.score,write:out.write,patch:out.patch,signal,
         paint(i,sample){
           const shot=scene(reader(sample));
           visual.draw(shot.sample,shot.params,shot.reduced,shot);
@@ -149,8 +190,8 @@ function installCinema(){
       detail='Finalizing movie…';refreshFilm();
       const result=await out.finish();
       if(result.blob)download(result.blob,result.name,result.remove);
-      last={...info,bytes:result.bytes,storage:out.mode};
-      detail=(toDisk?'Saved':'Exported')+' · '+info.frames+' frames · '+(result.bytes/1048576).toFixed(1)+' MiB';
+      last={...info,bytes:result.bytes,storage:out.mode,includeScore};
+      detail=edition+' · '+(toDisk?'Saved':'Download requested')+' · '+info.frames+' frames · '+(result.bytes/1048576).toFixed(1)+' MiB';
       notify(detail);
       return true;
     }catch(e){
@@ -169,8 +210,10 @@ function installCinema(){
     if(!controller||detail==='Finalizing movie…')return false;
     controller.abort();return true;
   }
-  return {arm,prepare,toggle,abortLive,dispose,finishLive,stopping,
+  return {arm,prepare,toggle,abortLive,protectAudio,dispose,finishLive,stopping,
+    get tape(){return tape;},
     pcm:hasLive?(...args)=>capture?.pcm(...args):undefined,
     get backlog(){return capture?.backlog??0;},
+    get monitoring(){return !stillMovie&&this.running;},
     get running(){return !!tape&&capture?.read().status==='recording';},observe,disarm,set,read:status,update,movie,cancel,shot:value=>scene?.(value)};
 }

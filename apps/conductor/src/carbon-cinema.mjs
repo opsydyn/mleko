@@ -37,6 +37,39 @@ export function createCinemaTape(engine,rate,grids){
     for(const name of targets)out[index++]=params[name]==null?-1:unit(params[name]);
     count++;
   }
+  // Checkpoints use device-frame times. The final worklet clock map is
+  // applied only after recovery or STOP, never as individual chunks arrive.
+  function journal(from=0){
+    if(!Number.isSafeInteger(from)||from<0)throw RangeError('Invalid scene journal cursor');
+    const rows=[];
+    for(let n=from;n<count;n++){
+      const i=n%capacity*stride;
+      rows.push(...pages[Math.floor(n/capacity)].subarray(i,i+stride));
+    }
+    return rows;
+  }
+  function restoreJournal(rows){
+    const invalid=()=>{throw Error('Invalid scene journal');};
+    if(!(Array.isArray(rows)||rows instanceof Float64Array)||rows.length%stride)invalid();
+    for(let i=0;i<rows.length;i+=stride){
+      if(!Number.isSafeInteger(rows[i])||rows[i]<0||(i&&rows[i]<=rows[i-stride])||
+        !Number.isFinite(rows[i+1])||rows[i+1]<0||rows[i+1]>1e6||
+        !Number.isInteger(rows[i+2])||rows[i+2]<0||rows[i+2]>15||
+        (rows[i+3]!==0&&rows[i+3]!==1))invalid();
+      for(let j=4;j<stride;j++){
+        const x=rows[i+j];
+        if(!(Number.isFinite(x)&&x>=0&&x<=1)&&!(j>=13&&x===-1))invalid();
+      }
+    }
+    const width=capacity*stride;
+    pages.length=0;
+    for(let i=0;i<rows.length;i+=width){
+      const page=new Float64Array(width);
+      page.set(rows.slice(i,i+width));
+      pages.push(page);
+    }
+    count=rows.length/stride;
+  }
   // Reuse the sealed scene sampler with a sliding two-row view. Its grids
   // stay stable throughout the take, so the renderer can cache cue tracks.
   function liveScene(){
@@ -84,7 +117,7 @@ export function createCinemaTape(engine,rate,grids){
     pages.length=0;
     return {rows:out.subarray(0,end),grids:tracks};
   }
-  return {capture,finish,liveScene,grids:tracks,get count(){return count;}};
+  return {capture,journal,restoreJournal,finish,liveScene,grids:tracks,get count(){return count;}};
 }
 
 // Rehydrate the two archived section maps in beat units. Editing the score

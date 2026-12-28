@@ -6,7 +6,9 @@ import { Effect, Scheduler, Schema } from "effect";
 
 type Action = "record"|"stop"|"play"|"wav"|"save"|"restore"|"forget"|"export"|"open";
 export interface TakePort {
+  safety?:{key:(name:string)=>void};
   read():{
+    safety?:{mute:boolean;still:boolean;archive:boolean;recoveries:number;locked:boolean};
     status:"idle"|"starting"|"recording"|"stopping"|"ready"|"error";
     paired?:boolean; linked?:boolean; format?:string;
     seconds:number; sampleRate:number; hasTake:boolean; playing:boolean;
@@ -130,7 +132,7 @@ export function mountTake(port:TakePort){
       if(state.files)contents.push(state.files===1?"1 local audio file":state.files+" local audio files");
       if(state.hasTake)contents.push(state.paired?"the stereo take with its recorded score and clock":"the recorded WAV");
       const last=contents.pop();
-      text(byId("takeContents"),"Includes "+contents.join(", ")+" and "+last+". Sessions reopen paused.");
+      text(byId("takeContents"),"Includes "+contents.join(", ")+" and "+last+". Sessions reopen paused."+(state.safety?" Finished MKV files must be saved separately.":""));
       const slot=state.slot;
       if((slot?.saved??0)!==saved){
         saved=slot?.saved??0;
@@ -207,6 +209,32 @@ export function mountTake(port:TakePort){
 
     // Keep the browser's user activation for starting audio and requesting a download.
     const scheduler=new Scheduler.MixedScheduler("sync");
+    for(const slot of document.querySelectorAll<HTMLElement>("[data-safe-key]")){
+      const id=slot.dataset.safeKey!;
+      const props=()=>{
+        const s=state.safety!;
+        const lib=id==="safeLibrary",mute=id==="safeMute",motion=id==="safeMotion";
+        const on=lib?s.recoveries>0:mute?s.mute:motion?s.still:s.archive;
+        const legend=lib?(on?"Takes "+s.recoveries:"Recovery"):mute?"Mute Out":motion?(on?"Still":"Full"):(on?"Archive":"Public");
+        const label=lib?"Open take recovery and storage":mute?"Mute listening outputs only":motion?"Still picture for next movie":"Include source score in movie";
+        const hint=lib?"Recover recordings and manage local storage":mute?"Mute main and cue outputs. Recording continues.":
+          motion?"Toggle full motion and a stationary movie before REC":"Public saves picture and stereo. Archive includes the score and comments.";
+        return {shape:"Key" as const,legend,label,hint,ring:mute?red:motion?blue:lib?mint:"#ffbf70",on:lib?undefined:on,lit:on,
+          disabled:motion?s.locked:!lib&&!mute&&state.busy};
+      };
+      let previous=props();
+      const mounted=yield* BrowserHost.mountEffect(PushButton,previous,slot,{
+        key:"safeguard-"+id,head:false,onEmit:e=>{if(e._tag==="Pressed")port.safety?.key(id);}
+      }).pipe(Effect.provideService(Scheduler.Scheduler,scheduler));
+      slot.querySelector("button")!.id=id;
+      updates.push(()=>{
+        const next=props();
+        if(next.legend!==previous.legend||next.lit!==previous.lit||next.disabled!==previous.disabled){
+          mounted.setProps(next);
+          previous=next;
+        }
+      });
+    }
     for(const id of ["record","stop","play","wav","session"] as const){
       const slot=document.createElement("div");
       slot.className="hw takeKey";
@@ -216,7 +244,7 @@ export function mountTake(port:TakePort){
         const common={shape:"Key" as const,ring:mint,lit:false,disabled:false};
         const narrow=compact.matches;
         switch(id){
-          case "record":return {...common,label:"Record stereo main",legend:narrow?"":"REC",icon:"record" as const,
+          case "record":return {...common,label:state.safety?"Record stereo main and armed linked tracks":"Record stereo main",legend:narrow?"":"REC",icon:"record" as const,
             ring:red,ink:red,lit:capturing(),on:capturing(),disabled:busy()||state.playing,
             hint:"Record 24-bit stereo before headphone routing · Duration depends on available storage"};
           case "stop":return {...common,label:"Stop recording or replay",legend:narrow?"":"STOP",
@@ -236,7 +264,7 @@ export function mountTake(port:TakePort){
           if(e._tag!=="Pressed")return;
           if(id==="session"){show();return;}
           if(id==="record"&&state.hasTake){
-            confirm("Record a new take?","Download the previous WAV first if you want to keep it. A new take will replace it.",
+            confirm("Record a new take?",state.safety?"A new take replaces the loaded stereo, performance data and movie. Save the finished MKV separately and export a session to keep your source tracks.":"Download the previous WAV first if you want to keep it. A new take will replace it.",
               "Record",()=>void act("record"));
           }else void act(id);
         }

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {openCinemaOutput} from '../src/carbon-movie.mjs';
+import {openCinemaOutput,cleanCinemaCache} from '../src/carbon-movie.mjs';
 
 const bytes=(...values)=>Uint8Array.of(...values);
 const read=async blob=>new Uint8Array(await blob.arrayBuffer());
@@ -149,10 +149,24 @@ test('Quota denial during private file creation and writes never falls back to m
       await out.write(bytes(1,2,3));
       await out.finish();
     },{name:'QuotaExceededError'});
+    assert.equal(state.files.size,0,'Quota errors must release the spool before propagating');
     await out?.abort();
     assert.equal(state.files.size,0);
     assert.deepEqual(state.visible,bytes(99));
     assert(!state.actions.includes('picker'));
+  }
+});
+
+test('Audience exports use a distinct name on disk and in downloads',async()=>{
+  for(const direct of [true,false]){
+    const {state,env}=storage();
+    const out=await openCinemaOutput(direct,env,false);
+    await out.write(bytes(1,2,3));
+    const result=await out.finish();
+    if(direct)assert.equal(state.options.suggestedName,result.name);
+    assert.equal(result.name,'Conductor-Cinema-Audience.mkv');
+    await result.remove();
+    assert.equal(state.files.size,0);
   }
 });
 
@@ -200,4 +214,61 @@ test('Truncated or unreadable private movies are rejected and released after wri
     assert(!state.actions.includes('abort'));
     assert.equal(state.files.size,0);
   }
+});
+
+test('Safeguard cache cleanup respects another performer, pinned downloads, version boundaries and unrelated files',async()=>{
+  const active=new Set(),files=new Map(),lease='mleko-cinema/';
+  const id='04507c0b-f9a2-4c72-947a-a74052893240';
+  const entry='cache-v1-'+id;
+  const dir={
+    entries(){return files.entries();},
+    async removeEntry(name){assert(active.has(lease+name));files.delete(name);},
+    async getFileHandle(name){
+      assert.equal(name,entry);
+      assert(active.has(lease+name),'lock before publication');
+      const body=[];
+      const file={
+        kind:'file',getFile:async()=>new Blob(body),
+        async createWritable(){return {
+          write:async b=>body.push(b),close:async()=>{},abort:async()=>{}
+        };}
+      };
+      files.set(name,file);
+      return file;
+    }
+  };
+  const locks={
+    async request(name,options,visit){
+      assert.deepEqual(options,{mode:'exclusive',ifAvailable:true});
+      if(active.has(name))return visit(null);
+      active.add(name);
+      try{return await visit({name});}finally{active.delete(name);}
+    }
+  };
+  const root={async getDirectoryHandle(name){assert.equal(name,'mleko-cinema');return dir;}};
+  const env={crypto:{randomUUID:()=>id},navigator:{locks,storage:{getDirectory:async()=>root}}};
+  const unrelated=['movie-'+id,'cache-v2-'+id,'cache-v1-not-a-uuid','private-take.mkv'];
+  for(const name of unrelated)files.set(name,{kind:'file'});
+  const folder='cache-v1-'+id.slice(0,-1)+'1';
+  files.set(folder,{kind:'directory'});
+  const abandoned='cache-v1-'+id.slice(0,-1)+'2';
+  files.set(abandoned,{kind:'file',getFile:async()=>({size:2**32+11})});
+  const out=await openCinemaOutput(false,env);
+  assert.equal(await cleanCinemaCache(env),2**32+11);
+  assert(!files.has(abandoned)&&files.has(entry));
+  await out.write(bytes(1,2,3));
+  const pinned=await out.finish();
+  assert.equal(await cleanCinemaCache(env),0);
+  assert(files.has(entry));
+  assert.deepEqual(await read(pinned.blob),bytes(1,2,3));
+  await pinned.remove();
+  assert(!active.size);
+  assert.deepEqual([...files.keys()],[...unrelated,folder]);
+  // A new document must be able to clear a spool after its owner exits.
+  files.set(entry,{kind:'file',getFile:async()=>({size:1024})});
+  assert.equal(await cleanCinemaCache(env),1024);
+  assert(!files.has(entry));
+  await assert.rejects(cleanCinemaCache({}),/Web Locks/);
+  root.getDirectoryHandle=async()=>{throw new DOMException('None','NotFoundError');};
+  assert.equal(await cleanCinemaCache(env),0);
 });

@@ -139,6 +139,8 @@ def capture(page, options, report, movie, wav):
     report['encodedPerAudioSecondBeforeStop'] = live['beforeStop'] * final['sampleRate'] / live['samplesBeforeStop']
     if options.photo:
         page.screenshot(path=options.photo, full_page=True)
+    if page.locator('#safeShare').count() and not js("mleko.take.read().safety.archive"):
+        page.click('#safeShare')
     if options.disk:
         page.click('[data-trace-key="disk"] button')
         wait('() => window.liveFile && !mleko.take.read().busy', timeout=60000)
