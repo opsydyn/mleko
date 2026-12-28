@@ -202,6 +202,7 @@ export function installScoreAssist({read,replace,current}){
     local:'ink trim tempo origin',carbon:'master cycle',lock:'to pitch offset enabled',
     pace:'speed',phrase:'length search confidence enabled',pair:'weight',cue:'at',
     harmony:'mode limit confidence change enabled',key:'at value',
+    relay:'mode at window fade',
     transition:'to anticipate duration arrive harmony tension bass resolve enabled',
     timbre:'formants bass transients enabled',stem:'gain motion depth mute solo',
     sidechain:'by depth',counterpoint:'enabled',scene:'fade vocals drums bass harmony',
@@ -228,6 +229,7 @@ export function installScoreAssist({read,replace,current}){
     if(prev===':'){
       if((cmd==='scene'||cmd==='arrange')&&roles.includes(field))
         return [...decks,'both','rest',...(cmd==='arrange'?['auto','focus','other','scene']:[])];
+      if(cmd==='relay'&&field==='mode')return ['auto','space','impact','blend','fixed'];
       if(field==='by'||field==='to')return cmd==='sidechain'?decks:decks.filter(d=>d!==arg);
       const options={
         ink:['ice','peach','cream','rose','gold','lime','orange'],tempo:['auto'],origin:['auto'],
@@ -241,6 +243,7 @@ export function installScoreAssist({read,replace,current}){
     if(prev==='('){
       if(['duck','echo','cue','stem','key','sidechain','transition','lock'].includes(cmd))return decks;
       if(cmd==='pair')return sections;
+      if(cmd==='relay')return roles;
       if(cmd==='arrange')return ['flow',...sections];
     }
     if(cmd && Object.hasOwn(parameters,cmd)){
@@ -265,6 +268,7 @@ export function installScoreAssist({read,replace,current}){
       scene:'(0beat, fade: 0.5beat, vocals: '+a+', drums: '+b+', bass: '+a+', harmony: '+b+')',
       counterpoint:'(enabled: true)',conduct:'(every: 2beat, fade: 0.5beat, confidence: 0.65, enabled: true)',
       arrange:'(drop, priority: 1, vocals: other, drums: focus, bass: focus, harmony: auto)',
+      relay:'('+(roles.find((_,i)=>!syntax.relays[i])??'vocals')+', mode: auto, at: 0beat, window: 2beat, fade: 1beat)',
       transition:'('+a+', to: '+b+') { anticipate: 32beat duration: 8beat arrive: drop harmony: compatible tension: gradual bass: exchange resolve: native_key }',
       source:' '+a+' : Deck = local(ink: ice, trim: 1)',carbon:'(master: '+a+', cycle: 16beat) { }',
       local:'(ink: ice, trim: 1)',score:' "Carbon" { }'

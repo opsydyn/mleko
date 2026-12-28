@@ -33,7 +33,7 @@ function snapshot(row){
     const h=r.handoff??bridgePreview;
     return {...evaluate(r.timeA,r.timeB,r.playA,r.playB,r.rateA,r.rateB,h?{handoff:h}:r),
       harmony:transport.performanceKeys(r.harmony??keyPreview),handoff:h,
-      stems:transport.stemSignals(r.timeA,r.timeB,r.playA,r.playB,r)};
+      stems:transport.stemSignals(r.timeA,r.timeB,r.playA,r.playB,h?.relay?{handoff:h}:r)};
   }
   const a=transport.state(0),b=transport.state(1);
   return evaluate(a.time,b.time,a.playing,b.playing,a.rate,b.rate);
@@ -387,6 +387,7 @@ function draw(){
   const master=frame.handoff?.leader??plan.master;
   if(matched){
     drawPhase(frame,row);
+    if(!frame.handoff)$('paths').classList.remove('relayChart');
     if(frame.handoff)showHandoff(frame.handoff,row);
     else if(plan.phrase)showMatches(frame,row);
     if(plan.counterpoint)drawScenes(frame,row);
@@ -415,7 +416,7 @@ function draw(){
   hardware?.balance();
   hardware?.frame(reduced);
   const amount=round(frame.mix*100);
-  $('mix').setAttribute('aria-valuetext',(plan.counterpoint?.enabled?'Balance ':'Fader ')+amount+'% toward B');
+  $('mix').setAttribute('aria-valuetext',(plan.counterpoint?.enabled||frame.handoff?.relay?'Balance ':'Fader ')+amount+'% toward B');
   const steps=$('steps').children;
   const before=(master?frame.b:frame.a).beat<0;
   const label=before ? plan.cycle+(plan.cycle===1?' beat':' beats') : 'Beat '+pad(floor(frame.cycleBeat)+1)+' / '+pad(plan.cycle);
@@ -504,7 +505,11 @@ for(let i=0;i<2;i++){
 }
 $('edit').onclick=editor.open;
 $('motion').onclick=()=>{reduced=!reduced;change();};
-$('studio').addEventListener('close',refresh);
+$('studio').addEventListener('beforetoggle',e=>transport.editReserve?.(e.newState==='open'));
+$('studio').addEventListener('close',()=>{transport.editReserve?.(false);refresh();});
+$('ce-code').addEventListener('beforeinput',e=>{
+  if(e.inputType==='insertFromPaste' || e.data?.length>512)transport.editReserve?.(true);
+});
 $('together').onclick=()=>toggle();
 function mix(value){
   manual=value;

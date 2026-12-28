@@ -18,9 +18,10 @@ function buildScenes(){
   const lock=$('sceneLock'), on=!!cp?.enabled;
   lock.hidden=rack.hidden=!present;
   document.body.classList.toggle('counterpoint',present);
-  $('auto').lastChild.nodeValue=on?'Auto balance':'Auto mix';
-  $('auto').title=on?'Centre both deck levels (M)':'Follow the crossfader curve in the score';
-  $('mix').setAttribute('aria-label',on?'Balance decks A and B':'Crossfader from A to B');
+  const balance=on||!!(plan.relay && engine.carbon.handoff.ready(plan));
+  $('auto').lastChild.nodeValue=balance?'Auto balance':'Auto mix';
+  $('auto').title=balance?'Centre both deck levels (M)':'Follow the crossfader curve in the score';
+  $('mix').setAttribute('aria-label',balance?'Balance decks A and B':'Crossfader from A to B');
   sceneView=conductView=undefined;
   rack.classList.remove('conducting');
   rack.replaceChildren();

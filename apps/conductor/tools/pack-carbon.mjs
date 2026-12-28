@@ -44,10 +44,10 @@ const extraStyles=['rehearsal','patch','scene-tools','assist','selector'].map(na
 const track = JSON.parse(text('assets/track.json'));
 const wasm = readFileSync('dist/mleko.wasm');
 const engine = await makeEngine(wasm,track);
-for(const name of ['Carbon','Lock','Phrase','Harmony','Handoff','Timbre','Stems','Counterpoint','Conductor']){
+for(const name of ['Carbon','Lock','Phrase','Harmony','Handoff','Timbre','Stems','Counterpoint','Conductor','Relay']){
 const matched=name!=='Carbon';
-const hardware=name==='Conductor';
-const source=text(name+'.mleko');
+const hardware=name==='Conductor'||name==='Relay';
+const source=text((name==='Relay'?'StemRelay':name)+'.mleko');
 const plan = engine.compile(source);
 if(!plan.ok || plan.kind!=='carbon') throw Error(plan.message ?? 'Missing Carbon score');
 const parts={

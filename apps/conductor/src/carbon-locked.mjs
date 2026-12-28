@@ -12,7 +12,9 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
   // Editing a whole score can block a browser's UI thread for over a
   // second. Keep more rendered PCM in reserve while auditioning. Stem,
   // mix and timbre changes rewrite the scheduled gains immediately.
-  const fade=.008, tile=16, horizon=borrowed?2.6:1.40;
+  const fade=.008, tile=16;
+  let editing=false;
+  const horizon=()=>borrowed||editing?2.6:1.40;
   const decks=borrowed?.decks??Array.from({length:2},()=>({
     grid:null,duration:0,stretch:null,playing:false,time:0,speed:1,tune:0,loop:false,ticket:0
   }));
@@ -85,7 +87,7 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
   function makeVoice(start,d){
     const v=output.voice(start,fade);
     if(d.meter)v.output.connect(d.meter.split);
-    if(engine.carbon.handoff?.ready(plan)&&plan.transition.bass==='exchange'){
+    if(engine.carbon.handoff?.ready(plan)&&!plan.relay&&plan.transition.bass==='exchange'){
       const low=context.createBiquadFilter();
       low.type='lowshelf';
       low.frequency.value=135;
@@ -146,6 +148,11 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     if(!plan.stems)return;
     const levels=[...(pa && decks[0].split?.at(ta)||[0,0,0,0]),
                   ...(pb && decks[1].split?.at(tb)||[0,0,0,0])];
+    const relay=row?.handoff?.relay;
+    if(relay){
+      const {gains,lights,weights}=engine.carbon.relayFrame(plan,levels,relay.schedule,relay.beat);
+      return {levels,gains,lights,relay:{...relay,weights}};
+    }
     // Use the leader's actual source position. This keeps the arrangement
     // on the same grid as the visuals through seeks, loops and tempo drift.
     const beat=plan.counterpoint?.enabled ? decks[plan.master].grid?.beatAt(plan.master?tb:ta)??0 : 0;
@@ -353,7 +360,14 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     retire(now,true);
     launch(now+lead());
   }
-  function refill(target){
+  // A long source replacement may block the browser while it lays out
+  // the syntax layer. Top up on entry and before bulk input. Keep each
+  // synchronous burst bounded. Extra audio drains on closing the editor.
+  function editReserve(open){
+    editing=open;
+    if(open && run && !disposed)refill(horizon(),true);
+  }
+  function refill(target,burst=false){
     const began=current();
     const due=()=>run.start+run.next/fps;
     if(!run.ended && due()-began<.012)return false;
@@ -369,13 +383,14 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
       blocks++;
       // Catch up after jitter, then yield to gestures and file analysis.
       // Both the iteration count and available audio reserve bound work.
-      if(blocks>=4 || (due()-current()>.48 && (blocks>=2 || current()-began>.009)))break;
+      if(blocks>=4 || (due()-current()>.48 &&
+         (burst ? current()-began>.080 : blocks>=2 || current()-began>.009)))break;
     }
     return true;
   }
   function pump(){
     if(!run || disposed)return;
-    if(!refill(horizon))return recover(current());
+    if(!refill(horizon()))return recover(current());
     const now=current(),index=Math.floor((now-run.start)*fps);
     const trim=Math.min(index-2-run.base,run.rows.length-2);
     if(trim>0){run.rows.splice(0,trim);run.base+=trim;}
@@ -494,10 +509,11 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
   function fingerprint(score){
     let value=fingerprints.get(score);
     if(!value){
-      const {decks,keys,routes,reactions,title,stems,counterpoint,conduct,...clock}=score;
+      const {decks,keys,routes,reactions,title,stems,counterpoint,conduct,relay,...clock}=score;
       value={
         audio:JSON.stringify([clock,!!stems,decks.map(d=>[d.tempo,d.origin]),
           routes.filter(r=>r.kind==='echo').map(r=>[r.target,r.delay])]),
+        relay:JSON.stringify(relay),
         parts:JSON.stringify([stems,counterpoint,conduct]),
         mix:JSON.stringify([keys,routes,reactions,decks,counterpoint?.enabled,title])
       };
@@ -507,6 +523,24 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
   }
   function configure(next,grids){
     const old=fingerprint(plan),updated=fingerprint(next);
+    const replan=old.audio===updated.audio && old.relay!==updated.relay;
+    if(replan && plan.relay && next.relay && run?.clock.replan){
+      plan=next;
+      run.clock.replan(plan,run.rows);
+      refreshParts();
+      refresh();
+      onChange();
+      return;
+    }
+    if(replan){
+      // Editing only a lane must not lose a matched pair once its start
+      // has passed. Re-evaluate that overlap on the same source clocks.
+      replace(()=>{
+        plan=next;
+        if(resume)resume={...resume,relay:undefined};
+      });
+      return;
+    }
     if(old.audio===updated.audio){
       plan=next;
       if(plan.stems && old.parts!==updated.parts)refreshParts();
@@ -643,7 +677,7 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     const copies=decks.map((d,i)=>({...d,grid:grids[i],meter:undefined,playing:false,ticket:0}));
     return createLockedTransport(context,frame,()=>{},engine,{decks:copies,output,plan:score});
   }
-  return {play,pause,dispose,seek,nudge,audition,restartPair,cuePair,cueHandoff,load,setParts,stemSignals,configure,setLoop,setRate,setTune,performanceKeys,trimDeck,refresh,state,rowAt,preview,forecast,pump,enableMeters,levels,
+  return {play,pause,dispose,seek,nudge,editReserve,audition,restartPair,cuePair,cueHandoff,load,setParts,stemSignals,configure,setLoop,setRate,setTune,performanceKeys,trimDeck,refresh,state,rowAt,preview,forecast,pump,enableMeters,levels,
     get stats(){
       return {misses,rendered,launches,queued:run?.rows.length||0,peakQueue,
         leadMs:run?Math.max(0,(run.start+run.next/fps-current())*1000):0,

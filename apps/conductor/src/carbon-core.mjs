@@ -3,8 +3,11 @@
 export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmonic, handoff) {
   const source = reserve(Uint8Array, 16384);
   const text = reserve(Uint8Array, 512);
-  const wire = reserve(Float64Array, 1062);
-  const state = reserve(Float64Array, 19);
+  const wire = reserve(Float64Array, 1079);
+  const state = reserve(Float64Array, 21);
+  const relayModes = ['', 'auto','space','impact','blend','fixed'];
+  const timelines = new WeakMap();
+  let measurements;
   const evidence = reserve(Float64Array, 20);
   const output = reserve(Float64Array, 28);
   const encoder = new TextEncoder(), decoder = new TextDecoder();
@@ -34,7 +37,7 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
     if (error) return fail(label,decoder.decode(bytes.subarray(0,error-1)).length);
     // Successful compiles clear the extension tags of shorter records.
     // Keep a private copy of just the occupied part of the wire.
-    const length=wire.view[1033]?1062:wire.view[934]?937+6*wire.view[936]:wire.view[869]?934:wire.view[864]?869:wire.view[852]?864:wire.view[654]?660+3*wire.view[659]:
+    const length=wire.view[1062]?1079:wire.view[1033]?1062:wire.view[934]?937+6*wire.view[936]:wire.view[869]?934:wire.view[864]?869:wire.view[852]?864:wire.view[654]?660+3*wire.view[659]:
       wire.view[62]?462+3*wire.view[63]:328+2*wire.view[60];
     const data = wire.view.slice(0,length);
     if (data[0]!==1) throw Error('Unsupported Carbon record');
@@ -86,6 +89,10 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
       onTension:Object.freeze(data[860]<0?{}:{scatter:data[860],pull:data[861]}),
       onResolve:Object.freeze(data[862]<0?{}:{flash:data[862],merge:data[863]})
     }):undefined;
+    const relay=data[1062]?Object.freeze(roles.map((role,i)=>{
+      const k=1063+4*i;
+      return Object.freeze({role,mode:relayModes[data[k]],at:data[k+1],window:data[k+2],fade:data[k+3]});
+    })):undefined;
     const timbre=data[864]?Object.freeze({
       formants:data[865],bass:data[866],transients:data[867],enabled:data[868]===1
     }):undefined;
@@ -113,7 +120,7 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
       rows.forEach(Object.freeze);
       Object.freeze(rows);
     }
-    const plan = Object.freeze({ok:true,kind:'carbon',title:label,decks,master,cycle,keys,routes,reactions,lock,pace,phrase,harmony,transition,timbre,stems,counterpoint,conduct:conductor});
+    const plan = Object.freeze({ok:true,kind:'carbon',title:label,decks,master,cycle,keys,routes,reactions,lock,pace,phrase,harmony,transition,timbre,stems,counterpoint,conduct:conductor,...(relay?{relay}:{})});
     records.set(plan,data);
     installed=data;
     return plan;
@@ -210,6 +217,35 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
     if(written===28)result.scene={index:v[16],previous:v[17],beat:v[18],progress:v[19],weights:Array.from(v.subarray(20,28))};
     return result;
   }
+  // The plan and the two recordings determine a transfer once, when a
+  // phrase pair is selected. The audio clock never scans the tracks per tick.
+  function relayPlan(plan,levels){
+    if(!plan.relay || levels?.length!==(plan.transition.duration*8+1)*8)
+      throw RangeError('Expected eight stem readings at every eighth of a beat');
+    measurements??=reserve(Float64Array,8*(64*8+1));
+    const length=install(plan);
+    measurements.view.set(levels);
+    if(wasm.mleko_carbon_relay_plan(wire.ptr,length,measurements.ptr,levels.length,output.ptr,output.size)!==16)
+      throw RangeError('Invalid relay rule or evidence');
+    const raw=output.view.slice(0,16);
+    const schedule=Object.freeze(plan.relay.map(({role,mode,at},i)=>Object.freeze({
+      role,mode,at,start:raw[4*i],fade:raw[4*i+1],curve:relayModes[raw[4*i+2]],score:raw[4*i+3]
+    })));
+    timelines.set(schedule,raw);
+    return schedule;
+  }
+  function relayFrame(plan,levels,schedule,beat){
+    const length=install(plan),raw=timelines.get(schedule);
+    if(!raw || levels?.length!==8 || !Number.isFinite(beat))
+      throw RangeError('Expected a checked stem relay and eight levels');
+    evidence.view.set(raw);
+    state.view.set(levels);
+    const n=wasm.mleko_carbon_relay_frame(wire.ptr,length,state.ptr,8,evidence.ptr,16,beat,output.ptr,output.size);
+    if(n!==24)throw RangeError('Invalid relay levels or transfer point');
+    const v=output.view;
+    return {gains:Array.from(v.subarray(0,8)),lights:Array.from(v.subarray(8,16)),
+      weights:Array.from(v.subarray(16,24))};
+  }
   function frame(input={},plan=current) {
     const length=install(plan);
     setDeck(0,input.a);
@@ -218,10 +254,17 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
     if(h&&(plan.counterpoint?.enabled||!plan.transition||(h.leader!==0&&h.leader!==1)||
         ![h.mix,h.tension,h.resolve].every(v=>Number.isFinite(v)&&v>=0&&v<=1)))
       throw RangeError('Invalid Carbon handoff state');
-    state.view[18]=h&&manual===-1?h.mix:manual;
+    const relay=h?.relay;
+    if(relay){
+      if(!plan.relay || !timelines.has(relay.schedule))throw RangeError('Invalid handoff schedule');
+      const w=relay.weights;
+      state.view[19]=Math.max(w[0],w[1],w[2],w[3]);
+      state.view[20]=Math.max(w[4],w[5],w[6],w[7]);
+    }
+    state.view[18]=h&&!relay&&manual===-1?h.mix:manual;
     // Route timeline and section automation to the active musical clock.
     if(h)wire.view[1]=h.leader;
-    const written=wasm.mleko_carbon_frame(wire.ptr,length,state.ptr,state.size,output.ptr,output.size);
+    const written=wasm.mleko_carbon_frame(wire.ptr,length,state.ptr,relay?21:19,output.ptr,output.size);
     if(h)wire.view[1]=plan.master;
     if (written!==16)
       throw RangeError('Invalid Carbon playhead or signal');
@@ -230,7 +273,7 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
     const frame={mix,gainA,gainB,wetA,wetB,delayA,delayB,pull,scatter,flash,phase,autoMix,duckA,duckB,
       cycleBeat,reaction};
     if(h){
-      frame.autoMix=h.mix;
+      if(!relay)frame.autoMix=h.mix;
       const {onTension,onResolve}=plan.transition;
       if(onTension.pull!==undefined){
         frame.pull+=(onTension.pull-pull)*h.tension;
@@ -243,5 +286,5 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
     }
     return frame;
   }
-  return Object.freeze({check,compile,frame,conduct,stemFrame,pace,align,arrangement,harmonic,handoff,get current(){return current;}});
+  return Object.freeze({check,compile,frame,conduct,stemFrame,relayPlan,relayFrame,pace,align,arrangement,harmonic,handoff,get current(){return current;}});
 }

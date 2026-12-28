@@ -243,6 +243,33 @@
             </select></label>
             <p class="ce-help" id="ce-handoff-hint"></p>
           </div>
+          <div class="ce-lock-bar">
+            <strong>Stem handoff</strong>
+            <button id="ce-handoff-relay">Add relay</button>
+          </div>
+          <div id="ce-handoff-relay-settings" hidden>
+            <div class="ce-fields">
+              <label>Part<select id="ce-handoff-relay-role">
+                <option value="vocals">Vocals</option>
+                <option value="drums">Drums</option>
+                <option value="bass">Bass</option>
+                <option value="harmony">Harmony</option>
+              </select></label>
+              <label>Mode<select id="ce-handoff-relay-mode">
+                <option value="auto">Auto</option>
+                <option value="space">Space</option>
+                <option value="impact">Impact</option>
+                <option value="blend">Blend</option>
+                <option value="fixed">Fixed</option>
+              </select></label>
+            </div>
+            <div class="ce-fields">
+              <label>Start · beats<input type="number" id="ce-handoff-relay-at" min="0" max="64" step="any"></label>
+              <label>Window ± beats<input type="number" id="ce-handoff-relay-window" min="0" max="64" step="any"></label>
+              <label>Fade · beats<input type="number" id="ce-handoff-relay-fade" min="0.125" max="64" step="any"></label>
+            </div>
+            <p class="ce-help" id="ce-handoff-relay-hint"></p>
+          </div>
           <div class="ce-effects">
             <div>
               <div class="ce-lock-bar">

@@ -47,6 +47,7 @@ function setField(el:HTMLInputElement|HTMLSelectElement,value:string){
 function* options(ctx:Controls,bank:Bank,parent:HTMLElement,id:string,title:string,ink:string){
   const row=group(parent,"bankOptions");
   node(row,"span","stLabel",title);
+  if(id==="handoff-bass")ctx.render.handoff.push(d=>mark(row,!!d.plan.relay));
   const keys=group(row,"bankKeys");
   const input=field(id) as HTMLSelectElement;
   for(const option of input.options){
@@ -209,6 +210,69 @@ function* markers(ctx:Controls,rack:HTMLElement,kind:"cue"|"key"){
     "A cue replaces automatic detection for that section on its deck. Beat 0 is the first beat."));
 }
 
+// The thin bar is the allowed search interval, the solid bar the written
+// fade. These are authoring limits. Actual choices belong to the transport.
+function* relayBank(ctx:Controls,parent:HTMLElement){
+  const frame=group(parent,"bankRelay");
+  const title=group(frame,"stLine");
+  heading(title,"Stem handoff");
+  const id="handoff-relay";
+  const role=field(id+"-role");
+  const controls=group(frame,"bankRelayControls");
+  const update=ctx.render.handoff;
+  const hint=node(frame,"p","stNote");
+  yield* ctx.key("handoff",title,id,"Add relay","ADD RELAY",mint,()=>button(id).click(),
+    undefined,()=>button(id).disabled,undefined,()=>{
+      const remove=!field(id+"-settings").hidden;
+      return {name:remove?"Remove stem relay":"Add stem relay",legend:remove?"REMOVE":"ADD RELAY",id};
+    });
+  update.push(d=>{
+    mark(controls,!d.plan.relay);
+    put(hint,d.plan.relay?field(id+"-hint").textContent??"":
+      button(id).disabled?"Declare all eight parts in Stems to enable a relay.":"Set a separate handoff time and fade for each part.");
+  });
+  const map=group(controls,"relayMap");
+  const header=group(map,"relayHeader");
+  node(header,"span","","Part");
+  const range=node(header,"span","relayRange");
+  node(header,"span","","Mode");
+  update.push(d=>put(range,"0  —  "+(d.plan.transition?.duration??0)+" beats"));
+  const accents=[violet,peach,mint,ice];
+  for(const [i,option] of Array.from((role as HTMLSelectElement).options).entries()){
+    const row=group(map,"relayRow"),ink=accents[i];
+    row.style.setProperty("--part",ink);
+    const part=option.value;
+    yield* ctx.key("handoff",row,id+"-role-"+part,"Edit "+part+" handoff",option.text.toUpperCase(),ink,
+      ()=>setField(role,part),()=>role.value===part);
+    const track=group(row,"relayTrack");
+    const search=node(track,"i","relaySearch"),fade=node(track,"i","relayFade");
+    const policy=node(row,"span","relayCaption");
+    let last="";
+    update.push(d=>{
+      const lane=d.plan.relay?.[i],duration=d.plan.transition?.duration;
+      if(!lane||!duration)return;
+      const selected=role.value===part;
+      const key=[lane.at,lane.window,lane.fade,lane.mode,duration,selected].join("/");
+      if(key===last)return;
+      last=key;
+      row.classList.toggle("selected",selected);
+      const pct=(value:number)=>value/duration*100+"%";
+      const first=Math.max(0,lane.at-lane.window),end=Math.min(duration-lane.fade,lane.at+lane.window);
+      mark(search,lane.mode==="fixed"||first===end);
+      search.style.left=pct(first);search.style.width=pct(end-first);
+      fade.style.left=pct(lane.at);fade.style.width=pct(lane.fade);
+      track.title="Beat "+lane.at+" · Fade "+lane.fade+" beats"+
+        (lane.mode==="fixed"?"":" · Search "+first+" to "+Number(end.toFixed(8)));
+      put(policy,lane.mode);
+    });
+  }
+  yield* options(ctx,"handoff",controls,id+"-mode","Mode",mint);
+  const dials=group(controls,"stKnobRow bankTriple");
+  yield* ctx.dial("handoff",dials,id+"-at","Start",0,ice);
+  yield* ctx.dial("handoff",dials,id+"-window","± Range",2,violet);
+  yield* ctx.dial("handoff",dials,id+"-fade","Fade",1,mint);
+}
+
 export function mountBanks(ctx:Controls){
   return Effect.gen(function*(){
     const {rack,render,dial,move}=ctx;
@@ -268,6 +332,7 @@ export function mountBanks(ctx:Controls){
     yield* dial("handoff",timing,"handoff-anticipate","Lookahead",32,ice);
     move(timing,document.querySelector<HTMLElement>("#ce-handoff-settings .ce-arc")!);
     yield* dial("handoff",timing,"handoff-duration","Duration",16,peach);
+    yield* relayBank(ctx,handoff);
     for(const [id,title,ink] of [
       ["arrive","Arrival",peach],["harmony","Harmony",gold],["tension","Curve",violet],
       ["bass","Bass",mint],["resolve","Resolve",ice]

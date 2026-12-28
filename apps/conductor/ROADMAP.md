@@ -7,8 +7,8 @@ Conductor is an independent prototype. These milestones describe the standalone 
 | 1 | Finish the Effect Knobs conversion for Phrases, Harmony and Handoff. | Implemented in Console |
 | 2 | Complete graphical routing, draft audition and score editing. | Implemented in Patchbay |
 | 3 | Harden real-time audio scheduling and memory management. | Implemented in the standalone browser player |
-| 4 | Implement adaptive stem-aware handoff. | Next |
-| 5 | Add hot cues, beat loops, monitoring and professional metering. | Planned |
+| 4 | Implement adaptive stem-aware handoff. | Implemented in Stem Relay |
+| 5 | Add hot cues, beat loops, monitoring and professional metering. | Next |
 | 6 | Introduce session persistence and performance recording. | Planned |
 | 7 | Unify Conductor with the visual instrument and patching engine. | Planned |
 | 8 | Add MIDI, OSC and desktop audio integration. | Planned |
@@ -26,4 +26,8 @@ Conductor is an independent prototype. These milestones describe the standalone 
 
 The hardware selector is adopted. Both decks now stage live changes before fading, refill a bounded queue and reuse ended buffers. Draft-only stems are released on close. Each deck limits import work and stores three stem estimates plus the original recording.
 
-The [comparison report](evidence/ConductorRealtime.html) covers browser playback, offline audio checks and memory. The [test instructions](README.md#diagnostics-and-reproduction) include the repeatable interruption and cancellation tests. Physical hardware testing remains deferred to phase 9.
+The [comparison report](evidence/ConductorRealtime.html) covers browser playback, offline audio checks and memory. The [test script](verify-realtime.sh) include the repeatable interruption and cancellation tests. Physical hardware testing remains deferred to phase 9.
+
+## Phase 4 verification
+
+[Stem Relay](StemRelay.mleko) uses four typed policies to transfer vocals, drums, bass and harmony. The [test instructions](README.md#rebuild-and-verify) cover both lead directions, rendered reference signals, local file changes, the hardware editor and legacy mix compatibility.

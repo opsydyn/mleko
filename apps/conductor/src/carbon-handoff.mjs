@@ -58,12 +58,35 @@ export function createCarbonHandoff(wasm,reserve,refreshViews){
     return Object.freeze(candidates.sort((a,b)=>b.score-a.score||a.leader-b.leader||a.follower-b.follower));
   }
 
+  // Align the evidence on the actual two source clocks, including each
+  // tempo map, the chosen cue displacement and the lock offset. Blood
+  // alone decides which windows, directions and fade shapes to use.
+  function relayFor(core,plan,tracks,pair){
+    if(!pair || !plan.relay || !tracks.every(d=>d.split?.at))return;
+    const readings=new Float64Array((plan.transition.duration*8+1)*8);
+    for(let i=0;i<2;i++){
+      const {grid,split}=tracks[i];
+      const start=pair.start+(i===plan.transition.to?pair.shift:0);
+      for(let j=0;j<=plan.transition.duration*8;j++){
+        const t=grid.secondsAt(start+j/8);
+        readings.set(split.at(t),j*8+i*4);
+      }
+    }
+    return core.relayPlan(plan,readings);
+  }
+
   function clock(core,plan,tracks,resume){
     buffers();
     const decks=tracks.map(d=>({...d})),[a,b]=decks;
     const rule=plan.transition,{from,to,duration}=rule,m=decks[from],f=decks[to];
     const flags=Number(rule.tension==='gradual')+2*Number(rule.resolve==='native_key')+4*Number(rule.bass==='exchange');
     let options=resume?.options??rank(core,plan,decks),pair=options[0];
+    let schedule=resume?.relay?.schedule??relayFor(core,plan,decks,pair);
+    function relayAt(beat){
+      const {weights}=core.relayFrame(plan,silence,schedule,beat);
+      return {schedule,beat,weights};
+    }
+    const silence=new Float64Array(8);
     // Check on the first row where a new cue enters the horizon, even
     // when duration equals anticipation and the scan never hits beat zero.
     function review(now){
@@ -89,7 +112,10 @@ export function createCarbonHandoff(wasm,reserve,refreshViews){
       if(!pair&&x>=retry){
         options=rank(core,plan,decks,Math.min(.08,dt*8));
         pair=options[0];retry=review(x);
-        if(pair)shift=pair.shift;
+        if(pair){
+          shift=pair.shift;
+          schedule=relayFor(core,plan,decks,pair);
+        }
       }
       if(pair&&!landed){
         left=pair.leader-x;
@@ -108,6 +134,10 @@ export function createCarbonHandoff(wasm,reserve,refreshViews){
       f.rate=clamp(actual/bpm(f,f.time));m.rate=clamp(actual/bpm(m,m.time));
       const handoff={phase,progress,mix,leader,bassA,bassB,shiftA,shiftB,tension,resolve,curve,
         pair,options,elapsed,remaining:landed?0:left,tempo:actual};
+      if(schedule){
+        handoff.relay=relayAt(landed?duration:Math.max(0,duration-left));
+        handoff.bassA=handoff.bassB=0;
+      }
       const key=(d)=>core.harmonic.keyAt(d.grid,d.time,0,0);
       const ka=key(a),kb=key(b);
       const harmony={a:ka,b:kb,leader,shiftA,shiftB,shift:landed?(to?shiftB:shiftA):pair?.interval??0,
@@ -162,7 +192,18 @@ export function createCarbonHandoff(wasm,reserve,refreshViews){
       }
       return row;
     }
-    return {next,interpolate(p,q,u){
+    // A lane-only edit can reuse all pitch-corrected PCM and the locked
+    // section pair. Replace pending gain decisions, never either playhead.
+    function replan(nextPlan,rows){
+      plan=nextPlan;
+      schedule=relayFor(core,plan,decks,pair);
+      if(!schedule)return;
+      for(const row of rows){
+        const h=row.handoff;
+        if(h.relay)h.relay=relayAt(h.relay.beat);
+      }
+    }
+    return {next,replan,interpolate(p,q,u){
       if(!q||u<=0)return p;
       if(u>=1)return q;
       if(p.handoff.phase!==q.handoff.phase||p.handoff.pair!==q.handoff.pair)return p;
@@ -172,9 +213,10 @@ export function createCarbonHandoff(wasm,reserve,refreshViews){
       for(const key of ['mix','progress','remaining','elapsed','tempo','tension','resolve']){
         if(Number.isFinite(handoff[key]))handoff[key]=blend(handoff[key],q.handoff[key]);
       }
+      if(p.handoff.relay)handoff.relay=relayAt(blend(p.handoff.relay.beat,q.handoff.relay.beat));
       return {...p,handoff,timeA:time(p.timeA,q.timeA),timeB:time(p.timeB,q.timeB),
         rateA:blend(p.rateA,q.rateA),rateB:blend(p.rateB,q.rateB)};
     }};
   }
-  return Object.freeze({rank,ready,clock});
+  return Object.freeze({rank,ready,clock,relayFor});
 }

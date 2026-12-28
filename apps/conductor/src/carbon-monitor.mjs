@@ -13,7 +13,7 @@ export function createScoreMonitor({transport,decks,busy,engine,prepareStems,not
       const r=live.rowAt();
       const frame=active.frame(r.timeA,r.timeB,r.playA,r.playB,r.rateA,r.rateB,r);
       const stems=live.stemSignals(r.timeA,r.timeB,r.playA,r.playB,r);
-      return {...frame,stems,harmony:live.performanceKeys(r.harmony),playing:r.playA||r.playB,leader:r.handoff?.leader??active.plan.master,
+      return {...frame,stems,handoff:r.handoff,harmony:live.performanceKeys(r.harmony),playing:r.playA||r.playB,leader:r.handoff?.leader??active.plan.master,
         timeA:r.timeA,timeB:r.timeB,stats:live.stats};
     }
     if(!plan?.ok)return;
@@ -28,6 +28,13 @@ export function createScoreMonitor({transport,decks,busy,engine,prepareStems,not
     tracks.forEach((d,i)=>Object.assign(d,transport.state(i),{playing:true,split:decks[i].split}));
     const row=createCarbonClock(core,plan,tracks).next();
     const beat=tracks[plan.master].grid.beatAt(plan.master?row.timeB:row.timeA);
+    if(row.handoff?.relay){
+      const relay=row.handoff.relay;
+      const levels=[...tracks[0].split.at(row.timeA),...tracks[1].split.at(row.timeB)];
+      const {gains,lights}=core.relayFrame(plan,levels,relay.schedule,relay.beat);
+      return {cycleBeat:Math.max(0,beat)%plan.cycle,handoff:row.handoff,
+        stems:{levels,gains,lights,relay},playing:false,leader:plan.master};
+    }
     const conductor=reader(plan,row.timeA,row.timeB,beat,row);
     return {cycleBeat:Math.max(0,beat)%plan.cycle,stems:{conductor},playing:false,leader:plan.master};
   }

@@ -33,3 +33,9 @@ main #handoffLock[aria-pressed=true]:hover{background:#42233b}
  #bridgeCurve{height:72px}
 }
 @media(max-width:355px){.handoff #locks button{font-size:10px;padding-inline:6px}}
+#paths.relayChart{height:82px}
+#bridgeCurve.relayChart{height:188px}
+@media(max-width:700px){
+ #paths.relayChart{height:76px}
+ #bridgeCurve.relayChart{height:163px}
+}

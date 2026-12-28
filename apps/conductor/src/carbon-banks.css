@@ -94,3 +94,33 @@
  .stRack .bankOptions .stKey button>span:last-child{font-size:10px}
  .stRack .bankScale{gap:1px}
 }
+
+/* Authored stem windows, relative to the beginning of the handoff. */
+.stRack .bankRelay{margin:2px 0 15px;border-bottom:1px solid var(--st-line);padding-bottom:12px}
+.stRack .bankRelay .stLine .stKey{width:100px;height:31px;margin-left:auto}
+.stRack .bankRelay .stKnobRow{margin-top:8px}
+.stRack .bankRelay .bankOptions{grid-template-columns:1fr}
+.stRack .bankRelay .bankOptions .stLabel{display:none}
+.stRack .relayMap{margin-top:7px;padding:6px 8px 8px;background:#090f1b;border:1px solid #293752;border-radius:6px;box-shadow:inset 0 2px 5px #0008}
+.stRack :is(.relayHeader,.relayRow){display:grid;grid-template-columns:90px minmax(0,1fr) 60px;align-items:center;gap:10px}
+.stRack .relayHeader,.stRack .relayCaption{font:11px/1.5 var(--ce-mono);text-transform:uppercase;color:var(--ce-dim);text-align:center}
+.stRack .relayCaption{color:var(--part)}
+.stRack .relayRow{margin-top:4px}
+.stRack .relayRow .stKey{height:28px}
+.stRack .relayTrack{position:relative;height:20px;background:repeating-linear-gradient(90deg,#30405a 0 1px,transparent 1px 12.5%),#141e30;
+ border-right:1px solid #30405a;opacity:.72;overflow:hidden}
+.stRack .relayRow.selected .relayTrack{opacity:1}
+.stRack .relayTrack i{position:absolute;background:var(--part);min-width:2px}
+.stRack .relaySearch{top:2px;height:16px;opacity:.24;border-radius:2px}
+.stRack .relayFade{top:6px;height:8px;border-radius:1px;box-shadow:0 0 8px color-mix(in srgb,var(--part) 50%,transparent)}
+.withHardware #studio:is([data-panel=handoff],[data-panel=source]) [data-relay].is-selected{
+ background:#83e7c62b;box-shadow:0 0 0 2px #83e7c62b;text-decoration:underline #83e7c6;text-underline-offset:3px}
+@container(max-width:385px){
+ .stRack :is(.relayHeader,.relayRow){grid-template-columns:76px minmax(0,1fr) 47px;gap:5px}
+ .stRack .relayRow .stKey button>span:last-child{font-size:10px;letter-spacing:0}
+ .stRack .bankRelay .bankOptions .bankKeys{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+ .stRack .bankRelay .bankOptions .stKey{grid-column:span 2;height:29px}
+ .stRack .bankRelay .bankOptions .stKey:nth-last-child(-n+2){grid-column:span 3}
+ .withHardware #studio #ce-handoff .bankRelay .stDial label{font-size:9px}
+ .stRack .relayHeader,.stRack .relayCaption{font-size:10px}
+}

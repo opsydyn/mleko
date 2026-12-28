@@ -26,9 +26,12 @@ export type Draft={
     conduct?:{rules:readonly Row[]};
     keys:readonly {beat:number}[];
     cycle:number;
+    transition?:{duration:number};
+    relay?:readonly {role:string;mode:string;at:number;window:number;fade:number}[];
   };
   key:number;
   section:number;
+  relay:number;
   scene:number;
   stem:number;
 };
@@ -202,7 +205,7 @@ export function mountStudio(read:()=>Draft|undefined){
         const input=field(id);
         const bank=isBankField(id),pitch=id==="harmony-limit";
         const integer=id==="conduct-every"||(bank && input.step==="1");
-        const beats=integer||id==="beat"||id==="scene-beat"||id.endsWith("-fade");
+        const beats=integer||id.startsWith("handoff-relay-")||id==="beat"||id==="scene-beat"||id.endsWith("-fade");
         const caption=el(slot,"label","stLabel",pitch?label+" · st":beats && id!=="beat"?label+" · bt":label);
         caption.htmlFor=input.id;
         const wheel=group(slot,"stWheel");
@@ -251,7 +254,7 @@ export function mountStudio(read:()=>Draft|undefined){
           const value=preview,d=current(mode);
           drag=preview=undefined;
           if(!d||!bound||d.plan!==bound.plan||d.scene!==bound.scene||d.stem!==bound.stem||
-              d.key!==bound.key||d.section!==bound.section)return;
+              d.key!==bound.key||d.section!==bound.section||d.relay!==bound.relay)return;
           input.value=original;
           if(value!==undefined && e.type==="pointerup")commit(value);
           else knob.setProps(props(input.valueAsNumber));
@@ -269,7 +272,7 @@ export function mountStudio(read:()=>Draft|undefined){
         let last="";
         render[mode].push(d=>{
           if(drag!==undefined && bound?.plan===d.plan && bound.stem===d.stem && bound.scene===d.scene &&
-              bound.key===d.key && bound.section===d.section)return;
+              bound.key===d.key && bound.section===d.section && bound.relay===d.relay)return;
           const off=!!disabled?.(d);
           const v=off?0:input.valueAsNumber||0;
           const bounds=limits(d,id);

@@ -188,6 +188,43 @@ The renderer operates on a complete mix. It cannot recover harmonics absent from
 
 Inspect the immutable policy at `mleko.plan.timbre`. The [Blood parser](engine/carbon.blood) appends a presence flag and four values at offsets 864–868. The [host adapter](src/carbon-core.mjs) keeps the older record sizes when this extension is absent. All-zero and explicitly bypassed rules still round-trip. [Score](tests/timbre-score.test.mjs) and [editor](tests/timbre-editor.test.mjs) tests cover malformed rules, source preservation and old layouts. [Spectral tests](tests/timbre-colour.test.mjs) and [bass tests](tests/timbre-bass.test.mjs) exercise real Wasm audio. [The A/B null test](tests/timbre-switch.py) measures both Web Audio channels on either side of the two switch points and during each ramp.
 
+## Carbon Stem Relay
+
+[StemRelay.mleko](StemRelay.mleko) extends an ordinary [handoff](#carbon-handoff). The transition still chooses the overlap, tempo, key and final leader. The relay decides where and how each role passes between the two sources inside that overlap.
+
+```mleko
+relay(drums,   mode: auto,   at: 2beat,  window: 2beat, fade: 1beat)
+relay(harmony, mode: blend,  at: 4beat,  window: 2beat, fade: 4beat)
+relay(vocals,  mode: auto,   at: 9beat,  window: 2beat, fade: 2beat)
+relay(bass,    mode: impact, at: 15beat, window: 2beat, fade: 1beat)
+```
+
+Write these four sibling declarations inside `carbon` alongside one `transition` and eight `stem` declarations. Their order is free. Each role occurs exactly once. A disabled transition can keep its rules while Counterpoint is active. Omitting all four preserves the ordinary whole-deck handoff.
+
+| Field | Domain |
+| --- | --- |
+| Role | `vocals`, `drums`, `bass` or `harmony` |
+| `mode` | `auto`, `space`, `impact`, `blend` or `fixed` |
+| `at` | Nominal start in beats from the beginning of the overlap. The interval from `at` through `at + fade` must fit inside `duration`. |
+| `window` | Search radius from 0 to 64 beats on either side of the start. The search is clipped to keep the entire fade inside the overlap. |
+| `fade` | Duration from 0.125 through 64 beats. Fractional values are accepted for all three timing fields. |
+
+### Decision and execution
+
+1. The [handoff clock](src/carbon-handoff.mjs) waits for a reachable section pair. Both source positions come from the actual tempo maps, including the lock offset. For each eighth of a beat across the overlap it reads eight pre-routing envelopes. The host stores at most 513 such rows for the native call.
+2. [Blood](engine/carbon_relay.blood) considers the nominal start, clipped window edges and interior eighth-beat positions. It compares outgoing release, incoming rise and sustained energy near the fade, with a small preference for the written start. Silence falls back to that start. A zero radius fixes timing while allowing Auto to choose the curve.
+3. Auto gives competing vocals space, favours impact for attacks and can separate crowded bass. Otherwise it blends. Space fades to silence at the midpoint before opening the other part. Impact uses complementary smooth gains with the incoming source dominant by the midpoint. Blend uses an equal-power arc. Fixed uses the written start and a blend, ignoring the search radius.
+4. The schedule stays fixed through tempo changes and pause or resume. The [transport](src/carbon-locked.mjs) schedules 100 Hz gain ramps from Blood. Solo, mute, trim, sidechains and visual intensity follow the individual parts. An active relay replaces the deck-wide bass shelf exchange and automatic crossfade. The centre of the balance control passes both deck buses at their written trims. Manual balance can attenuate either side. Deck-level reactions and duck or echo triggers respect the strongest participating lane on each deck. Echo tails can persist.
+5. At the arrival all four weights belong to the incoming deck and it owns the clock. An unavailable or disabled handoff uses ordinary transport behaviour. During a search the outgoing deck remains in control. The handoff needs two reliable grids, loaded parts and enabled beat, phrase, harmony and handoff switches.
+
+Editing only the relay parameters recalculates pending gain automation against the same pair while preserving scheduled PCM. Entering the editor and pasting large source changes temporarily target a 2.6-second reserve. Ordinary playback targets 1.4 seconds. A longer stall can still interrupt playback.
+
+### Native and host interfaces
+
+The compiler appends tag 1062 and four rows of mode, start, radius and length at 1063–1078, in vocals, drums, bass and harmony order. Earlier wire sizes remain valid. `mleko_carbon_relay_plan` returns four rows of start, fade, resolved curve and heuristic fit. Fit is a local comparison score. `mleko_carbon_relay_frame` returns eight gains, eight light intensities and eight weights in A then B order. The standard 19-slot deck frame remains available. Two additional gate values enable relay balance and reactions.
+
+`mleko.plan.relay` holds the immutable written rules. `mleko.snapshot().handoff?.relay` exposes the scheduled transfers, beat and weights. `mleko.snapshot().stems` exposes the resulting gains and lights. For draft playback use `mleko.audition?.handoff?.relay`. The live chart samples the native curves and the Handoff editor shows the written windows.
+
 ## Carbon Handoff
 
 [Handoff.mleko](Handoff.mleko) contains one predictive transition between the two local decks. Carbon analyses both recordings on import, compares their upcoming sections and schedules a joint tempo and pitch trajectory. The score is the source of truth for **Edit score → Handoff**.
