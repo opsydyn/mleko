@@ -113,6 +113,66 @@ assert.ok(
     four.check.scatter === 1 &&
     Math.abs(four.check.lightBoost - 1) < 1e-6
 );
+const replay = report('rehearsal');
+assert.ok(replay.comparisons === 11268 && replay.maxError < 1e-12 && replay.beats === 44);
+const scene = report('scene'),
+  cues = report('scene-cues'),
+  events = report('scene-events'),
+  layout = report('scene-layout');
+for (const test of [scene, cues, events])
+  assert.ok(test.offline && !test.network.length && !test.errors.length);
+assert.ok(scene.roundTrip && scene.zip && scene.keypress);
+assert.deepEqual(scene.applied, {
+  name: 'Aurora',
+  parts: 192,
+  key4: 1,
+  key3: 0,
+  buildup: 8,
+  breakdown: 12,
+  members: 184,
+  returns: true,
+  sameModule: true,
+  original: true,
+});
+assert.ok(
+  scene.burst.count === 184 &&
+    scene.burst.flight === 0.875 &&
+    scene.returning.flight === 0.5 &&
+    scene.returning.to === 'aurora'
+);
+assert.ok(
+  cues.drag &&
+    cues.retime &&
+    cues.protectedDraft &&
+    cues.removePair &&
+    cues.relink &&
+    cues.undo &&
+    cues.redo &&
+    cues.applied.linked &&
+    cues.applied.moduleIdentity
+);
+assert.ok(
+  events.localJson &&
+    events.load &&
+    events.emit &&
+    events.pauseResume &&
+    events.draftPreserved &&
+    events.planPreserved &&
+    events.burst.count === 144
+);
+assert.ok(layout.phoneEdit && layout.repeat && layout.depthPick && !layout.errors.length);
+const scenes = [
+  ['Scene', 'Moiré / Breakdown', 'Corona · 96% abstract'],
+  ['SceneAurora', 'Aurora / Solo', 'New entity · 192 moving parts'],
+  ['SceneCode', 'Geometry in Code', 'One sphere in a 24-fold repeat'],
+  ['SceneSphere', 'Code back to Scene', 'Gold pearls · new scale expression'],
+  ['SceneMorph', 'Spindle to Aurora', 'Beat 6.56 · 3-beat morph'],
+  ['SceneSwarm', 'Release the prisms', 'Beat 7 · 184 members'],
+  ['SceneReturn', 'Reassemble Aurora', 'Beat 11.45 · 4-beat return'],
+  ['ScenePatch', 'A playable morph', 'Pearl 4 → Aurora'],
+  ['SceneStage', 'Stage after key 4', 'Reopened from Moire-Aurora.zip'],
+  ['SceneAgents', 'Agent rehearsal', 'Builder · tool call · 144 members'],
+];
 const moire = [
   ['Patch', 'Moiré / Canvas', 'Taffeta · Ice · Phantom Midway'],
   ['PatchEdit', 'Beat to scatter', 'Replace a signal and keep its actor'],
@@ -137,13 +197,13 @@ const originals = [
   ['Duet-Stage', 'Duet / Stage', 'Memory&lt;Pitch, Mark&lt;Clip&gt;&gt;'],
   ['Duet-Weave', 'Duet / Weave', 'Memory&lt;Passage&gt;'],
 ];
-function gallery(shots, start) {
+function gallery(shots, start, offset = scenes.length) {
   return shots
     .map(([key, title, description], i) => {
       const png = readFileSync('evidence/' + key + '.png');
       assert.equal(png.readUInt32BE(16), 1360);
       assert.equal(png.readUInt32BE(20), 920);
-      const id = String(i + start + 1).padStart(2, '0');
+      const id = String(i + start + offset + 1).padStart(2, '0');
       return `<button aria-label="Enlarge ${title}"><img width="1360" height="920" alt="${title} performance view" src="data:image/png;base64,${png.toString('base64')}"><span><strong><small>${id}</small>${title}</strong><em>${description}</em></span></button>`;
     })
     .join('\n');
@@ -153,7 +213,7 @@ const error = Math.max(...renders.map((r) => r.maxError)).toExponential(3);
 const logo = read('assets/wordmark.svg');
 writeFileSync(
   'dist/Verification.html',
-  `<!doctype html><html lang="en"><meta charset="utf-8"><title>Mleko · Moiré · Patch canvas</title><meta name="viewport" content="width=device-width,initial-scale=1">
+  `<!doctype html><html lang="en"><meta charset="utf-8"><title>Mleko · Moiré · Scene studio</title><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 *{box-sizing:border-box}body{background:#080b15;color:#fff0d9;font:16px/1.5 Arial,sans-serif;max-width:1450px;padding:0 4vw;margin:auto}
 header,span,strong{display:flex;align-items:center}header,span{justify-content:space-between}header{padding:24px 0;border-bottom:1px solid #fff3}svg{width:106px}
@@ -166,8 +226,21 @@ details{border-block:1px solid #fff3;padding:16px 0}summary{cursor:pointer;color
 footer{padding:10px 0 40px;border-top:1px solid #fff3}dialog{border:none;background:none;max-width:99vw;padding:0}dialog::backdrop{background:#030510ef}dialog button{cursor:zoom-out;display:block;margin:auto}dialog img{max-height:91vh;max-width:96vw;object-fit:contain}
 @media(max-width:850px){section{grid-template-columns:1fr}small{font-size:10px}svg{width:76px}}
 </style>
-<header>${logo}<small>Blood / WASM &nbsp; · &nbsp; Patch canvas</small></header>
-<h1>Patch canvas</h1>
+<header>${logo}<small>Blood / WASM &nbsp; · &nbsp; Scene studio</small></header>
+<h1>Scene studio</h1>
+<p>Choose <b>Patch → Scene</b> in Moiré. The original breakdown turns a ring of petals into threads of light. In Solo, a new helix can be inspected from any angle before it becomes part of the performance.</p>
+<em>Select a frame to enlarge it. Use the arrow keys to compare captures.</em>
+<section aria-label="Scene views">${gallery(scenes.slice(0, 2), 0, 0)}</section>
+<h2>One sphere, 24 pearls</h2>
+<p>We created Aurora from the Helix template. Choosing gold in the inspector rewrote the sphere’s material in Midway.mleko. Changing the scale expression in Code updated every copy when we returned to Scene.</p>
+<section aria-label="Geometry editing">${gallery(scenes.slice(2, 4), 2, 0)}</section>
+<h2>From the buildup to the breakdown</h2>
+<p>Aurora enters at the end of the buildup. In the breakdown, a two-beat explosion scatters 184 prisms. They spend four beats reassembling into the helix. The sections respond independently to a recording. The editor uses a rehearsal clock so any instant can be inspected without seeking the track.</p>
+<section aria-label="Choreography">${gallery(scenes.slice(4, 8), 4, 0)}</section>
+<h2>Two ways to trigger a scene</h2>
+<p>We connected pearl 4 to Aurora in Canvas, saved the four files and reopened the ZIP. Key 4 drove the morph to 1. Key 3 left it at zero. In a separate rehearsal, an event from Builder triggered a drop in a draft with 144 prisms. The local trace left the active project untouched.</p>
+<section aria-label="Trigger checks">${gallery(scenes.slice(8), 8, 0)}</section>
+<h2>Patch canvas</h2>
 <p>Open <b>Patch</b> in Moiré. Drag a cable from Taffeta’s round beat output to scatter, or connect a gold diamond to choose the actor. Switch between Canvas and Code to edit the same .mleko draft.</p>
 <pre style="font-size:clamp(12px,1.1vw,16px);white-space:pre-wrap;overflow-wrap:anywhere"><code>${prelude}</code></pre>
 <em>Select a frame to enlarge it. Use the arrow keys to compare captures.</em>
@@ -194,6 +267,8 @@ footer{padding:10px 0 40px;border-top:1px solid #fff3}dialog{border:none;backgro
 <p>Ice, Lacquer, Phantom Midway and Taffeta matched the sampled outputs of their original engines. Duet switches between Stage and Weave using a single compiled score.</p>
 <section aria-label="Original instruments and Duet">${gallery(originals, moire.length + 1)}</section>
 <footer><h2>Verification</h2>
+<p>The saved Aurora project and the sample JSON run supplied a second timing check. We compared ${replay.comparisons.toLocaleString('en-US')} samples of ${replay.beats} beats at ${replay.tempos.join(', ')} BPM. Actor choices, cue types and populations agreed with Stage throughout. The maximum difference in morph phase, flight or abstraction was ${replay.maxError.toExponential(3)}.</p>
+<p>The Scene editor passed checks at ${layout.widths.length} viewport widths from ${Math.min(...layout.widths)} to ${Math.max(...layout.widths)} pixels. Clicking a sphere selected the right declaration. Changing it into a gem and adding a repeat updated the preview. A separate test scrubbed 2,000 poses without growing the WASM heap.</p>
 <p>The studio tests ran at ${studio.widths.length} viewport widths between ${Math.min(...studio.widths)} and ${Math.max(...studio.widths)} pixels. Opening an incomplete ZIP left the current score intact. A nested project retained its accented filenames, mixed line endings and UTF-8 byte order mark after an edit and export.</p>
 <p>The import checks covered nested folders, reordered files, a renamed dependency, exact source downloads and edits from both views. All ${imports.rejected.length} invalid file selections left the active performance intact.</p>
 <p>The Moiré test found ${points} pearls and verified manual triggers, playback and reduced motion. A pin moved by one sample in Weave appeared at the same time in Stage. Blood compiled ${operations} signal operations for ${targets} targets, including the membrane, actor transitions and Milk lighting.</p>

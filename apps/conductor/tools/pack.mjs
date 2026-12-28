@@ -35,6 +35,11 @@ import { createPatchCanvas } from '../src/patch-canvas.mjs';
 import { createPatchSource } from '../src/patch-source.mjs';
 import { createPatchPorts } from '../src/patch-ports.mjs';
 import { createPatchModel } from '../src/patch-model.mjs';
+import { createSceneEntities } from '../src/scene-entities.mjs';
+import { createSceneCues } from '../src/scene-cues.mjs';
+import { createSceneClock } from '../src/scene-clock.mjs';
+import { createScenePreview } from '../src/scene-preview.mjs';
+import { createSceneEditor } from '../src/scene-editor.mjs';
 import { createScoreStudio } from '../src/studio.mjs';
 import { createScoreLinker } from '../src/modules.mjs';
 import { loadProject } from './project.mjs';
@@ -117,6 +122,25 @@ const replacements = {
     createPatchSource,
     createPatchPorts,
     createPatchModel,
+    createSceneEntities,
+    createSceneCues,
+    createSceneClock,
+    makeEntityMesh,
+    sampleSurface,
+    text('src/swarm/geometry.js'),
+    text('src/dance/machine.js'),
+    text('src/choreography/renderer.js'),
+    text('src/swarm/renderer.js'),
+    'const sceneShaders = ' +
+      inline({
+        assemblyVertex: text('src/swarm/assembly.vert'),
+        assembly: text('src/swarm/assembly.frag'),
+        flowVertex: text('src/choreography/flow.vert'),
+        flow: text('src/choreography/flow.frag'),
+      }) +
+      ';',
+    createScenePreview,
+    createSceneEditor,
     createScoreStudio,
     makeEngine,
   ].join('\n'),
@@ -198,7 +222,8 @@ const weave = text('weave/src/index.html')
 const inputs = {
   LIBRARY: replacements.LIBRARY,
   APP: text('src/unified.js'),
-  CSS: text('src/unified.css') + '\n' + text('src/patch.css'),
+  CSS: text('src/unified.css') + '\n' + text('src/patch.css') + '\n' + text('src/scene.css'),
+  SCENE: text('src/scene.html'),
   SCORES: inline(scores),
   STAGE: inline(stage),
   WEAVE: inline(weave),

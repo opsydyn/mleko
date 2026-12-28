@@ -1,6 +1,14 @@
 // The desktop panel sits next to the real performance surface. It only
 // commits on Apply. Closing the panel keeps the entire draft in memory.
-export function createScoreStudio({ archive, createScoreDraft, canvas, notify, current, commit }) {
+export function createScoreStudio({
+  archive,
+  createScoreDraft,
+  sceneEditor,
+  canvas,
+  notify,
+  current,
+  commit,
+}) {
   const $ = (id) => document.getElementById(id);
   const panel = $('modules'),
     trigger = $('imports'),
@@ -12,22 +20,41 @@ export function createScoreStudio({ archive, createScoreDraft, canvas, notify, c
     status = $('moduleStatus');
   const positions = new Map();
   let base, draft, path, files, result, linked, timer, menuTimer, previous;
+  const scene = sceneEditor({
+    code: showCode,
+    edit(changes) {
+      patch.forget();
+      for (const [file, text] of Object.entries(changes)) draft.edit(file, text);
+      check(Object.keys(changes)[0]);
+    },
+  });
   const patch = canvas({
     code: showCode,
     edit(text) {
+      scene.forget();
       draft.edit(entry(), text);
       check(entry());
     },
   });
   const patching = () => panel.classList.contains('patching');
+  const scening = () => panel.classList.contains('scening');
   function mode(visual) {
+    const isScene = visual === 'scene';
+    visual = !!visual;
+    panel.classList.toggle('scening', isScene);
+    $('sceneMode').setAttribute('aria-pressed', String(isScene));
     panel.classList.toggle('patching', visual);
     $('patchCode').setAttribute('aria-pressed', String(!visual));
-    $('patchMode').setAttribute('aria-pressed', String(visual));
+    $('patchMode').setAttribute('aria-pressed', String(visual && !isScene));
     $('patchOpen').setAttribute('aria-expanded', String(visual && panel.open));
     trigger.setAttribute('aria-expanded', String(!visual && panel.open));
-    $('moduleTitle').textContent = visual ? 'Patch canvas' : 'Score studio';
-    if (!visual) patch.hide();
+    $('moduleTitle').textContent = isScene
+      ? 'Scene studio'
+      : visual
+        ? 'Patch canvas'
+        : 'Score studio';
+    if (!visual || isScene) patch.hide();
+    if (!isScene) scene.hide();
   }
   function showCode(name = entry(), range) {
     mode(false);
@@ -238,7 +265,8 @@ export function createScoreStudio({ archive, createScoreDraft, canvas, notify, c
     buttons();
     describe();
     menu();
-    if (patching() && panel.open) patch.show({ base, draft, result });
+    $('sceneMode').hidden = !scening() && !linked?.swarm?.timeline?.reactions;
+    if (patching() && panel.open) (scening() ? scene : patch).show({ base, draft, result });
     const tab = [...list.children].find((el) => el.dataset.module === name);
     if (tab && panel.open) tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
@@ -316,6 +344,7 @@ export function createScoreStudio({ archive, createScoreDraft, canvas, notify, c
     clearTimeout(menuTimer);
     positions.clear();
     patch.reset();
+    scene.reset();
     previous = draft = base = linked = result = null;
     redo = false;
     if (panel.open) {
@@ -349,7 +378,9 @@ export function createScoreStudio({ archive, createScoreDraft, canvas, notify, c
       previous = old;
       redo = undo && !redo;
       begin(current(), preferred);
-      (patching() ? $('patchCanvas') : editor).focus({ preventScroll: true });
+      (scening() ? $('scenePlay') : patching() ? $('patchCanvas') : editor).focus({
+        preventScroll: true,
+      });
     } finally {
       committing = false;
     }
@@ -386,6 +417,7 @@ export function createScoreStudio({ archive, createScoreDraft, canvas, notify, c
   editor.onscroll = scroll;
   new ResizeObserver(scroll).observe(editor);
   editor.oninput = () => {
+    scene.forget();
     patch.forget();
     draft.edit(path, editedText(draft.read(path), editor.value));
     result = null;
@@ -402,6 +434,7 @@ export function createScoreStudio({ archive, createScoreDraft, canvas, notify, c
     if (!candidate) return;
     try {
       patch.forget();
+      scene.forget();
       draft.swap(path, candidate, swap.selectedOptions[0].dataset.role);
       check(candidate);
     } catch (error) {
@@ -411,7 +444,9 @@ export function createScoreStudio({ archive, createScoreDraft, canvas, notify, c
   trigger.onclick = () => (panel.open && !patching() ? close() : open());
   $('patchOpen').onclick = () => (panel.open && patching() ? close() : open(true));
   $('patchMode').onclick = () => open(true);
-  $('patchCode').onclick = () => (patching() ? patch.reveal() : editor.focus());
+  $('sceneMode').onclick = () => open('scene');
+  $('patchCode').onclick = () =>
+    scening() ? scene.reveal() : patching() ? patch.reveal() : editor.focus();
   $('moduleClose').onclick = close;
   $('moduleApply').onclick = applyProject;
   $('moduleUndo').onclick = () => {
@@ -419,6 +454,7 @@ export function createScoreStudio({ archive, createScoreDraft, canvas, notify, c
   };
   $('moduleReset').onclick = () => {
     patch.forget();
+    scene.forget();
     draft.reset(detached().includes(path) ? path : undefined);
     const preferred = path;
     path = null;
@@ -443,5 +479,5 @@ export function createScoreStudio({ archive, createScoreDraft, canvas, notify, c
       }
     }
   });
-  return { sync, pending, conflict };
+  return { sync, pending, conflict, agents: scene.agents };
 }

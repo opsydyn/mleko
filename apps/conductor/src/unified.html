@@ -52,6 +52,7 @@
         <div class="patchSwitch" id="studioMode" role="group" aria-label="Score editor view">
           <button id="patchCode" aria-pressed="true">Code</button>
           <button id="patchMode" aria-pressed="false">Canvas</button>
+          <button id="sceneMode" aria-pressed="false" title="3D entities and choreography">Scene</button>
         </div>
         <button id="projectSave" title="Save the checked draft and its imports as a ZIP (Ctrl or ⌘ S)">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3v13m-5-5 5 5 5-5M4 15v6h16v-6"/></svg>
@@ -113,6 +114,7 @@
         <div id="patchHint" role="status"></div>
         <div id="patchDetails" aria-label="Patch inspector"></div>
       </section>
+      {{SCENE}}
       <div role="status" id="studioCheck">
         <button id="moduleStatus" type="button" disabled></button>
       </div>

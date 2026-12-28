@@ -37,6 +37,10 @@ export async function makeEngine(binary, data, defaults = {}) {
   const categories = ['other', 'beat', 'transient', 'widen', 'narrow', 'manual'];
   const plan = reserve(Float64Array, 63);
   const swarmState = reserve(Float64Array, 4);
+  // Checked scenes may be auditioned while another score is live. Keep the
+  // native records with their immutable draft, never in the render slots.
+  const scenePrograms = new WeakMap();
+  const scenePlan = reserve(Float64Array, 63);
   const pose = reserve(Float64Array, 36);
   const notes = reserve(Uint32Array, data.events.length * 6);
   const kicks = reserve(Uint32Array, data.kicks.length * 2);
@@ -330,6 +334,7 @@ export async function makeEngine(binary, data, defaults = {}) {
             })
           : null,
       });
+      if (visual.timeline) scenePrograms.set(record.swarm, stage);
       if (!preview) plan.view.set(stage);
     }
     if (!preview && !(flags & 1)) plan.view.fill(0);
@@ -669,9 +674,9 @@ export async function makeEngine(binary, data, defaults = {}) {
   }
   // Choose the cue by absolute transport position. Blood still clamps the
   // transition and supplies the same continuous flight envelope as Swarm.
-  function cueAt(beat, track, signals) {
+  function cueAt(beat, track, signals, score = current, native = plan) {
     const { cues, length, loop, folds } = track;
-    const at = arrangement ? (signals.time ?? 0) : loop ? beat % length : Math.min(length, beat);
+    const at = track.events ? (signals.time ?? 0) : loop ? beat % length : Math.min(length, beat);
     if (!Number.isFinite(at) || at < 0) throw Error('Invalid section clock');
     let index = 0,
       end = cues.length;
@@ -683,16 +688,16 @@ export async function makeEngine(binary, data, defaults = {}) {
     const cue = cues[index];
     const { kind, from, to, over, flock, twist } = cue;
     const t = Math.max(0, Math.min(1, (at - cue.start) / over));
-    const { forms } = current.swarm;
+    const { forms } = score.swarm;
     const flipped = kind === 'reassemble';
     const base = flipped ? to : from;
-    if (wasm.mleko_swarm(plan.ptr, plan.size, 0, base, t, swarmState.ptr, swarmState.size) !== 4)
+    if (wasm.mleko_swarm(native.ptr, native.size, 0, base, t, swarmState.ptr, swarmState.size) !== 4)
       throw Error('Invalid choreography clock');
     const [id, , progress, arc] = swarmState.view;
     const q = progress * progress * (3 - 2 * progress);
     const flight = flipped ? 1 - q : kind === 'explode' ? 1 - (1 - progress) ** 3 : flock ? 1 : 0;
     const { section, rise } = cue;
-    const energy = arrangement?.energy;
+    const energy = track.energy;
     const frame = at * 10,
       i = Math.floor(frame);
     const a = energy?.[i] ?? 0,
@@ -750,7 +755,7 @@ export async function makeEngine(binary, data, defaults = {}) {
       },
     };
     const m = signals.modulation;
-    const program = current.routes;
+    const program = score.routes;
     if (!m || !program) return layout;
     // Envelopes add to the original score and decay back to its exact
     // pose. Never swap targets halfway through a scripted morph.
@@ -797,6 +802,15 @@ export async function makeEngine(binary, data, defaults = {}) {
     musicalBeat: (time) => musicClock(time).beat,
     get sections() {
       return arrangement?.events ?? unlayeredEvents;
+    },
+    previewCue(score, track, beat, signals = {}) {
+      refreshViews();
+      const stage = scenePrograms.get(score?.swarm);
+      if (!stage || !track?.cues?.length) throw Error('Expected a checked choreography');
+      if (!Number.isFinite(beat) || beat < 0 || beat > 1e7)
+        throw Error('Invalid choreography clock');
+      scenePlan.view.set(stage);
+      return cueAt(beat, track, signals, score, scenePlan);
     },
     swarm(beat, offset = 0, manual = -1, signals = {}) {
       refreshViews();

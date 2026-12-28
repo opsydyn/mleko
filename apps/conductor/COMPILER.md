@@ -51,6 +51,46 @@ For an in-memory project pass `{ filename, files }` as the second argument to `e
 
 `mleko_imports` takes three pointer/count pairs for UTF-8 header bytes, 22 u32 values and diagnostic bytes. The table starts with the edge count. Each seven-word row gives role (1 stage, 2 weave, 3 scene), directive start, path start, path end, option key start, option value start and directive end. `mleko_inspect` extends the six arguments of `mleko_compile` with a u32 table pointer and count. The table starts with a row count followed by pairs of byte offset and group tag, ending at the score's closing brace. Both exports return zero on success or a one-based error position. The player supplies 512 diagnostic bytes and room for 512 statement rows. The final plan keeps the original ABI v3 or v4.
 
+## Scene studio
+
+[Scene editor](src/scene-editor.mjs) opens from the same studio as the patch canvas. JavaScript supplies the visual tools and the existing entity and cue front ends. Blood/WASM supplies the shared compiler and native transition clock. The shipped WASM binary and all original scores are unchanged.
+
+* [Entities](src/scene-entities.mjs) indexes entity declarations and actor bindings by their physical UTF-16 ranges along the scene import chain. The hierarchy collapses repeated instances to the declaration that made them. Insertions keep the file’s line endings. A preview of an uncast entity includes its definitions and dependencies without committing a new actor to the score.
+* [Cues](src/scene-cues.mjs) maps each section to the linked start pose, beat offsets, targets and argument spans. The first imported morph can have a separate target in an outer file. Pair checks prevent overlapping explosions and orphan returns. When a removal or retarget would strand an entry binding, the editor offers a separate confirmation to update both declarations.
+* The editor stages a proposed set of physical files and calls the existing whole-project check before changing any shared text. Scene undo and redo travel across all files of a single edit. Applying, resetting or editing in another view invalidates stale history. The canvas is rebuilt from the current source, including the actual linked cast. Loading a project requires no saved diagram.
+* [Preview](src/scene-preview.mjs) uses a WebGL 2 canvas, the existing Stage assembly and choreography shaders with camera and selection hooks, and separate GPU buffers. A second colour attachment records the visible part index. The geometry tree maps that index back through nested repeat and group declarations. Selection is available on visible custom geometry in Solo. Built-in actors expose their supported parameters. Mesh arrays, lathe profiles and nested use definitions remain available in Code.
+* [The engine](src/engine.mjs) keeps per-score native preview data in a WeakMap. The preview loads it into a dedicated scratch slot and calls the same cue evaluator with the checked draft. This keeps the active render slots and section arrangement intact. The preview samples a simulated kick, bass and air envelope. It omits the Stage feedback, Milk and audio layers. Applying a change restores the real inputs on Stage.
+* [The rehearsal clock](src/scene-clock.mjs) converts a section or event trace into the same section map used by [the musical arranger](src/choreography/structure.mjs). An isolated section begins on the declared start actor. A run inherits the actor and abstraction left by the preceding event. Closely spaced events compress the cues to fit the gap. A longer gap holds the final pose.
+
+### Rehearsing agent events
+
+With a valid Scene open, choose **Agents** and use **Load trace**. The local [example](examples/Agent-run.json) can also be supplied by a trusted script in the page.
+
+```js
+// at is an absolute beat in this rehearsal, starting at zero.
+mleko.agents.load([
+  { at: 0, agent: 'Planner', event: 'start' },
+  { at: 8, agent: 'Builder', event: 'tool' },
+  { at: 20, agent: 'Reviewer', event: 'finish' }
+], true)
+
+// Start a separate single-event preview immediately.
+mleko.agents.emit({ agent: 'Builder', event: 'tool' })
+```
+
+| Event | Musical response |
+| --- | --- |
+| `start` | buildup |
+| `tool` | drop |
+| `finish` | breakdown |
+
+The second argument to `load` enables autoplay. The default is paused. Each call replaces the previous run. A single immediate event begins from the score’s start pose. Use a trace for continuity between events. Supply 1–256 events with strictly increasing finite beat values up to 65,536. Agent labels must be 1–64 characters. Uploaded JSON is limited to 128 KiB. Only the beat, event and label are used. Select the corresponding lane to change that event’s visual response in the score.
+
+This is a local preview API. There is no agent service connection, credential handling, command execution or remote ingestion. Events share one chronological sequence and one stage. Concurrent agent lanes and event bindings in the DSL itself are future extensions. Neither the run nor labels are written to score files.
+
+[Entity tests](tests/scene-entities.test.mjs) · [Cue tests](tests/scene-cues.test.mjs) · [Clock tests](tests/scene-clock.test.mjs) · [Renderer tests](tests/scene-preview.test.mjs) · [Author and reload](tests/scene.py) · [Agent replay](tests/scene-events.py) · [Cross-file editing](tests/scene-cues.py) · [Picking and layout](tests/scene-layout.py)
+
+
 ## Patch editor
 
 The entry's UTF-8 source and its imports are the persistence format. The graph lives in the offline host and uses the existing Blood/WASM compiler. The original v3/v4 records, the DSL grammar and the instrument files are unchanged.

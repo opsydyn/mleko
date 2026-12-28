@@ -293,6 +293,29 @@ $('file').onchange = $('folder').onchange = async (e) => {
 const studio = createScoreStudio({
   archive,
   createScoreDraft,
+  sceneEditor: (actions) =>
+    createSceneEditor({
+      ...actions,
+      createSceneClock,
+      createSceneEntities,
+      createSceneCues,
+      createPatchPorts,
+      arrangeSections,
+      preview: (canvas, onInvalidate, onPick) =>
+        createScenePreview(
+          canvas,
+          {
+            engine,
+            readEntityScore,
+            makeMachine,
+            arrangeSections,
+            makeAssembly,
+            shaders: sceneShaders,
+          },
+          onInvalidate,
+          onPick
+        ),
+    }),
   canvas: (actions) =>
     createPatchCanvas({
       ...actions,
@@ -326,6 +349,7 @@ try {
   };
   window.mleko = Object.freeze({
     engine,
+    agents: studio.agents,
     lib,
     scores,
     track,

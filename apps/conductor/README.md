@@ -1,6 +1,50 @@
-# Mleko · Moiré patch canvas
+# Mleko · Scene studio
 
-Open [dist/Mleko.html](dist/Mleko.html) in a desktop browser and choose **Patch** at the top. On a wide screen the actual player stays beside the canvas. Click **3 imports** to work in Code first. Everything runs locally from one HTML file, with the original project recording, instruments and Blood/WASM compiler included.
+Open [dist/Mleko.html](dist/Mleko.html) in a browser with WebGL 2. In **Moiré**, choose **Patch → Scene**. Press play under the 3D viewport to rehearse. The preview has its own beat clock and starts paused. If the track is already playing on Stage, it keeps playing while you edit.
+
+[Open the screenshot gallery](dist/Verification.html) · [Play Moiré Aurora](dist/Moire-Aurora.zip) · [Try a local agent run](examples/Agent-run.json)
+
+## Play Aurora
+
+Choose **Open score** in the top navigation and select **Moire-Aurora.zip** directly. The ZIP contains four ordinary `.mleko` scores. Stage uses the same WASM module as the original Moiré.
+
+* With motion enabled, click pearl **4** in Stage or focus Stage and press **4**. Its envelope drives the morph to Aurora, a double helix of 192 moving parts.
+* Choose **Patch → Scene**, select **aurora**, then press play. Drag the sculpture to orbit it and use the wheel to zoom. Reset the camera with the crosshair. Click a sphere to inspect the declaration controlling that whole row of pearls.
+* In the **Buildup** lane, select the last morph. In **Breakdown**, scrub to beat 7. A burst of 184 prisms is in flight. Scrub to beat 10 to see them gather into Aurora.
+* Choose **Agents → Load trace** and open [Agent-run.json](examples/Agent-run.json). Press play. Planner starts the buildup, Builder and Inspector trigger drops, then Reviewer triggers the breakdown. The local sample uses synthetic events.
+
+Stage may include motion and flashes. Its **Reduce motion** option changes Stage playback. The Scene preview moves when you play, scrub or manipulate it.
+
+## Author your own scene
+
+| Control | What it edits |
+| --- | --- |
+| **+ New** | Create a named Entity from Helix, Orbit or Seed. A new entity can be previewed in Solo before it has a cue. |
+| **Solo** | Click a shape in the viewport or a declaration under Geometry. An amber outline identifies every instance of the selected part. Select the entity again to edit its ink or duplicate it. |
+| **+ Part** | Insert a primitive, a group or a repeat at the root or inside a group or repeat. Adding a child inside a repeat affects every copy. |
+| **Inspector** | Edit a primitive’s type, position, size, rotation, colour, finish or glow. Enter numbers or expressions such as `0.13 + 0.06 * kick`. Press Enter or leave the field to check the edit. |
+| **Sequence** | Select a cue and play or scrub its section. The pink playhead control is measured in beats. The preview tempo is independent of the loaded recording. |
+| **+ Cue** | Choose a section and insertion point, then add a morph, hold or explosion. An explosion creates its matching reassembly. Insert a hold between them to extend the swarm. |
+| **Timeline** | Drag an entity onto a cue or choose its target in the inspector. Drag a clip’s right edge in eighths of a beat. The inspector also exposes duration, twist, spread, population and abstraction where supported. The arrows move a cue within its section. |
+| **Settings** | Set the initial actor, detector sensitivity, symmetry folds and initial abstraction. |
+| **Code** | Opens the selected part, entity definition or cue in its physical file. Use the **Override** link on an imported morph to jump directly to its target in Moire.mleko. Switch back to **Scene** to inspect the edited draft. |
+
+The editor follows the original project structure. New entities go into the scene file so its cues can reference them. Moiré’s first buildup morph has a local target override in Moire.mleko. Its timing and twist live in Midway.mleko. An entity declared only in the entry is available to that override. A normal cue in Midway needs a name in Midway’s own scope.
+
+When a cue brings a new actor into the cast, its diamond appears in **Canvas**. You can connect it to morph or scatter, then connect a pearl pulse to the round signal input. If removing a target would break an existing cable, **Update both** offers a single edit across the affected files. Inspect the suggested actor before accepting.
+
+**Apply project** installs the whole checked draft. Close the panel and start Stage to follow the musical sections of a loaded track. The three lanes are independent responses to detected sections. They do not have a fixed playback order. The preview uses a simulated beat envelope for reactive geometry. It shows the 3D layer with a separate camera. Stage combines the live recording, pearl signals, Milk lighting and other visual layers.
+
+**Save project** downloads a checked draft as source, even before applying. Scene and Canvas each have up to 40 undo steps for consecutive edits in that view. Editing in another view, resetting, applying or loading another project starts fresh history. Scene edits on imported files stay local to the composition. Invalid text remains recoverable in Code while Stage retains the previous successful version.
+
+The first version targets Moiré-style imported projects with section choreography. It supports up to eight participating actors, 256 expanded parts per entity and 64 cues. Raw mesh vertices, faces, lathe profiles, advanced template definitions and shader programs remain in Code. Camera, editor layout, preview tempo and agent trace are temporary. Keep the recording and trace alongside the ZIP.
+
+[Entity and timeline checks](evidence/scene.json) · [Cue edits and diagnostics](evidence/scene-cues.json) · [Local agent replay](evidence/scene-events.json) · [Layout and picking](evidence/scene-layout.json) · [Architecture and event API](COMPILER.md#scene-studio)
+
+## Patch canvas
+
+Choose **Patch** at the top. On a wide screen the actual player stays beside the signal canvas. Click **3 imports** to work in Code first. Everything runs locally from one HTML file, with the original project recording, instruments and Blood/WASM compiler included.
+
 
 ## Rewire Moiré
 
@@ -38,7 +82,7 @@ bind backdrop.q13 <- (0.08 + field.level + pearls.pulse * 1.6) + four
 
 Meters show available measurements from the applied Stage. They go idle during edits and in Weave. Select **Apply project** to hear and see a checked draft. Applying keeps the Stage track running and releases outstanding sample voices. Card positions, viewport and history are temporary. The saved project carries the source, including all its wiring. Audio and externally loaded textures remain separate.
 
-The first canvas targets Moiré and related imported compositions. It maps entry-level Signal declarations and Stage and Milk bindings. Edit entity geometry, cue blocks, analysis policy and shader programs through Code. The [compiler notes](COMPILER.md#patch-editor) describe the source mapping and limits. [Canvas tests](evidence/patch.json) · [Graph controls](evidence/patch-tools.json) · [Fourth pearl](evidence/patch-performance.json)
+The first canvas targets Moiré and related imported compositions. It maps entry-level Signal declarations and Stage and Milk bindings. Choose Scene to edit the geometry and section cues. Code also exposes analysis policy and shader programs. The [compiler notes](COMPILER.md#patch-editor) describe the source mapping and limits. [Canvas tests](evidence/patch.json) · [Graph controls](evidence/patch-tools.json) · [Fourth pearl](evidence/patch-performance.json)
 
 ## Try changing instruments during playback
 
@@ -134,7 +178,7 @@ The packer follows imports from the bundled example scores and includes each ref
 
 To change Blood code, install [Blood 0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19), Clang and wasm-ld on PATH. The verification build used Blood revision 5e13f0cd and LLVM 19. Run `./build.sh` from the kit. Blood generates a local store in `engine/.blood`.
 
-The optional `./verify-ui.sh` uses Python 3, Playwright and a system Chromium executable on PATH. It loads the packed HTML into an offline page with muted output. It captures the score views, exercises file handoff and playback, and compares the Web Audio output to numeric references. The tests use software WebGL. Performance on a physical GPU remains unmeasured.
+The optional `./verify-ui.sh` rebuilds Moire-Aurora.zip through the UI and checks the downloaded score against the example event trace with [tools/rehearse.mjs](tools/rehearse.mjs). See the [clock comparison](evidence/rehearsal.json). It uses Python 3, Playwright and a system Chromium executable on PATH. It loads the packed HTML into an offline page with muted output. It captures the score views, exercises file handoff and playback, and compares the Web Audio output to numeric references. The tests use software WebGL. Performance on a physical GPU remains unmeasured.
 
 [Screenshot gallery](dist/Verification.html) · [Build and regression log](evidence/build.log) · [Moiré checks](evidence/composition.json) · [Analysis tests](evidence/provider.json) · [Player checks](evidence/browser.json) · [File handoff](evidence/handoff.json) · [Stereo transport](evidence/audio.json) · [Original engine fixture](tests/fixtures/parity.json)
 

@@ -2,6 +2,11 @@
 set -eu
 cd "$(dirname "$0")"
 mkdir -p evidence
+python3 -B tests/scene.py >evidence/scene.json
+node tools/rehearse.mjs >evidence/rehearsal.json
+python3 -B tests/scene-cues.py >evidence/scene-cues.json
+python3 -B tests/scene-events.py >evidence/scene-events.json
+python3 -B tests/scene-layout.py >evidence/scene-layout.json
 python3 -B tests/patch.py >evidence/patch.json
 python3 -B tests/patch-tools.py >evidence/patch-tools.json
 python3 -B tests/patch-performance.py >evidence/patch-performance.json
@@ -14,4 +19,4 @@ python3 -B tests/browser.py >evidence/browser.json
 python3 -B tests/weave/browser.py >evidence/handoff.json
 python3 -B tests/weave/transport.py >evidence/audio.json
 node tools/report.mjs
-cat evidence/patch-performance.json evidence/patch.json evidence/patch-tools.json evidence/studio.json evidence/studio-live.json evidence/imports.json evidence/composition.json evidence/provider.json evidence/browser.json evidence/handoff.json evidence/audio.json
+cat evidence/rehearsal.json evidence/scene.json evidence/scene-cues.json evidence/scene-events.json evidence/scene-layout.json evidence/patch-performance.json evidence/patch.json evidence/patch-tools.json evidence/studio.json evidence/studio-live.json evidence/imports.json evidence/composition.json evidence/provider.json evidence/browser.json evidence/handoff.json evidence/audio.json

@@ -1,0 +1,82 @@
+<section id="sceneWorkspace" aria-label="3D scene editor">
+  <div id="sceneStage">
+    <aside id="sceneLibrary" aria-label="Entities and parts">
+      <div class="scRow scTitle">
+        <b>Entities</b
+        ><button id="sceneNew" class="scAdd" aria-label="Create entity">＋ New</button>
+      </div>
+      <div id="sceneCast"></div>
+      <div class="scRow scTitle">
+        <b>Geometry</b
+        ><button class="scAdd" id="sceneAddPart" aria-label="Add primitive">＋ Part</button>
+      </div>
+      <div id="sceneTree"></div>
+    </aside>
+    <div id="sceneView">
+      <canvas id="scenePreview" aria-label="3D draft preview, drag to orbit"></canvas>
+      <div class="scRow scTop">
+        <div class="patchSwitch" role="group" aria-label="Preview mode">
+          <button id="sceneSolo">Solo</button><button id="sceneSequence">Sequence</button
+          ><button id="sceneAgents">Agents</button>
+        </div>
+        <span class="scPush"></span>
+        <button id="sceneCamera" title="Reset camera" aria-label="Reset camera">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+          >
+            <circle cx="12" cy="12" r="7" />
+            <path d="M12 1v6m0 10v6M1 12h6m10 0h6" />
+          </svg>
+        </button>
+      </div>
+      <div id="sceneReadout">
+        <strong id="sceneCaption"></strong><small id="sceneStats"></small>
+      </div>
+      <span id="sceneOrbit">Drag to orbit</span>
+      <span id="sceneGlError" hidden></span>
+    </div>
+    <aside id="sceneInspector" aria-label="Scene inspector"></aside>
+  </div>
+  <div id="sceneTransport" class="scRow">
+    <button id="scenePlay" aria-label="Play preview" class="scRound">▶</button>
+    <button id="sceneRewind" title="Return to start" aria-label="Return to start">Ⅰ◀</button>
+    <label class="scTempo"
+      ><input
+        id="sceneBpm"
+        aria-label="Preview tempo"
+        min="30"
+        max="300"
+        type="number"
+        step="1"
+        value="120"
+      />
+      BPM</label
+    >
+    <span id="sceneTime"></span>
+    <input
+      id="sceneSeek"
+      type="range"
+      min="0"
+      max="12"
+      step=".001"
+      value="0"
+      aria-label="Preview beat"
+    />
+    <button id="sceneBack" title="Undo scene edit" aria-label="Undo scene edit">↶</button>
+    <button id="sceneForward" title="Redo scene edit" aria-label="Redo scene edit">↷</button>
+    <button id="sceneSettings" title="Section settings">Settings</button>
+    <button id="sceneAddCue" class="scAdd">＋ Cue</button>
+  </div>
+  <div id="sceneTimeline" aria-label="Beat choreography"></div>
+  <div id="sceneHint" role="status"></div>
+  <div id="sceneBlocked" hidden>
+    <b>Scene unavailable</b>
+    <p></p>
+    <button id="sceneRepair" class="scAdd">Go to code</button>
+  </div>
+</section>
