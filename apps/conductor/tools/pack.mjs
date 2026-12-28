@@ -1,3 +1,4 @@
+import { createVariations } from '../src/variations.mjs';
 import { createRefrainDetector } from '../src/repeats.mjs';
 import { createRefrainSource } from '../src/refrain-source.mjs';
 import { readEnsemble } from '../src/ensemble.mjs';
@@ -91,6 +92,7 @@ for (const name of [
   'Dynamics',
   'Ensemble',
   'Refrain',
+  'Variations',
   'Alloy',
 ]) {
   const project = loadProject(engine, name + '.mleko');
@@ -174,6 +176,7 @@ const replacements = {
     createSceneEditor,
     createScoreStudio,
     createMotionEditor,
+    createVariations,
     createRefrainDetector,
     createRefrainSource,
     createMotionSource,
@@ -290,7 +293,7 @@ const inputs = {
 const player = (initial) =>
   text('src/unified.html').replace(/\{\{([A-Z_]+)\}\}/g, (_, name) => {
     if (name === 'START') return inline(initial);
-    if (name === 'MOTION_DEMO') return ['Continuum', 'Momentum', 'Dynamics', 'Ensemble','Refrain'].includes(initial) ? initial : 'Orbit';
+    if (name === 'MOTION_DEMO') return ['Continuum', 'Momentum', 'Dynamics', 'Ensemble','Refrain','Variations'].includes(initial) ? initial : 'Orbit';
     if (!(name in inputs)) throw Error('Missing input ' + name);
     return inputs[name];
   });
@@ -300,6 +303,7 @@ writeFileSync('dist/Orbit.html', player('Orbit'));
 writeFileSync('dist/Continuum.html', player('Continuum'));
 writeFileSync('dist/Momentum.html', player('Momentum'));
 writeFileSync('dist/Dynamics.html', player('Dynamics'));
+writeFileSync('dist/Variations.html', player('Variations'));
 writeFileSync('dist/Refrain.html', player('Refrain'));
 writeFileSync('dist/Ensemble.html', player('Ensemble'));
 writeFileSync('dist/Relay.html', player('Relay'));

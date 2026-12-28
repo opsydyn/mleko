@@ -1,0 +1,99 @@
+namespace mleko
+
+// The original and the return have the same number of quarter beats even
+// at different tempi. Compare full-band energy and the two spectral shares.
+// A symmetric ratio is bounded and negates when the passages are reversed.
+fn musical_change(now: f64, earlier: f64) -> f64 {
+    let both = now+earlier
+    if both > 0.00000000000000000001 { (now-earlier)/both } else { 0.0 }
+}
+
+@export("mleko_return_changes")
+pub fn return_changes(bins: [f32], pairs: [f64], length: u32, mut dst: [f64]) -> u32 {
+    let span = length.to_u64()
+    let n = pairs.len()/3
+    let beats = bins.len()/12
+    if n == 0 || n > 1024 || pairs.len() != 3*n || dst.len() < 5*n ||
+       span < 4 || span > 64 || bins.len() != 12*beats || beats > 65536 { return 0 }
+    let end = 0.0
+    for i in 0..n {
+        let a = pairs[3*i]
+        let b = pairs[3*i+1]
+        let similarity = pairs[3*i+2]
+        if !(a >= 0.0 && b >= a+span.to_f64() && b >= end &&
+             b+span.to_f64() <= beats.to_f64() && similarity >= 0.0 && similarity <= 1.0) { return 0 }
+        if a.to_u64().to_f64() != a || b.to_u64().to_f64() != b { return 0 }
+        end = b+span.to_f64()
+        let visits: f64 = 1.0
+        for j in 0..i {
+            if pairs[3*j] == a { visits += 1.0 }
+        }
+        let base: [f64;3] = [0.0;3]
+        let here: [f64;3] = [0.0;3]
+        for j in 0..span*12 {
+            let x = bins[a.to_u64()*12+j].to_f64()
+            let y = bins[b.to_u64()*12+j].to_f64()
+            if !(x >= 0.0 && x <= 1e15 && y >= 0.0 && y <= 1e15) { return 0 }
+            base[j%3] += x*x
+            here[j%3] += y*y
+        }
+        dst[i*5] = visits
+        dst[i*5+1] = musical_change(here[0],base[0])
+        // Divide each band by its own total before comparing. A gain
+        // change alone should not also make the return seem brighter.
+        for band in 1..3u64 {
+            dst[i*5+1+band] = musical_change(here[band]*base[0],base[band]*here[0])
+        }
+        dst[i*5+4] = 1.0-similarity
+    }
+    n.to_u32()
+}
+
+// Column-major Rodrigues rotation. Rotate a pose in 3D about an oblique
+// axis and rotate RGB around its neutral axis without tinting grey.
+fn variation_rotation(turns: f64, x: f64, y: f64, z: f64, mut m: [f64]) {
+    let angle = (turns-std.f64.floor(turns))*6.283185307179586
+    let s = std.f64.sin(angle)
+    let c = std.f64.cos(angle)
+    let u = 1.0-c
+    m[0] = x*x*u+c
+    m[1] = x*y*u+z*s
+    m[2] = x*z*u-y*s
+    m[3] = x*y*u-z*s
+    m[4] = y*y*u+c
+    m[5] = y*z*u+x*s
+    m[6] = x*z*u+y*s
+    m[7] = y*z*u-x*s
+    m[8] = z*z*u+c
+}
+
+@export("mleko_variation_matrices")
+pub fn variation_matrices(turns: f64, hue: f64, mut m: [f64]) -> u32 {
+    if m.len() < 18 || !(turns >= -1028.0 && turns <= 1028.0 && hue >= -1028.0 && hue <= 1028.0) { return 0 }
+    let axis = 1.0/std.f64.sqrt(21.0)
+    variation_rotation(turns,axis,2.0*axis,4.0*axis,mut m[0..9])
+    let grey = 1.0/std.f64.sqrt(3.0)
+    variation_rotation(hue,grey,grey,grey,mut m[9..18])
+    18
+}
+
+test "relative band energy rejects pure gain and counts visits per original" {
+    let bins: [f32;240] = [0.5;240]
+    for j in 96..144u64 { bins[j] = 1.0 }
+    for j in 192..240u64 { if j%3 == 2 { bins[j] = 0.25 } }
+    let pairs: [f64;9] = [0.0,8.0,0.8,4.0,12.0,1.0,0.0,16.0,0.7]
+    let out: [f64;15] = [0.0;15]
+    assert return_changes(bins,pairs,4,mut out) == 3
+    assert out[0] == 1.0 && out[5] == 1.0 && out[10] == 2.0
+    assert out[1] == 0.6 && out[2] == 0.0 && out[3] == 0.0
+    assert out[11] == 0.0 && out[13] == -0.6
+    pairs[7] = 17.0
+    assert return_changes(bins,pairs,4,mut out) == 0
+}
+
+test "variation pose and hue complete whole turns exactly" {
+    let m: [f64;18] = [0.0;18]
+    assert variation_matrices(-1.0,3.0,mut m) == 18
+    assert m[0] == 1.0 && m[4] == 1.0 && m[8] == 1.0
+    assert m[9] == 1.0 && m[13] == 1.0 && m[17] == 1.0
+}

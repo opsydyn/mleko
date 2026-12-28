@@ -58,6 +58,7 @@ export function createMotionEditor({
   let doc,
     refrain,
     matches = [],
+    pairs = new Map(),
     source,
     entry,
     grid,
@@ -75,6 +76,10 @@ export function createMotionEditor({
     source = files[entry];
     doc = createMotionSource(source, surface, s.voice);
     refrain = createRefrainSource(source);
+    if (fresh || (s.evolved && !refrain.evolve)) {
+      s.evolved = !!refrain.evolve;
+      s.evTarget = Object.keys(refrain.rules)[0] ?? 'turn';
+    }
     if (!refrain.span && s.tab === 'refrain') s.tab = 'motion';
     if (doc.rows.length !== (state.result.motion?.length ?? 0))
       throw Error('Edit motion in the project entry.');
@@ -103,6 +108,8 @@ export function createMotionEditor({
     keys = motion?.entries ?? [];
     length = Math.max(0.1, engine.recordingDuration);
     matches = refrain.span ? engine.refrains(state.lead ?? state.result) : [];
+    pairs = new Map();
+    for (const m of matches) if (!pairs.has(m.from)) pairs.set(m.from, pairs.size + 1);
     s.match = limit(s.match ?? 0, 0, Math.max(0, matches.length - 1));
     s.key = limit(s.key ?? 0, 0, Math.max(0, keys.length - 1));
     const key = keys[s.key];
@@ -145,8 +152,14 @@ export function createMotionEditor({
   function selectSource(offset) {
     if (!doc) return;
     const pos = (n) => source.slice(0, n).replace(/\r\n?/g, '\n').length;
-    if (refrain.span && pos(refrain.span.start) <= offset && offset <= pos(refrain.span.end))
-      return showRefrain();
+    const contains = span => span && pos(span.start) <= offset && offset <= pos(span.end);
+    if (contains(refrain.span)) {
+      const current = Object.keys(refrain.rules).find(name => contains(refrain.rules[name]));
+      return showRefrain(get().s.match, false, {
+        evolved: !!contains(refrain.evolve),
+        evTarget: current ?? Object.keys(refrain.rules)[0] ?? 'turn',
+      });
+    }
     const i = doc.rows.findIndex((r) => pos(r.start) <= offset && offset <= pos(r.end));
     if (i >= 0) choose(i);
     else if (
@@ -164,7 +177,8 @@ export function createMotionEditor({
   }
   function reveal() {
     const { s } = get();
-    code(entry, s.tab === 'refrain' ? refrain.span : doc.rows[s.key]);
+    const range = s.evolved ? refrain.rules[s.evTarget] ?? refrain.evolve : null;
+    code(entry, s.tab === 'refrain' ? range ?? refrain.span : doc.rows[s.key]);
   }
   function commit(edit, key) {
     change(() => ({ [entry]: edit() }), {
@@ -360,7 +374,7 @@ export function createMotionEditor({
   function poseTime(match, original = false) {
     return grid.secondsAt((original ? match.from : match.at) + match.beats / 2);
   }
-  function showRefrain(i = get().s.match, original = false) {
+  function showRefrain(i = get().s.match, original = false, extra = {}) {
     const match = matches[i];
     select({
       mode: 'motion',
@@ -368,6 +382,7 @@ export function createMotionEditor({
       match: i,
       focusKey: false,
       second: match ? poseTime(match, original) : get().s.second,
+      ...extra,
     });
   }
   function enableRefrain() {
@@ -384,15 +399,130 @@ export function createMotionEditor({
     }, next);
   }
   const confidence = (m) => (m.similarity * 100).toFixed(1) + '%';
+  const visit = m => pairs.get(m.from) + ' · Visit ' + m.evolution.inputs.visits;
+  const signed = n => (n > 0 ? '+' : '') + n;
+  const percentage = n => signed(Math.round(n * 100)) + '%';
+  function switchEvolution(enabled) {
+    change(() => ({ [entry]: refrain.toggle(enabled) }), { evolved: enabled, evTarget: 'turn' });
+    inspector.scrollTop = 0;
+  }
+  function evolutionPanel(match) {
+    const { evTarget: target } = get().s;
+    const { rules, targets, inputs } = refrain;
+    const values = match?.evolution;
+    const box = el('div', 'evPanel');
+    const deltas = el('div', 'evDeltas');
+    const hints = {
+      energy: 'Change in energy',
+      bass: 'Change in bass',
+      brightness: 'Change in brightness',
+      contrast: 'Dissimilarity to the original',
+    };
+    if (values) {
+      for (const [k, label] of Object.entries(hints)) {
+        const n = values.inputs[k];
+        const d = el('div', '', cap(k));
+        d.title = label + ' · ' + fmt(n);
+        d.dataset.input = k;
+        const measure = Math.abs(n) < 0.01 ? +((n * 100).toFixed(1)) : Math.round(n * 100);
+        const num = el('strong', '', (k === 'contrast' ? measure : signed(measure)) + '%');
+        num.style.color = n < 0 ? '#ff91b3' : 'var(--sea)';
+        d.append(num);
+        deltas.append(d);
+      }
+      box.append(deltas);
+    }
+    const displays = {
+      turn: n => signed(Math.round(n * 360)) + '°',
+      hue: n => signed(Math.round(n * 360)) + '°',
+      shift: n => signed(n),
+      swing: n => signed(+n.toFixed(3)) + 'b',
+    };
+    const effects = {
+      turn: 'Rotate the recalled scene', hue: 'Rotate hue',
+      spread: 'Change the distance between voices', abstract: 'Change abstraction',
+      shift: 'Shift pads', swing: 'Move offbeat taps', pressure: 'Change tap pressure',
+    };
+    for (const [label, names] of [
+      ['Visuals', ['turn', 'hue', 'spread', 'abstract']],
+      ['Gestures', ['shift', 'swing', 'pressure']],
+    ]) {
+      const group = el('div', 'evChoices');
+      group.setAttribute('role', 'group');
+      group.setAttribute('aria-label', label);
+      const off = label === 'Visuals' ? !refrain.config.mix :
+        refrain.config.gestures === 'off' || !refrain.config.gain;
+      for (const k of names) {
+        const n = values?.outputs[k];
+        const summary = !rules[k] ? 'Add' : off ? 'Off' : n == null ? '—' :
+          (displays[k] ?? percentage)(n);
+        const id = 'ev' + cap(k);
+        const tile = button(cap(k), () => {
+          select({ evTarget: k });
+          $(id)?.focus({ preventScroll: true });
+        }, 'evTile', effects[k] + ' · ' + summary);
+        tile.id = id;
+        tile.dataset.value = n ?? '';
+        tile.append(el('strong', '', summary));
+        press(tile, k === target);
+        group.append(tile);
+      }
+      box.append(group);
+    }
+    const rule = rules[target];
+    const terms = rule?.terms ?? [];
+    const [unit, max] = targets[target];
+    const free = inputs.filter(name => !terms.some(t => t.name === name));
+    const head = el('div', 'evRuleHead');
+    const heading = target === 'turn' ? 'Rotation' : cap(target);
+    head.append(el('strong', '', heading + (unit ? ' · ' + unit + 's' : '')));
+    const edit = (name, value, next = name, focus = 'evCoeff-') => {
+      change(() => ({ [entry]: refrain.setTerm(target, name, value, next) }));
+      const node = value === null ? $('evAdd') ?? $('rfEvolve') : $(focus + next);
+      node?.focus();
+    };
+    const add = button('+ Input', () => edit(free[0], unit === 'pad' ? 1 : 0.1),
+      'evAdd', 'Add input to ' + target);
+    add.id = 'evAdd';
+    add.disabled = !free.length;
+    head.append(add);
+    box.append(head);
+    for (const { name, value } of terms) {
+      const line = el('div', 'evTerm');
+      const signal = menu(cap(target) + ' input ' + name, choices([name, ...free]), name,
+        v => edit(name, value, v, 'evInput-'));
+      signal.id = 'evInput-' + name;
+      const coefficient = input(cap(target) + ' per ' + name, value, v =>
+        edit(name, v === '' ? NaN : +v), 'number');
+      Object.assign(coefficient, {
+        id: 'evCoeff-' + name, min: -max, max, step: 'any',
+        title: 'Coefficient from −' + max + ' to ' + max + unit,
+      });
+      const drop = button('−', () => edit(name, null), 'evRemove',
+        'Remove ' + name + ' from ' + target);
+      drop.id = 'evRemove-' + name;
+      line.append(signal, el('span', '', '×'), coefficient, drop);
+      box.append(line);
+    }
+    inspector.append(box);
+  }
   function refrainPanel() {
     const { s } = get();
     const r = refrain.config, match = matches[s.match];
     const total = matches.length + (matches.length === 1 ? ' return' : ' returns');
-    title('Refrain', match ? total + ' · ' + confidence(match) + ' match' : 'No returns', false);
+    if (s.evolved) {
+      const header = el('div', 'evHeader');
+      header.append(el('strong', '', 'Refrain'), el('span', '', match?.evolution ?
+        'Visit ' + match.evolution.inputs.visits + ' · ' + total : 'No returns'));
+      inspector.append(header);
+    } else {
+      title('Refrain', match ? total + ' · ' + confidence(match) + ' match' : 'No returns', false);
+    }
     if (match) {
       const picker = menu(
         'Phrase return',
-        matches.map((m, i) => [i, '#' + (i + 1) + ' · ' + timeLabel(m.start) + ' · ' + confidence(m)]),
+        matches.map((m, i) => [i, (m.evolution ? visit(m) : '#' + (i + 1)) +
+          ' · ' + timeLabel(m.start) + ' · ' + confidence(m)]),
         s.match,
         (v) => {
           showRefrain(+v);
@@ -418,7 +548,38 @@ export function createMotionEditor({
     } else {
       note('No phrase matched. Try a shorter span, a lower threshold or another recording.');
     }
-
+    const lead = button('Lead-in', () => seek(grid.secondsAt(match.at - 2)), 'scSoft',
+      'Seek two beats before this return');
+    lead.id = 'rfLead';
+    const link = button('Source', reveal, 'scLink', 'Show Refrain source');
+    link.id = 'rfSource';
+    if (refrain.evolve) {
+      const tabs = el('div', 'evTabs');
+      for (const [id, label, active] of [
+        ['rfSettings', 'Settings', false], ['rfEvolve', 'Evolution', true],
+      ]) {
+        const tab = button(label, () => {
+          select({ evolved: active });
+          $(id)?.focus({ preventScroll: true });
+        });
+        tab.id = id;
+        press(tab, s.evolved === active);
+        tabs.append(tab);
+      }
+      inspector.append(tabs);
+    } else {
+      const enable = button('+ Evolution', () => switchEvolution(true),
+        'scAdd', 'Evolve visuals and taps on each return');
+      enable.id = 'rfEnableEvolve';
+      inspector.append(enable);
+    }
+    if (s.evolved) {
+      evolutionPanel(match);
+      const disable = button('Disable', () => switchEvolution(false), 'scDanger',
+        'Remove evolution from Refrain');
+      disable.id = 'rfDisableEvolve';
+      return row(...(match ? [lead] : []), link, disable);
+    }
     function update(key, value, id) {
       const detect = ['span', 'step', 'threshold'].includes(key);
       change(() => ({ [entry]: refrain.update({ [key]: value }) }), {
@@ -457,15 +618,10 @@ export function createMotionEditor({
       (v) => update('gestures', v, 'rfGestures'));
     mode.id = 'rfGestures';
     field('Gestures', mode);
-    const link = button('Source', reveal, 'scLink', 'Show Refrain source');
-    link.id = 'rfSource';
     const disable = button('Disable', () => {
       change(() => ({ [entry]: refrain.update(null) }), { tab: 'motion' });
     }, 'scDanger', 'Remove Refrain from the draft');
     disable.id = 'rfDisable';
-    const lead = button('Lead-in', () => seek(grid.secondsAt(match.at - 2)), 'scSoft',
-      'Seek two beats before this return');
-    lead.id = 'rfLead';
     row(...(match ? [lead] : []), link, disable);
   }
   function inspect() {
@@ -753,17 +909,22 @@ export function createMotionEditor({
     }
     const { s } = get();
     const selected = matches[s.match];
-    const sources = new Map();
+    const sources = new Set();
     function region(m, i, original, pair) {
       const start = original ? m.sourceStart : m.start;
       const end = original ? m.sourceEnd : m.end;
       const ratio = (end - start) / length;
       const name = original ? 'Original' : 'Return';
-      const label = name + ' ' + pair + ' · ' + timeLabel(start) + ' – ' + timeLabel(end) +
+      const varied = !original && m.evolution;
+      const label = (varied ? 'Original ' + visit(m) : name + ' ' + pair) +
+        ' · ' + timeLabel(start) + ' – ' + timeLabel(end) +
         (original ? '' : ' · ' + confidence(m) + ' match');
       const chip = button('', () => showRefrain(i, original),
         'rfRegion rf' + name, label);
-      chip.append(el('span', 'rfKind', name + ' '), el('span', 'rfPair', pair));
+      if (varied) {
+        chip.append(el('span', 'rfPair', pair + ' · '), el('span', 'rfKind', 'Visit '),
+          el('span', 'rfPair', m.evolution.inputs.visits));
+      } else chip.append(el('span', 'rfKind', name + ' '), el('span', 'rfPair', pair));
       if (!original) chip.append(el('span', 'rfScore', ' · ' + confidence(m)));
       chip.dataset.match = i;
       chip.style.left = pct(start / length);
@@ -774,12 +935,12 @@ export function createMotionEditor({
     // One source may have multiple returns. Keep its chip paired with the
     // selected occurrence instead of stacking several identical buttons.
     matches.forEach((m, i) => {
+      const pair = pairs.get(m.from);
       if (!sources.has(m.from)) {
-        const pair = sources.size + 1;
-        sources.set(m.from, pair);
+        sources.add(m.from);
         region(m, selected.from === m.from ? s.match : i, true, pair);
       }
-      region(m, i, false, sources.get(m.from));
+      region(m, i, false, pair);
     });
   }
   function lanes() {

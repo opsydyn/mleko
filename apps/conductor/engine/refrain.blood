@@ -1,7 +1,6 @@
 namespace mleko
 
 // Refrain is a recording-level policy. It is shared by the lead and all voices.
-@derive(Copy)
 struct Refrain {
     span: f64 = 0.0
     step: f64 = 0.0
@@ -10,6 +9,8 @@ struct Refrain {
     fade: f64 = 0.0
     gestures: f64 = 0.0
     gain: f64 = 0.0
+    evolving: bool = false
+    coefficients: [f64; 35] = [0.0; 35]
 }
 
 fn Parser.refrain(mut p: Parser) -> Refrain fails { Problem } {
@@ -47,6 +48,10 @@ fn Parser.refrain(mut p: Parser) -> Refrain fails { Problem } {
     p.argument("gain")?
     r.gain = p.number(0.0,1.0,false)?
     p.expect(")")?
+    if p.take("evolve")? {
+        p.evolution(mut r.coefficients)?
+        r.evolving = true
+    }
     p.expect("}")?
     r
 }
@@ -59,6 +64,10 @@ fn write_refrain(r: Refrain, mut plan: [f64]) {
     plan[1973] = r.fade
     plan[1974] = r.gestures
     plan[1975] = r.gain
+    if r.evolving {
+        plan[1976] = 1.0
+        for i in 0..35 { plan[1977+i] = r.coefficients[i] }
+    }
 }
 
 // Half-open windows. The source and return can be at different tempos.

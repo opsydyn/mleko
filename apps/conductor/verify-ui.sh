@@ -4,7 +4,13 @@ cd "$(dirname "$0")"
 mkdir -p evidence
 if command -v ffmpeg >/dev/null 2>&1; then
   node tools/check-repeats.mjs >evidence/repeats-audio.json
+  node tools/check-variations.mjs >evidence/variation-audio.json
 fi
+node tools/check-evolve.mjs >evidence/evolve.json
+python3 -B tests/variations.py
+VARIATION_SCREENSHOT=evidence/VariationsTakes.png python3 -B tests/variation-gestures.py >evidence/variation-gestures.json
+node tools/variations-report.mjs
+python3 -B tests/variations-guide.py >evidence/variations-guide.json
 python3 -B tests/refrain.py
 RECALL_SCREENSHOT=evidence/RefrainGestures.png python3 -B tests/refrain-gestures.py >evidence/refrain-gestures.json
 node tools/refrain-report.mjs

@@ -4,6 +4,7 @@ in vec4 light;
 in vec2 uv;
 const highp int pass=FLOW_PASS;
 uniform sampler2D members;
+uniform mat3 variationColour;
 out vec4 colour;
 void main(){
   if(pass==2){
@@ -17,4 +18,5 @@ void main(){
     if(r>.25)discard;
     colour=light*exp(-19.*r);
   }
+  colour.rgb=max(vec3(0.),variationColour*colour.rgb);
 }

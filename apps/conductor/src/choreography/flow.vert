@@ -12,6 +12,7 @@ uniform vec4 design;  // population, spread, twist, folds
 uniform float total,pan,direction;
 uniform float layerScale;
 uniform vec2 voiceOffset;
+uniform mat3 variationRotation;
 const highp int pass=FLOW_PASS;
 out vec4 light;
 out vec2 uv;
@@ -129,6 +130,8 @@ void main(){
     uv=vec2(float(gl_VertexID%2),float(gl_VertexID/2));
     float size=clamp(2.24/sqrt(count),.045,.44)*(.36+.83*seed+.49*seed*seed);
     size*=smoothstep(.07,.77,fly)*(1.+.14*music.x+.25*music.z);
+    // Rotate the swarm centre before expanding the camera-facing quad.
+    p=variationRotation*p;
     vec2 quad=uv-.5;
     quad.x*=.78+.22*sin(t*2.4+id);
     p.xy+=rot(.44*sin(id*2.4+t*2.)+.64*swirl)*quad*size;
@@ -194,6 +197,7 @@ void main(){
       light=vec4(c*trace*clamp(shortEdge/640.,.55,1.65),trace*.35);
     }
   }
+  if(pass!=2)p=variationRotation*p;
   float depth=max(.72,4.92-p.z);
   gl_Position=vec4(p.x*4.02*min(1.,aspect)/aspect,p.y*4.02*min(1.,aspect),depth*1.012-.46,depth);
   gl_Position.xy=gl_Position.xy*layerScale+voiceOffset*gl_Position.w;

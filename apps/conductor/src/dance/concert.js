@@ -162,8 +162,11 @@ function labelForm(layout) {
             ? count + ' × ' + name(member)
             : name(layout.source);
     const section = layout.cue.section;
-    const prefix = layout.recall
-      ? 'Recall ' + (layout.recall.index+1) + ' · ' + Math.round(layout.recall.weight*100) + '%'
+    const recall = layout.recall;
+    const visit = recall?.evolution?.inputs.visits;
+    const prefix = recall
+      ? (visit ? 'From beat ' + recall.from + ' · Visit ' + visit : 'Recall ' + (recall.index+1)) +
+        ' · ' + Math.round(recall.weight*100) + '%'
       : trackLabel(section, index);
     const text = prefix + ' / ' + label;
     by('formation').style.color = section ? sectionInk[section.kind] : '';

@@ -710,6 +710,12 @@ body:has(#modules.scening[open] .scMotion) #genreBar {
     padding-inline: 3px;
   }
 }
+@media (max-width: 1300px) {
+  #sceneInspector:has(.evTabs) #rfMatch {
+    font: 12px Arial;
+    padding-inline: 3px;
+  }
+}
 
 /* Preserve the entire timeline in the scrolling workspace. With auto-sized
    grid rows an overflowing timeline can otherwise collapse to zero height. */
@@ -742,5 +748,166 @@ body:has(#modules.scening[open] .scMotion) #genreBar {
   }
   #sceneWorkspace .rfJump {
     padding-block: 5px;
+  }
+}
+
+/* The seven evolution targets show the values evaluated for this return.
+   The visual and pad rows stay separate at every inspector width. */
+.evHeader,
+.evRuleHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.evHeader {
+  min-height: 36px;
+  letter-spacing: -0.035em;
+  font-size: 19px;
+}
+.evHeader span {
+  font: 11px monospace;
+  letter-spacing: normal;
+  color: var(--sea);
+}
+.evTabs,
+.evChoices,
+.evDeltas {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.evTabs {
+  background: #080e1a;
+  border-radius: 20px;
+  padding: 3px;
+  margin-bottom: 5px;
+}
+#sceneWorkspace .evTabs button {
+  color: #c3cbde;
+  border-radius: 18px;
+  font: 600 12px Arial;
+  padding: 6px 0;
+}
+#sceneWorkspace .evTabs button[aria-pressed='true'] {
+  background: #ffe9d2;
+  color: #101523;
+}
+#sceneWorkspace #rfEnableEvolve {
+  width: 100%;
+  margin-block: 5px 8px;
+}
+.evDeltas {
+  padding: 5px 0 7px;
+  text-align: center;
+  font: 11px Arial;
+  color: #c3cbde;
+}
+.evPanel {
+  container-type: inline-size;
+}
+.evChoices {
+  --tone: #91e9e9;
+  margin-bottom: 4px;
+}
+.evChoices[aria-label='Gestures'] {
+  --tone: #ff91b3;
+}
+#sceneWorkspace .evTile {
+  padding: 5px 0;
+  font: 11px Arial;
+  background: color-mix(in srgb, var(--tone) 6%, #0c1222);
+  color: #c3cbde;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.evChoices strong,
+.evDeltas strong {
+  display: block;
+  font: 12px monospace;
+  color: var(--tone);
+  margin-top: 3px;
+  white-space: nowrap;
+}
+#sceneWorkspace .evTile[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--tone) 15%, #0c1222);
+  border-color: var(--tone);
+  color: #fff0dc;
+}
+.evRuleHead {
+  font: 13px Arial;
+  min-height: 32px;
+}
+#sceneWorkspace .evAdd {
+  font: 600 12px Arial;
+  color: var(--sea);
+  padding: 5px 2px;
+}
+#sceneWorkspace .evAdd:disabled {
+  opacity: 0.4;
+}
+.evTerm {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) max-content minmax(0, 1fr) 24px;
+  gap: 5px;
+  align-items: center;
+  margin-bottom: 4px;
+  color: #98a7be;
+}
+#sceneWorkspace .evTerm :is(input[type='number'], select) {
+  width: 100%;
+  min-width: 0;
+  font: 12px Arial;
+  padding: 4px;
+  height: 27px;
+}
+#sceneWorkspace .evTerm input[type='number'] {
+  font-family: monospace;
+  text-align: center;
+  appearance: textfield;
+}
+.evTerm input::-webkit-inner-spin-button,
+.evTerm input::-webkit-outer-spin-button {
+  appearance: none;
+}
+#sceneWorkspace .evRemove {
+  font: 18px Arial;
+  padding: 3px 0;
+}
+#sceneWorkspace .evRemove:hover {
+  color: #ff91b3;
+}
+#sceneWorkspace .evPanel + .scActions {
+  padding-top: 6px;
+}
+@container (width < 235px) {
+  .evChoices strong,
+  .evDeltas strong {
+    font-size: 10px;
+  }
+  #sceneWorkspace .evTerm :is(input[type='number'], select) {
+    padding-inline: 1px;
+    font-size: 11px;
+  }
+  .evTerm {
+    gap: 2px;
+  }
+  .evDeltas,
+  #sceneWorkspace .evTile {
+    font-size: 10px;
+    letter-spacing: -0.025em;
+  }
+}
+@container (width < 194px) {
+  .evTerm {
+    grid-template-columns: minmax(0, 1.65fr) max-content minmax(0, 1fr) 20px;
+  }
+  .evDeltas,
+  .evChoices:has(#evTurn) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

@@ -182,6 +182,7 @@
   background: #0e1624;
 }
 #takeRecallStatus { font: 11px/1.3 var(--mono); color: #b6c3d6; }
+#takeRecallStatus.tkVaried { color: #9af4ed; font-variant-numeric: tabular-nums; }
 @media (max-width:680px) {
   #takeRefrain { justify-content:center; }
   #takeRecallStatus { flex-basis:100%; text-align:center; }

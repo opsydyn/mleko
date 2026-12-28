@@ -59,7 +59,7 @@ export function createTakeModel() {
   // at a song time, while a manually attached take starts on a chosen phrase.
   // Keep the tap offsets in beats and resolve seconds at the return, so both
   // tempo changes and a wrapping transport preserve timing.
-  function recalls(events, matches, grid, length, placement, gain) {
+  function recalls(events, matches, grid, length, placement, gain, varyTap) {
     const empty = { count: 0, returns: 0, window: () => [] };
     if (!events.length || !matches.length || !placement || !gain) return empty;
     check(Number.isFinite(gain) && gain > 0 && gain <= 1 && Number.isFinite(length) && length > 0);
@@ -76,8 +76,9 @@ export function createTakeModel() {
     // Each event belongs to a half-open source interval. A tap exactly on a
     // boundary sounds once. Duplicate identical hits collapse to the last one.
     const groups = new Map(), phrases = [];
-    let count = 0;
-    for (const { from, at, beats, start, end } of matches) {
+    let count = 0, muted = 0;
+    for (const match of matches) {
+      const { from, beats, evolution } = match;
       if (manual && from !== placement.from) continue;
       if (from > timed.at(-1).beat || from + beats <= timed[0].beat) continue;
       const key = from + '/' + beats;
@@ -93,11 +94,34 @@ export function createTakeModel() {
       }
       const offsets = groups.get(key);
       if (offsets.length) {
+        // Blood scales every tap on this return by 1 + pressure. A silent
+        // variation should not retrigger a voice or advance the hit count.
+        if (evolution?.outputs.pressure === -1) {
+          muted += offsets.length;
+          continue;
+        }
         count += offsets.length;
-        phrases.push({ start, end, at, offsets });
+        phrases.push({ match, offsets });
       }
     }
-    if (!phrases.length) return empty;
+    if (!phrases.length) return muted ? { ...empty, muted } : empty;
+    // Keep at most one return in memory. Apply each variation directly to
+    // the source, never to an earlier variation. The monotone swing keeps
+    // beat order and the half-open phrase boundaries intact.
+    let cached, varied;
+    function tapsFor(phrase) {
+      const { match, offsets } = phrase;
+      if (!match.evolution) return offsets;
+      if (cached === phrase) return varied;
+      varied = offsets.map(({ key, delta, pressure }) => {
+        const tap = varyTap({ key, delta, pressure }, match);
+        const variation = { visit: match.evolution.inputs.visits, original: key,
+          swing: tap.delta - delta };
+        return { ...tap, variation };
+      });
+      cached = phrase;
+      return varied;
+    }
     // Scan only the disjoint return intervals intersecting this audio tick.
     // Avoid allocating one event for every tap × occurrence up front.
     function window(begin, stop) {
@@ -108,16 +132,21 @@ export function createTakeModel() {
         let lo = 0, hi = phrases.length;
         while (lo < hi) {
           const m = (lo + hi) >>> 1;
-          if (phrases[m].end + origin <= begin) lo = m + 1;
+          if (phrases[m].match.end + origin <= begin) lo = m + 1;
           else hi = m;
         }
-        for (let i = lo; i < phrases.length && phrases[i].start + origin < stop; i++) {
-          const match = phrases[i];
-          for (const { key, pressure, delta } of match.offsets) {
+        for (let i = lo; i < phrases.length && phrases[i].match.start + origin < stop; i++) {
+          const { match } = phrases[i];
+          for (const { key, pressure, delta, variation } of tapsFor(phrases[i])) {
+            if (pressure <= 0) continue;
             const beat = match.at + delta;
             const at = grid.secondsAt(beat) + origin;
             if (at >= stop) break;
-            if (at >= begin) due.push({ key, pressure, beat, at });
+            if (at >= begin) {
+              const hit = { key, pressure, beat, at };
+              if (variation) hit.variation = variation;
+              due.push(hit);
+            }
           }
         }
       }
@@ -205,19 +234,26 @@ export function createPortableTakes() {
     // Never replay the intervening gestures on a late tick. A single moving
     // frontier prevents duplicates even when a new tap updates the live plan.
     if (until > through) {
-      for (const { key, pressure, at } of schedule.window(Math.max(through, t - 0.04), until)) {
+      for (const { key, pressure, at, variation } of schedule.window(Math.max(through, t - 0.04), until)) {
         const when = Math.max(origin + at, actx.currentTime + 0.003);
         if (!lastBank && !sampleReady(key - 1)) continue;
         if (lastBank) playPearl(key - 1, when, pressure);
         else pluck(key - 1, when, at % period, true, pressure);
-        fired.push({ key, when });
+        fired.push({ key, when, variation, pressure });
       }
       through = until;
     }
     while (fired.length && fired[0].when <= actx.currentTime) {
-      const { key, when } = fired.shift();
+      const { key, when, variation, pressure } = fired.shift();
       if (lastBank) triggerPearl(key, when);
-      recallStatus.textContent = 'Recalled ' + key + ' · ' + (++hits) + ' played';
+      hits++;
+      if (variation) {
+        const delta = digits(variation.swing);
+        recallStatus.textContent = 'Return ' + variation.visit + ' · Pad ' +
+          variation.original + ' → ' + key + ' · ' + Math.round(100 * pressure) + '% · ' +
+          (delta > 0 ? '+' : '') + delta + ' beat swing';
+        recallStatus.classList.add('tkVaried');
+      } else recallStatus.textContent = 'Recalled ' + key + ' · ' + hits + ' played';
       recallStatus.dataset.hits = String(hits);
     }
   }
@@ -262,12 +298,13 @@ export function createPortableTakes() {
     }
     link.value = placement?.from == null ? '' : String(placement.from);
     schedule = bound && allowed
-      ? model.recalls(events, matches, engine.styleTimeline(), period, placement, config.gain)
+      ? model.recalls(events, matches, engine.styleTimeline(), period, placement, config.gain, engine.varyTap)
       : null;
     const pending = mode === 'record' && first === null;
     const count = schedule?.count ?? 0;
     const ready = armed && count > 0 && !pending && !working && mode !== 'replay' && !demo;
     recallStatus.dataset.hits = String(hits);
+    recallStatus.classList.remove('tkVaried');
     recallStatus.textContent =
       config.gestures !== 'recorded' || !config.gain ? 'Gestures off in score' :
       !matches.length ? 'No returning phrases' :
@@ -276,10 +313,11 @@ export function createPortableTakes() {
       mode === 'replay' ? 'Paused during manual replay' :
       pending || !events.length ? 'Record during a source phrase' :
       !bound ? 'Choose a source to link this take' :
+      !count && schedule?.muted ? 'Silent variations' :
       !count ? 'No taps in a source phrase' :
       count + (count === 1 ? ' tap' : ' taps') + ' · ' + schedule.returns +
         (schedule.returns === 1 ? ' return' : ' returns') + ' · ' +
-        digits(config.gain * 100) + '%';
+        (config.evolve ? 'Evolving' : digits(config.gain * 100) + '%');
     opener.classList.toggle('hasRecall', ready);
     if (!ready || !playing || !stageActive) return cancelRecall();
     if (alarm === null) {

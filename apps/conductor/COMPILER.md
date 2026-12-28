@@ -1,5 +1,68 @@
 # Mleko compiler and signal routing
 
+## Variations
+
+[Variations.mleko](Variations.mleko) uses the optional `evolve` block inside a [Refrain](COMPILER.md#refrain) policy. Place it after `gestures`. Omitting the block preserves exact recall. No recording, video frames or gesture events are stored in the score.
+
+```mleko
+refrain(song, span: 6beat, step: 4beat, threshold: 0.75) {
+  visuals(mix: 1, fade: 1beat)
+  gestures(mode: recorded, gain: 0.8)
+  evolve {
+    turn <- visits * 0.095turn + bass * 0.18turn
+    hue <- visits * 0.21turn + brightness * 0.4turn
+    spread <- energy * 0.7 - visits * 0.06
+    abstract <- visits * 0.13 + contrast * 0.55
+    shift <- visits * 1pad + bass * 2pad
+    swing <- visits * 0.04beat + brightness * 0.1beat
+    pressure <- energy * 0.75 - visits * 0.08
+  }
+}
+```
+
+### Measurement and timing
+
+Each source interval has its own return count. Measurements and visit numbers come from the complete recording, in chronological order. Playback loops and seeks never add a visit. Editing the detection settings or grid can change which phrases match and how they are numbered. Every return starts from the original pose and take, avoiding accumulation of changes across visits.
+
+The five inputs are constant over a single return. The underlying scene still moves with the original phrase and the Stage responds to live inputs. The visual envelope fades the evolved image in and out. Gestures have their own enable and gain settings independent of the visual fade.
+
+| Input | Meaning |
+| --- | --- |
+| `visits` | 1 on this original's first return, then 2, 3 and so on |
+| `energy` | Signed change in full-band energy |
+| `bass` | Signed change in the low-band share of that energy |
+| `brightness` | Signed change in the high-band share |
+| `contrast` | 1 minus the detector's similarity score |
+
+For each band, [Blood](engine/changes.blood) sums the squared quarter-beat RMS measurements over the matched window. For energy or band share, the signed change is `(return − original) / (return + original)` with a zero guard. It ranges from −1 to +1. The displayed percentages are normalized changes. Halving amplitude alone gives an energy reading near −60% while the spectral shares remain stable. These measures are relative to the source recording and have no genre dependency.
+
+### Rules and units
+
+Use one to seven distinct target assignments in any order. Each assignment is a signed sum of one to five terms. Write each term as an input times a nonnegative decimal coefficient. A negative first term starts with a minus before its input. Later terms use plus or minus. Each input can appear once per target. Missing targets leave the corresponding controls unchanged. Coefficient units are required where shown. Unknown names, duplicate terms, wrong units and out-of-range coefficients fail compilation before the running score changes.
+
+| Target | Maximum magnitude per term | Result on the recalled material |
+| --- | --- | --- |
+| `turn` | `1turn` | Rotate each 3D form around an oblique axis. One turn is 360 degrees |
+| `hue` | `1turn` | Rotate colour around the neutral RGB axis |
+| `spread` | 2 | Change voice spacing, swarm radius and form size. Clamp the control to ±0.65 |
+| `abstract` | 2 | Add to the authored abstraction, then clamp the result to 0–1 |
+| `shift` | `8pad` | Round the sum to the nearest pad, half away from zero. Wrap through pads 1–9 |
+| `swing` | `0.5beat` | Move offbeats by up to ±0.24 beat, leaving every whole beat fixed |
+| `pressure` | 2 | Clamp to ±1, then multiply recorded pressure by score gain and by 1 plus this value. Clamp the final result to 0–1 |
+
+For a tap with fractional beat position `f`, the beat displacement is `16 × swing × f² × (1 − f)²`. It reaches the full swing value at half a beat. The bound preserves event ordering and keeps every tap inside its beat. The new beat resolves through the tempo grid at the return. A fully muted return schedules no taps. Manual replay and export use the original events. With a changing live bank a pad number may select a different cut.
+
+### Runtime and verification
+
+[The native compiler](engine/evolve.blood) sets slot 1976 to 1 and stores 35 signed doubles in slots 1977–2011. Rows follow target order above and columns follow input order. Allocate 2012 f64 slots, cleared before compilation, to support all score formats. Earlier scores retain their shorter layouts.
+
+* `mleko_return_changes` converts detector bins and sorted pairs into five measurements per return.
+* `mleko_evolve` applies the matrix, including target bounds and pad rounding. `mleko_variation_matrices` supplies column-major 3D and colour matrices for the renderer.
+* `mleko_vary_tap` takes the beat offset, key, gain-adjusted pressure and the three gesture controls. It writes the transformed offset, key and pressure.
+* [The browser adapter](src/variations.mjs) caches measurements by recording, grid and detector settings, evaluates score edits and passes poses to WebGL 2. `engine.refrains()` exposes immutable `evolution.inputs` and `evolution.outputs` per return. [Takes](src/takes.mjs) schedules the altered samples on the Web Audio clock.
+
+[Native numerical checks](evidence/evolve.json) · [Real recording and gain controls](evidence/variation-audio.json) · [Gesture measurements](evidence/variation-gestures.json) · [Preview comparisons](evidence/variations.json)
+
 ## Refrain
 
 The [Refrain score](Refrain.mleko) defines one policy at score scope. A linked entry can use the Track imported from its stage. Declare the block in the entry alongside `motion`, outside the individual voices. The argument order is fixed.
@@ -38,7 +101,7 @@ Takes captures key 1–9, beat and pressure. Phrases use the original beat offse
 
 ### Native interface
 
-[The Blood parser](engine/refrain.blood) extends the compile transaction to 1,976 doubles for scores with Refrain. Slots 1969–1975 hold span, step, threshold, mix, fade, recorded (0 or 1) and gain. Clear the scratch record before reuse. Earlier scores keep their existing layout. `mleko_repeat_bins` accepts three planar f32 feature streams and fractional f64 hop boundaries and writes interleaved f32 bins. `mleko_repeat_find` writes f64 triples of source beat, return beat and similarity, returning the number of rows plus one. `mleko_recall_at` writes three doubles for beat, weight and phase. A native return of zero indicates invalid input or an inactive interval. See the [adapter](src/repeats.mjs) and [round-trip tests](tests/refrain.test.mjs).
+[The Blood parser](engine/refrain.blood) extends the compile transaction to 1,976 doubles for scores with Refrain. With evolution, use the larger record above. Slots 1969–1975 hold span, step, threshold, mix, fade, recorded (0 or 1) and gain. Clear the scratch record before reuse. Earlier scores keep their existing layout. `mleko_repeat_bins` accepts three planar f32 feature streams and fractional f64 hop boundaries and writes interleaved f32 bins. `mleko_repeat_find` writes f64 triples of source beat, return beat and similarity, returning the number of rows plus one. `mleko_recall_at` writes three doubles for beat, weight and phase. A native return of zero indicates invalid input or an inactive interval. See the [adapter](src/repeats.mjs) and [round-trip tests](tests/refrain.test.mjs).
 
 ## Score imports
 
@@ -517,7 +580,7 @@ Clear slots 720–1327 before reuse. A grid for a motion-only scene can use slot
 
 ### Optional motion program
 
-Allow 1969 f64 slots for motion alone or 1976 with Refrain in either ABI, clearing the scratch record before reuse. Slot 1328 is the count, followed by 10 doubles per key. Each row has anchor kind, coordinate or occurrence, signed offset, action, actor index, duration, duration unit, twist or abstraction, action payload and spread. For explosions the payload is the population. For morphs it is 0 for omitted momentum, 1 for carry, and 2 for reset. For morphs the spread slot is zero without dynamics. With dynamics it holds 1 + I + 1001 D + 1002001 S, where I, D and S are the three controls in integer thousandths. Other actions require zero payload. Actions 1–5 are show, morph, explode, reassemble and abstract. Units 4–6 are beat, bar and phrase. [Blood](engine/motion.blood) validates all references and resolves lexical entity identities to indices.
+Allow 1969 f64 slots for motion alone, 1976 with Refrain or 2012 with evolution in either ABI, clearing the scratch record before reuse. Slot 1328 is the count, followed by 10 doubles per key. Each row has anchor kind, coordinate or occurrence, signed offset, action, actor index, duration, duration unit, twist or abstraction, action payload and spread. For explosions the payload is the population. For morphs it is 0 for omitted momentum, 1 for carry, and 2 for reset. For morphs the spread slot is zero without dynamics. With dynamics it holds 1 + I + 1001 D + 1002001 S, where I, D and S are the three controls in integer thousandths. Other actions require zero payload. Actions 1–5 are show, morph, explode, reassemble and abstract. Units 4–6 are beat, bar and phrase. [Blood](engine/motion.blood) validates all references and resolves lexical entity identities to indices.
 
 * `mleko_motion_resolve(program, clock, output)` takes pointer and length pairs. The program starts at its count. The clock uses the same layout as the style grid. Success returns the key count, with three output doubles per key in original order giving start seconds, signed beat and duration in beats. Negative seconds −1, −2 and −3 indicate missing, early and late.
 * `mleko_motion_at(program, resolved, beat, initialActor, initialAbstract, output)` accepts the two input slices, three scalars and an output slice. For a buffer of 14–21 doubles it returns 14. These fields hold source, target, phase, flight, member, count, spread, twist, arc, shape key index, shape progress, abstraction, abstraction key index and abstraction progress. Missing indices are −1. With capacity for 22–32 doubles it returns 22, appending eight actor weights in cast order. Unused slots contain zero. In a morph, phase is the current destination’s share. Source is a single label. Use all eight weights to reconstruct an interrupted pose. A buffer of 33–42 doubles requests 33 values. Slots 22–29 give the eight signed weight rates, 30 gives the twist rate, 31 the arc rate and 32 the flight rate, all per beat. Capacity for 43 or more requests 43 values. Positions 33–40 contain actor accelerations, 41 contains twist acceleration and 42 contains flight acceleration in units per beat squared. Invalid inputs return zero.

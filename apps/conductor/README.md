@@ -1,3 +1,49 @@
+# Mleko · Refrain · Variations
+
+[Open Variations](dist/Variations.html) · [Watch the silent comparison](dist/Variations.mp4) · [Compare four poses](dist/Variations-Compare.html) · [Visual guide](dist/Variations-Guide.html) · [Editable project](dist/Variations.zip) · [Score](Variations.mleko) · [Language reference](COMPILER.md#variations)
+
+Open the standalone HTML in a WebGL 2 browser. It works offline and starts paused. The visuals can flash. **Reduce motion** holds the Stage still. The prototype is separate from the main app.
+
+![The original six-beat phrase and its three variations at the same relative beat](evidence/VariationsComparison.png)
+
+## See and edit the variations
+
+1. Open **Motion**. In the Refrain inspector choose **2 · Visit 1**, **2 · Visit 2** or **2 · Visit 3**. The first number identifies the original phrase. **Original** and **Return** jump to matching midpoints. **Lead-in** lets you play through the transition.
+2. On the included recording, the second original begins at beat 32 (14.57 s). The six-beat phrase returns at beats 40, 48 and 56. Inspect **Evolution** to see how changes in the sound affect the three forms and the taps.
+3. Choose **Shift** and change the coefficient for `visits` from 1 to 2. Compare the pad shifts across visits. Open **Source** to see the typed `2pad` term. Try editing a term there and return to **Scene**. Use **Disable** under Evolution to restore the original recall behaviour.
+4. **Apply project** updates the running instrument. **Save project** exports the entry and its three imports. Reopen the ZIP with **Open score**.
+5. Drop a recording on Motion or Stage. The browser must support the format and have enough memory to decode it. Matching scans the sound locally. Try adjusting span, step or threshold in **Settings**. Similar rhythms can produce false matches. When no phrase matches, the authored score continues normally.
+
+Blood/WASM counts each original's returns in recording order. It compares each whole return to its original for changes in energy, bass share and brightness, and measures how closely their contours match. The score combines these measurements with the visit number. The resulting controls are fixed for that visit while the animation continues. Looping and seeking revisit the same variation. Live inputs and the Stage feedback layer keep their own history.
+
+## Hear your own gestures return
+
+Close the editor to reach Stage. Choose **Pearls**, open **Takes** and start playback. Press **Record**, tap the pads or use keys 1–9, then stop recording. Keep **As played** for taps played during an original phrase, or select the source at **beat 32** to anchor your first tap to it. Check **Recall** and play from just before 18.15 s. Each return plays the current samples on the transformed pads with the timing and pressure specified in the score.
+
+Manual replay and saved takes retain the original taps. Recalled events never feed back into the take. After opening a take or changing the recording, choose a source phrase to link it again. The project ZIP contains the rules. Save your take separately in **Takes**.
+
+## Verify this build
+
+Use Blood 0.0.19 and Node 24. The audio and browser checks also use FFmpeg, Chromium, Python Playwright and Pillow.
+
+```sh
+./build.sh
+mkdir -p evidence
+node tools/check-evolve.mjs >evidence/evolve.json
+node tools/check-variations.mjs >evidence/variation-audio.json
+python3 -B tests/variations.py
+VARIATION_SCREENSHOT=evidence/VariationsTakes.png python3 -B tests/variation-gestures.py >evidence/variation-gestures.json
+node tools/variations-report.mjs
+python3 -B tests/variations-guide.py >evidence/variations-guide.json
+python3 -B tools/variations-clip.py >evidence/variations-clip.json
+```
+
+[Build log](evidence/build.log) · [Native checks](evidence/evolve.json) · [Audio measurements](evidence/variation-audio.json) · [Tap scheduling](evidence/variation-gestures.json) · [Editor and pixel comparisons](evidence/variations.json) · [Guide checks](evidence/variations-guide.json) · [Clip checks](evidence/variations-clip.json)
+
+Browser checks used muted, offline Chromium with WebGL 2 through SwiftShader. They measured scheduled Web Audio events and Motion pixels. The silent video uses offline frame capture. These checks do not measure physical GPU performance or assess the sound by ear. The chapters below and other archived reports cover earlier experiments.
+
+---
+
 # Mleko · Refrain
 
 [Open Refrain](dist/Refrain.html) · [Watch both returns](dist/Refrain.mp4) · [Explore the controls](dist/Refrain-Guide.html) · [Editable project](dist/Refrain.zip) · [Score](Refrain.mleko) · [Language reference](COMPILER.md#refrain)

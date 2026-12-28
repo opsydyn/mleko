@@ -4,6 +4,7 @@ in vec3 local;
 in vec4 coat;
 uniform sampler2D miniature;
 uniform vec2 mist;
+uniform mat3 variationColour;
 uniform float opacity;
 in vec3 world;
 in vec3 n;
@@ -142,5 +143,7 @@ void main(){
     vec3 caustic=.5+.5*cos(vec3(.32,2.4,4.1)+world.y*5.2+.65*t+N.x);
     c=mix(c,c*.18+caustic*(2.5*fres+.12+.85*pow(bands,7.)),iridescence);
   }
+  // Miniatures acquire the same hue once, in the swarm fragment pass.
+  if(group.x<3.5)c=variationColour*c;
   colour=vec4(sqrt(clamp(c*.2,0.,1.)*opacity),opacity);
 }

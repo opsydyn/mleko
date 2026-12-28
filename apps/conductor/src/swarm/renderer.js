@@ -2,6 +2,7 @@
 // material lighting and lens. Adaptive motion shares one cast with the flow pass.
 function makeAssembly(gl, program, shaders, engine, model, machine, bytes, stage) {
   const u = program(shaders.assemblyVertex, shaders.assembly);
+  const identity = [1,0,0,0,1,0,0,0,1];
   const surface = makeForms(bytes);
   const buffers = [],
     actors = [];
@@ -174,6 +175,7 @@ function makeAssembly(gl, program, shaders, engine, model, machine, bytes, stage
     // In portrait, put the long axis along the height of the canvas.
     const offset = aspect >= 1 ? [dx,dy] : [-dy,dx];
     if (position) layerScale *= position.size;
+    if (layout.variationSize) layerScale *= layout.variationSize;
     depthEmpty = false;
     const { source, target: to, phase, flight } = layout;
     const aId = source.shape ?? to.shape,
@@ -181,6 +183,8 @@ function makeAssembly(gl, program, shaders, engine, model, machine, bytes, stage
     const start = buffers[aId],
       end = buffers[bId];
     gl.useProgram(u.p);
+    gl.uniformMatrix3fv(u.variationRotation,false,layout.variation?.rotation ?? identity);
+    gl.uniformMatrix3fv(u.variationColour,false,layout.variation?.colour ?? identity);
     gl.uniform4fv(u.audio, audio);
     gl.uniform4f(u.timing, time, origin, layout.cue ? 0 : phase, layout.cue ? 0 : flight);
     gl.uniform1f(u.opacity, 1);

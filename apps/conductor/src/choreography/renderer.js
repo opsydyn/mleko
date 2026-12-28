@@ -4,6 +4,7 @@ function makeChoreography(gl, program, shaders, engine, model, colour) {
   // The 1,792 short curves share a static segment index buffer. Consecutive
   // segments reuse the previous tip and no segment crosses a trail boundary.
   // All 23,296 vertices fit below the 16-bit restart index.
+  const identity = [1,0,0,0,1,0,0,0,1];
   const trailCount = 1792;
   const steps = 12;
   const indexCount = trailCount * steps * 2;
@@ -161,6 +162,8 @@ function makeChoreography(gl, program, shaders, engine, model, colour) {
     function usePass(pass) {
       const u = variants[pass];
       gl.useProgram(u.p);
+      gl.uniformMatrix3fv(u.variationRotation,false,layout.variation?.rotation ?? identity);
+      gl.uniformMatrix3fv(u.variationColour,false,layout.variation?.colour ?? identity);
       gl.uniform4f(u.clock, time, beat, w / h, Math.min(w, h));
       gl.uniform4f(u.music, kick, air, touch, bass);
       gl.uniform4f(u.travel, phase, arc, flight, abstract);

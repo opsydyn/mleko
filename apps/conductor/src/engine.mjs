@@ -1,5 +1,6 @@
 // Fixed Wasm workspace. Views are refreshed if the compiler grows memory.
 // The visual front end adds typed geometry. Blood owns the audio and clock.
+import { createVariations } from './variations.mjs';
 import { createRefrainDetector } from './repeats.mjs';
 import { readEnsemble } from './ensemble.mjs';
 import { createMotionClock } from './motion-clock.mjs';
@@ -32,7 +33,8 @@ export async function makeEngine(binary, data, defaults = {}) {
   const output = reserve(Uint8Array, 512);
   // Compile into a transaction buffer, never the active render slots.
   const partIndex = reserve(Uint32Array, 1025);
-  const wire = reserve(Float64Array, 1976);
+  const wire = reserve(Float64Array, 2012);
+  const variations = createVariations(wasm, reserve, refreshViews);
   const styleClock = createStyleClock(wasm, reserve, refreshViews, styleSections);
   const motionClock = createMotionClock(wasm, reserve, refreshViews, styleClock);
   const ensembleInput = reserve(Float64Array, 24), ensembleOutput = reserve(Float64Array, 12);
@@ -51,16 +53,18 @@ export async function makeEngine(binary, data, defaults = {}) {
     const key = JSON.stringify([r.span,r.step,r.threshold,score.grid]);
     const cache = features.matches;
     if (!cache.has(key)) {
-      const pairs = detectRepeats(features,grid,r);
+      const measurements = {};
+      const pairs = detectRepeats(features,grid,r,measurements);
       const schedule = pairs.map(({from,at,beats,similarity},index) => Object.freeze({
         index,from,at,beats,similarity,
         start:grid.secondsAt(at),end:grid.secondsAt(at+beats),
         sourceStart:grid.secondsAt(from),sourceEnd:grid.secondsAt(from+beats),
       }));
       if (cache.size >= 8) cache.delete(cache.keys().next().value);
-      cache.set(key,Object.freeze(schedule));
+      cache.set(key,{schedule:Object.freeze(schedule),changes:measurements.changes});
     }
-    const result = cache.get(key);
+    const {schedule,changes} = cache.get(key);
+    const result = variations.apply(r.evolve,schedule,changes);
     matches.set(score, result);
     return result;
   }
@@ -258,7 +262,8 @@ export async function makeEngine(binary, data, defaults = {}) {
         if (issue) {
           const message = decoder.decode(output.view.subarray(0, output.view.indexOf(0)));
           const pos = address(decoder.decode(program.subarray(0, issue - 1)).length);
-          return diagnostic(track.name + ' · ' + message, doc.address(visual.address(pos)));
+          const prefix = pos >= track.start && pos < track.end ? track.name + ' · ' : '';
+          return diagnostic(prefix + message, doc.address(visual.address(pos)));
         }
         const {name,x,y,size,coupling} = track;
         extra.push({voice:Object.freeze({name,x,y,size,coupling}), wire:wire.view.slice()});
@@ -313,6 +318,7 @@ export async function makeEngine(binary, data, defaults = {}) {
       const [span,step,threshold,mix,fade,mode,gain] = wire.view.subarray(1969);
       record.refrain = Object.freeze({
         span,step,threshold,mix,fade,gestures: mode ? 'recorded' : 'off',gain,
+        ...variations.compile(wire.view),
       });
     }
     if (project) record.imports = project.imports;
@@ -1115,6 +1121,7 @@ export async function makeEngine(binary, data, defaults = {}) {
     // The host can supply archived features. Live gesture inputs are retained.
     const past = signals.refrainSignals?.(recall.sourceTime) ?? {};
     const memory = rawAt(recall.sourceTime,score,{ ...signals,...past });
+    variations.pose(memory,recall.evolution);
     const present = recall.weight < 1 ? rawAt(seconds,score,signals) : null;
     return { ...(recall.weight >= 0.5 ? memory : present), recall,
       replay: {memory,present,past} };
@@ -1199,6 +1206,7 @@ export async function makeEngine(binary, data, defaults = {}) {
     blendAt,
     refrains,
     recallAt,
+    varyTap: variations.varyTap,
     motionAt,
     voiceAt,
     motionTimeline(score = current) {

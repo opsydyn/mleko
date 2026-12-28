@@ -380,8 +380,12 @@ export function createSceneEditor({
       });
       $('sceneGlError').hidden = true;
       const statsText = [];
-      if (stats.recall)
-        statsText.push('Recall ' + (stats.recall.index + 1) + ' · ' + Math.round(100 * stats.recall.weight) + '%');
+      if (stats.recall) {
+        const {from,index,weight,evolution} = stats.recall;
+        const phrase = evolution ? 'From beat ' + from + ' · Visit ' + evolution.inputs.visits :
+          'Recall ' + (index + 1);
+        statsText.push(phrase + ' · ' + Math.round(100 * weight) + '%');
+      }
       if (stats.voices) statsText.push(s.voice || 'lead');
       if (stats.count) statsText.push(stats.count + ' × ' + (stats.member || 'members'));
       if (stats.flight) statsText.push(Math.round(stats.flight * 100) + '% flight');

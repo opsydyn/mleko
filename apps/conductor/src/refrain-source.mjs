@@ -59,7 +59,23 @@ export function createRefrainSource(text) {
     check(['recorded', 'off'].includes(row.gestures), 'Choose recorded or off for gestures');
     return Object.freeze(row);
   }
-  let span, config;
+  // An evolve rule is a sum of signed products with a typed coefficient.
+  // Keep the physical spans of the sign, input and number independently so
+  // changing a weight does not reprint comments or reorder other inputs.
+  const targets = {
+    turn: ['turn', 1], hue: ['turn', 1], spread: ['', 2], abstract: ['', 2],
+    shift: ['pad', 8], swing: ['beat', 0.5], pressure: ['', 2],
+  };
+  const inputs = ['visits', 'energy', 'bass', 'brightness', 'contrast'];
+  const rules = {};
+  function checkTerm(target, input, value) {
+    check(Object.hasOwn(targets, target), 'Unknown evolution target ' + target);
+    check(inputs.includes(input), 'Unknown evolution input ' + input);
+    const [unit, max] = targets[target];
+    check(Number.isFinite(value) && Math.abs(value) <= max,
+      'Use a coefficient between −' + max + ' and ' + max + unit + ' for ' + target);
+  }
+  let span, config, evolve, gesturesToken;
   if (block) {
     let i = block;
     const take = (key) => {
@@ -95,7 +111,7 @@ export function createRefrainSource(text) {
     take(',');
     const fade = number('fade', true);
     take(')');
-    take('gestures');
+    gesturesToken = take('gestures');
     take('(');
     take('mode');
     take(':');
@@ -104,6 +120,36 @@ export function createRefrainSource(text) {
     take(',');
     const gain = number('gain');
     take(')');
+    if (word(i) === 'evolve') {
+      const start = take('evolve').start;
+      take('{');
+      do {
+        const target = word(i);
+        check(Object.hasOwn(targets, target), 'Expected an evolution target');
+        check(!Object.hasOwn(rules, target), 'Duplicate evolution target ' + target);
+        const start = take(target).start;
+        const [unit] = targets[target];
+        take('<');
+        take('-');
+        const terms = [];
+        do {
+          const sign = word(i) === '-' || (terms.length && word(i) === '+') ? tokens[i++] : null;
+          const input = tokens[i++];
+          const name = input?.word;
+          check(!terms.some(t => t.name === name), 'Duplicate evolution input ' + name);
+          take('*');
+          const coefficient = tokens[i++];
+          check(coefficient && /^\d/.test(coefficient.word) && coefficient.word.length <= 10,
+            'Expected a coefficient for ' + target);
+          const value = Number(coefficient.word) * (sign?.word === '-' ? -1 : 1);
+          checkTerm(target, name, value);
+          const end = unit ? take(unit).end : coefficient.end;
+          terms.push({ name, value, input, sign, coefficient, start: (sign ?? input).start, end });
+        } while (word(i) === '+' || word(i) === '-');
+        rules[target] = { start, end: terms.at(-1).end, terms };
+      } while (word(i) !== '}');
+      evolve = { start, end: take('}').end };
+    }
     span = Object.freeze({ start, end: take('}').end });
     config = checked({ span: beats, step, threshold, mix, fade, gestures, gain });
   }
@@ -115,20 +161,83 @@ export function createRefrainSource(text) {
     check(text.length <= 10 && Number(text) === n, 'Use numbers up to 10 characters in Refrain');
     return text;
   }
-  function update(patch, binding = track) {
-    if (patch === null) {
-      if (!span) return text;
-      let { start, end } = span;
-      const comments = text.slice(start, end).match(/#[^\r\n]*/g) ?? [];
-      const indent = text.slice(0, start).match(/[ \t]*$/)[0];
-      if (!comments.length && /(?:^|[\r\n])[ \t]*$/.test(text.slice(0, start)) &&
-          text.startsWith(eol, end)) {
-        start -= indent.length;
-        end += eol.length;
-      }
-      const kept = comments.length ? comments.join(eol + indent) + eol + indent : '';
-      return text.slice(0, start) + kept + text.slice(end);
+  const indentAt = at => text.slice(0, at).match(/(?:^|[\r\n])([ \t]*)$/)?.[1];
+  function remove({ start, end }) {
+    const comments = text.slice(start, end).match(/#[^\r\n]*/g) ?? [];
+    const indent = indentAt(start) ?? '';
+    if (!comments.length && text.startsWith(eol, end) && indentAt(start) != null) {
+      start -= indent.length;
+      end += eol.length;
     }
+    const kept = comments.length ? comments.join(eol + indent) + eol + indent : '';
+    return text.slice(0, start) + kept + text.slice(end);
+  }
+  function beforeBrace(parent, lines) {
+    const at = parent.end - 1;
+    const closing = indentAt(at);
+    const indent = closing ?? indentAt(parent.start) ?? '';
+    const tab = text.match(/[\r\n]([ \t]+)\S/)?.[1] || '  ';
+    const body = lines.map(line => indent + tab + line).join(eol) + eol;
+    return text.slice(0, at - (closing?.length ?? 0)) +
+      (closing == null ? eol : '') + body + indent + text.slice(at);
+  }
+  function toggle(enabled) {
+    check(span, 'Add a Refrain block first');
+    if (!!enabled === !!evolve) return text;
+    if (!enabled) return remove(evolve);
+    const tab = indentAt(gesturesToken.start)?.slice(indentAt(span.start)?.length || 0) || '  ';
+    return beforeBrace(span, [
+      'evolve {',
+      tab + 'turn <- visits * 0.095turn + bass * 0.18turn',
+      tab + 'hue <- visits * 0.21turn + brightness * 0.4turn',
+      tab + 'spread <- energy * 0.7 - visits * 0.06',
+      tab + 'abstract <- visits * 0.13 + contrast * 0.55',
+      tab + 'shift <- visits * 1pad + bass * 2pad',
+      tab + 'swing <- visits * 0.04beat + brightness * 0.1beat',
+      tab + 'pressure <- energy * 0.75 - visits * 0.08',
+      '}',
+    ]);
+  }
+  function setTerm(target, name, value, replace = name) {
+    check(evolve, 'Enable evolution first');
+    checkTerm(target, name, value ?? 0);
+    const rule = rules[target];
+    const term = rule?.terms.find(t => t.name === name);
+    if (value === null) {
+      if (!term) return text;
+      if (rule.terms.length === 1)
+        return remove(Object.keys(rules).length === 1 ? evolve : rule);
+      if (term === rule.terms[0]) {
+        const next = rule.terms[1];
+        return remove({ start: term.start, end: next.sign.word === '+' ? next.input.start : next.start });
+      }
+      const previous = rule.terms[rule.terms.indexOf(term) - 1];
+      return remove({ start: previous.end, end: term.end });
+    }
+    checkTerm(target, replace, value);
+    const magnitude = decimal(Math.abs(value));
+    if (!term) {
+      check(name === replace, 'Select an existing term to change its input');
+      const expr = name + ' * ' + magnitude + targets[target][0];
+      if (!rule) return beforeBrace(evolve, [target + ' <- ' + (value < 0 ? '-' : '') + expr]);
+      return text.slice(0, rule.end) + (value < 0 ? ' - ' : ' + ') + expr + text.slice(rule.end);
+    }
+    check(name === replace || !rule.terms.some(t => t.name === replace),
+      'Duplicate evolution input ' + replace);
+    const { sign, input, coefficient } = term;
+    let result = text;
+    if (Math.abs(value) !== Math.abs(term.value))
+      result = result.slice(0, coefficient.start) + magnitude + result.slice(coefficient.end);
+    if (name !== replace)
+      result = result.slice(0, input.start) + replace + result.slice(input.end);
+    if (value !== term.value && (value < 0) !== (sign?.word === '-')) {
+      const next = value < 0 ? '-' : term === rule.terms[0] ? '' : '+';
+      result = result.slice(0, term.start) + next + result.slice(sign?.end ?? input.start);
+    }
+    return result;
+  }
+  function update(patch, binding = track) {
+    if (patch === null) return span ? remove(span) : text;
     check(patch && typeof patch === 'object' && !Array.isArray(patch), 'Expected refrain fields');
     const next = checked({ ...(config ?? defaults), ...patch });
     if (!span) {
@@ -160,5 +269,5 @@ export function createRefrainSource(text) {
     return result;
   }
 
-  return { track, span, config, update };
+  return { track, span, config, update, evolve, rules, inputs, targets, toggle, setTerm };
 }

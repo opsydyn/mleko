@@ -1,10 +1,10 @@
 // Feed the same 10 ms RMS measurements as the onset scanner to Blood.
 // No PCM, filenames or genre tags enter the phrase matcher.
 export function createRefrainDetector(wasm, reserve, refreshViews) {
-  let hops, edges, bins, work, result;
+  let hops, edges, bins, work, result, changes;
   const grow = (old, Type, length) =>
     old && old.size >= length ? old : reserve(Type, 2 ** Math.ceil(Math.log2(length)));
-  return function detect(input, timeline, config) {
+  return function detect(input, timeline, config, measurements) {
     if (!input || !config || !timeline) return [];
     const { power, low, air, duration } = input;
     if (!power?.length || low?.length !== power.length || air?.length !== power.length ||
@@ -45,6 +45,13 @@ export function createRefrainDetector(wasm, reserve, refreshViews) {
     const rows = wasm.mleko_repeat_find(bins.ptr, 12*beats, span, step, threshold,
       work.ptr, work.size, result.ptr, result.size);
     if (!rows || rows > 1025) throw Error('Invalid phrase match record');
+    if (measurements && rows > 1) {
+      changes ??= reserve(Float64Array,5120);
+      const count = rows - 1;
+      if (wasm.mleko_return_changes(bins.ptr,12*beats,result.ptr,3*count,span,changes.ptr,
+          changes.size) !== count) throw Error('Invalid musical changes');
+      measurements.changes = changes.view.slice(0,5*count);
+    }
     return Array.from({length:rows-1}, (_,i) => {
       const [from, at, similarity] = result.view.subarray(i*3,i*3+3);
       return { from, at, beats:span, similarity };

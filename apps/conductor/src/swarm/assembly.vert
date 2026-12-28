@@ -28,6 +28,7 @@ uniform vec4 recipe; // actor, movement, shape, spacing
 uniform vec4 scene; // source shape, target shape, camera aspect, framing
 uniform float layerScale;
 uniform vec2 voiceOffset;
+uniform mat3 variationRotation;
 uniform vec4 group; // substrate / population / solo, incoming, population size, opposite size
 out vec3 local;
 out vec3 world;
@@ -95,6 +96,8 @@ void main(){
     p+=flight*flight*(hub*.58+.57*vec3(sin(rand*tau),cos(rand*tau),rand-.5));
     float rot=(group.y<.5?1.:-1.)*flight*flight*(.24+rand);
     p.xy=turn(rot)*p.xy;n.xy=turn(rot)*n.xy;
+    p=variationRotation*p;
+    n=variationRotation*n;
     p*=show;
     world=p;
     float z=max(.72,4.92-p.z);

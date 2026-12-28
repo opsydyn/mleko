@@ -9,4 +9,5 @@ node tools/check-clock.cjs
 node tools/check-motion.cjs
 node tools/check-momentum.cjs
 node tools/check-dynamics.cjs
+node tools/check-evolve.mjs
 node tests/parity.mjs
