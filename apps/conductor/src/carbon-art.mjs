@@ -104,6 +104,61 @@ export function createCarbonArt(canvas,keyName) {
     }
     c.restore();
   }
+  // A strand travels from each contributing record into a shared knot.
+  // Its position follows the source weights while brightness follows the
+  // post-strip signal, including mute, solo, ducking and visual depth.
+  function weave(frame,inks,palette,ax,bx,drift){
+    const {scene,lights}=frame.stems, mid=(ax+bx)*.5;
+    const t=(frame.a.beat+frame.b.beat)*.35;
+    c.save();
+    for(let role=0;role<4;role++){
+      const energy=[lights[role]*frame.gainA,lights[role+4]*frame.gainB];
+      const value=pow(min(1,Math.hypot(...energy)),.49);
+      if(value<.01)continue;
+      const ink=palette[role], angle=t*.79+role*PI*.5;
+      const bias=scene.weights[role+4]-scene.weights[role];
+      const cx=mid+r*(.22*cos(angle)+bias*.21);
+      const cy=y+r*(.21*sin(angle*1.17)+.22*(role-1.5));
+      for(let i=0;i<2;i++){
+        if(energy[i]<.0001)continue;
+        const level=pow(energy[i],.52);
+        const ox=i?bx:ax,oy=y+(i?drift:-drift);
+        const g=gradient(ox,oy,cx,cy,[[0,inks[i]+'00'],[.34,inks[i]],[.84,ink],[1,'#fff2e5']]);
+        const lift=r*(.42+.34*level)*(role%2?-1:1);
+        const p=angle+.54*(i?frame.b.beat:frame.a.beat);
+        const curve=(u,q)=>{
+          const arc=sin(PI*u);
+          const wave=arc*(.75*sin(5.5*u+p)+.44*cos(2*u-p*.43)+q*.47*sin(u*9-p));
+          return [ox+(cx-ox)*u,oy+(cy-oy)*u+lift*wave];
+        };
+        const n=compact?6:12;
+        c.strokeStyle=g;
+        for(let j=-n;j<=n;j++){
+          const q=j/n;
+          c.globalAlpha=level*(j===0?.89:.09+.16*(1-q*q));
+          c.lineWidth=j===0?1.25:.64;
+          c.beginPath();
+          for(let a=0;a<=56;a++)c.lineTo(...curve(a/56,q));
+          c.stroke();
+        }
+        // Pulse along the curve from the playing source, once per beat.
+        const beat=i?frame.b.beat:frame.a.beat;
+        const pulse=beat-Math.floor(beat);
+        for(let j=0;j<13;j++){
+          const u=pulse-j*.011;
+          if(u>0)orb(...curve(u,0),(.35+level*1.55)*(1-j/16),ink,level*(1-j/13));
+        }
+      }
+      const size=max(1.4,r*(.022+.033*value));
+      bloom(cx,cy,size*6,size*6,ink,value*.58);
+      c.save();c.translate(cx,cy);
+      ring(size*1.9,ink,value*.9,1,angle,angle+4.55);
+      orb(0,0,size,ink,value);
+      orb(0,0,size*.52,'#fffbe8',value);
+      c.restore();
+    }
+    c.restore();
+  }
   function draw(frame,inks,settings,palette){
     if(!r)return;
     const {a,b,mix,scatter,pull,flash}=frame;
@@ -256,6 +311,7 @@ export function createCarbonArt(canvas,keyName) {
       for(let k=0;k<11;k++)ring(r*(.58+.048*k+1.6*(1-merge)),'#ffe5c1',merge*(.26-.021*k),1.2);
       c.restore();
     }
+    if(frame.stems?.scene && palette)weave(frame,inks,palette,ax,bx,drift);
     deck(0,ax,y-drift,a,b,colA);
     deck(1,bx,y+drift,b,a,colB);
     c.globalCompositeOperation='source-over';c.globalAlpha=1;

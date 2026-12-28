@@ -1,5 +1,47 @@
 # Mleko compiler and signal routing
 
+## Carbon Counterpoint
+
+[Counterpoint.mleko](Counterpoint.mleko) combines parts from two local recordings. A scene assigns a source to each of four roles. All offsets and fade lengths use the musical grid of the current lead deck. In the example, the first scene combines A's voice and bass with B's percussion and accompaniment. Four beats later, the drums overlap, the bass changes hands and the accompaniment fades out.
+
+```mleko
+counterpoint(enabled: true)
+scene(0beat, fade: 0.5beat, vocals: dawn, drums: dusk, bass: dawn, harmony: dusk)
+scene(4beat, fade: 1beat, vocals: dawn, drums: both, bass: dusk, harmony: rest)
+```
+
+### Source rules
+
+Put these rules in a `carbon` block with a `lock` declaration and all eight `stem` declarations. A counterpoint score reserves `both` and `rest` as source choices. A deck's name selects its matching role. The `harmony` field selects the residual accompaniment. The separate `harmony(...)` rule continues to control pitch alignment.
+
+| Field | Type and constraints |
+| --- | --- |
+| `counterpoint(enabled: …)` | One boolean declaration. A disabled arrangement retains and validates its scenes. Only one of Counterpoint and Handoff can be enabled at once. |
+| First argument of `scene` | Offset in beats. Declare 1–16 scenes, starting at `0beat` and increasing strictly within the cycle. |
+| `fade` | Incoming duration in beats, from zero through the distance to the next scene or loop boundary. |
+| `vocals`, `drums`, `bass`, `harmony` | All required in this order. Each accepts either declared deck identifier, `both` or `rest`. |
+
+The score and editor measure beats elapsed from zero. The live clock counts the first beat as 01. A source that starts before the first detected downbeat shows a pickup from the end of the preceding cycle. The active column describes the destination. During a fade, the strip meters and visual strands can show contributions from both scenes.
+
+### Signal path
+
+The [Blood evaluator](engine/carbon_counterpoint.blood) reduces the lead beat modulo the cycle and evaluates the active scene directly. Scene zero fades from the last scene. Seeking, swapping leaders, tempo drift and looping use the same function. A and B always refer to deck declaration order. A disabled or unreliable beat lock can leave recordings out of time even though the arrangement still follows the lead grid.
+
+For each role, interpolate the pan angle from the preceding to the current source with cubic smoothstep. A lies at 0°, both at 45° and B at 90°. The two gains are the cosine and sine of the angle. Thus `both` gives each source about 0.7071, unchanged sources hold steady, and two sounding sources maintain unit sum of squared weights. A fade into or out of rest changes the radius with cosine or sine. Rest on both sides gives exact zero. Correlated material can still sound louder or quieter.
+
+[Carbon](engine/carbon.blood) applies these weights alongside gain, mute and per-deck solo before freezing sidechain send levels. The scheduled gains drive the original and Timbre correction buses together. A rest silences the dry role. Recorded spill and previously triggered deck echoes can remain audible. Deck-wide analysis, section cues, ducking and sends still use the original track signals. The central [visual strands](src/carbon-art.mjs) use the corresponding strip lights and dry deck gains. A role set to `motion: none` or zero visual depth contributes no strand.
+
+During Counterpoint, automatic balance passes both decks at their trims before deck effects. Moving the fader away from centre attenuates the opposite side. Bypassing Counterpoint restores the usual crossfade curve when automatic mix is on. Playing a single deck bypasses scene selection for auditioning while retaining its stem controls. The [transport](src/carbon-locked.mjs) samples automation at 100 Hz. A zero-length fade switches at the next sample of that automation grid, with interpolation between scheduled points. A live source edit ramps over 14 ms and rewrites future gain events on the existing audio queue.
+
+### Native interface and editing
+
+`mleko_carbon_compile` retains prior wire lengths for older scores. Counterpoint appends a presence tag, boolean and scene count at offsets 934–936 in the float64 record, followed by six numbers per scene. The role values 0, 1, 2 and 3 select A, B, both and rest. The largest record has 1,033 numbers.
+
+`mleko_carbon_arrange` accepts the plan, eight part levels in deck order, the leader beat and a paired flag. It returns the eight gains and eight light levels. For an active pair, slots 16–19 give the current and previous indices, cycle beat and eased fade progress. Slots 20–27 hold the eight source weights. The previous `mleko_carbon_stem_frame` entry point remains available for unarranged playback. The [host adapter](src/carbon-core.mjs) exposes the scene through `stemFrame(levels, plan, beat, paired).scene`.
+
+[Live cells](src/carbon-counterpoint.js) patch one source token and commit immediately. [The editor](src/carbon-editor.mjs) keeps a separate draft, preserves unrelated source and comments, and can insert a scene by splitting an interval where there is room. Delete preserves the first scene. Enabling Handoff bypasses Counterpoint in the draft and vice versa. Invalid drafts cannot be applied or exported. The saved file contains rules and deck names. Load the matching audio files separately.
+
+
 ## Carbon Stems
 
 [Stems.mleko](Stems.mleko) gives both decks four independently playable and routable parts. Put `stem` and `sidechain` rules inside the same `carbon` block as a `lock` declaration. The lock may be disabled. Phrases, harmony, Timbre and transitions are optional.

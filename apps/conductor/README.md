@@ -1,62 +1,65 @@
-# Carbon · Stems
+# Mleko · Carbon Counterpoint
 
-[Open the player](dist/Carbon-Stems.html) · [Compare estimates with known sources](dist/Stems-Report.html) · [Watch the silent preview](evidence/Stems.mp4) · [Read the score](Stems.mleko) · [Language reference](COMPILER.md#carbon-stems)
+Counterpoint combines the voice, drums, bass and accompaniment of two recordings into one repeating arrangement. The included score trades parts across four scenes in 16 beats. Blood compiles the score to a typed plan and evaluates it in WebAssembly. Web Audio plays the result. The player works offline, separately from the Mleko app.
 
-Stems separates each recording into four estimated parts. Play them together or solo one, let the voice on one deck make space in the other deck's accompaniment, and give every part a visual response of its own. This standalone Blood/WASM build leaves the main Mleko app and previous prototypes separate.
+[Open the player](dist/Carbon-Counterpoint.html) · [Read the score](Counterpoint.mleko) · [Watch the silent preview](evidence/Counterpoint.mp4) · [Compiler reference](COMPILER.md#carbon-counterpoint)
 
-![A transition between two decks with four live parts each](evidence/StemsLive.png)
+![Counterpoint playing two decks](evidence/CounterpointLive.png)
 
-## Try it
+## Play the arrangement
 
-1. Download **dist/Carbon-Stems.html** and open it in a recent desktop Chromium browser that allows local HTML. Both example recordings, the score and the engine are embedded. Wait for the separation progress to finish, then press **Play both**.
-2. On deck A, click **S** beside **Drums**. Add **Bass** with its own **S**. Click the two buttons again to bring everything back. Solo works independently on each deck. **M** silences a part even if solo is on. The coloured sliders set the levels.
-3. Select **Harmony** on deck B. The example lowers its level in response to deck A's vocals. In the **Sidechain** menu, try deck A's drums instead. Increase **Duck depth** to hear the effect more clearly. **Apply score** commits the change.
-4. Select a motion for any part. Try swapping the bass rings and vocal veil. The source updates alongside the controls. Type in the source to update the controls in return. **Save .mleko** keeps the choreography, mix and routing without copying audio.
-5. Drop a local recording onto either deck, or two files together in A, B order. The player uses the decoded audio. The arrow beside a part downloads its dry, full-length 48 kHz stereo float WAV. Stack the four files at the same start time in a DAW to hear the original decode.
-6. **Stems** hides or restores the controls while the mix keeps playing. **T** toggles Timbre correction. **H** toggles the automated Handoff. **Reduce motion** disables the moving overlays.
+1. Open the HTML file in a recent desktop browser. Start at low volume and press **Play both**. The example uses two recordings already bundled with Carbon.
+2. Drop two local recordings together in A, B order, or replace one by dropping onto that side. Wait for analysis and separation. If a beat grid is unreliable, set the known tempo and origin in the score. The lead deck sets the scene clock.
+3. Click any coloured cell to cycle through **A**, **B**, **A + B** and **–** for rest. Shift-click cycles backwards. A change in the current scene takes effect immediately. Other changes wait for their scene. Select a beat heading or **Edit scenes** to adjust timing.
+4. Watch the four coloured strands. Each grows from the deck contributing that part. A shared part draws from both sides. The light follows stem level, mute, solo, sidechain and visual depth. Choose **Reduce motion** for a still view.
+5. Press **C** to compare scenes with the original mix automation. **M** toggles automatic balance. Playing one deck alone auditions its own stems. **Stems** hides or restores the mixer. The arrow beside a part saves that dry estimate as 48 kHz stereo float WAV.
 
-[Editor](evidence/StemsEditor.png) · [Phone layout](evidence/StemsPhone.png) · [Phone editor](evidence/StemsPhoneEditor.png) · [Arrival](evidence/StemsArrival.png)
+## The example
 
-## A small example
+| Live beat | Score offset | Vocals | Drums | Bass | Harmony | Incoming fade |
+| ---: | ---: | --- | --- | --- | --- | ---: |
+| 01 | 0 | A | B | A | B | ½ beat |
+| 05 | 4 | A | Both | B | Rest | 1 beat |
+| 09 | 8 | B | A | B | A | ½ beat |
+| 13 | 12 | Rest | B | A | Both | 1 beat |
 
-Inside a Carbon block with a lock declaration, these rules let a vocal on A lower the accompaniment on B by up to 35% in linear gain. Each part also drives a separate layer. The [full score](Stems.mleko) uses all eight parts.
+The last scene fades back into the first. **Pickup** marks the short lead-in before a recording's first downbeat. The highlighted column shows the incoming scene. The strip meters show the actual blend. A shared part starts at equal power, about −3 dB per source. Perceived loudness depends on the recordings.
+
+## Make it yours
+
+In [Edit scenes](evidence/CounterpointEditor.png), select a source per cell, split a scene with **Add scene**, or change **Start** and **Fade** in beats. The text and controls update each other. Keep the first scene at zero, write up to 16 in increasing order and leave enough space for each fade. The **Stems** tab changes motion, depth, gain and sidechains. Handoff and Counterpoint both control the mix, so the editor switches one off when you enable the other.
 
 ```mleko
-stem(dawn.vocals, gain: 1, motion: veil, depth: 0.85, mute: false, solo: false)
-stem(dusk.harmony, gain: 1, motion: threads, depth: 0.7, mute: false, solo: false)
-sidechain(dusk.harmony, by: dawn.vocals, depth: 0.35)
+counterpoint(enabled: true)
+scene(0beat, fade: 0.5beat, vocals: dawn, drums: dusk, bass: dawn, harmony: dusk)
+scene(4beat, fade: 1beat, vocals: dawn, drums: both, bass: dusk, harmony: rest)
 ```
 
-The four available motions are **veil**, **sparks**, **rings** and **threads**. Choose **none** for audio only. Vocal, drum and bass estimates use spectral and stereo cues. Harmony contains the remaining sound. A centred instrument may be mistaken for a voice. Backing vocals, overlapping percussion, reverberation and mono recordings can be hard to separate. For long tracks, allow about 115 MB per stereo minute per deck, plus browser and export overhead.
+**Apply score** commits a valid draft. **Save .mleko** exports the score alone. Reopen it with the same two recordings to recreate the arrangement. A source choice always refers to the matching role in its deck. The full file declares all eight stems and a lock. The complete remix plays live. WAV export is per dry part.
 
-## Listen and verify
+[Phone player](evidence/CounterpointPhone.png) · [Phone editor](evidence/CounterpointPhoneEditor.png)
 
-In the [listening lab](dist/Stems-Report.html), start at low volume. Select a role, press **Play** and use **1–4** to hear the synthetic mix, known source, estimate and residual error at the same instant. Compare mono with stereo. The residual reveals both missing sounds and spill from the other parts.
+## Limits and checks
 
-| Part | Stereo signal-to-error ratio | Mono signal-to-error ratio |
-| --- | ---: | ---: |
-| Vocals | 15.1 dB | 5.4 dB |
-| Drums | 6.8 dB | 6.7 dB |
-| Bass | 19.2 dB | 19.2 dB |
-| Harmony | 15.6 dB | 7.3 dB |
+The separator estimates parts from spectral and stereo cues. Harmony includes the residual sound. Especially on dense or mono recordings, voices and instruments can bleed into other parts. A rest can leave an echo tail. Browser codec support and memory limit file size. Budget roughly 115 MB per stereo minute per deck plus browser overhead.
 
-Higher is closer to the known source. These [controlled measurements](evidence/stems-dsp.json) use a vowel-like signal, short noise bursts, a low tone and independent upper tones. Both tests recombined to within 7.46 × 10⁻⁹ of full scale. The residual part accounts for all unassigned samples, so a good sum alone cannot establish isolation quality. Real recordings require a listening check.
+- [Build](evidence/counterpoint-build.log) covers 107 Blood tests, 598 JavaScript tests and shared engine parity for Ice, Lacquer, Phantom Midway and Taffeta.
+- [Audio measurements](evidence/counterpoint-audio.json) compare rendered samples with a known reference, using isolated diagnostic tones to separate mixer behaviour from estimation quality. Peak sample error was below 9 × 10⁻⁸ of full scale across the measured windows, including the loop and a live change.
+- [Playback](evidence/counterpoint-soak.json) follows 20 seconds of both bundled recordings. The check covers each queued automation row, all four scenes, two complete returns, fixed-rate buffers and deck alignment.
+- [Player checks](evidence/counterpoint-player.json) cover layouts from 320 to 1728 px, live routing, an arrangement with 16 scenes, saving, rejected drafts, switching to an older score, and dropping two files. [Pixel checks](evidence/counterpoint-art.json) isolate the strand layer on desktop and phone.
+- [Preview data](evidence/counterpoint-preview.json) contain per-frame scene and light values for the 10-second silent clip. The preview steps the actual musical clock at 24 frames per second. It does not measure real-time display performance.
 
-* [Playback and export](evidence/stems-player.json) covered 19 viewport sizes, bidirectional score edits, invalid drafts, switching, dropped audio and all four WAVs. The four exports summed to the browser's decoded reference within 3.73 × 10⁻⁹ of full scale.
-* [Offline audio](evidence/stems-audio.json) checked seven live edits. With 250 ms of silent input to settle the compressor and the launch offsets aligned, the neutral and two-semitone renders matched the unsplit reference within 1.2 × 10⁻⁷ of full scale. The test sidechain at depth 0.9 lowered the receiving accompaniment by 3.98 dB and released when the sender was muted.
-* [Real-time playback](evidence/stems-soak.json) tracked the two included recordings through a complete handoff over 22 seconds. The test checks for missed, trimmed and discontinuous buffers, changes in pitch interval and loss of beat lock.
-* [Pixel comparisons](evidence/stems-art.json) verified all four effects on both decks at phone and desktop sizes. The [preview timing data](evidence/stems-preview.json) record the eight light levels across 240 frames. The video steps the actual clock at 24 fps for export.
-* The [build log](evidence/stems-build.log) covers 106 Blood tests, 588 JavaScript tests and the shared engine parity checks. The browser tests used offline, muted Chromium. Physical audio hardware, sustained performance on other devices and subjective listening quality remain unverified.
+Verification used muted, offline Chromium. Physical playback hardware, listening quality and sustained GPU performance are unverified.
 
 ## Reproduce
 
-Use Blood 0.0.19 and Node 24. The browser checks also need Python 3, Playwright and Chromium. The optional silent clip needs FFmpeg and FFprobe. Verify checksums before rebuilding because timings and captured frames can change.
+Use Blood 0.0.19 and Node 24. The browser checks use Python 3, Playwright and Chromium. The optional preview uses FFmpeg and FFprobe. Verify the manifest before running timing and screenshot tests, which refresh the evidence.
 
 ```sh
 sha256sum --quiet -c CHECKSUMS.sha256
 BLOOD_NO_VERDICT_CACHE=1 ./build.sh
-./verify-stems.sh --soak
-python3 -B tools/handoff-preview.py --stems
+./verify-counterpoint.sh --soak
+python3 -B tools/handoff-preview.py --counterpoint
 ```
 
 [Project licence](LICENSE) · [Blood licence](licenses/blood/LICENSE) · [Third-party notices](licenses/blood/THIRD-PARTY-NOTICES.md)

@@ -1,0 +1,84 @@
+.counterpoint #intro h1:after{display:none}
+.counterpoint #intro h1{font-size:min(3.48vw,7vh,80px);letter-spacing:-.067em}
+.expandedStems.counterpoint #console{padding-block:11px}
+.counterpoint #intro p{display:none}
+main #sceneLock{border-color:#3a4658;gap:10px;min-height:40px;padding:0 16px}
+main #sceneLock[aria-pressed=true]{border-color:#ff9bc580;background:#311d33;color:#ffb2d9}
+main #sceneLock[aria-pressed=true]:hover{background:#42233b}
+#sceneLock[aria-pressed=true] .switch{background:currentColor}
+#sceneLock[aria-pressed=true] .switch:after{background:var(--bg);left:15px}
+.stemRow.unrouted :is(.stemAssignment,.stemEdit){opacity:.51}
+#sceneRack{--cell:24px;--header:21px;display:grid;grid-template-columns:clamp(114px,12vw,200px) 98px minmax(0,1fr);align-items:center;gap:14px;border-top:1px solid var(--line);padding:7px 0 12px}
+.cpTools{display:grid;justify-items:start;gap:5px}
+.cpTools strong{font-size:clamp(16px,1.48vw,26px);letter-spacing:-.035em;color:#ffb2d9;margin-bottom:4px}
+#sceneRack button{min-height:0;font-size:12px;gap:6px;padding:0}
+#sceneRack .cpTools button{min-height:29px;border:1px solid #3c4658;padding:0 9px 0 12px;font-weight:500}
+#sceneRack .cpTools svg{width:13px;height:13px}
+#sceneRack #sceneMap{border-color:transparent;color:#bcc5d5}
+.cpLabels,.cpColumn{display:grid;grid-template-rows:var(--header) repeat(4,var(--cell));gap:3px}
+.cpLabels>span{display:flex;align-items:center;font-size:13px;gap:9px}
+.cpLabels svg{width:17px;fill:none;stroke:var(--part);stroke-width:1.65;stroke-linecap:round}
+.cpLabels .tag{font-size:10px;color:var(--muted)}
+.cpScroll{overflow-x:auto;scrollbar-width:thin;scrollbar-color:#4c5273 transparent}
+#sceneGrid{display:flex}
+.cpColumn{flex:1 0 0;min-width:116px;padding-inline:2px;position:relative;container-type:inline-size}
+.cpColumn.current.tracking:after{content:'';position:absolute;inset:calc(var(--header) + 3px) auto 0 var(--head);background:#fff3df;width:1.5px;pointer-events:none;box-shadow:0 0 7px #fff9}
+#sceneRack .cpHead{font:12px var(--mono);color:#b2bdcf;border-radius:4px;overflow:hidden;justify-content:start}
+.cpHead span{overflow:hidden;text-overflow:ellipsis;color:inherit}
+.cpHead small{font:10px var(--mono);color:#a6b4c7;padding-right:12px}
+.cpHead span{padding-left:3px}
+.cpHead small:before{content:'↗ ';color:#dcb2ed}
+.cpHead i{height:4px;flex:1;opacity:.55;background:repeating-linear-gradient(90deg,#5f6e87 0 1px,transparent 1px 11px)}
+#sceneRack .current .cpHead{color:var(--ink);font-weight:bold}
+#sceneRack .cpCell{--color:var(--a);background:color-mix(in srgb,var(--color) 13%,#0a1121);color:var(--color);border:1px solid color-mix(in srgb,var(--color) 19%,transparent);border-radius:5px;font:600 12px var(--mono);letter-spacing:.04em}
+#sceneRack .cpCell[data-pick="1"]{--color:var(--b)}
+#sceneRack .cpCell[data-pick="2"]{--color:#d9beff;background:linear-gradient(105deg,color-mix(in srgb,var(--a) 24%,transparent),#342850,color-mix(in srgb,var(--b) 24%,transparent))}
+#sceneRack .cpCell[data-pick="3"]{--color:#91a0be;background:#111828;border-style:dashed}
+#sceneRack .current .cpCell:not([data-pick="3"]){color:#081123;background:var(--color)}
+#sceneRack .current .cpCell[data-pick="2"]{background:linear-gradient(105deg,var(--a),#e0c6ff,var(--b))}
+#sceneRack.bypassed .cpColumn{opacity:.72}
+#sceneGrid button:focus-visible{outline-offset:-2px;outline-color:#fff}
+#sceneRack button:hover{filter:brightness(1.31);border-color:var(--ink)}
+@container (max-width:136px){.cpHead small{display:none}}
+@media(max-width:1390px){
+ .counterpoint #locks button{font-size:13px;min-height:36px;gap:7px;padding-inline:12px}
+ .counterpoint #locks svg{display:none}
+}
+@media(max-width:1180px){
+ .counterpoint #locks .switch{display:none}
+ .counterpoint #locks button{font-size:12px;min-height:33px;gap:6px;padding-inline:11px}
+}
+@media(max-height:810px) and (min-width:941px){
+ #sceneRack{--cell:21px;padding:6px 0 9px}
+ .expandedStems.counterpoint #stage{min-height:284px}
+}
+@media(max-width:955px){
+ .counterpoint #locks{gap:4px}
+ .counterpoint #locks button{font-size:11px;padding-inline:8px}
+ .counterpoint #clockLabel{font-size:10px}
+ .counterpoint #steps{gap:2px}
+ #sceneRack{gap:8px;grid-template-columns:110px 84px minmax(0,1fr)}
+ .cpColumn{min-width:78px}
+}
+@media(max-width:700px){
+ .counterpoint #intro h1{font-size:min(8.2vw,36px)}
+ .counterpoint:not(.harmonic) #phaseRail{display:none}
+ .counterpoint #link{top:94px;left:50%;right:auto;transform:translateX(-50%);justify-items:center;gap:3px}
+ .counterpoint #stage{min-height:340px}
+ .counterpoint #carbon{top:64px;height:calc(100% - 64px)}
+ #sceneRack{--cell:29px;grid-template-columns:74px minmax(0,1fr);gap:5px;padding:7px 0 10px}
+ .cpTools{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
+ .cpTools strong{margin:0}
+ #sceneRack .cpTools button{padding-inline:9px 5px;font-size:12px}
+ .cpLabels>span{font-size:11px;gap:4px}
+ .cpLabels svg{width:13px}
+ .cpColumn{min-width:51px}
+ .cpHead small,.cpHead i{display:none}
+ #sceneRack .cpHead{justify-content:center}
+ .counterpoint #auto{font-size:11px}
+}
+@media(max-width:355px){
+ .counterpoint #locks button{font-size:10px;padding-inline:6px}
+ .counterpoint #auto .switch{display:none}
+ .counterpoint #auto[aria-pressed=true]{color:var(--a)}
+}

@@ -69,7 +69,9 @@ function exportStem(i,k){
 }
 
 function editLiveStem(index,patch){
-  const text=carbonSyntax(source).setStem(index,patch);
+  editStripScore(carbonSyntax(source).setStem(index,patch));
+}
+function editStripScore(text){
   const next=engine.compile(text);
   if(!next.ok){notify(next.message);syncStemRacks();return;}
   source=text;

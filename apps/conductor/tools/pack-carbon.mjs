@@ -39,13 +39,13 @@ const inline = data => JSON.stringify(data).replaceAll('<','\\u003c');
 const track = JSON.parse(text('assets/track.json'));
 const wasm = readFileSync('dist/mleko.wasm');
 const engine = await makeEngine(wasm,track);
-for(const name of ['Carbon','Lock','Phrase','Harmony','Handoff','Timbre','Stems']){
+for(const name of ['Carbon','Lock','Phrase','Harmony','Handoff','Timbre','Stems','Counterpoint']){
 const matched=name!=='Carbon';
 const source=text(name+'.mleko');
 const plan = engine.compile(source);
 if(!plan.ok || plan.kind!=='carbon') throw Error(plan.message ?? 'Missing Carbon score');
 const parts={
-  CSS:text('src/carbon.css')+'\n'+text('src/carbon-editor.css')+'\n'+text('src/carbon-matches.css')+'\n'+text('src/carbon-keys.css')+'\n'+text('src/carbon-handoff.css')+'\n'+text('src/carbon-timbre.css')+'\n'+text('src/carbon-stems.css'),
+  CSS:text('src/carbon.css')+'\n'+text('src/carbon-editor.css')+'\n'+text('src/carbon-matches.css')+'\n'+text('src/carbon-keys.css')+'\n'+text('src/carbon-handoff.css')+'\n'+text('src/carbon-timbre.css')+'\n'+text('src/carbon-stems.css')+'\n'+text('src/carbon-counterpoint.css'),
   EDITOR:text('src/carbon-editor.html'),
   WORDMARK:text('assets/wordmark.svg'),
   SCORE:inline(source),
@@ -56,7 +56,7 @@ const parts={
     createStyleClock,readEntityScore,detectStructure,arrangeSections,createMilkCatalogue,
     createMilkSource,createMilkCore,'const milkCore=createMilkCore();',createScoreLinker,
     makeEngine].join('\n'),
-  APP:'const matched='+matched+';\n'+text('src/carbon-stems.js')+'\n'+text('src/carbon-app.js')+'\n'+text('src/carbon-matches.js')+'\n'+text('src/carbon-keys.js')+'\n'+text('src/carbon-handoff-ui.js'),
+  APP:'const matched='+matched+';\n'+text('src/carbon-stems.js')+'\n'+text('src/carbon-counterpoint.js')+'\n'+text('src/carbon-app.js')+'\n'+text('src/carbon-matches.js')+'\n'+text('src/carbon-keys.js')+'\n'+text('src/carbon-handoff-ui.js'),
 };
 const notices=['LICENSE','licenses/blood/LICENSE','licenses/blood/THIRD-PARTY-NOTICES.md']
   .map(text).join('\n').replaceAll('--','- -');

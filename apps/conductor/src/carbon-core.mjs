@@ -3,9 +3,9 @@
 export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmonic, handoff) {
   const source = reserve(Uint8Array, 16384);
   const text = reserve(Uint8Array, 512);
-  const wire = reserve(Float64Array, 934);
+  const wire = reserve(Float64Array, 1033);
   const state = reserve(Float64Array, 19);
-  const output = reserve(Float64Array, 16);
+  const output = reserve(Float64Array, 28);
   const encoder = new TextEncoder(), decoder = new TextDecoder();
   const sections = ['flow','buildup','breakdown','drop'];
   const signals = ['', 'energy','bass','air','hit'];
@@ -33,7 +33,7 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
     if (error) return fail(label,decoder.decode(bytes.subarray(0,error-1)).length);
     // Successful compiles clear the extension tags of shorter records.
     // Keep a private copy of just the occupied part of the wire.
-    const length=wire.view[869]?934:wire.view[864]?869:wire.view[852]?864:wire.view[654]?660+3*wire.view[659]:
+    const length=wire.view[934]?937+6*wire.view[936]:wire.view[869]?934:wire.view[864]?869:wire.view[852]?864:wire.view[654]?660+3*wire.view[659]:
       wire.view[62]?462+3*wire.view[63]:328+2*wire.view[60];
     const data = wire.view.slice(0,length);
     if (data[0]!==1) throw Error('Unsupported Carbon record');
@@ -94,11 +94,18 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
         gain:data[k+1],motion:motions[data[k+2]],depth:data[k+3],mute:data[k+4]===1,
         solo:data[k+5]===1,by:data[k+6]-1,duck:data[k+7]});
     })):undefined;
+    const counterpoint=data[934]?Object.freeze({
+      enabled:data[935]===1,
+      scenes:Object.freeze(Array.from({length:data[936]},(_,i)=>{
+        const k=937+6*i;
+        return Object.freeze({beat:data[k],fade:data[k+1],sources:Object.freeze(Array.from(data.subarray(k+2,k+6)))});
+      }))
+    }):undefined;
     for(const rows of [decks,keys,routes,reactions,pace]) {
       rows.forEach(Object.freeze);
       Object.freeze(rows);
     }
-    const plan = Object.freeze({ok:true,kind:'carbon',title:label,decks,master,cycle,keys,routes,reactions,lock,pace,phrase,harmony,transition,timbre,stems});
+    const plan = Object.freeze({ok:true,kind:'carbon',title:label,decks,master,cycle,keys,routes,reactions,lock,pace,phrase,harmony,transition,timbre,stems,counterpoint});
     records.set(plan,data);
     installed=data;
     return plan;
@@ -139,23 +146,28 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
     if(!(target>-1e25))throw RangeError('Expected a Carbon lock and two valid beat positions');
     return target;
   }
-  function stemFrame(levels,plan=current) {
+  function stemFrame(levels,plan=current,beat=0,paired=true) {
+    if(!Number.isFinite(beat)||Math.abs(beat)>1e12||typeof paired!=='boolean')
+      throw RangeError('Expected a valid clock beat and a boolean paired flag');
     const length=install(plan);
     if(levels?.length!==8)throw RangeError('Expected eight Carbon stem levels');
     for(let i=0;i<8;i++){
       if(!Number.isFinite(levels[i]))throw RangeError('Expected numeric Carbon stem levels');
       state.view[i]=levels[i];
     }
-    if(wasm.mleko_carbon_stem_frame(wire.ptr,length,state.ptr,8,output.ptr,output.size)!==16)
-      throw RangeError('Expected Carbon stem levels between zero and one');
-    return {gains:Array.from(output.view.subarray(0,8)),lights:Array.from(output.view.subarray(8))};
+    const written=wasm.mleko_carbon_arrange(wire.ptr,length,state.ptr,8,beat,Number(paired),output.ptr,output.size);
+    if(written!==16&&written!==28)throw RangeError('Expected Carbon stem levels between zero and one');
+    const v=output.view;
+    const result={gains:Array.from(v.subarray(0,8)),lights:Array.from(v.subarray(8,16))};
+    if(written===28)result.scene={index:v[16],previous:v[17],beat:v[18],progress:v[19],weights:Array.from(v.subarray(20,28))};
+    return result;
   }
   function frame(input={},plan=current) {
     const length=install(plan);
     setDeck(0,input.a);
     setDeck(9,input.b);
     const h=input.handoff,manual=input.mix??-1;
-    if(h&&(!plan.transition||(h.leader!==0&&h.leader!==1)||
+    if(h&&(plan.counterpoint?.enabled||!plan.transition||(h.leader!==0&&h.leader!==1)||
         ![h.mix,h.tension,h.resolve].every(v=>Number.isFinite(v)&&v>=0&&v<=1)))
       throw RangeError('Invalid Carbon handoff state');
     state.view[18]=h&&manual===-1?h.mix:manual;

@@ -100,7 +100,7 @@ function setPlan(){
     views[i].root.setAttribute('aria-label','Deck '+letters[i]+' · '+d.name);
   }
   put($('title'),plan.title);
-  document.title=plan.title+(matched?(plan.stems?' · Stems':plan.timbre?' · Timbre':plan.transition?' · Handoff':plan.harmony?' · Harmony':plan.phrase?' · Phrase lock':' · Beat lock'):'')+' · Mleko';
+  document.title=plan.title+(matched?(plan.counterpoint?' · Carbon':plan.stems?' · Stems':plan.timbre?' · Timbre':plan.transition?' · Handoff':plan.harmony?' · Harmony':plan.phrase?' · Phrase lock':' · Beat lock'):'')+' · Mleko';
   if(matched){
     $('link').hidden=false;
     $('timbreTools').hidden=$('timbreLock').hidden=$('timbreEdit').hidden=!plan.timbre;
@@ -127,6 +127,7 @@ function setPlan(){
     $('phraseLock').disabled=!plan.lock?.enabled;
     $('phraseLock').setAttribute('aria-pressed',!!(plan.lock?.enabled&&plan.phrase?.enabled));
     $('phraseBar').hidden=!plan.phrase;
+    buildScenes();
     document.body.classList.toggle('phrasing',!!plan.phrase);
     $('beatLock').setAttribute('aria-pressed',!!plan.lock?.enabled);
   }
@@ -151,7 +152,8 @@ function apply(text,draft,live=false){
   const next=engine.compile(text);
   if(!next.ok)throw Error(next.message);
   const justStems=plan.stems && next.stems &&
-    JSON.stringify({...plan,stems:undefined})===JSON.stringify({...next,stems:undefined});
+    JSON.stringify({...plan,stems:undefined,counterpoint:undefined})===
+    JSON.stringify({...next,stems:undefined,counterpoint:undefined});
   source=text;plan=next;
   clocks.forEach((grid,i)=>{
     if(grid){decks[i].grid=grid;if(!matched)transport.setGrid(i,grid);}
@@ -161,7 +163,8 @@ function apply(text,draft,live=false){
   else transport.refresh();
   setPlan();
   if(plan.stems)decks.forEach((d,i)=>{if(d && !d.split && !busy[i])prepareStems(i,d);});
-  if(!live && justStems)notify('Stem settings applied');
+  if(!live && plan.counterpoint?.enabled)notify('Scenes applied · Following deck '+letters[plan.master]);
+  else if(!live && justStems)notify('Stem settings applied');
   else if(!live)notify('Score applied · Auto mix is following deck '+letters[plan.master]);
 }
 function liveEdit(text){
@@ -275,6 +278,7 @@ function draw(){
     drawPhase(frame,row);
     if(frame.handoff)showHandoff(frame.handoff,row);
     else if(plan.phrase)showMatches(frame,row);
+    if(plan.counterpoint)drawScenes(frame,row);
     if(plan.transition){
       for(const [i,v] of views.entries())v.sync.setAttribute('aria-pressed',master===i);
       $('steps').style.setProperty('--clockInk',plan.decks[master].ink);
@@ -298,7 +302,7 @@ function draw(){
   dirty=false;
   if(manual<0)$('mix').value=round(frame.mix*1000);
   const amount=round(frame.mix*100);
-  $('mix').setAttribute('aria-valuetext','Fader '+amount+'% toward B');
+  $('mix').setAttribute('aria-valuetext',(plan.counterpoint?.enabled?'Balance ':'Fader ')+amount+'% toward B');
   const steps=$('steps').children;
   const before=(master?frame.b:frame.a).beat<0;
   const label=before ? plan.cycle+(plan.cycle===1?' beat':' beats') : 'Beat '+pad(floor(frame.cycleBeat)+1)+' / '+pad(plan.cycle);
@@ -367,7 +371,7 @@ for(let i=0;i<2;i++){
   v.sync.onclick=()=>{
     if(matched){
       if(plan.transition&&snapshot().handoff?.leader===i)return;
-      if(plan.transition&&plan.master===i){
+      if(plan.transition?.enabled&&plan.master===i){
         transport.restartPair();return;
       }
       if(plan.master!==i)liveEdit(carbonSyntax(source).setMaster(plan.decks[i].name,plan.decks[1-i].name));
@@ -403,7 +407,7 @@ $('mute').onclick=()=>{if(transport.volume){previous=+$('volume').value;volume(0
 document.addEventListener('keydown',e=>{
   if($('studio').open||$('alignment').open||$('tonality').open||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,textarea,select'))return;
   if(e.key===' ' && e.target.closest('button'))return;
-  const button={' ':$('together'),a:views[0].play,b:views[1].play,m:$('auto'),t:matched&&plan.timbre&&$('timbreLock'),h:matched&&plan.transition&&$('handoffLock'),k:matched&&plan.harmony&&$('keyLock'),l:matched&&$('beatLock'),p:matched&&plan.phrase&&$('phraseLock')}[e.key.toLowerCase()];
+  const button={' ':$('together'),a:views[0].play,b:views[1].play,m:$('auto'),c:matched&&plan.counterpoint&&$('sceneLock'),t:matched&&plan.timbre&&$('timbreLock'),h:matched&&plan.transition&&$('handoffLock'),k:matched&&plan.harmony&&$('keyLock'),l:matched&&$('beatLock'),p:matched&&plan.phrase&&$('phraseLock')}[e.key.toLowerCase()];
   if(button){e.preventDefault();button.click();}
 });
 let dragDepth=0;

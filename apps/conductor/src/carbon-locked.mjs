@@ -110,7 +110,10 @@ export function createLockedTransport(context,evaluate,onChange,engine){
     if(!plan.stems)return;
     const levels=[...(pa && decks[0].split?.at(ta)||[0,0,0,0]),
                   ...(pb && decks[1].split?.at(tb)||[0,0,0,0])];
-    return {levels,...engine.carbon.stemFrame(levels,plan)};
+    // Use the leader's actual source position. This keeps the arrangement
+    // on the same grid as the visuals through seeks, loops and tempo drift.
+    const beat=plan.counterpoint?.enabled ? decks[plan.master].grid?.beatAt(plan.master?tb:ta)??0 : 0;
+    return {levels,...engine.carbon.stemFrame(levels,plan,beat,!!(pa&&pb))};
   }
   function scheduleParts(at,row,prime=false){
     if(!plan.stems)return;
@@ -311,9 +314,14 @@ export function createLockedTransport(context,evaluate,onChange,engine){
   }
   function configure(next,grids){
     if(plan.stems && next.stems &&
-        JSON.stringify({...plan,stems:undefined})===JSON.stringify({...next,stems:undefined})){
+        JSON.stringify({...plan,stems:undefined,counterpoint:undefined})===
+        JSON.stringify({...next,stems:undefined,counterpoint:undefined})){
+      // Only the stem gains need re-queuing for scene edits. Entering or
+      // leaving Counterpoint also switches the deck fader's automation.
+      const balance=!!plan.counterpoint?.enabled!==!!next.counterpoint?.enabled;
       plan=next;
       refreshParts();
+      if(balance)refresh();
       onChange();
       return;
     }

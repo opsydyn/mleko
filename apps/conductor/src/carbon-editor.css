@@ -257,3 +257,60 @@
   #studio .ce-stem-control{margin-top:4px}
 }
 
+
+/* Counterpoint. Keep deck identities stable when the lead changes. */
+#studio .ce-tabs [data-view=scenes][aria-pressed=true]{border-color:#8be6c5}
+#studio:is([data-panel=scenes],[data-panel=source]) .ce-scene-rule.is-selected{background:#8be6c51c;box-shadow:0 0 0 3px #8be6c51c;border-radius:2px}
+#studio[data-panel=scenes] .ce-counterpoint-rule{border-bottom:1px solid #8be6c56b}
+#studio #ce-scenes{--both:#c6aaff;--rest:#a0adc5}
+#studio #ce-scenes .ce-lock-bar{margin:0 0 5px;padding:0;border:0}
+#studio #ce-scene-enabled{min-width:60px;min-height:30px;border-color:#465878}
+#studio #ce-scene-enabled[aria-pressed=true]{background:#8be6c5;color:#0a101d;border-color:#8be6c5}
+#studio .ce-scene-key{display:flex;align-items:center;gap:15px;margin:16px 0 10px;font:12px var(--ce-mono)}
+#studio .ce-scene-key span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#studio .ce-scene-key span:nth-child(1){color:var(--deck-a)}
+#studio .ce-scene-key span:nth-child(2){color:var(--deck-b)}
+#studio .ce-scene-key span:nth-child(3){color:var(--both);flex-shrink:0}
+#studio .ce-scene-key span:nth-child(4){color:var(--rest);flex-shrink:0}
+#studio #ce-scene-strip{display:flex;height:32px}
+#studio #ce-scene-strip span{display:grid;row-gap:2px;border-right:1px solid #101827;opacity:.7}
+#studio #ce-scene-strip span.is-selected{opacity:1;box-shadow:0 3px #101827,0 5px var(--ce-ink)}
+#studio #ce-scene-grid{position:relative;max-height:270px;overflow:auto;margin:14px -4px 10px;scrollbar-width:thin}
+#studio .ce-scene-line{display:grid;grid-template-columns:minmax(0,.82fr) repeat(4,minmax(0,1fr));gap:6px;padding:4px;border-radius:8px;align-items:center}
+#studio .ce-scene-line.is-selected{background:#ffffff12}
+#studio .ce-scene-head{position:sticky;top:0;z-index:1;background:#101827;padding-block:7px;color:var(--ce-dim);font:12px var(--ce-ui);text-align:center}
+#studio .ce-scene-line button{min-height:32px;min-width:0;border:1px solid #374660;overflow:hidden;font:13px var(--ce-mono);color:var(--ce-dim);padding:0 1px;border-radius:6px}
+#studio .ce-scene-line button[aria-pressed=true]{color:#101827;background:var(--ce-ink);border-color:var(--ce-ink)}
+#studio .ce-scene-line select{cursor:pointer;text-align:center;padding:0 4px;font:600 13px var(--ce-ui);color:var(--cell);border-color:color-mix(in srgb,var(--cell) 35%,transparent);background-color:color-mix(in srgb,var(--cell) 12%,#0a101d)}
+#studio .ce-scene-line select:hover{border-color:var(--cell)}
+#studio .ce-scene-line option{color:var(--ce-ink);background:#101827}
+#studio .ce-scene-line [data-source="0"]{--cell:var(--deck-a)}
+#studio .ce-scene-line [data-source="1"]{--cell:var(--deck-b)}
+#studio .ce-scene-line [data-source="2"]{--cell:var(--both)}
+#studio .ce-scene-line [data-source="3"]{--cell:var(--rest);border-style:dashed;background:#0a101d}
+#studio #ce-scene-counter{font:12px var(--ce-mono)}
+#studio #ce-scene-add{margin-left:auto;color:#8be6c5}
+#studio #ce-scene-delete{color:var(--ce-peach)}
+#studio #ce-scene-hint{margin-top:10px}
+@media(min-width:836px) and (max-width:1210px){
+  #studio .ce-tabs:has([data-view=scenes]:not([hidden])){display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+  #studio .ce-tabs:has([data-view=scenes]:not([hidden])) button{min-height:34px}
+}
+@media(max-width:555px){
+  #studio .ce-tabs:has([data-view=scenes]:not([hidden])){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  #studio .ce-tabs:has([data-view=scenes]:not([hidden])) button{min-height:32px}
+}
+@media(max-width:405px),(min-width:836px) and (max-width:1010px){
+  #studio .ce-scene-line{gap:4px;padding:4px 3px;grid-template-columns:minmax(0,.9fr) repeat(3,minmax(0,1fr)) minmax(0,1.1fr)}
+  #studio .ce-scene-head{font-size:11px}
+  #studio .ce-scene-line select{padding:0;font-size:12px}
+  #studio .ce-scene-key{gap:12px;font-size:11px}
+  #studio #ce-scene-counter{font-size:11px}
+}
+@media(max-height:790px){
+  #studio #ce-scenes{padding-block:10px}
+  #studio .ce-scene-key{margin:8px 0}
+  #studio #ce-scene-strip{height:26px}
+  #studio #ce-scene-grid{max-height:190px;margin-block:10px 6px}
+  #studio #ce-scenes .ce-row{padding-block:7px}
+}

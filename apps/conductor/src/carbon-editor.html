@@ -16,6 +16,7 @@
         <button data-view="handoff" aria-pressed="false" hidden>Handoff</button>
         <button data-view="timbre" aria-pressed="false" hidden>Timbre</button>
         <button data-view="stems" aria-pressed="false" hidden>Stems</button>
+        <button data-view="scenes" aria-pressed="false" hidden>Scenes</button>
         <button data-view="source" aria-pressed="false">Source</button>
       </div>
       <fieldset id="ce-timeline">
@@ -46,6 +47,38 @@
         <p class="ce-help">Mix moves from deck A (0) to B (1). Pull joins the two shapes. Scatter spreads them apart.</p>
       </fieldset>
       <fieldset id="ce-routing" hidden></fieldset>
+      <fieldset id="ce-scenes" hidden>
+        <div class="ce-lock-bar">
+          <strong>Counterpoint</strong>
+          <button type="button" id="ce-scene-enabled" aria-label="Counterpoint" aria-pressed="false">Off</button>
+        </div>
+        <div class="ce-clock-note" id="ce-scene-status"></div>
+        <div id="ce-scene-settings" hidden>
+          <div class="ce-scene-key">
+            <span id="ce-scene-a"></span>
+            <span id="ce-scene-b"></span>
+            <span>Both</span>
+            <span>Rest</span>
+          </div>
+          <div id="ce-scene-strip" aria-hidden="true"></div>
+          <div id="ce-scene-grid">
+            <div class="ce-scene-line ce-scene-head">
+              <span>Beat</span><span>Vocals</span><span>Drums</span><span>Bass</span><span>Harmony</span>
+            </div>
+            <div id="ce-scene-rows"></div>
+          </div>
+          <div class="ce-row">
+            <output id="ce-scene-counter"></output>
+            <button type="button" id="ce-scene-add">+ Add scene</button>
+            <button type="button" id="ce-scene-delete">Delete</button>
+          </div>
+          <div class="ce-fields">
+            <label>Start · beats<input id="ce-scene-beat" type="number" min="0" step="0.25"></label>
+            <label>Fade · beats<input id="ce-scene-fade" type="number" min="0" step="0.25"></label>
+          </div>
+          <p class="ce-help" id="ce-scene-hint"></p>
+        </div>
+      </fieldset>
       <fieldset id="ce-stems" hidden>
         <div class="ce-fields">
           <label>Deck<select id="ce-stem-deck"></select></label>
