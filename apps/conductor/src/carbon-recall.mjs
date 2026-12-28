@@ -3,6 +3,7 @@
 // the selected transition against the newly checked score and recordings.
 export function prepareCarbonRecall(engine,plan,prepared,state){
   const core=engine.carbon;
+  if(state.rotation)plan=core.orient(plan,state.rotation.leader,state.rotation.bias);
   const tracks=prepared.map(({grid,buffer,split},i)=>{
     const {time,speed,tune,loop}=state.decks[i], duration=buffer.duration;
     if(!(duration>0 && time>=0 && time<=duration+1/48000 && grid?.beatAt) ||
@@ -34,5 +35,5 @@ export function prepareCarbonRecall(engine,plan,prepared,state){
     resume={phase:saved.landed?'landed':now>=pair.start?'mixing':'waiting',
       leader:saved.landed?to:from,options:[pair],pair,elapsed:saved.elapsed};
   }
-  return {tracks,resume};
+  return {tracks,resume,...(state.rotation?{rotation:state.rotation}:{})};
 }

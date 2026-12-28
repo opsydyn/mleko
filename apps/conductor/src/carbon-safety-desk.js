@@ -1,7 +1,7 @@
 // Device-only state stays outside the score and session. A saved project
 // must never turn up a monitor, unmute a cue bus or opt into sharing source.
 function installSafetyDesk({io,cinema,linked,read,act,sync}){
-  const store=createSafeguardStore(),dialog=$('safeDialog'),storage=navigator.storage;
+  const store=createSafeguardStore(globalThis,'mleko-continuous-v1'),dialog=$('safeDialog'),storage=navigator.storage;
   const mib=1048576;
   let archive=false,items=[],available,notice='',estimate=null,timer,checking=false;
   let live=false,deferred=false,volatile=false,pending,closed=false,revision=0;

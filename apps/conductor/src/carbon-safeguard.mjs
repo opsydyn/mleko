@@ -1,7 +1,7 @@
 // Safeguard v1. One immutable file per checkpoint. A single atomic close
 // commits the raw PCM and the matching clock, automation and scene deltas.
 // No global "latest" pointer to lose on a crash or race across tabs.
-export function createSafeguardStore(env=globalThis){
+export function createSafeguardStore(env=globalThis,folderName='mleko-safeguard-v1'){
   const storage=env.navigator?.storage,locks=env.navigator?.locks;
   const encoder=new TextEncoder(),decoder=new TextDecoder('utf-8',{fatal:true});
   const valid=id=>/^take-[0-9a-f-]{36}$/.test(id);
@@ -19,7 +19,7 @@ export function createSafeguardStore(env=globalThis){
   }
   async function root(){
     if(!storage?.getDirectory||!locks?.request)throw Error('Recovery needs private file storage and Web Locks.');
-    if(!folder)folder=await (await storage.getDirectory()).getDirectoryHandle('mleko-safeguard-v1',{create:true});
+    if(!folder)folder=await (await storage.getDirectory()).getDirectoryHandle(folderName,{create:true});
     return folder;
   }
   async function lease(id,mode='exclusive'){
@@ -82,7 +82,7 @@ export function createSafeguardStore(env=globalThis){
     try{
       dir=await parent.getDirectoryHandle(id,{create:true});
       // Browsing the library never materializes a long score or scene log.
-      if(info.linked)await write(dir,'project',{source:info.source,baseline:info.baseline,grids:info.grids,id});
+      if(info.linked)await write(dir,'project',{source:info.source,baseline:info.baseline,grids:info.grids,names:info.names,id});
       await write(dir,'info',{linked:!!info.linked,date:Date.now(),rate,id});
     }catch(e){release();if(dir)void parent.removeEntry(id,{recursive:true}).catch(()=>{});throw e;}
     // Worklet slabs stay owned by the host until the entire checkpoint
@@ -199,13 +199,17 @@ export function safeguardBudget(estimate,rate,live){
 // Capture only the new rows. Re-read the final scene row because two paints
 // can land in the same render quantum and the last paint wins.
 export function safeguardCapture(map,tape){
-  let shift=0,from=0;
+  let shift=0,from=0,sourceIndex=0;
   return ({startFrame,corrections})=>{
     const delta={startFrame,changes:corrections.slice(shift)};
     shift=corrections.length;
     if(map)delta.map=map.journal();
     if(tape){
       delta.scene={from,rows:tape.journal(from)};
+      if(tape.loads?.length>sourceIndex){
+        delta.scene.loads=tape.loads.slice(sourceIndex);
+        sourceIndex=tape.loads.length;
+      }
       from=Math.max(0,tape.count-1);
     }
     return delta;
@@ -213,7 +217,7 @@ export function safeguardCapture(map,tape){
 }
 
 export function safeguardReader(info,engine,{makeMap,makeTape,makePass,syntax}){
-  const rate=info.rate,corrections=[],rows=[],edits=[];
+  const rate=info.rate,corrections=[],rows=[],edits=[],loads=[];
   const map=info.linked?makeMap(engine.sync,rate,info.baseline??info.source):null;
   let startFrame;
   return {
@@ -225,6 +229,7 @@ export function safeguardReader(info,engine,{makeMap,makeTape,makePass,syntax}){
         map.restore(data.map);
         for(const row of data.map.edits)edits.push(row);
         const {from,rows:part}=data.scene;
+        for(const entry of data.scene.loads??[])loads.push(entry);
         if(!Number.isSafeInteger(from)||from<0||from*24>rows.length||part.length%24)throw Error('Missing stage rows.');
         rows.length=from*24;
         for(const x of part)rows.push(x);
@@ -235,6 +240,8 @@ export function safeguardReader(info,engine,{makeMap,makeTape,makePass,syntax}){
       if(!map)return timing;
       const tape=makeTape(engine,rate,[]);
       tape.grids.push(...info.grids);
+      if(info.names)tape.names.push(...info.names);
+      for(const entry of loads)tape.loads.push(entry);
       tape.restoreJournal(rows);
       const sync=map.finish(timing,tape);
       // Restore snapped edits as well as the exact chronological moves.

@@ -22,6 +22,7 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
   }));
   const slots=i=>i===null?[0,1]:[i];
   let run=null,timer=null,resume,volume=.72,plan=borrowed?.plan??engine.carbon.current;
+  let authored=plan,rotation;
   let misses=0, rendered=0, launches=0;
   let phones=borrowed?.phones,meter;
   // The tape observes the protected programme independently of the hardware
@@ -33,13 +34,16 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
       const handoff=pair?{leader:pair.leader,follower:pair.follower,
         landed:h.phase==='landed',elapsed:h.elapsed??0}:null;
       const phase=run?run.clock.manual==='Hot cue':resume?.strike;
-      return {decks:[state(0,at),state(1,at)],volume,handoff,phase:phase?'strike':null};
+      return {decks:[state(0,at),state(1,at)],volume,handoff,phase:phase?'strike':null,
+        ...(rotation?{rotation:{...rotation}}:{})};
     }
     // All fallible decoding, validation and native setup precede this point.
     // Assign both deck records before anyone can observe a new grid.
     function install(next,prepared){
       retire(current());
-      plan=next;
+      authored=next;
+      rotation=prepared.rotation&&{...prepared.rotation};
+      plan=rotation?engine.carbon.orient(next,rotation.leader,rotation.bias):next;
       resume=prepared.resume;
       for(const [i,d] of decks.entries()){
         d.ticket++;
@@ -218,7 +222,8 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     writeTime(at,row,jump);
   }
   function gestureBeat(ta,tb){
-    return Math.max(0,decks[plan.master].grid?.beatAt(plan.master?tb:ta)??0);
+    const local=decks[plan.master].grid?.beatAt(plan.master?tb:ta)??0;
+    return Math.max(0,local+(rotation?.bias??0));
   }
   // MIDI timestamps are relative to performance.timeOrigin. Anchor them to
   // this run once, so samples delivered in one audio quantum stay distinct.
@@ -230,6 +235,16 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
       at=run.timeOffset+(Number.isFinite(stamp)&&stamp>=0&&stamp<=now?stamp:now)/1000;
     }
     onTime?.(at);
+    // A controller burst can straddle a deck change. Retain the old
+    // mapping for delayed timestamps, without retaining its recording.
+    if(run?.history && at<run.history.at(-1).at){
+      const points=run.history;
+      for(let j=points.length-2;j>=0;j--){
+        const a=points[j],b=points[j+1];
+        if(at>=a.at)return b.jump?a.beat:a.beat+(b.beat-a.beat)*(at-a.at)/(b.at-a.at);
+      }
+      return points[0].beat;
+    }
     const step=run?(at-run.start)*fps-run.base:0;
     let row;
     if(step<0&&run.past.length){
@@ -312,7 +327,8 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     const grid=decks[plan.master].grid;
     const start=plan.master?a.timeB:a.timeA,end=plan.master?b.timeB:b.timeA;
     if(!grid||end<=start||end-start>.025)return;
-    const from=grid.beatAt(start),to=grid.beatAt(end);
+    const bias=rotation?.bias??0;
+    const from=grid.beatAt(start)+bias,to=grid.beatAt(end)+bias;
     let lo=0,hi=rows.length;
     while(lo<hi){
       const i=(lo+hi)>>>1;
@@ -334,7 +350,7 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
         if(index.steps.has(rows[i]))edge=true;
         i++;
       }while(i<rows.length&&rows[i].beat===beat);
-      const u=beat===to?1:(grid.secondsAt(beat)-start)/(end-start);
+      const u=beat===to?1:(grid.secondsAt(beat-bias)-start)/(end-start);
       if(!(u>0&&u<=1))continue;
       // Preserve the left-hand state until one output sample before a
       // hold jump, release or entry. Keep adjacent movements in order.
@@ -526,6 +542,19 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     for(const v of retired)if(current()>=v.untilRetired || context.state!=='running')disconnect(v);
     if(retired.size)reaper=setTimeout(sweep,180);
   }
+  function retireVoice(v,at){
+    if(!v)return;
+    v.retired=true;
+    v.untilRetired=at+fade+.080;
+    retired.add(v);
+    for(const bus of [v.output,v.cue])if(bus){
+      output.hold(bus.gain,at);
+      bus.gain.linearRampToValueAtTime(0,at+fade);
+    }
+    for(const node of v.sources)node.stop(at+fade);
+    if(!v.sources.size)disconnect(v);
+    if(retired.size && reaper===null)reaper=setTimeout(sweep,240);
+  }
   function retire(at,replacing=false){
     if(timer!==null)clearInterval(timer);
     timer=null;
@@ -537,19 +566,8 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
       const last=at-(replacing?1/context.sampleRate:0);
       writeTime(last,rowAt(last));
     }
-    for(const v of run.voices)if(v){
-      v.retired=true;
-      v.untilRetired=at+fade+.080;
-      retired.add(v);
-      for(const bus of [v.output,v.cue])if(bus){
-        output.hold(bus.gain,at);
-        bus.gain.linearRampToValueAtTime(0,at+fade);
-      }
-      for(const node of v.sources)node.stop(at+fade);
-      if(!v.sources.size)disconnect(v);
-    }
+    for(const v of run.voices)retireVoice(v,at);
     run=null;
-    if(retired.size && reaper===null)reaper=setTimeout(sweep,240);
   }
   function capture(at){
     const row=rowAt(at);
@@ -668,9 +686,16 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
       throw error;
     }
     if(run && !run.ended && run.start+run.next/fps<start+fade)misses++;
+    // A rapid PLAY after a rotation must preserve MIDI that physically
+    // arrived before the incoming deck's first audible sample.
+    let history;
+    if(run && rotation && gestureOverride){
+      const {timeA,timeB}=rowAt(start);
+      history=historyUntil(start,gestureBeat(timeA,timeB));
+    }
     retire(start,true);
     launches++;
-    run={clock,voices,start,base:0,next:0,rows:[],past:[],ended:false};
+    run={clock,voices,start,base:0,next:0,rows:[],past:[],history,ended:false};
     extend(first);
     // Give the first callback enough runway for UI layout, compilation
     // or a long frame. Keep the first start time and the regular work cap.
@@ -713,11 +738,109 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     const d=decks[i];
     const set=()=>{
       resume=undefined;
+      // Outside a linked take, replacing the source that owns the
+      // timeline starts a new pair on the authored score clock.
+      if(rotation?.leader===i){rotation=undefined;plan=authored;}
       d.ticket++;
       Object.assign(d,{grid,split,duration:buffer.duration,stretch,playing:false,loop:false,time:0,speed:1,tune:0});
     };
     if(run)replace(set);
     else {set();onChange();}
+  }
+  function canReplaceIdle(i,at=current()){
+    if(disposed || borrowed || (i!==0 && i!==1) || !decks[1-i].stretch ||
+       phones?.state.pfl[i] || decks[i].pending===decks[i].ticket)return false;
+    if(!run)return !decks[i].playing;
+    // During a scheduled pause the old graph is still audible. A later
+    // play/cue on the target must win over a pending import.
+    if(at<run.start+fade || run.start+run.next/fps<=at)return false;
+    const row=rowAt(at),h=row.handoff;
+    if(!active(row))return false; // Let the scheduler retire its final tile.
+    if(!h)return !(i?row.playB:row.playA);
+    if(h.phase!=='landed' || h.leader===i)return false;
+    // The old clock can still advance behind a completed transition.
+    // Check actual routing, including manual fader / gesture overrides.
+    if(h.relay)return h.relay.weights.slice(4*i,4*i+4).every(x=>x===0);
+    const f=evaluate(row.timeA,row.timeB,row.playA,row.playB,row.rateA,row.rateB,row,
+      scheduledGestures(row.timeA,row.timeB));
+    return i?f.gainB===0 && f.wetB===0:f.gainA===0 && f.wetA===0;
+  }
+  // MIDI timestamps can arrive out of order across a rotation. Store
+  // only bounded scalar anchors, so no old grid, tile or split survives.
+  function historyUntil(at,beat){
+    const points=run.history?.filter(p=>p.at<=at)??[],last=points.at(-1)?.at??-Infinity;
+    const rows=run.past.concat(run.rows);
+    for(let j=0;j<rows.length;j++){
+      const t=run.start+(run.base-run.past.length+j)/fps;
+      if(t<=last || t>=at)continue;
+      const row=rows[j],b=gestureBeat(row.timeA,row.timeB);
+      const prior=rows[j-1],key=plan.master?'timeB':'timeA';
+      const dt=prior?row[key]-prior[key]:0;
+      points.push({at:t,beat:b,jump:dt<0 || dt>.025 || prior?.reason!==row.reason});
+    }
+    if(last<at)points.push({at,beat});
+    return points.slice(-2*fps-2);
+  }
+  function replaceIdle(i,buffer,grid,split){
+    if(!canReplaceIdle(i))return false;
+    if(!(Number.isFinite(buffer?.duration) && buffer.duration>0 &&
+      [grid?.beatAt,grid?.secondsAt,grid?.tempoAt].every(fn=>typeof fn==='function')) ||
+      (plan.stems && !(split?.parts?.length===4 && typeof split.at==='function')))
+      throw TypeError('Missing recording, grid or aligned stems');
+    const stretch=engine.stretchDeck(i,buffer);
+    if(stretch.hop!==sampleRate*2/fps)throw Error('Incompatible Carbon grain length');
+    const leader=1-i,live=decks[leader];
+    const replacement={grid,split,stretch,duration:buffer.duration,playing:false,loop:false,time:0,speed:1,tune:0};
+    const at=current();
+    if(!canReplaceIdle(i,at))return false;
+    const row=rowAt(at),time=leader?row.timeB:row.timeA,playing=leader?row.playB:row.playA;
+    const local=live.grid.beatAt(time),beat=gestureBeat(row.timeA,row.timeB),bias=beat-local;
+    if(!Number.isFinite(bias) || Math.abs(bias)>1e6)return false;
+    const next=engine.carbon.orient(authored,leader,bias);
+    const tune=row.handoff?tuning(leader,row.harmony):live.tune;
+    let rows,clock;
+    if(run){
+      // The survivor has already rendered beyond 'at'. Continue from
+      // its exact integrated cursor, never from a rounded display row.
+      // Neither its overlap history nor a single PCM node is restarted.
+      const tracks=decks.map((d,k)=>k===i?replacement:{...d,tune,...run.clock.cursor(k)});
+      const unpaced=run.clock.unpaced || (!row.handoff && plan.master!==leader);
+      clock=createCarbonClock(engine.carbon,next,tracks,{unpaced});
+      const reason=!next.lock?.enabled?'free':tracks.every(d=>d.grid.reliable!==false)?'armed':'pulse';
+      rows=run.rows.map(r=>{
+        const kept=leader?{timeA:0,playA:false,rateA:1,timeB:r.timeB,playB:r.playB,rateB:r.rateB}
+          :{timeB:0,playB:false,rateB:1,timeA:r.timeA,playA:r.playA,rateA:r.rateA};
+        const solo={...kept,reason,pace:unpaced?1:r.pace,shift:null};
+        if(next.harmony){
+          tracks[leader].time=leader?r.timeB:r.timeA;
+          tracks[leader].playing=leader?r.playB:r.playA;
+          solo.harmony=engine.carbon.harmonic.at(next,tracks,reason);
+        }
+        return solo;
+      });
+      run.history=historyUntil(at,beat);
+    }
+    // The owner installs its UI record and journals the change before
+    // publishing it. Do not call onChange in the middle of that commit.
+    plan=next;rotation={leader,bias};resume=undefined;
+    Object.assign(live,{time,playing,tune});
+    decks[i].ticket++;
+    Object.assign(decks[i],replacement);
+    if(run){
+      retireVoice(run.voices[i],at);
+      run.voices[i]=null;
+      run.past=[];run.rows=rows;run.clock=clock;
+    }
+    // Replace only the projected suffix of the recording clock. The
+    // boundary beat is continuous, including within a 100 Hz interval.
+    if(takeMap){
+      takeMap.point(at,beat);
+      if(run)for(let j=0;j<rows.length;j++){
+        const t=run.start+(run.base+j)/fps;
+        if(t>at)writeRow(t,rows[j-1],rows[j]);
+      }
+    }
+    return {at,leader,beat};
   }
   function setParts(i,split){
     const install=()=>{decks[i].split=split;};
@@ -750,6 +873,11 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     return value;
   }
   function configure(next,grids,strike){
+    // Committing recorded gestures or editing the score must not undo the
+    // live pairing. An explicit change of authored master starts a new one.
+    if(next.master!==authored.master)rotation=undefined;
+    authored=next;
+    if(rotation)next=engine.carbon.orient(next,rotation.leader,rotation.bias);
     // A pad outside a live loop releases the loop and starts at the new
     // position in a single graph replacement, including both launch fades.
     if(strike){
@@ -817,7 +945,13 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     const pending=slots(i).filter(k=>decks[k].stretch&&!state(k).playing)
       .map(k=>[k,++decks[k].ticket]);
     if(!pending.length)return false;
-    if(context.state!=='running')await context.resume();
+    if(context.state!=='running'){
+      for(const [k,ticket] of pending)decks[k].pending=ticket;
+      try {await context.resume();}
+      finally {
+        for(const [k,ticket] of pending)if(decks[k].pending===ticket)delete decks[k].pending;
+      }
+    }
     const ready=pending.filter(([k,version])=>decks[k].ticket===version);
     if(!ready.length)return false;
     replace(()=>{
@@ -864,7 +998,11 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     const d=decks[i];
     if(!d?.stretch||!(time>=0&&time<d.duration)||disposed)return false;
     const ticket=++d.ticket;
-    if(context.state!=='running')await context.resume();
+    if(context.state!=='running'){
+      d.pending=ticket;
+      try {await context.resume();}
+      finally {if(d.pending===ticket)delete d.pending;}
+    }
     if(ticket!==d.ticket||disposed)return false;
     const strike=()=>{
       resume={strike:true};
@@ -939,6 +1077,8 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     return createLockedTransport(context,frame,()=>{},engine,{decks:copies,output,phones,plan:score});
   }
   return {gesturesAt,gesturePosition,observeTake,setGestureOverride,refreshGestures,takeIO,enablePerformance,play,pause,dispose,fire,seek,nudge,editReserve,audition,restartPair,cuePair,cueHandoff,load,setParts,stemSignals,configure,setLoop,setRate,setTune,performanceKeys,trimDeck,refresh,state,rowAt,preview,forecast,pump,enableMeters,levels,
+    canReplaceIdle,replaceIdle,
+    get runtimePlan(){return plan;},
     get manualClock(){return run?run.clock.manual:(looping()?'Loop':null);},
     get stats(){
       return {misses,rendered,launches,queued:run?.rows.length||0,peakQueue,

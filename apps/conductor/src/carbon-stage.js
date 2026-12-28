@@ -71,9 +71,9 @@ function installCarbonStage(visual){
     refresh();
   }
   function measure(){
-    const sample=snapshot();
-    const leader=sample.a.playing!==sample.b.playing?Number(sample.b.playing):(sample.handoff?.leader??plan.master);
-    const {params}=signals.read(plan,sample,performance.now());
+    const sample=snapshot(),runtime=transport.runtimePlan??plan;
+    const leader=sample.a.playing!==sample.b.playing?Number(sample.b.playing):(sample.handoff?.leader??runtime.master);
+    const {params}=signals.read(runtime,sample,performance.now());
     portControls?.project(params);
     takeControls.cinema.observe(sample,leader,params);
   }
@@ -110,8 +110,8 @@ function installCarbonStage(visual){
     // side is still the leader in the two-deck arrangement.
     const shot=sample.cinema;
     const leader=shot?.leader??(sample.a.playing!==sample.b.playing?Number(sample.b.playing):
-      (audition?sample.leader:master));
-    const score=draft??monitor?.activePlan??sample.takePlan??plan;
+      (audition?sample.leader:sample.handoff?.leader??transport.runtimePlan?.master??master));
+    const score=draft??monitor?.activePlan??sample.takePlan??transport.runtimePlan??plan;
     const grid=shot?.grid??(audition?monitor.grids?.[leader]:decks[leader]?.grid);
     const now=performance.now();
     const visible=expanded()||panel||audition||!studio.open;

@@ -61,6 +61,8 @@ async function exportStem(i,k){
     const right=part.readResidual?(d.buffer.numberOfChannels===1?left:new Float32Array(block)):part.right;
     let deadline=performance.now()+8;
     for(let base=0;base<n;base+=block){
+      if(d.buffer.prefetch)await d.buffer.prefetch(base-32768,block+65536);
+      if(d.split?.warm)await d.split.warm(base/d.buffer.sampleRate);
       const size=Math.min(block,n-base);
       const offset=part.readResidual?0:base;
       if(part.readResidual){

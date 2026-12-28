@@ -36,3 +36,14 @@
     <p>Still monitor changes only the screen. Select Still before REC for a stationary movie. Full motion can include flashes. A public MKV contains picture and stereo. Archive embeds your score, comments and controller mappings.</p>
   </section>
 </dialog>
+<section id="setRack" aria-label="Continuous performance" hidden>
+  <button id="setOpen" aria-haspopup="dialog"><span>Set list</span> <b id="setCount">02</b></button>
+  <div id="setStatus"></div>
+  <button id="setA">Load A</button><button id="setB">Load B</button>
+</section>
+<dialog id="setDialog" class="takeDialog" aria-labelledby="setHeading">
+  <div class="takeHead"><h2 id="setHeading">Set list</h2><button id="setClose" type="button" aria-label="Close set list" autofocus>×</button></div>
+  <p id="setHint"></p>
+  <ol id="setRows"></ol>
+  <p id="setSources"></p>
+</dialog>

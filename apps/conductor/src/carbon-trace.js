@@ -220,7 +220,7 @@ function installTrace(){
     if(part.last)recovery.files=gestureParts(source,recovery.list,carbonSyntax);
   }
   function keep(){
-    if(paired){notify('Stop linked recording before changing tracks or score.');message('Press STOP on the recorder to keep linked audio and gestures.',true);return false;}
+    if(paired){notify('Stop linked recording before changing the score.');message('Press STOP on the recorder to keep linked audio and gestures.',true);return false;}
     if(!pass)return true;
     if(recovery){message('Save all Parts before closing this pass.',true);return false;}
     let list;
@@ -388,7 +388,7 @@ function installTrace(){
   function frame(sample){
     const {beat,values}=sample.gestures;
     lastBeat=beat;
-    put($('trClock'),letters[sample.takePlan?.master??plan.master]+' '+beat.toFixed(2).padStart(6,'0'));
+    put($('trClock'),letters[sample.cinema?.leader??sample.takePlan?.master??transport.runtimePlan?.master??plan.master]+' '+beat.toFixed(2).padStart(6,'0'));
     if(!$('trSurface').hidden){
       if(follow&&Number(zoom.value)&&(beat<from||beat>=from+span))view(Math.floor(beat/span)*span);
       position();

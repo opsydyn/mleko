@@ -136,3 +136,56 @@ test('Cinema checks each of the 24 scene columns and every section before writin
     c=>c.grids[0].events[0].time=-1,c=>c.grids[0].events[0].end=Infinity
   ])await bad(change);
 });
+
+function continuous(){
+  const data=capture(),film=data.sync.cinema;
+  data.rotation={leader:1,bias:-23.58};
+  const old=new File(['old recording'],'Echo.wav',{type:'audio/wav'});
+  film.names=['Echo','B'];
+  film.loads=[{name:'A',deck:0,frame:1,grid:film.grids[0]},
+    {name:'Echo',deck:1,frame:1,grid:film.grids[1]},
+    {name:'B',deck:1,frame:5,grid:film.grids[1]}];
+  film.files=[old,data.decks[1].file,data.decks[0].file,old,data.decks[1].file];
+  return data;
+}
+test('Continuous v5 references current tracks and deduplicates historical files by identity',async()=>{
+  const data=continuous(),blob=await session.pack(data);
+  const {prefix,header,grids}=await parse(blob);
+  assert.equal(prefix.readUInt32LE(8),5);
+  const manifest=JSON.parse(await blob.slice(grids,grids+header.sync.cinema.grids.size).text());
+  assert.equal(manifest.assets.length,1);
+  assert.deepEqual(manifest.refs,[2,1,0,2,1]);
+  const restored=await session.unpack(blob),film=restored.sync.cinema;
+  assert.deepEqual(restored.rotation,data.rotation);
+  assert.deepEqual(film.loads,data.sync.cinema.loads);
+  assert.deepEqual(film.names,data.sync.cinema.names);
+  assert.equal(film.files[1],restored.decks[1].file);
+  assert.equal(film.files[0],film.files[3]);
+  assert.equal(await film.files[0].text(),'old recording');
+  assert.deepEqual(await (await session.pack(restored)).arrayBuffer(),await blob.arrayBuffer());
+  delete data.sync.cinema.files;
+  const recovered=await session.unpack(await session.pack(data));
+  assert.deepEqual(recovered.sync.cinema.files,Array(5).fill(null));
+  assert.deepEqual(recovered.sync.cinema.loads,film.loads);
+});
+test('Continuous rejects damaged sets, invalid event order, missing originals and invalid clock bias',async()=>{
+  const blob=await session.pack(continuous()),{grids,header}=await parse(blob);
+  for(const at of [grids+2,grids+header.sync.cinema.grids.size+1]){
+    await assert.rejects(session.stage(new Blob([blob.slice(0,at),'!',blob.slice(at+1)])),/Damaged/);
+  }
+  for(const mutate of [
+    (f,d)=>d.rotation.leader=2,(f,d)=>d.rotation.bias=Infinity,
+    f=>f.loads[0].frame=2,f=>f.loads[2].frame=6,f=>f.loads[0].deck=-1,
+    f=>f.loads[0].grid.duration=NaN,f=>f.names[0]='../x',f=>f.files.pop()
+  ]){
+    const data=continuous();
+    mutate(data.sync.cinema,data);
+    await assert.rejects(session.pack(data));
+  }
+  const dangling=await patch(blob,({grids},bytes,c)=>{
+    const text=bytes.toString('utf8',grids,grids+c.grids.size);
+    bytes.write(text.replace('"refs":[2','"refs":[8'),grids);
+    c.grids.crc=crc32(bytes.subarray(grids,grids+c.grids.size));
+  });
+  await assert.rejects(session.stage(dangling),/source index/);
+});

@@ -28,7 +28,7 @@ function evaluate(ta,tb,pa,pb,ra,rb,row,gestures){
   const a=input(0,ta,pa,ra),b=input(1,tb,pb,rb);
   if(!gestures&&plan.gestures?.length)gestures=transport.gesturesAt?.(ta,tb);
   const position=manual>=0?manual:(gestures?.values['mix.position']??-1);
-  const sampled=engine.carbon.frame({a,b,mix:position,handoff:row?.handoff},plan);
+  const sampled=engine.carbon.frame({a,b,mix:position,handoff:row?.handoff},transport.runtimePlan??plan);
   return {...sampled,gestures,bpmA:a.bpm,bpmB:b.bpm,a,b};
 }
 function snapshot(row){
@@ -57,7 +57,8 @@ window.mleko=Object.freeze({engine,transport,snapshot,performance:performanceCon
     stems:matched?transport.stemSignals(timeA,timeB,true,true):undefined}),
   get source(){return source;},
   get plan(){return plan;},get busy(){return busy.some(Boolean);},
-  deck(i){return decks[i]&&{name:decks[i].name,grid:decks[i].grid,sections:decks[i].scan.sections,keys:decks[i].scan.keys,separated:!!decks[i].split};}
+  deck(i){return decks[i]&&{name:decks[i].name,grid:decks[i].grid,sections:decks[i].scan.sections,keys:decks[i].scan.keys,separated:!!decks[i].split,
+    pages:decks[i].buffer.cacheInfo,tiles:decks[i].split?.cacheInfo};}
 });
 function notify(msg){
   clearTimeout(toast);put($('notice'),msg);
@@ -96,7 +97,7 @@ function change(){
       put(v.sync,'Lead');
       v.sync.title='Make deck '+letters[i]+' the lead clock in the score';
       v.sync.setAttribute('aria-label',v.sync.title);
-      v.sync.setAttribute('aria-pressed',plan.master===i);
+      v.sync.setAttribute('aria-pressed',(transport.runtimePlan??plan).master===i);
     }
     v.loop.setAttribute('aria-pressed',st.loop);
     icon(v.play,st.playing?'pause':'play');
@@ -253,7 +254,7 @@ window.addEventListener('pagehide',event=>{
 });
 const editor=installCarbonEditor(engine.carbon,example,()=>{hardware?.flush();return source;},apply,()=>{
   const frame=snapshot();
-  return (plan.master?frame.b:frame.a).beat<0?0:frame.phase;
+  return ((transport.runtimePlan??plan).master?frame.b:frame.a).beat<0?0:frame.phase;
 },monitor,()=>traceControls?.keep()??true);
 if(hasStage)stageControls=installCarbonStage(art);
 if(typeof installPort==='function')portControls=installPort();
@@ -262,11 +263,17 @@ else if(typeof installTrace==='function')traceControls=installTrace();
 async function measure(buffer,current){
   const a=buffer.getChannelData(0),b=buffer.numberOfChannels>1?buffer.getChannelData(1):a;
   const n=min(3600,a.length), bars=new Float32Array(n);
-  let deadline=performance.now()+8;
+  let deadline=performance.now()+8,prepared=0;
   for(let i=0;i<n;i++){
     let peak=0;
-    for(let j=floor(i*a.length/n),stop=floor((i+1)*a.length/n);j<stop;j++)
-      peak=max(peak,Math.abs(a[j]),Math.abs(b[j]));
+    const start=floor(i*a.length/n),stop=floor((i+1)*a.length/n);
+    if(buffer.prefetch&&stop>prepared){
+      prepared=stop+96000;
+      await buffer.prefetch(start,prepared-start);
+      if(!current())return;
+    }
+    const l=a.subarray(start,stop),r=b===a?l:b.subarray(start,stop);
+    for(let j=0;j<l.length;j++)peak=max(peak,Math.abs(l[j]),Math.abs(r[j]));
     bars[i]=min(1,Math.pow(peak,.82));
     if(!(i%8) && performance.now()>deadline){
       await new Promise(resolve=>setTimeout(resolve,0));
@@ -326,6 +333,10 @@ async function stereoRecording(buffer,current){
 // Keep the raw bytes and multichannel decode out of scope during analysis
 // and separation. The prior playable recording stays live until commit.
 async function decodeRecording(file,i,current){
+  if(file&&typeof openCarbonPages==='function'){
+    const pages=await openCarbonPages(file);
+    if(!current()||pages)return pages;
+  }
   const raw=file ? await file.arrayBuffer() : bytes(audioExamples[i]).buffer;
   if(!current())return;
   const decoded=await new OfflineAudioContext(2,1,48000).decodeAudioData(raw);
@@ -350,23 +361,43 @@ async function readDeck(i,file,current,draft,savedName){
     deck.split=await splitTrack(i,deck,current);
     if(!deck.split || !current())return;
   }
+  if(buffer.prefetch)await buffer.prefetch(0,144000);
+  if(deck.split?.warm)await deck.split.warm(0);
+  if(!current())return;
   const target=draft??plan;
   deck.grid=scan.gridFor(target.decks[i],target);
   return deck;
 }
 function load(i,file){
-  if(traceControls&&!traceControls.keep())return;
   if(takeControls?.restoring)return;
+  const pass=takeControls?.captureToken;
+  if(pass){
+    if(!transport.canReplaceIdle(i))return notify('Deck '+letters[i]+' is in use · Pause it or finish the handoff and release cue.');
+  }else{
+    if(takeControls?.read().safety?.locked)return notify('Wait for the recorder or enable Link before recording to change tracks.');
+    if(traceControls&&!traceControls.keep())return;
+  }
   const v=views[i];
   monitor?.stop();
   put(v.name,'Reading audio…');
-  return deckJobs.queue(i,async current=>{
+  return deckJobs.queue(i,async valid=>{
+    const current=()=>valid()&&(!pass||takeControls.captureToken===pass);
     const deck=await readDeck(i,file,current);
     if(!deck || !current())return;
-    const {buffer}=deck;
-    decks[i]=deck;
+    // The operator may have started playback while the incoming file
+    // was analysing. Make the final eligibility check inside the commit.
+    if(pass){
+      const swap=transport.replaceIdle(i,deck.buffer,deck.grid,deck.split);
+      if(!swap){notify('Deck '+letters[i]+' is now in use · Kept the previous track.');return;}
+      decks[i]=deck;
+      takeControls.replaceDeck(swap.at,i,deck);
+      transport.refreshGestures();
+      notify('Deck '+letters[i]+' ready · '+letters[swap.leader]+' leads the next handoff');
+    }else{
+      decks[i]=deck;
+      transport.load(i,deck.buffer,deck.grid,deck.split);
+    }
     hardware?.resetDeck(i);
-    transport.load(i,buffer,deck.grid,deck.split);
     performanceControls?.checkRegion(i);
     return true;
   }).catch(()=>{
@@ -450,7 +481,7 @@ function draw(){
   }
   const row=matched&&transport.rowAt();
   const frame=snapshot(row);
-  const master=frame.handoff?.leader??plan.master;
+  const master=frame.handoff?.leader??transport.runtimePlan?.master??plan.master;
   if(matched){
     drawPhase(frame,row);
     if(!frame.handoff)$('paths').classList.remove('relayChart');
@@ -579,7 +610,7 @@ for(let i=0;i<2;i++){
 $('edit').onclick=editor.open;
 motionSetting.addEventListener('change',e=>{reduced=e.matches;change();});
 if($('safeRack')){
-  document.title='Mleko · Conductor Live · Safeguard';
+  document.title='Mleko · Conductor Live · Continuous';
   $('motion').title='Reduce monitor motion only. Set movie motion separately before recording.';
   $('motion').querySelector('span').textContent='Still monitor';
 }
@@ -645,12 +676,15 @@ document.addEventListener('drop',e=>{
   const [file,second]=e.dataTransfer.files;
   if(!file||takeControls?.restoring)return;
   if($('portPanel')?.open)$('portPanel').close();
+  if(takeControls?.captureToken&&/\.mleko(?:-session)?$/i.test(file.name))
+    return notify('Stop the recording before opening a score or session.');
   if(takeControls && /\.mleko-session$/i.test(file.name)){
     if($('studio').open)return put($('ce-message'),'Close the editor before restoring a session.');
     return hardware?.openSessionFile(file);
   }
   if(/\.mleko$/i.test(file.name)){editor.openFile(file);return;}
   if($('studio').open){put($('ce-message'),'Close the editor before dropping audio.');return;}
+  if(second&&takeControls?.captureToken)return notify('During a set, drop one track on the idle deck.');
   if(second){load(0,file);load(1,second);}else load(side(e),file);
 });
 setPlan();

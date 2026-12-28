@@ -383,5 +383,15 @@ export function createCarbonRecorder(context,source,onChange=()=>{},options={}){
     }
     clear();
   }
-  return {start,stop,get state(){return state();},clear,dispose,wavHeader};
+  function positionAt(frame){
+    const row=active;
+    if(row?.startFrame==null)return 0;
+    let offset=frame-row.startFrame;
+    for(const correction of row.corrections){
+      if(frame<correction.at)return Math.max(0,Math.min(offset,correction.offset-1));
+      offset=frame-correction.at+correction.offset;
+    }
+    return Math.max(0,offset);
+  }
+  return {start,stop,positionAt,get state(){return state();},clear,dispose,wavHeader};
 }

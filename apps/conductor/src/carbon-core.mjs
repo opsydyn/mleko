@@ -315,6 +315,26 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
     v[i+7]=Math.max(0,sections.indexOf(deck.section));
     v[i+8]=deck.sectionAmount ?? 1;
   }
+  // A new pairing changes who leads the next transition. Keep physical
+  // deck routes, cues, gesture lanes and the authored score untouched.
+  // Only derive a runtime view from this engine's own checked wire record.
+  const rotated=new WeakMap();
+  function orient(plan,leader,bias=0){
+    const record=records.get(plan);
+    if(!record || (leader!==0 && leader!==1) || !Number.isFinite(bias) || Math.abs(bias)>1e6)
+      throw TypeError('Expected a checked Carbon score, leader and beat offset');
+    if(rotated.get(plan)===bias && plan.master===leader)return plan;
+    const data=record.slice(),follower=1-leader;
+    data[1]=leader;
+    if(data[58])data[58]=1+follower;
+    const copy=Object.freeze({...plan,master:leader,
+      lock:plan.lock&&Object.freeze({...plan.lock,leader,follower}),
+      transition:plan.transition&&Object.freeze({...plan.transition,from:leader,to:follower})});
+    records.set(copy,data);
+    rotated.set(copy,bias);
+    if(indexes.has(plan))indexes.set(copy,indexes.get(plan));
+    return copy;
+  }
   function install(plan) {
     const data=records.get(plan);
     if (!data) throw Error('Expected a checked Carbon score from this engine');
@@ -485,7 +505,15 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
     const length=install(plan);
     setDeck(0,input.a);
     setDeck(9,input.b);
-    const h=input.handoff,manual=input.mix??-1;
+    const h=input.handoff;
+    // Outside adaptive handoffs the score timeline shares the gesture
+    // clock. A paused master promoted away from the mix cannot make its
+    // last cycle position jump when the other source takes over.
+    if(!h && !plan.transition?.enabled)state.view[9*plan.master]+=rotated.get(plan)??0;
+    // Keep an arrived deck at unity until its next partner starts. An
+    // explicit controller position or gesture always has precedence.
+    const solo=!h && rotated.has(plan) && plan.transition?.enabled && !!input.a?.playing!==!!input.b?.playing;
+    const manual=solo&&(input.mix==null||input.mix===-1)?Number(!!input.b?.playing):input.mix??-1;
     if(h&&(plan.counterpoint?.enabled||!plan.transition||(h.leader!==0&&h.leader!==1)||
         ![h.mix,h.tension,h.resolve].every(v=>Number.isFinite(v)&&v>=0&&v<=1)))
       throw RangeError('Invalid Carbon handoff state');
@@ -528,5 +556,5 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
     const start=deck.grid.secondsAt(rule.at),end=deck.grid.secondsAt(rule.at+rule.length);
     return start>=-1e-8 && end>start && end<=deck.duration+1e-8?rule:null;
   }
-  return Object.freeze({gestureFrame,gestureTargets,control,controlTargets,project,projectionSources,projectionTargets,loopFor,captureBeat:wasm.mleko_carbon_capture_beat,loopBeat:wasm.mleko_carbon_loop_beat,check,compile,frame,conduct,stemFrame,relayPlan,relayFrame,pace,align,arrangement,harmonic,handoff,get current(){return current;}});
+  return Object.freeze({orient,gestureFrame,gestureTargets,control,controlTargets,project,projectionSources,projectionTargets,loopFor,captureBeat:wasm.mleko_carbon_capture_beat,loopBeat:wasm.mleko_carbon_loop_beat,check,compile,frame,conduct,stemFrame,relayPlan,relayFrame,pace,align,arrangement,harmonic,handoff,get current(){return current;}});
 }

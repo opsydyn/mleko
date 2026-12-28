@@ -70,7 +70,7 @@ function installCinema(){
     // Lock the programme setting once per take. Monitor preferences are
     // local and may change at any time without altering the recorded flags.
     stillMovie=movieReduced;
-    tape=createCinemaTape(engine,context.sampleRate,decks.map(d=>d.grid));
+    tape=createCinemaTape(engine,context.sampleRate,decks.map(d=>d.grid),decks.map(d=>d.name));
     if(capture?.read().status==='armed'){
       try{capture.start(writing.liveReader(engine,tape));}
       catch(e){capture.abort(e);}
@@ -85,10 +85,18 @@ function installCinema(){
     };
     tick();timer=setInterval(tick,16);
   }
+  function replaceDeck(at,i,deck){
+    if(!tape)return;
+    const event=tape.replaceDeck(at,i,deck);
+    // A source commit is a boundary even with the monitor folded or idle.
+    stageControls.measure();
+    return event;
+  }
   function observe(sample,leader,params){
     if(!tape)return;
     const now=context.currentTime;
-    tape.capture(now,sample,leader,plan.master,params,stillMovie);
+    const runtime=typeof transport==='undefined'?plan:transport.runtimePlan??plan;
+    tape.capture(now,sample,leader,runtime.master,params,stillMovie,runtime!==plan);
     lastSeen=now;
   }
   function disarm(){
@@ -210,7 +218,7 @@ function installCinema(){
     if(!controller||detail==='Finalizing movie…')return false;
     controller.abort();return true;
   }
-  return {arm,prepare,toggle,abortLive,protectAudio,dispose,finishLive,stopping,
+  return {arm,prepare,replaceDeck,toggle,abortLive,protectAudio,dispose,finishLive,stopping,
     get tape(){return tape;},
     pcm:hasLive?(...args)=>capture?.pcm(...args):undefined,
     get backlog(){return capture?.backlog??0;},

@@ -62,8 +62,8 @@ export function createCarbonImports(decks,busy,change){
       if(!d)return null;
       const split=d.split??audition?.[i];
       const bytes={
-        sourceBytes:d.buffer.length*d.buffer.numberOfChannels*4,
-        stemBytes:split?.pcmBytes??0,
+        sourceBytes:d.buffer.pcmBytes??d.buffer.length*d.buffer.numberOfChannels*4,
+        stemBytes:(split?.pcmBytes??0)+(split?.indexBytes??0),
         envelopeBytes:split?.levels.byteLength??0,
         waveformBytes:d.bars.byteLength
       };

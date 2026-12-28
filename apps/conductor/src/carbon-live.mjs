@@ -20,6 +20,10 @@ export function liveProjector(){
         return;
       }
       const {i,shot,point}=data,ts=performance.now();
+      if(data.grid){
+        const {duration,events}=data.grid;
+        grids[shot.leader]={duration,performance:events,beatAt:t=>t};
+      }
       // Reuse a still canvas only in this fixed-size, private worker. Every
       // submission still receives its own timestamp, duration and frame.
       if(!shot.reduced||!art.last?.reduced)
@@ -96,7 +100,7 @@ export function createLiveCapture({engine,rate,binary,library,projector,preview,
       const cancelled=new Promise(resolve=>{endWarmup=resolve;});
       await Promise.race([cancelled,Promise.all(Array.from({length:stats.workers},()=>new Promise((resolve,reject)=>{
         const w=new env.Worker(url);
-        w.jobs=new Set();
+        w.jobs=new Set();w.gridIndices=[];
         workers.push(w);
         w.onerror=e=>{const error=Error(e.message||'Live projector stopped');reject(error);fail(error);};
         w.onmessage=({data})=>{
@@ -148,8 +152,17 @@ export function createLiveCapture({engine,rate,binary,library,projector,preview,
       if(w.jobs.size>depth)continue;
       const i=dispatched++,slot=slots.get(i);
       w.jobs.add(i);
-      w.postMessage({i,point:slot.point,shot:slot.shot});
-      slot.shot=null;
+      // Each worker consumes jobs in dispatch order. Send a section map
+      // only with its first picture on this worker. Already queued pictures
+      // retain their old grid even if the deck is replaced during backlog.
+      const {leader,gridIndex}=slot.shot;
+      let grid;
+      if(slot.grid&&w.gridIndices[leader]!==gridIndex){
+        grid={duration:slot.grid.duration,events:slot.grid.performance};
+        w.gridIndices[leader]=gridIndex;
+      }
+      w.postMessage({i,point:slot.point,shot:slot.shot,grid});
+      slot.shot=slot.grid=null;
     }
     if(final&&submitted===stats.scheduled&&!final.flushing){
       final.flushing=true;
@@ -182,8 +195,8 @@ export function createLiveCapture({engine,rate,binary,library,projector,preview,
     pump();
   }
   function schedule(limit,bytes,shot){
-    // Hold compact snapshots and PCM during short stalls, up to the
-    // same three seconds as the worklet. Only nine jobs can turn into
+    // Hold compact snapshots and PCM during short stalls, up to three
+    // seconds of video backlog. Only nine jobs can turn into
     // unsubmitted video surfaces, even when the queue is full.
     if(limit-stats.written>180)throw Error('Live exceeded three seconds of backlog');
     let pos=0;
@@ -192,8 +205,8 @@ export function createLiveCapture({engine,rate,binary,library,projector,preview,
       const next=final&&i+1===limit?delivered:clock.at(i+1).sample;
       const end=pos+(next-offset)*6;
       if(offset!==point.sample||end<=pos||end>bytes.length)throw Error('Live PCM boundary mismatch');
-      const {sample,leader,reduced,params}=shot(point.sample);
-      slots.set(i,{point,shot:{sample,leader,reduced,params},pcm:bytes.slice(pos,end)});
+      const {sample,leader,reduced,params,grid,gridIndex}=shot(point.sample);
+      slots.set(i,{point,shot:{sample,leader,reduced,params,gridIndex},grid,pcm:bytes.slice(pos,end)});
       offset=next;pos=end;stats.scheduled++;
     }
     stats.peak=Math.max(stats.peak,stats.scheduled-stats.written);

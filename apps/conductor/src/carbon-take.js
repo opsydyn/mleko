@@ -6,12 +6,12 @@ function installTakeSurface(){
   const livePage=typeof createLiveCapture==='function';
   const duplex=typeof installDuplex==='function';
   const longplay=typeof installLongplay==='function';
-  const session=createCarbonSession(engine.carbon.check,undefined,livePage?'mleko.conductor.safeguard':cinema?'mleko.conductor.cinema':duplex?'mleko.conductor.duplex':longplay?'mleko.conductor.longplay':
+  const session=createCarbonSession(engine.carbon.check,undefined,livePage?'mleko.conductor.continuous':cinema?'mleko.conductor.cinema':duplex?'mleko.conductor.duplex':longplay?'mleko.conductor.longplay':
     typeof installTrace==='function'?'mleko.conductor.trace':typeof installPort==='function'?'mleko.conductor.port':
     hasStage?'mleko.conductor.stage':undefined);
   let slot=null,storage=false,operation='',message='',error=null;
   let take=null,preview=null,closed=false,epoch=0;
-  let safety,baseline;
+  let safety,baseline,continuous,sourceFiles=[];
   let writing,reader,cue=0,stopping=false,previewEpoch=0;
   const linked=()=>duplex&&traceControls?.linked;
   const tape=duplex?$('duplexRail'):null;
@@ -26,6 +26,7 @@ function installTakeSurface(){
     const state=live?(writing?'L/R + SCORE':'STEREO'):take?.sync?'SYNCED':take?'STEREO':linked()?'L/R + SCORE':'STEREO';
     cinema?.update(live,linked());
     safety?.paint(read(),live);
+    continuous?.paint(writing?cinema.tape:take?.sync?.cinema,!!writing,live);
     put($('duplexMode'),state);
     put($('duplexFormat'),live?(r.storage==='opfs'?'DISK':'BUFFER'):(take?.format??'24 BIT'));
     put($('duplexTime'),elapsed((scrubbing?cursor.valueAsNumber:offset)/rate));
@@ -58,7 +59,7 @@ function installTakeSurface(){
     }
     sync();
   },{clock:engine.sync,onPCM:cinema?.pcm,openSink:livePage?rate=>safety.open(rate,
-    {source,baseline:writing&&baseline!==source?baseline:undefined,linked:!!writing,grids:cinema.tape?.grids},
+    {source,baseline:writing&&baseline!==source?baseline:undefined,linked:!!writing,grids:cinema.tape?.grids,names:cinema.tape?.names},
     safeguardCapture(writing,cinema.tape)):undefined});
   const capturing=()=>stopping||['starting','recording','stopping'].includes(recorder.state.status);
   const restoring=()=>operation==='open'||operation==='restore';
@@ -87,6 +88,7 @@ function installTakeSurface(){
     sync();
   }
   if(livePage)safety=installSafetyDesk({io,cinema,linked,read,act,sync});
+  if(livePage)continuous=installContinuous(setList,act);
   void updateSlot();
   const urls=new Map();
   function revoke(url){
@@ -104,6 +106,7 @@ function installTakeSurface(){
   }
   function abortLink(){
     cinema?.abortLive();
+    sourceFiles=[];
     if(!writing)return;
     transport.observeTake(null);writing=null;
     cinema?.disarm();traceControls?.endLinked(false);
@@ -116,8 +119,11 @@ function installTakeSurface(){
       transport.observeTake(null);writing=null;
       try{
         take.sync=captured.finish(result,cinema?.disarm());
+        const film=take.sync.cinema;
+        if(film?.names)film.files=sourceFiles.slice(0,2+film.loads.length);
         reader=createDuplexReader(engine,take.sync,take.frames);
       }finally{
+        sourceFiles=[];
         if(!traceControls.endLinked(true))error='Stereo saved. Use Parts to save the oversized score.';
       }
     }
@@ -222,10 +228,28 @@ function installTakeSurface(){
     notify(message);
     return true;
   }
+  function setList(){
+    const film=writing?cinema?.tape:take?.sync?.cinema;
+    if(!film?.names)return [];
+    const files=writing?sourceFiles:film.files,rate=writing?context.sampleRate:take.sampleRate;
+    const row=(name,deck,frame,index)=>({name,deck,frame,seconds:frame/rate,file:files?.[index]?.name??null});
+    return [...film.names.map((name,i)=>row(name,i,0,i)),...film.loads.map(({name,deck,frame},i)=>
+      row(name,deck,writing?recorder.positionAt(frame):frame,i+2))];
+  }
+  function replaceDeck(at,i,deck){
+    if(!writing||!cinema?.replaceDeck(at,i,deck))return false;
+    sourceFiles.push(deck.file??null);
+    return true;
+  }
   async function act(action,file){
     if(cinema&&action==='cancelMovie')return cinema.cancel();
     if(closed || stopping || operation || ($('studio').open&&action!=='stop') || (capturing()&&action!=='stop'))return false;
     if(action!=='stop' && (busy.some(Boolean)||!decks.every(Boolean)))return false;
+    if(action==='track'){
+      const asset=Number.isSafeInteger(file)&&take?.sync?.cinema?.files?.[file];
+      if(!asset)return false;
+      download(asset,asset.name??'track');return true;
+    }
     error=null;message='';
     try{
       if(cinema&&(action==='movie'||action==='disk')){
@@ -283,6 +307,7 @@ function installTakeSurface(){
           writing=createDuplexMap(engine.sync,context.sampleRate,baseline);
           transport.observeTake(writing);
           traceControls.beginLinked(writing);
+          sourceFiles=decks.map(d=>d.file??null);
           cinema?.arm(writing);
         }
         operation='';
@@ -334,7 +359,7 @@ function installTakeSurface(){
         await updateSlot();
         message='Session saved in this browser';
       }else{
-        download(blob,livePage?'Conductor-Live.mleko-session':cinema?'Conductor-Cinema.mleko-session':duplex?'Conductor-Duplex.mleko-session':longplay?'Conductor-Longplay.mleko-session':traceControls?'Conductor-Trace.mleko-session':
+        download(blob,livePage?'Conductor-Continuous.mleko-session':cinema?'Conductor-Cinema.mleko-session':duplex?'Conductor-Duplex.mleko-session':longplay?'Conductor-Longplay.mleko-session':traceControls?'Conductor-Trace.mleko-session':
           portControls?'Conductor-Port.mleko-session':hasStage?'Conductor-Stage.mleko-session':'Conductor-Take.mleko-session');
         message='Exported the score, deck setup and audio';
       }
@@ -372,7 +397,8 @@ function installTakeSurface(){
     for(const url of urls.keys())revoke(url);
     urls.clear();transport.observeTake(null);writing=null;recorder.dispose();take=reader=null;
   }
-  return Object.freeze({act,read,cinema,safety,stopPreview,seek,playback,rail,
+  return Object.freeze({act,read,cinema,safety,setList,replaceDeck,
+    get captureToken(){return !stopping&&writing&&recorder.state.status==='recording'?writing:null;},stopPreview,seek,playback,rail,
     sample:frame=>reader?.(frame),
     get playing(){return !!preview;},get capturing(){return capturing();},suspend,transportChanged,
     get restoring(){return restoring();}});

@@ -1,8 +1,8 @@
 # Local audio and channel layouts
 
-Drop a recording on the left or right half of the player to replace that deck. Dropping two files assigns them to A and B in order. If decoding fails, the previous recording stays loaded. When you drop another file onto the same deck before analysis finishes, the latest drop wins. A successful replacement pauses that deck at the start. Press **Play both** to rejoin the other deck.
+Drop a recording on the left or right half of the player to replace that deck. Outside recording, dropping two files assigns them to A and B in order. During linked recording, choose one idle deck at a time. If decoding fails, the previous recording stays loaded. When you drop another file onto the same deck before analysis finishes, the latest drop wins. A successful replacement pauses that deck at the start. Press **Play both** to rejoin the other deck.
 
-Browser decoding produces 48 kHz PCM. Mono and stereo pass directly to the existing analyser. For more than two channels the player creates a stereo mix once, before analysis. Playback, stem selection, the waveform and exported stems all use this same mix. Summing dry stem exports reconstructs the stereo mix.
+Long native-rate mono and stereo WAV files use [bounded PCM windows](CONTINUOUS.md). The browser decodes other supported recordings to 48 kHz PCM. Mono and stereo pass directly to the existing analyser. For more than two channels the player creates a stereo mix once, before analysis. Playback, stem selection, the waveform and exported stems all use this same mix. Summing dry stem exports reconstructs the stereo mix.
 
 Web Audio exposes channel count without individual speaker labels. The following assumptions apply to decoded channels in order. L and R stand for left and right, C for centre and LFE for the low-frequency effects channel.
 
@@ -20,4 +20,4 @@ As in the Web Audio 5.1 downmix, the dedicated effects channel is omitted. Full-
 
 ## Automated checks
 
-Run `python3 -B tests/conductor-files.py` with Python, Playwright, Chromium and FFmpeg installed. The test creates diagnostic tones and silence in memory, dispatches file drag and drop events to the offline player, and sums the four exported float WAV stems for each tested signal. It checks channel placement and peaks, silent decisions, cancellation, recovery from failed imports, and replacement during playback. [Recorded results](evidence/conductor-files.json) cover one through eight input channels, including 22.05 kHz mono WAV, 44.1 kHz silence, 48 kHz surround WAV and 96 kHz FLAC. Larger layouts depend on browser support and have no automated decode coverage.
+Run `python3 -B tests/conductor-files.py` with Python, Playwright, Chromium and FFmpeg installed. The test creates diagnostic tones and silence in memory, dispatches file drag and drop events to the offline player, and sums the four exported float WAV stems for each tested signal. It checks channel placement and peaks, silent decisions, cancellation, recovery from failed imports, and replacement during playback.

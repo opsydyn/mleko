@@ -639,19 +639,18 @@ export async function makeEngine(binary, data, defaults = {}) {
   }
   const deckProbes = [], deckAdapters = [], stretchFactories=[];
   const splitters=[];
-  async function splitDeck(i,buffer,progress=()=>true){
+  async function splitDeck(i,buffer,progress=()=>true,options={}){
     if(i!==0 && i!==1)throw RangeError('Choose deck A or B');
     const split=splitters[i]??=createCarbonSplit(wasm,reserve,refreshViews);
-    const result=await split(buffer,n=>progress(n*.94));
+    const result=await split(buffer,n=>progress(n*.94),options);
     if(!result)return;
     // 100 Hz pre-fader envelopes on source time. Meter the actual
     // separated samples, so a seek or pitch glide needs no warm-up.
     const frames=Math.ceil(buffer.length/480);
-    const levels=new Float32Array(frames*4);
-    const sourceBytes=buffer.length*Math.min(buffer.numberOfChannels,2)*4;
+    const levels=result.levels??new Float32Array(frames*4);
     const window=64*480; // ~640 ms at a time for the complementary role.
     let deadline=performance.now()+10;
-    for(let role=0;role<4;role++){
+    if(!result.levels)for(let role=0;role<4;role++){
       const part=result.parts[role];
       const left=part.readResidual?new Float32Array(window):part.left;
       const right=part.readResidual?(buffer.numberOfChannels===1?left:new Float32Array(window)):part.right;
@@ -678,8 +677,11 @@ export async function makeEngine(binary, data, defaults = {}) {
     }
     if(progress(1)===false)return;
     return {parts:result.parts,levels,get pcmBytes(){return result.pcmBytes;},
+      streamed:!!result.streamed,warm:result.warm,indexBytes:result.indexBytes??0,
+      get cacheInfo(){return result.cacheInfo;},
       get memory(){
-        const stemBytes=result.pcmBytes,envelopeBytes=levels.byteLength;
+        const sourceBytes=buffer.pcmBytes??buffer.length*Math.min(buffer.numberOfChannels,2)*4;
+        const stemBytes=result.pcmBytes+(result.indexBytes??0),envelopeBytes=levels.byteLength;
         return {sourceBytes,stemBytes,envelopeBytes,totalBytes:sourceBytes+stemBytes+envelopeBytes};
       },at(time){
       const t=time*100,n=Math.floor(t),u=t-n;
@@ -731,6 +733,11 @@ export async function makeEngine(binary, data, defaults = {}) {
         deadline = performance.now() + 10;
       }
       const at = i * 480;
+      if(buffer.prefetch&&i%100===0){
+        await buffer.prefetch(at,48000);
+        if(ticket!==probe.ticket)return null;
+        refreshViews();
+      }
       const s = listenHop(
         l.subarray(at, at + 480),
         r.subarray(at, at + 480),
@@ -778,13 +785,18 @@ export async function makeEngine(binary, data, defaults = {}) {
       // replenish audio during a long scan or a replacement file drop.
       const duration=buffer.length/48000;
       const fingerprint=new Float32Array(Math.ceil(buffer.length*20/48000)*12);
-      for(let second=0;second<duration;second+=12){
+      const group=buffer.prefetch?2:12;
+      for(let second=0;second<duration;second+=group){
+        if(buffer.prefetch){
+          await buffer.prefetch(second*48000-5000,48000*group+10000);
+          if(ticket!==probe.ticket)return null;
+        }
         if(performance.now()>deadline){
           await new Promise(resolve=>setTimeout(resolve,0));
           if(ticket!==probe.ticket || !progress(.75+.25*second/duration))return null;
           deadline=performance.now()+10;
         }
-        fingerprint.set(getChroma(l,r,48000,second,12),second*240);
+        fingerprint.set(getChroma(l,r,48000,second,group),second*240);
       }
       const keys=carbonCore().harmonic.detect(fingerprint,duration);
       return deck(map,power,low,air,hits,duration,offsets,keys,edges);

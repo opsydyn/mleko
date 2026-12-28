@@ -1,14 +1,14 @@
 // The paired rails stay in original recording time. The connecting curves
 // are the itinerary of the running audio clock, including its next edit.
 function sourceBeat(pair,deck){
-  return plan.master===deck?pair.leader:pair.follower;
+  return (transport.runtimePlan??plan).master===deck?pair.leader:pair.follower;
 }
 function placePair(pair){
   return 'A '+sourceBeat(pair,0)+'  ↔  B '+sourceBeat(pair,1);
 }
 function changeText(pair){
   if(!pair.change)return 'No edit';
-  return letters[1-plan.master]+(pair.change>0?' skips ':' repeats ')+Math.abs(pair.change)
+  return letters[1-(transport.runtimePlan??plan).master]+(pair.change>0?' skips ':' repeats ')+Math.abs(pair.change)
     +(Math.abs(pair.change)===1?' beat':' beats');
 }
 function titleCase(name){return name[0].toUpperCase()+name.slice(1)}
@@ -73,7 +73,7 @@ function plotMap(canvas,phrase,focus,large=false){
 }
 function showMatches(frame,row){
   const phrase=row.phrase??forecast;
-  const beat=(plan.master?frame.b:frame.a).beat;
+  const beat=((transport.runtimePlan??plan).master?frame.b:frame.a).beat;
   const landed=phrase?.last && beat-phrase.last.leader<1;
   const focus=landed?phrase.last:phrase?.next;
   let title='Beat lock only',when='No shared cue',places='View sections',detail='Phrase map';
@@ -111,7 +111,7 @@ function showAlignment(){
     el.textContent=letters[i]+'  ·  '+d.name;el.style.color=plan.decks[i].ink;return el;
   }));
   put($('mapInfo'),pairs.length
-    ?'Source beats from the current plan. '+letters[plan.master]+' leads. The follower can skip or repeat whole beats between matches.'
+    ?'Source beats from the current plan. '+letters[(transport.runtimePlan??plan).master]+' leads. The follower can skip or repeat whole beats between matches.'
     :'No section pair is scheduled here. Check both tempo grids and the confidence threshold, or add cues in Edit phrases.');
   for(const pair of pairs){
     const row=document.createElement('div'),label=document.createElement('strong'),beats=document.createElement('span');

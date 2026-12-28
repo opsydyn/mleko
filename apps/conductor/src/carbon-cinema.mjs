@@ -2,7 +2,7 @@
 // Coordinates use the actual worklet clock, shared with controller moves.
 // Each row carries the leader's beat, both deck envelopes, blend and all
 // eleven projection controls. Only the visual engine sees these snapshots.
-export function createCinemaTape(engine,rate,grids){
+export function createCinemaTape(engine,rate,grids,initialNames=[]){
   const stride=24,capacity=1024,pages=[];
   const targets=engine.carbon.projectionTargets;
   const unit=x=>Number.isFinite(x)?Math.min(1,Math.max(0,x)):0;
@@ -18,17 +18,31 @@ export function createCinemaTape(engine,rate,grids){
     })).filter(item=>item.time<duration);
     return {duration,events};
   }
-  const tracks=grids.map(sections);
+  // Retain identities and section maps, never the deck's audio buffers.
+  // Entries stay in commit order, even when two loads share one sample.
+  const tracks=grids.map(sections),loads=[],names=initialNames.slice();
+  function replaceDeck(at,deck,track){
+    if(!Number.isFinite(at)||at<0||(deck!==0&&deck!==1)||typeof track?.name!=='string')
+      throw Error('Invalid stage source change.');
+    const frame=engine.sync.offset(0,rate,at);
+    if(loads.length&&frame<loads.at(-1).frame)throw Error('Out-of-order stage source change.');
+    const entry={frame,deck,name:track.name,grid:sections(track.grid)};
+    loads.push(entry);
+    return entry;
+  }
   let count=0;
   const stamp=n=>pages[Math.floor(n/capacity)][n%capacity*stride];
-  function capture(at,frame,leader,master,params,reduced){
+  function capture(at,frame,leader,master,params,reduced,rotated=loads.length>0){
     const now=engine.sync.offset(0,rate,at);
     while(count&&now<=stamp(count-1))count--;
     const page=Math.floor(count/capacity),i=count%capacity*stride;
     const out=pages[page]??=new Float64Array(capacity*stride);
     out[i]=now;
     out[i+1]=beat((leader?frame.b:frame.a).beat);
-    out[i+2]=(frame.a.playing?1:0)|(frame.b.playing?2:0)|(reduced?4:0)|(master===leader?8:0);
+    // A rotated pair keeps an offset performance clock for gesture lanes.
+    // Its section grid still uses the source's local beat, even when the
+    // visual leader is also the new master. Bit 3 opts into shared time.
+    out[i+2]=(frame.a.playing?1:0)|(frame.b.playing?2:0)|(reduced?4:0)|(master===leader&&!rotated?8:0);
     out[i+3]=leader;out[i+4]=unit(frame.mix);
     let index=i+5;
     for(const deck of [frame.a,frame.b]){
@@ -70,11 +84,11 @@ export function createCinemaTape(engine,rate,grids){
     }
     count=rows.length/stride;
   }
-  // Reuse the sealed scene sampler with a sliding two-row view. Its grids
-  // stay stable throughout the take, so the renderer can cache cue tracks.
+  // The live and sealed samplers share their grid lookup. A live sampler
+  // sees new source changes committed after the recorder was armed.
   function liveScene(){
     const rows=new Float64Array(stride*2);
-    const read=createCinemaScene({rows,grids:tracks},targets);
+    const read=createCinemaScene({rows,grids:tracks,loads},targets);
     function load(n,offset,time){
       const page=pages[Math.floor(n/capacity)],i=n%capacity*stride;
       rows.set(page.subarray(i,i+stride),offset);
@@ -96,7 +110,7 @@ export function createCinemaTape(engine,rate,grids){
       const right=a+1<count?position(stamp(a+1)):left;
       const b=a+1<count?lastAt(right):a;
       load(a,0,left);load(b,stride,right);
-      return read(state);
+      return read(state,position);
     };
   }
   function finish(position,frames){
@@ -115,24 +129,55 @@ export function createCinemaTape(engine,rate,grids){
       end+=stride;
     }
     pages.length=0;
-    return {rows:out.subarray(0,end),grids:tracks};
+    const movie={rows:out.subarray(0,end),grids:tracks};
+    if(names.length===2&&names.every(name=>typeof name==='string'))movie.names=names.slice();
+    if(movie.names||loads.length){
+      movie.loads=[];
+      for(const entry of loads){
+        const frame=Math.max(0,position(entry.frame));
+        if(frame>=frames)break;
+        movie.loads.push({...entry,frame});
+      }
+    }
+    return movie;
   }
-  return {capture,journal,restoreJournal,finish,liveScene,grids:tracks,get count(){return count;}};
+  return {capture,journal,restoreJournal,finish,liveScene,grids:tracks,names,loads,replaceDeck,get count(){return count;}};
 }
 
-// Rehydrate the two archived section maps in beat units. Editing the score
-// or loading other records after STOP cannot change an archived picture.
+// Rehydrate each immutable section map once. The initial decks are 0 and
+// 1. Replacement n has source index n+2 for the rest of the take.
 export function createCinemaScene(cinema,targets){
   const rows=cinema.rows,stride=24;
-  const grids=cinema.grids.map(({duration,events})=>({duration,performance:events,beatAt:t=>t}));
-  return function scene({frame,beat,values}){
+  const hydrate=({duration,events})=>({duration,performance:events,beatAt:t=>t});
+  const grids=cinema.grids.map(hydrate),loads=cinema.loads??[],byDeck=[[],[]];
+  let indexed=0;
+  const identity=t=>t;
+  function sourceAt(deck,frame,position){
+    for(;indexed<loads.length;indexed++){
+      const change=loads[indexed];
+      byDeck[change.deck].push(indexed);
+      grids.push(hydrate(change.grid));
+    }
+    const ids=byDeck[deck];
+    let lo=0,hi=ids.length;
+    while(lo<hi){
+      const mid=Math.floor((lo+hi)/2);
+      if(position(loads[ids[mid]].frame)<=frame)lo=mid+1;else hi=mid;
+    }
+    return lo?ids[lo-1]+2:deck;
+  }
+  return function scene({frame,beat,values},position=identity){
     let lo=0,hi=rows.length/stride;
     while(lo+1<hi){
       const mid=Math.floor((lo+hi)/2);
       if(rows[mid*stride]<=frame)lo=mid;else hi=mid;
     }
     const i=lo*stride,j=i+stride,flags=rows[i+2],leader=rows[i+3];
+    const gridIndex=sourceAt(leader,frame,position);
+    // A replacement may have a similar beat number to its predecessor.
+    // Never blend observations across a change of the active source.
     const continuous=j<rows.length&&rows[j+2]===flags&&rows[j+3]===leader&&
+      (!loads.length||sourceAt(leader,rows[i],position)===sourceAt(leader,rows[j],position))&&
       rows[j+1]>=rows[i+1]&&rows[j+1]-rows[i+1]<.35;
     const f=continuous?(frame-rows[i])/(rows[j]-rows[i]):0;
     const read=k=>f?rows[i+k]+f*(rows[j+k]-rows[i+k]):rows[i+k];
@@ -147,6 +192,6 @@ export function createCinemaScene(cinema,targets){
       else if(base>=0)params[name]=continuous&&rows[j+13+k]>=0?read(13+k):base;
     }
     return {sample:{a:deck(5,1),b:deck(9,2),mix:values['mix.position']??read(4)},
-      params,reduced:!!(flags&4),grid:grids[leader],leader};
+      params,reduced:!!(flags&4),grid:grids[gridIndex],gridIndex,leader};
   };
 }

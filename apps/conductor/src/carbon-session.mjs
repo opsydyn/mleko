@@ -5,6 +5,8 @@
 // clock and optional chronological controller stream. v4 follows those
 // with the post-recording score (when distinct), visual rows and section
 // grids. The original decks A, B and stereo take come last in every version.
+// v5 uses a checked set manifest instead of the two-grid JSON. Its source
+// changes reference the two current files or additional historical files.
 // CRC32 catches accidental damage. Audio decoding and grid checks belong to
 // the player's staging step, before either live deck is replaced.
 export function createCarbonSession(check, db, name='mleko.conductor.session'){
@@ -60,7 +62,13 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
         typeof loop==='boolean','Invalid session playhead, speed, tuning or loop');
       return {name,file,time,speed,tune,loop};
     });
-    return {source,decks:tracks,volume,manual,reduced,previous,phase,handoff:pair,take};
+    const data={source,decks:tracks,volume,manual,reduced,previous,phase,handoff:pair,take};
+    if(input.rotation!=null){
+      const {leader,bias}=input.rotation;
+      requireValue(integer(leader,0,1)&&valid(bias,-1e6,1e6),'Invalid set leader');
+      data.rotation={leader,bias};
+    }
+    return data;
   }
 
   // Stream the checksums in bounded slices. A long stereo set never needs
@@ -194,6 +202,48 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
     return sectionGrids(grids);
   }
 
+  // Keep the variable-sized set list outside the fixed session header.
+  // Source numbers 0 and 1 mean the current deck attachments. Other
+  // numbers refer to the unmounted assets, never to a user-supplied path.
+  function timeline(input,frames){
+    const why='Invalid recorded set list';
+    requireValue(object(input)&&Array.isArray(input.names)&&input.names.length===2&&
+      input.names.every(safeName)&&Array.isArray(input.loads),why);
+    let last=0;
+    const loads=Array.from(input.loads,event=>{
+      requireValue(object(event),why);
+      const {frame,deck,name,grid}=event;
+      requireValue(integer(frame,last,frames-1)&&integer(deck,0,1)&&safeName(name),why);
+      last=frame;
+      return {frame,deck,name,grid:sectionGrids([grid,{duration:0,events:[]}])[0]};
+    });
+    return {grids:sectionGrids(input.grids),names:input.names.slice(),loads};
+  }
+  async function setManifest(film,tracks,frames){
+    const data=timeline(film,frames),count=data.loads.length+2;
+    const files=film.files??Array(count).fill(null),assets=[],index=new Map();
+    requireValue(Array.isArray(files)&&files.length===count,'Invalid source count');
+    tracks.forEach(({file},i)=>{if(file)index.set(file,i);});
+    data.refs=[];
+    for(const file of files){
+      if(file==null){data.refs.push(null);continue;}
+      requireValue(file instanceof Blob,'Expected a set source file');
+      if(!index.has(file)){index.set(file,assets.length+2);assets.push(file);}
+      data.refs.push(index.get(file));
+    }
+    data.assets=[];
+    for(const file of assets)data.assets.push(await describe(file,false,true));
+    return {body:new Blob([JSON.stringify(data)]),assets};
+  }
+  async function describe(blob,take,wide){
+    const limit=take||wide?maxTotal:maxFile;
+    requireValue(blob instanceof Blob && integer(blob.size,1,limit),
+      take?'Invalid session take size':wide?'Expected an audio file':'Expected an audio file up to 512 MiB');
+    const name=take?null:blob.name??null;
+    requireValue(name===null || safeName(name),'Invalid session file name');
+    const type=take?'audio/wav':mediaType(blob.type)?blob.type:'';
+    return {name,size:blob.size,type,crc:await checksum(blob)};
+  }
   // The take has its own clock, independent of the current draft. Anchors
   // are (frame, beat, jump). Moves are (frame, lane, value) in input order.
   // Never sort simultaneous gestures, including a release and new touch.
@@ -249,7 +299,7 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
     const data=snapshot(input),parts=[];
     const sync=input.sync;
     const linked=sync!==undefined && sync!==null;
-    const version=sync?.cinema!=null?4:linked?3:data.source.length>maxInline?2:1;
+    const version=sync?.cinema?.names?5:sync?.cinema!=null?4:linked?3:data.source.length>maxInline?2:1;
     let size=0;
     function put(blob){
       size+=blob.size;
@@ -280,7 +330,7 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
         put(moves.blob);
         data.sync.moves=moves.desc;
       }
-      if(version===4){
+      if(version>=4){
         requireValue(object(sync.cinema),'Invalid Cinema session');
         const {score:film,rows,grids}=sync.cinema;
         checkSource(film);
@@ -292,21 +342,19 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
         else {validateScore(film);ref=await score(film);}
         const scenes=writeTable(rows,frames,'scenes');
         put(scenes.blob);
-        const gridBody=new Blob([JSON.stringify(sectionGrids(grids))]);
+        const set=version===5?await setManifest(sync.cinema,data.decks,frames):null;
+        const gridBody=set?.body??new Blob([JSON.stringify(sectionGrids(grids))]);
         requireValue(gridBody.size<=maxFile,'Recorded section grids too large');
         put(gridBody);
+        if(set)for(const file of set.assets)put(file);
         data.sync.cinema={score:ref,rows:scenes.desc,grids:{size:gridBody.size,crc:await checksum(gridBody)}};
       }
     }
     async function attachment(blob,take=false){
       if(blob===null)return null;
-      requireValue(blob instanceof Blob && integer(blob.size,1,take?maxTotal:maxFile),
-        take?'Invalid session take size':'Expected an audio file up to 512 MiB');
-      const name=take?null:blob.name??null;
-      requireValue(name===null || safeName(name),'Invalid session file name');
+      const descriptor=await describe(blob,take,version===5);
       put(blob);
-      const type=take?'audio/wav':mediaType(blob.type)?blob.type:'';
-      return {name,size:blob.size,type,crc:await checksum(blob)};
+      return descriptor;
     }
     for(const d of data.decks)d.file=await attachment(d.file);
     data.take=await attachment(data.take,true);
@@ -327,7 +375,7 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
     const view=new DataView(await blob.slice(0,prefix).arrayBuffer());
     requireValue([...magic].every((c,i)=>view.getUint8(i)===c.charCodeAt(0)),'Choose a .mleko-session file');
     const version=view.getUint32(8,true);
-    requireValue(integer(version,1,4),'Unsupported session version');
+    requireValue(integer(version,1,5),'Unsupported session version');
     const count=view.getUint32(12,true);
     requireValue(count>0 && count<=maxHeader && count+prefix<=blob.size,'Invalid session header size');
     const bytes=new Uint8Array(await blob.slice(prefix,prefix+count).arrayBuffer());
@@ -338,7 +386,7 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
     let cursor=prefix+count;
     requireValue(object(parsed),'Invalid session');
     requireValue(version>=3?object(parsed.sync):parsed.sync==null,'Invalid session version for recorded clock');
-    requireValue(version===4?object(parsed.sync.cinema):parsed.sync?.cinema==null,'Invalid session version for recorded scenes');
+    requireValue(version>=4?object(parsed.sync.cinema):parsed.sync?.cinema==null,'Invalid session version for recorded scenes');
     function next(desc,lo,hi,why,type=''){
       requireValue(object(desc) && integer(desc.size,lo,hi) && integer(desc.crc,0,0xffffffff) &&
         desc.size<=blob.size-cursor,why);
@@ -353,7 +401,7 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
     if(version>=2)parsed.source=await score(parsed.source);
     else requireValue(typeof parsed.source==='string' && parsed.source.length<=maxInline,'Invalid session score');
     const data=snapshot(parsed),plan=validateScore(data.source);
-    let syncPlan;
+    let syncPlan,refs,assets;
     if(version>=3){
       const {frames,sampleRate,source,anchors,moves}=parsed.sync;
       requireValue(object(data.take) && integer(frames,1,maxTotal) && integer(sampleRate,8000,384000) &&
@@ -366,21 +414,36 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
         const events=await next(moves,0,maxTotal,'Invalid recorded movements');
         data.sync.moves=await readTable(events,moves.crc,frames,'moves');
       }
-      if(version===4){
+      if(version>=4){
         const {score:ref,rows,grids}=parsed.sync.cinema;
         const film=ref==='source'?data.source:ref==='sync'?text:await score(ref);
         if(film!==data.source && film!==text)validateScore(film);
         const sceneBody=await next(rows,sceneWidth*8,maxTotal,'Invalid recorded scenes');
         const scenes=await readTable(sceneBody,rows.crc,frames,'scenes');
         const gridBody=await next(grids,1,maxFile,'Invalid recorded section grids');
-        data.sync.cinema={score:film,rows:scenes,grids:await readGrids(gridBody,grids.crc)};
+        if(version===4)data.sync.cinema={score:film,rows:scenes,grids:await readGrids(gridBody,grids.crc)};
+        else{
+          const manifest=JSON.parse(await readText(gridBody,grids.crc,'recorded set list'));
+          data.sync.cinema={score:film,rows:scenes,...timeline(manifest,frames)};
+          refs=manifest.refs;
+          requireValue(Array.isArray(refs)&&refs.length===manifest.loads.length+2&&
+            Array.isArray(manifest.assets)&&manifest.assets.length<=refs.length,'Invalid set source count');
+          const seen=new Set();
+          for(const ref of refs){
+            requireValue(ref===null||integer(ref,0,manifest.assets.length+1),'Invalid set source index');
+            if(ref>=2)seen.add(ref);
+          }
+          requireValue(seen.size===manifest.assets.length&&manifest.assets.every(object),'Unused set attachment');
+          assets=[];
+          for(const desc of manifest.assets)assets.push(await attachment(desc));
+        }
       }
     }
     async function attachment(desc,take=false){
       if(desc===null)return null;
       requireValue(object(desc) && mediaType(desc.type) && (desc.name===null || safeName(desc.name)) &&
         (!take || (desc.type==='audio/wav' && desc.name===null)),'Invalid session attachment');
-      const body=await next(desc,1,take?maxTotal:maxFile,'Invalid session attachment',desc.type);
+      const body=await next(desc,1,take||version===5?maxTotal:maxFile,'Invalid session attachment',desc.type);
       if(take){
         data.takeInfo=await wavInfo(body);
         if(data.sync)requireValue(parsed.sync.frames===data.takeInfo.frames &&
@@ -390,6 +453,13 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
       return desc.name===null?body:new File([body],desc.name,{type:desc.type,lastModified:0});
     }
     for(const d of data.decks)d.file=await attachment(d.file);
+    if(refs){
+      const pool=[data.decks[0].file,data.decks[1].file,...assets];
+      data.sync.cinema.files=refs.map(ref=>{
+        requireValue(ref===null||pool[ref] instanceof Blob,'Missing set source');
+        return ref===null?null:pool[ref];
+      });
+    }
     data.take=await attachment(data.take,true);
     requireValue(cursor===blob.size,'Unexpected bytes after session');
     data.takeInfo??=null;

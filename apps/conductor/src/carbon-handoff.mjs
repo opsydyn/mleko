@@ -203,7 +203,8 @@ export function createCarbonHandoff(wasm,reserve,refreshViews){
         if(h.relay)h.relay=relayAt(h.relay.beat);
       }
     }
-    return {next,replan,interpolate(p,q,u){
+    const cursor=i=>({time:decks[i].time,playing:decks[i].playing});
+    return {next,replan,cursor,interpolate(p,q,u){
       if(!q||u<=0)return p;
       if(u>=1)return q;
       if(p.handoff.phase!==q.handoff.phase||p.handoff.pair!==q.handoff.pair)return p;

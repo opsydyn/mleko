@@ -90,15 +90,16 @@ function drawScenes(frame,row){
   if(conductView)return drawConduct(frame,row);
   if(!sceneView)return;
   const {columns}=sceneView;
-  const cp=plan.counterpoint;
+  const runtime=transport.runtimePlan??plan;
+  const cp=runtime.counterpoint;
   const solo=row.playA!==row.playB;
   let state=frame.stems?.scene;
   // A paused cursor previews the held position without opening audio buses.
   if(!row.playA&&!row.playB&&cp.enabled){
-    state=engine.carbon.stemFrame(Array(8).fill(0),plan,(plan.master?frame.b:frame.a).beat,true).scene;
+    state=engine.carbon.stemFrame(Array(8).fill(0),runtime,(runtime.master?frame.b:frame.a).beat,true).scene;
   }
   const index=state?.index??null;
-  const lead=plan.master?frame.b:frame.a;
+  const lead=runtime.master?frame.b:frame.a;
   put($('sceneState'),!cp.enabled?'Bypassed':solo?'Single deck':!state?'Standby':
     (lead.beat<0?'Pickup · ':'Scene ')+pad(index+1));
   if(index!==sceneView.index){

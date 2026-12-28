@@ -1,5 +1,5 @@
 // Bounded per-deck Wasm workspace. Only the neighbourhood of each grain
-// crosses the boundary. The stereo source stays in its original AudioBuffer.
+// crosses the boundary. Sources and separated roles may be paged.
 export function createCarbonStretch(wasm, reserve, refreshViews) {
   const hop = 960, rate = 48000, width = 5 * hop;
   const input = reserve(Float32Array, 2 * width);
@@ -86,8 +86,8 @@ export function createCarbonStretch(wasm, reserve, refreshViews) {
       const process = colour && (pending || shifts?.some(s=>s!==0));
       // The fourth channel is the exact complementary signal after
       // projection. Do not estimate independent lags or pitch curves.
-      if (parts && (parts.length!==4 || parts.some((p,i)=>
-        i===3 && p.readResidual ? p.length!==buffer.length :
+      if (parts && (parts.length!==4 || parts.some(p=>
+        p.readResidual ? p.length!==buffer.length :
         p.left.length!==buffer.length || p.right.length!==buffer.length)))
         throw RangeError('Expected four stereo components aligned with the source');
       workspace(process,low,!!parts);
@@ -140,19 +140,45 @@ export function createCarbonStretch(wasm, reserve, refreshViews) {
         const end=region?.end??buffer.length;
         const lo = Math.max(begin, first), hi = Math.min(stop, end);
         if (first < 0 || stop > buffer.length) source.view.fill(0);
-        function sample(laneL,laneR) {
-          source.view.set(laneL.subarray(lo,hi),lo-first);
-          source.view.set(laneR.subarray(lo,hi),plane+lo-first);
+        function sample(laneL,laneR,part) {
+          function copy(at,base,length,reverse=false){
+            if(length<1)return;
+            const pos=at-first;
+            if(part){
+              part.readResidual(0,base,source.view.subarray(pos,pos+length));
+              part.readResidual(1,base,source.view.subarray(plane+pos,plane+pos+length));
+            }else{
+              source.view.set(laneL.subarray(base,base+length),pos);
+              source.view.set(laneR.subarray(base,base+length),pos+plane);
+            }
+            if(reverse){
+              source.view.subarray(pos,pos+length).reverse();
+              source.view.subarray(plane+pos,plane+pos+length).reverse();
+            }
+          }
+          copy(lo,lo,hi-lo);
           if(region && (first<begin || stop>end)){
-            const reflect=idx=>{
-              const width=end-begin, period=width*2;
-              const offset=((idx-begin)%period+period)%period;
-              const frame=begin+(offset<width?offset:period-1-offset);
-              source.view[idx-first]=laneL[frame];
-              source.view[plane+idx-first]=laneR[frame];
-            };
-            if(centre>=region.start)for(let j=first;j<lo;j++)reflect(j);
-            for(let j=hi;j<stop;j++)reflect(j);
+            // Reflect runs of contiguous samples. A streamed channel has no
+            // random indexed reads, and a loop may be shorter than a grain.
+            const width=end-begin,period=width*2;
+            function reflect(a,b){
+              let j=a;
+              while(j<b&&j-a<period){
+                const offset=((j-begin)%period+period)%period;
+                const reverse=offset>=width;
+                const length=Math.min(b-j,a+period-j,(reverse?period:width)-offset);
+                copy(j,begin+(reverse?period-offset-length:offset),length,reverse);
+                j+=length;
+              }
+              while(j<b){
+                const n=Math.min(j-a,b-j);
+                source.view.copyWithin(j-first,a-first,a-first+n);
+                source.view.copyWithin(plane+j-first,plane+a-first,plane+a-first+n);
+                j+=n;
+              }
+            }
+            if(centre>=region.start)reflect(first,lo);
+            reflect(Math.max(first,hi),stop);
           }
           if (shift && wasm.mleko_carbon_resample(raw.ptr,raw.size,bank.ptr,bank.size,
               pitch,exact-centre,tuned.ptr,tuned.size) !== 8 * hop)
@@ -192,7 +218,9 @@ export function createCarbonStretch(wasm, reserve, refreshViews) {
         if (layers) {
           const sums=result;
           for(let k=0;k<3;k++) {
-            sample(parts[k].left,parts[k].right);
+            const part=parts[k];
+            if(part.readResidual)sample(null,null,part);
+            else sample(part.left,part.right);
             const {history,work,dst}=passes, h=history[k];
             if (!wasm.mleko_carbon_project(block.ptr,block.size,pos,low?bass.view[20159]:pos,mode,
                 low?policy.bass:0,Number(pending),spectrum?.ptr??0,spectrum?.size??0,
@@ -214,6 +242,18 @@ export function createCarbonStretch(wasm, reserve, refreshViews) {
       if (low) lowTail.set(bass.view.subarray(0,4 * hop));
       if (process) colourTail.set(residual.view);
       saved.set(tail.view);
+      // The scheduler already renders ahead of the audible playhead. Warm
+      // the next source tiles while it plays. On a seek, demand reads still
+      // produce identical samples even if this speculative pass is delayed.
+      if(reuse){
+        const frame=Math.floor(positions[count-1]*rate);
+        const next=region&&frame>=region.end-rate/2?region.start:frame;
+        if(parts?.[0]?.warm)parts[0].warm(next/rate).catch(()=>{});
+        else if(buffer.prefetch&&next<buffer.length){
+          const base=Math.max(0,next-8192);
+          buffer.prefetch(base,Math.min(buffer.length-base,rate*2)).catch(()=>{});
+        }
+      }
       return result;
     }
     return Object.freeze({hop,render,reset,get tileBytes(){

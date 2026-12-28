@@ -19,7 +19,11 @@ export function createCarbonClock(core,plan,tracks,resume) {
   const enabled=!!plan.lock?.enabled;
   const reliable=decks.every(d=>d.grid && d.grid.reliable!==false);
   const limit=x=>Math.min(2,Math.max(.5,x));
-  const pace=t=>enabled && m.grid && m.grid.reliable!==false
+  // A freely playing follower promoted during a reload keeps its current
+  // speed until the next launch. Applying the leader's pace curve here
+  // would introduce a rate step at the end of the protected PCM queue.
+  const unpaced=!!resume?.unpaced && !f.playing;
+  const pace=t=>!unpaced && enabled && m.grid && m.grid.reliable!==false
     ? core.pace(m.grid.beatAt(t),plan) : 1;
   let leaderWrapped=false;
   function wrap(d,time){
@@ -167,5 +171,8 @@ export function createCarbonClock(core,plan,tracks,resume) {
       s.stemBeats=q.stemBeats;
     return s;
   }
-  return {next,interpolate,manual:looping?'Loop':resume?.strike?'Hot cue':null};
+  // State at the first unqueued PCM sample, after integration of the
+  // final row (including tempo changes, loops and end-of-file).
+  const cursor=i=>({time:decks[i].time,playing:decks[i].playing});
+  return {next,interpolate,cursor,unpaced,manual:looping?'Loop':resume?.strike?'Hot cue':null};
 }
