@@ -8,6 +8,11 @@ python3 -B tests/conductor-hardware.py
 python3 -B tests/conductor-panel.py
 python3 -B tests/conductor-modes.py
 python3 -B tests/conductor-studio.py
+python3 -B tests/conductor-console.py
+python3 -B tests/conductor-inspector.py
+python3 -B tests/conductor-banks.py
+python3 -B tools/studio-guide.py --console
+python3 -B tests/studio-guide.py --console
 python3 -B tests/conductor-undo.py
 python3 -B tests/conductor-routing.py
 python3 -B tests/conductor-surface.py

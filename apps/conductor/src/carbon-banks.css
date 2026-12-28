@@ -1,0 +1,96 @@
+/* Dedicated Conductor banks. Standard input rows remain the fallback for
+   Carbon scores opened outside the hardware player. */
+.withHardware #studio :is(#ce-phrase-settings,#ce-harmony-settings,#ce-handoff-settings){display:none}
+.withHardware #studio :is(#ce-phrases,#ce-harmony,#ce-handoff){
+ container-type:inline-size;padding:17px 20px;--bank-ink:#c5aeff
+}
+.withHardware #studio #ce-harmony{--bank-ink:#ffd381}
+.withHardware #studio #ce-handoff{--bank-ink:#83e7c6}
+.withHardware #studio :is(#ce-phrases,#ce-harmony,#ce-handoff) .ce-lock-bar strong{font:600 18px/1.2 var(--ce-ui);letter-spacing:-.035em}
+.withHardware #studio :is(#ce-phrases,#ce-harmony,#ce-handoff) .ce-clock-note{font:12px/1.5 var(--ce-mono);margin-bottom:12px}
+.withHardware #studio .bankTitle{font:600 15px/1.3 var(--ce-ui);color:var(--ce-ink);letter-spacing:-.018em}
+.stRack>.bankTitle{margin-top:17px}
+.stRack .stKnobRow.bankTriple{grid-template-columns:repeat(3,minmax(0,1fr))}
+.stRack .stKnobRow.bankDouble{grid-template-columns:repeat(2,minmax(0,1fr))}
+.stRack .bankWeight{min-width:0;display:grid;gap:9px}
+.stRack .bankWeight+.bankWeight{border-left:1px solid #364258}
+.stRack .bankScale{display:flex;align-items:end;height:27px;gap:3px;width:80%;max-width:133px;margin:auto}
+.stRack .bankScale i{flex:1;background:#394659;border-radius:1px}
+.stRack .bankScale i.lit{background:var(--ink);box-shadow:0 0 5px color-mix(in srgb,var(--ink) 30%,transparent)}
+.stRack .bankOptions{display:grid;grid-template-columns:87px 1fr;align-items:center;gap:8px;margin-top:7px}
+.stRack .bankKeys,.stRack .markerSteps,.stRack .markerPages,.stRack .markerTop{display:flex;align-items:center;gap:6px;min-width:0}
+.stRack .bankKeys .stKey,.stRack .markerSteps .stKey{flex:1;height:35px}
+.stRack .markerBank{border-top:1px solid var(--st-line);margin-top:15px;padding-top:13px}
+.stRack .markerAddress{font:600 12px/1.3 var(--ce-mono);color:var(--bank-ink);margin-left:auto;text-align:right;text-transform:capitalize}
+.stRack .markerPosition{display:grid;grid-template-columns:1fr 1.23fr 1.25fr;gap:16px;margin:12px 0 9px}
+.stRack .markerSteps{gap:3px}
+.withHardware #studio .markerBank input.markerBeat{width:71px;font:600 13px var(--ce-mono);height:35px;text-align:center;
+ background:#080e18;color:#98e4ff;box-shadow:inset 0 2px 4px #0008;border-radius:4px;padding:2px;appearance:textfield}
+.stRack .markerBeat::-webkit-inner-spin-button{appearance:none}
+.stRack .markerPages{margin:10px 0 0;justify-content:flex-end}
+.stRack .markerPages .stLabel{margin-right:auto}
+.stRack .markerPages .stKey{height:30px;width:60px}
+.stRack .markerSlots{display:grid;grid-template-columns:repeat(auto-fit,minmax(102px,1fr));gap:6px;margin-top:12px}
+.stRack .markerSlot{padding:4px 4px 6px;background:#0a101b;box-shadow:inset 0 2px 5px #0006;border-radius:5px;text-align:center;min-width:0}
+.stRack .markerSlot .stKey{height:31px}
+.stRack .markerLabel{display:block;margin-top:5px;font:11px var(--ce-mono);color:var(--ink);overflow-wrap:anywhere}
+.stRack .bankPiano{display:grid;grid-template-columns:repeat(28,minmax(0,1fr));align-items:start;
+ border:1px solid #070b12;background:#050910;padding:5px 5px 3px;border-radius:6px;margin-top:10px;box-shadow:0 1px #69799a55}
+.stRack .bankPiano .stKey{grid-row:1;height:88px;position:relative}
+.stRack .bankPiano .accidental{height:52px;z-index:1;filter:drop-shadow(0 2px 2px #000b)}
+.stRack .bankPiano .natural button>span:nth-child(2){background:linear-gradient(#8995a6,#dfe2e6 19%,#faf7ed 93%,#bac3cc);
+ border-radius:3px;box-shadow:inset 0 -3px 0 #7e8795,inset 0 2px 4px #0003}
+.stRack .bankPiano .natural button:is([aria-pressed=true],[data-pressed])>span:nth-child(2){
+ background:linear-gradient(#985823,#ffd382 40%,#fff0c4 92%,#ca8549);box-shadow:inset 0 3px 6px #4b230991}
+.stRack .bankPiano .natural button>span:last-child{color:#192133;padding-top:52px;text-shadow:none;font-size:12px}
+.stRack .bankPiano .natural button>span:nth-child(3){top:13%;height:3px;left:40%;right:40%}
+.stRack .bankPiano button:focus-visible{outline:2px solid var(--ce-cyan);outline-offset:1px}
+.stRack .bankTiming{display:grid;grid-template-columns:104px minmax(0,1fr) 104px;align-items:center;
+ padding:12px;gap:12px;margin:11px 0 14px;background:#182235;border:1px solid var(--st-line);border-radius:7px}
+.withHardware #studio #ce-handoff .bankTiming .ce-arc{margin:0;min-width:0;border-radius:5px;box-shadow:inset 0 2px 6px #0009;padding:10px 12px}
+.withHardware #studio .bankTiming #ce-handoff-span{color:var(--bank-ink);text-align:center}
+.withHardware #studio #ce-handoff .bankTiming .ce-arc>svg{height:48px}
+.stRack .bankEffects{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px;border-top:1px solid var(--st-line);padding-top:14px}
+.stRack .bankFX .stKnobRow{margin-top:7px}
+.stRack .bankFX>.stKey{height:32px}
+.withHardware #studio:is([data-panel=phrases],[data-panel=source]) [data-policy=phrases]{text-decoration:underline #c3a3ff88;text-underline-offset:4px}
+.withHardware #studio:is([data-panel=harmony],[data-panel=source]) [data-policy=harmony]{text-decoration:underline #ffcd798c;text-underline-offset:4px}
+.withHardware #studio:is([data-panel=handoff],[data-panel=source]) [data-policy=handoff]{background:#8de7be12;box-shadow:0 0 0 2px #8de7be12}
+.withHardware #studio:is([data-panel=phrases],[data-panel=source]) [data-marker=cue].is-selected,
+.withHardware #studio:is([data-panel=harmony],[data-panel=source]) [data-marker=key].is-selected{background:#ffd98e20;box-shadow:0 0 0 2px #ffd98e20}
+@media(max-width:540px),(min-width:836px) and (max-width:1060px){
+ .withHardware #studio :is(#ce-phrases,#ce-harmony,#ce-handoff){padding:12px}
+}
+@container(max-width:495px){
+ .stRack .bankTiming{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:8px}
+ .stRack .bankTiming .ce-arc{grid-row:1;grid-column:1/-1}
+ .stRack .bankOptions{grid-template-columns:65px 1fr;gap:4px}
+ .stRack .bankOptions .stLabel{font-size:10px}
+ .stRack .bankKeys{gap:4px}
+ .stRack .markerPosition{grid-template-columns:1fr 1fr;gap:6px}
+ .stRack .markerBank{display:flex;flex-direction:column}
+ .stRack .markerMemory{order:2}
+ .stRack .markerBank .stNote{order:3}
+ .withHardware #studio #ce-phrases .stDial label,.withHardware #studio #ce-handoff .stDial label{font-size:10px;letter-spacing:0}
+ .stRack .markerActions{grid-column:1/-1}
+ .stRack .markerActions .stKey{height:31px}
+ .stRack .markerAddress{font-size:11px}
+ .stRack .markerSlots{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .stRack .markerTop{align-items:start}
+ .stRack .bankEffects{gap:8px}
+ .stRack .bankScale{gap:2px}
+ .stRack .bankPiano .accidental{width:max(24px,100%);justify-self:center}
+}
+@container(max-width:385px){
+ .stRack .bankOptions:has([data-console-key=handoff-arrive-drop]){grid-template-columns:1fr}
+ .stRack .markerTop{align-items:stretch;flex-direction:column}
+ .stRack .bankPiano .stKey.natural{height:70px}
+ .stRack .bankPiano .stKey.accidental{height:42px}
+ .stRack .bankPiano .natural button>span:last-child{padding-top:41px}
+ .stRack .markerAddress{margin:0;text-align:left}
+ .stRack .bankDouble{padding-inline:3px}
+ .stRack .markerKinds .stKey[data-console-key=key-mode-none]{flex:1.38}
+ .stRack .bankKeys .stKey button>span:last-child{font-size:10px;letter-spacing:0}
+ .stRack .bankOptions .stKey button>span:last-child{font-size:10px}
+ .stRack .bankScale{gap:1px}
+}

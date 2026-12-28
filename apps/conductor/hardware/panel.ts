@@ -1,5 +1,6 @@
 // Conductor's performance panel. The score owns enabled states and DSP
 // values, the transport owns actual synchronisation and the live clock.
+import { mountInspector } from "./inspector.ts";
 import { mountRouting } from "./routing.ts";
 import { mountStudio, type Draft } from "./studio.ts";
 import { Knob, Lcd, Led, PushButton, Screw } from "@opsydyn/effect-knobs";
@@ -271,6 +272,7 @@ export function mountPanel(score:Score){
         (editor?draft:live).push(update);
       }
     }
+    yield* mountInspector();
     draft.push(yield* mountStudio(score.draft));
     draft.push(yield* mountRouting());
     const studio=byId("studio");

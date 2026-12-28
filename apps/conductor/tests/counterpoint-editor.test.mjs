@@ -108,3 +108,23 @@ test('Invalid scene drafts and unfinished source leave the live arrangement unch
     assert.equal(carbon.current,live);
   }
 });
+
+test('A prepared Handoff can be edited without touching the playing scenes or changing lead',()=>{
+  const base=read('Conductor.mleko').toString().replaceAll('\n','\r\n');
+  const swapped=carbonSyntax(base).setMaster('dusk','dawn');
+  const live=carbon.compile(swapped);
+  assert(live.ok);
+  const prepared=carbonSyntax(swapped).setTransition(false,true);
+  assert.match(prepared,/transition\(dusk, to: dawn\) \{\r\n/);
+  const s=carbonSyntax(prepared);
+  const changed=s.replace([[s.transition.duration,8]]);
+  const draft=check(changed);
+  assert.equal(draft.transition.enabled,false);
+  assert.equal(draft.transition.duration,8);
+  assert.deepEqual(draft.counterpoint,live.counterpoint);
+  assert.deepEqual(draft.conduct,live.conduct);
+  assert.equal(carbon.current,live);
+  const ready=check(carbonSyntax(changed).setTransition(true));
+  assert.equal(ready.counterpoint.enabled,false);
+  assert.deepEqual(ready.transition,{...draft.transition,enabled:true});
+});

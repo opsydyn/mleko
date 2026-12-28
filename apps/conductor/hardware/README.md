@@ -6,6 +6,9 @@ Conductor reuses the public `JogWheel`, `Knob`, `Fader`, `Pad`, `PushButton`, `M
 
 [studio.ts](studio.ts) mounts the editor controls through Effect UI's BrowserHost. The editor uses public Pad, Knob and PushButton exports. The mounting code, mapping of the four instrument parts and responsive grid belong to this standalone instrument. The shared library is unchanged.
 
+- [banks.ts](banks.ts) mounts 15 Effect Knobs dials and illuminated PushButton keys across Phrases, Harmony and Handoff. A key override uses twelve PushButtons arranged as a chromatic keyboard. Section weights, exact beat entry, the handoff curve, marker pagination and source selection belong to this instrument. Eight reusable memory keys per bank address up to 64 source rows. A capture listener commits any focused number before the next hardware press reads it.
+- [inspector.ts](inspector.ts) mounts temporary controls for each live match map. Cue keys commit on release and call the existing transport handlers. Previous and Next step through measured key spans on each deck without seeking. Closing the map releases its controls.
+- [Bank layout](../src/carbon-banks.css) and [inspector layout](../src/carbon-inspector.css) apply only to the Conductor build. The original score fields remain the fallback where hardware is unavailable.
 - [The editor](../src/carbon-editor.mjs) exposes the current checked draft and the selected stem, scene, adaptive section and point. This is separate from the transport plan. Each strike addresses a single source in the selected rule. Every change returns through the existing token editor. An Effect scheduler scoped to the pads drains each strike in a microtask. This preserves input order when the next edit is typed immediately into a number field. The audio clock and other controls keep their own schedulers. A held pad cannot repeat an assignment. The pad grid has one Tab stop with directional navigation.
 - The Conductor bank has 32 pads. The scene bank has 16 and the sidechain bank has eight. Colours distinguish the eight policies. The text next to each part describes its assignment. The sidechain source must be a different, declared stem. Disabled sources cannot write to the draft.
 - The editor keeps its precise numerical controls. During a drag the knob and readout move together. Release submits one change for Blood to check. Pointer cancellation restores the previous value. A scene start must follow the previous start and fade, and must leave space for its own fade. Eight-decimal timing is preserved when bounding the range. A fixed start disables its dial.
@@ -64,6 +67,9 @@ python3 -B tests/conductor-hardware.py
 python3 -B tests/conductor-panel.py
 python3 -B tests/conductor-modes.py
 python3 -B tests/conductor-studio.py
+python3 -B tests/conductor-console.py
+python3 -B tests/conductor-banks.py
+python3 -B tests/conductor-inspector.py
 python3 -B tests/conductor-routing.py
 python3 -B tests/conductor-surface.py
 python3 -B tests/conductor-touch.py

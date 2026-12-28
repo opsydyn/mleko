@@ -1,6 +1,7 @@
 // Stable front-panel controls for the editor. The Blood-checked draft owns
 // every assignment. Proxies use the same undo, validation and text selection
 // path as number entry. No studio event goes to the live transport.
+import { mountBanks, type Bank, type KeyFace } from "./banks.ts";
 import { Knob, Pad, PushButton } from "@opsydyn/effect-knobs";
 import { BrowserHost } from "effect/ui/html";
 import { Effect, Scheduler } from "effect";
@@ -9,6 +10,8 @@ type Row={sources:readonly number[]};
 type Scene=Row & {beat:number;fade:number};
 type Stem={declared:boolean;mute:boolean;solo:boolean;by:number;motion:string};
 export type Draft={
+  session:number;
+  focusMarker:(kind:"cue"|"key",index:number)=>void;
   plan:{
     decks:readonly {name:string;ink:string}[];
     stems?:readonly Stem[];
@@ -22,7 +25,7 @@ export type Draft={
   scene:number;
   stem:number;
 };
-type Panel="stems"|"scenes"|"conduct"|"timeline";
+type Panel=Bank|"stems"|"scenes"|"conduct"|"timeline";
 type Refresh=(draft:Draft)=>void;
 type Select=(draft:Draft)=>boolean;
 const roles=["vocals","drums","bass","harmony"];
@@ -53,6 +56,7 @@ const el=<K extends keyof HTMLElementTagNameMap>(parent:HTMLElement,tag:K,style:
 const group=(parent:HTMLElement,style:string)=>el(parent,"div",style);
 const put=(node:HTMLElement,text:string)=>{if(node.textContent!==text)node.textContent=text;};
 const selected=(d:Draft)=>d.plan.stems?.[d.stem];
+const isBankField=(id:string)=>/^(phrase|pair|harmony|handoff)-/.test(id);
 const limits=(d:Draft,id:string):[number,number]=>{
   if(id==="conduct-every")return [Math.max(1,Math.ceil(field("conduct-fade").valueAsNumber)),16];
   if(id==="conduct-fade")return [0,field("conduct-every").valueAsNumber];
@@ -69,12 +73,16 @@ const limits=(d:Draft,id:string):[number,number]=>{
     // into the next scene. Even zero-length fades need distinct starts.
     return !i?[0,0]:[previous.beat+Math.max(tick,previous.fade),end-Math.max(tick,point.fade)];
   }
+  if(isBankField(id)){
+    const input=field(id);
+    return [+input.min,+input.max];
+  }
   return [0,1];
 };
 export function mountStudio(read:()=>Draft|undefined){
   return Effect.gen(function*(){
     const dialog=document.getElementById("studio") as HTMLDialogElement;
-    const render:Record<Panel,Refresh[]>={stems:[],scenes:[],conduct:[],timeline:[]};
+    const render:Record<Panel,Refresh[]>={stems:[],scenes:[],conduct:[],timeline:[],phrases:[],harmony:[],handoff:[]};
     const racks:HTMLElement[]=[];
     const restore:Array<()=>void>=[];
     const move=(parent:HTMLElement,node:HTMLElement)=>{
@@ -102,7 +110,9 @@ export function mountStudio(read:()=>Draft|undefined){
       if(!d)return;
       rack.style.setProperty("--a",d.plan.decks[0].ink);
       rack.style.setProperty("--b",d.plan.decks[1].ink);
-      rack.hidden=(mode==="conduct"&&!d.plan.conduct)||(mode==="scenes"&&!d.plan.counterpoint);
+      const settings=mode==="phrases"?"phrase":mode==="harmony"||mode==="handoff"?mode:null;
+      rack.hidden=settings?ce(settings+"-settings").hidden:
+        (mode==="conduct"&&!d.plan.conduct)||(mode==="scenes"&&!d.plan.counterpoint);
       if(!rack.hidden)for(const fn of render[mode])fn(d);
     }
     const current=(mode:Panel)=>dialog.open && dialog.dataset.panel===mode?read():undefined;
@@ -110,16 +120,21 @@ export function mountStudio(read:()=>Draft|undefined){
     // Use one live host per physical key, including the 16 scene memories.
     // Only a key's props change when the editor reconstructs a grid.
     function key(mode:Panel,parent:HTMLElement,id:string,name:string,legend:string,color:string,
-      action:Refresh,on?:Select,disabled?:Select,visible?:Select){
+      action:Refresh,on?:Select,disabled?:Select,visible?:Select,face?:()=>KeyFace){
       return Effect.gen(function*(){
         const slot=group(parent,"stKey");
-        slot.dataset.studioKey=id;
+        const bank=mode==="phrases"||mode==="harmony"||mode==="handoff";
+        if(bank)slot.dataset.consoleKey=id;
+        else slot.dataset.studioKey=id;
         const props={shape:"Key" as const,label:name,hint:name,legend,ring:color,lit:false};
         const button=yield* BrowserHost.mountEffect(PushButton,props,slot,{
           key:"studio-"+id,head:false,onEmit:event=>{
             if(event._tag!=="Pressed")return;
             const d=current(mode);
-            if(d && !disabled?.(d) && (!visible||visible(d)))action(d);
+            if(d && !disabled?.(d) && (!visible||visible(d))){
+              action(d);
+              if(bank)sync();
+            }
           }
         });
         let last="";
@@ -127,11 +142,15 @@ export function mountStudio(read:()=>Draft|undefined){
           const hidden=!!visible&&!visible(d);
           if(slot.hidden!==hidden)slot.hidden=hidden;
           if(hidden)return;
-          const lit=!!on?.(d),off=!!disabled?.(d),state=String(+lit)+Number(off);
+          const lit=!!on?.(d),off=!!disabled?.(d),custom=face?.();
+          const state=String(+lit)+Number(off)+(custom?.name??"");
           if(state===last)return;
           last=state;
-          button.setProps({...props,lit,disabled:off,...(on?{on:lit}:{}),ink:lit?color:"#f7ebdd"});
+          if(custom)slot.dataset.consoleKey=custom.id;
+          button.setProps({...props,...(custom?{legend:custom.legend,label:custom.name,hint:custom.name}:{}),
+            lit,disabled:off,...(on?{on:lit}:{}),ink:lit?color:"#f7ebdd"});
         });
+        return slot;
       });
     }
 
@@ -174,19 +193,20 @@ export function mountStudio(read:()=>Draft|undefined){
         slot.dataset.dial=id;
         slot.style.setProperty("--dial",ink);
         const input=field(id);
-        const integer=id==="conduct-every";
+        const bank=isBankField(id),pitch=id==="harmony-limit";
+        const integer=id==="conduct-every"||(bank && input.step==="1");
         const beats=integer||id==="beat"||id==="scene-beat"||id.endsWith("-fade");
-        const caption=el(slot,"label","stLabel",beats && id!=="beat"?label+" · bt":label);
+        const caption=el(slot,"label","stLabel",pitch?label+" · st":beats && id!=="beat"?label+" · bt":label);
         caption.htmlFor=input.id;
         const wheel=group(slot,"stWheel");
         wheel.dataset.knobMaterial=beats?"Aluminium":"Matte";
         move(slot,input);
         input.step=integer?"1":"any";
-        const toText=(v:number)=>beats?fixed(v)+(v===1?" beat":" beats"):fixed(v*100)+"%";
+        const toText=(v:number)=>pitch?fixed(v)+(v===1?" semitone":" semitones"):beats?fixed(v)+(v===1?" beat":" beats"):fixed(v*100)+"%";
         let lo=0,hi=1,drag:number|undefined,preview:number|undefined;
         let bound:Draft|undefined;
         const clamp=(n:number)=>Math.max(lo,Math.min(hi,n));
-        const props=(n:number)=>({label:label+(beats?" in beats":""),taper:"Linear" as const,
+        const props=(n:number)=>({label:label+(pitch?" in semitones":beats?" in beats":""),taper:"Linear" as const,
           min:lo,max:hi>lo?hi:lo+1,rest:clamp(rest),value:clamp(n),valueText:toText(n)});
         const commit=(v:number)=>{
           const d=current(mode);
@@ -213,6 +233,12 @@ export function mountStudio(read:()=>Draft|undefined){
           if(e.button!==0||drag!==undefined)return;
           drag=e.pointerId;preview=undefined;original=input.value;bound=current(mode);
         },true);
+        // Chromium can classify a vertical knob turn as a fling and eat
+        // the next tap (for example Undo). Only consume movement that
+        // starts on the wheel. The rest of the bank scrolls normally.
+        wheel.addEventListener("touchmove",e=>{
+          if(e.cancelable && !wheel.inert)e.preventDefault();
+        },{passive:false});
         const end=(e:PointerEvent)=>{
           if(drag!==e.pointerId)return;
           const value=preview,d=current(mode);
@@ -225,9 +251,9 @@ export function mountStudio(read:()=>Draft|undefined){
         };
         for(const type of ["pointerup","pointercancel","lostpointercapture"] as const)
           wheel.addEventListener(type,end);
-        if(beats)slot.addEventListener("keydown",e=>{
+        if(beats||bank)slot.addEventListener("keydown",e=>{
           if(!wheel.contains(e.target as Node))return;
-          const amount=integer?1:e.shiftKey ? .01 : .25;
+          const amount=integer?1:beats?(e.shiftKey ? .01 : .25):(e.shiftKey ? .002 : .02);
           const steps:Record<string,number>={ArrowUp:1,ArrowRight:1,ArrowLeft:-1,ArrowDown:-1,PageUp:4,PageDown:-4};
           if(!(e.key in steps))return;
           e.preventDefault();e.stopPropagation();
@@ -474,6 +500,7 @@ export function mountStudio(read:()=>Draft|undefined){
     yield* dial("timeline",values,"pull","Pull",.5,colors[1]);
     yield* dial("timeline",values,"scatter","Scatter",.5,colors[2]);
     ce("timeline").querySelector(".ce-values")!.after(timeline);
+    yield* mountBanks({rack,render,key,dial,move,sync,read});
     return sync;
   });
 }

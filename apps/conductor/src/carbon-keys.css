@@ -22,7 +22,7 @@ main #keyDetails svg{height:14px;width:14px;margin-left:-8px}
 #toneResult:first-line{color:#ffe0ad;font:15px/1.8 var(--mono)}
 #toneTracks section{border-top:1px solid #2b394f;padding:19px 0}
 #toneTracks strong{font:600 16px var(--mono);color:var(--tone);white-space:nowrap}
-#toneTracks section span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:17px}
+#toneTracks section>div:first-child>span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:17px}
 .toneStrip{display:flex;height:48px;position:relative;background:#070d1a;border-radius:7px;margin:14px 0 10px}
 .toneStrip button{container-type:inline-size;font:600 14px var(--mono);background:color-mix(in srgb,var(--tone) var(--strength),transparent);border:0;box-shadow:inset -1px 0 #0b1020;min-width:0;overflow:hidden;white-space:nowrap;padding:0;flex:none;text-overflow:clip}
 .toneStrip b{font-size:clamp(9px,43cqi,14px)}

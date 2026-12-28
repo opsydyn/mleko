@@ -263,7 +263,7 @@ export function carbonSyntax(source) {
   function resolveCue(cue){
     return 'on transition.resolve { flash: '+(cue?.flash.text??'1')+', merge: '+(cue?.merge.text??'0.98')+' }';
   }
-  function setTransition(enabled){
+  function setTransition(enabled,prepare=false){
     if(enabled && counterpoint?.enabled?.text==='true' && (transition || (lock && phrase && harmony)))
       return carbonSyntax(replace([[counterpoint.enabled,'false']])).setTransition(true);
     if(transition?.enabled)return replace([[transition.enabled,String(enabled)]]);
@@ -276,14 +276,14 @@ export function carbonSyntax(source) {
         return source.slice(0,start)+indentOf(transition.resolve)+'enabled: false'+nl+source.slice(start);
       return source.slice(0,transition.resolve.end)+' enabled: false'+source.slice(transition.resolve.end);
     }
-    if(!enabled||!lock||!phrase||!harmony)return source;
+    if((!enabled&&!prepare)||!lock||!phrase||!harmony)return source;
     const after=[harmony,timbre,phrase,pairs.at(-1),cues.at(-1),overrides.at(-1),lock]
       .filter(Boolean).sort((a,b)=>b.end-a.end)[0];
     const rule=[
       'transition('+lock.to.text+', to: '+lock.follower.text+') {',
       '  anticipate: 32beat','  duration: 16beat','  arrive: drop',
       '  harmony: '+harmony.mode.text,'  tension: gradual','  bass: exchange',
-      '  resolve: native_key','  enabled: true','}',tensionCue(),resolveCue()
+      '  resolve: native_key','  enabled: '+enabled,'}',tensionCue(),resolveCue()
     ];
     return insertAfter(after,rule.join(nl+indentOf(after)));
   }
@@ -382,6 +382,26 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
   const label=(key)=>key[0].toUpperCase()+key.slice(1);
   const filename=()=>draft?.conduct?'Carbon-Conductor.mleko':draft?.counterpoint?'Carbon-Counterpoint.mleko':((draft?.title??'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64)||'Carbon')+
     (draft?.stems?'-Stems':draft?.timbre?'-Timbre':draft?.transition?'-Handoff':draft?.harmony?'-Harmony':draft?.phrase?'-Phrase':draft?.lock?'-Lock':'')+'.mleko';
+  // Keep marker references in source order. The playback plan can sort the
+  // same events by beat, and a checked edit can move every token offset.
+  const selectedMarker={cue:-1,key:-1};
+  function bankFocus(view){
+    if(view==='phrases')return syntax.cues[selectedMarker.cue]??syntax.phrase??syntax.lock;
+    if(view==='harmony')return syntax.overrides[selectedMarker.key]??syntax.harmony??syntax.lock;
+    if(view==='handoff')return syntax.transition??syntax.counterpoint??syntax.harmony;
+  }
+  function focusMarker(kind,i,scroll=true){
+    selectedMarker[kind]=i;
+    for(const el of highlight.querySelectorAll('[data-marker="'+kind+'"]'))
+      el.classList.toggle('is-selected',Number(el.dataset.slot)===i);
+    if(!scroll||narrow.matches||!draft?.ok)return;
+    const focus=bankFocus(dialog.dataset.panel);
+    if(!focus)return;
+    const line=last.slice(0,focus.start).split('\n').length;
+    code.scrollLeft=0;
+    code.scrollTop=Math.max(0,line-5)*parseFloat(getComputedStyle(code).lineHeight);
+    sync();
+  }
   function panel(view){
     const from=dialog.dataset.panel;
     dialog.dataset.panel=view;
@@ -408,8 +428,8 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
     const showScenes=view==='scenes' || (view==='source' && from==='scenes');
     const showTone=view==='timbre' || (view==='source' && from==='timbre');
     const showStem=view==='stems' || (view==='source' && from==='stems');
-    const focus=view==='handoff'?syntax.transition:showTone?(syntax.timbre??syntax.harmony):
-      showStem?stemFocus():showScenes?sceneFocus():showConduct?conductFocus():null;
+    const focus=bankFocus(view==='source'?from:view)??(showTone?(syntax.timbre??syntax.harmony):
+      showStem?stemFocus():showScenes?sceneFocus():showConduct?conductFocus():null);
     if(focus && draft?.ok && (!narrow.matches || view==='source')){
       const line=last.slice(0,focus.start).split('\n').length;
       code.scrollTop=Math.max(0,line-(showConduct?8:showTone || showScenes?5:3))*parseFloat(getComputedStyle(code).lineHeight);
@@ -437,7 +457,8 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
   function render(){
     syntax=carbonSyntax(last);
     const frag=document.createDocumentFragment();
-    const marked=new Map([syntax.timbre,...syntax.stems,...syntax.sidechains,syntax.counterpoint,...syntax.scenes,
+    const marked=new Map([syntax.phrase,...syntax.pairs,...syntax.cues,syntax.harmony,...syntax.overrides,
+      syntax.transition,syntax.onTension,syntax.onResolve,syntax.timbre,...syntax.stems,...syntax.sidechains,syntax.counterpoint,...syntax.scenes,
       syntax.conduct,...syntax.arrangements].filter(Boolean).map(t=>[t.start,t]));
     let parent=frag,end=-1;
     for(const {text,kind,start} of syntax.parts){
@@ -446,7 +467,17 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
       if(rule){
         parent=document.createElement('span');
         end=rule.end;
-        if(rule.kind==='timbre')parent.className='ce-timbre-rule';
+        if(rule.kind==='cue'||rule.kind==='key'){
+          const slot=(rule.kind==='cue'?syntax.cues:syntax.overrides).indexOf(rule);
+          parent.dataset.marker=rule.kind;
+          parent.dataset.slot=slot;
+          parent.classList.toggle('is-selected',slot===selectedMarker[rule.kind]);
+        }
+        else if(['phrase','pair','harmony','transition','on'].includes(rule.kind)){
+          parent.dataset.policy=rule.kind==='pair'||rule.kind==='phrase'?'phrases':
+            rule.kind==='harmony'?'harmony':'handoff';
+        }
+        else if(rule.kind==='timbre')parent.className='ce-timbre-rule';
         else if(rule.kind==='counterpoint')parent.className='ce-counterpoint-rule';
         else if(rule.kind==='conduct')parent.className='ce-conduct-rule';
         else if(rule.kind==='arrange'){
@@ -949,20 +980,44 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
   }
   const control=name=>$('handoff-'+name);
   const mutedCues=new Map();
+  let handoffDraft;
+  function changeHandoff(text){
+    const first=!draft.transition;
+    if(!checkedEdit(text))return false;
+    if(first && draft.transition && !narrow.matches){
+      const line=last.slice(0,syntax.transition.start).split('\n').length;
+      code.scrollLeft=0;
+      code.scrollTop=Math.max(0,line-3)*parseFloat(getComputedStyle(code).lineHeight);
+      sync();
+    }
+    return true;
+  }
   const policy=['anticipate','duration','arrive','harmony','tension','bass','resolve'];
   const effects=[['onTension','tension',['scatter','pull']],['onResolve','resolve',['flash','merge']]];
-  control('enabled').onclick=()=>checkedEdit(syntax.setTransition(!draft.transition?.enabled));
-  for(const key of policy)control(key).onchange=e=>update(syntax.transition[key],e.target.value);
+  control('enabled').onclick=()=>changeHandoff(syntax.setTransition(!draft.transition?.enabled));
+  for(const key of policy)control(key).onchange=e=>changeHandoff(handoffDraft.replace([[handoffDraft.transition[key],e.target.value]]));
   for(const [name,,fields] of effects){
     control(name).onclick=()=>{
-      const cue=syntax[name];
-      if(checkedEdit(syntax.setTransitionEffect(name,!cue,mutedCues.get(name))) && cue)
+      const cue=handoffDraft[name];
+      if(changeHandoff(handoffDraft.setTransitionEffect(name,!cue,mutedCues.get(name))) && cue)
         mutedCues.set(name,cue);
     };
-    for(const key of fields)control(key).onchange=e=>update(syntax[name][key],e.target.value);
+    for(const key of fields)control(key).onchange=e=>changeHandoff(handoffDraft.replace([[handoffDraft[name][key],e.target.value]]));
   }
   function drawHandoff(){
-    const t=draft.transition;
+    // Show an editable preview before a transition exists. Generate it
+    // through the same checked syntax path. Browsing leaves the score alone.
+    // The first dial edit inserts a bypassed block without disabling scenes.
+    let t=draft.transition;
+    handoffDraft=syntax;
+    if(!t && document.body.classList.contains('withHardware')){
+      const candidate=syntax.setTransition(false,true);
+      const checked=core.check(candidate);
+      if(checked.ok && checked.transition){
+        handoffDraft=carbonSyntax(candidate);
+        t=checked.transition;
+      }
+    }
     const toggle=(id,active)=>{
       control(id).setAttribute('aria-pressed',!!active);
       control(id).textContent=active?'On':'Off';
@@ -973,16 +1028,19 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
       !t?.enabled?'Enable to pass the lead at a matched section.':
       draft.phrase.weights[t.arrive]===0?'Raise the '+t.arrive+' weight in Phrases to allow this arrival.':
       draft.decks[t.from].name+' → '+draft.decks[t.to].name+' · '+t.arrive;
+    if(t && !draft.transition)control('status').textContent=draft.counterpoint?.enabled?
+      'Preview · Edit while scenes play. Enabling Handoff bypasses Counterpoint.':
+      'Preview · Edit the fade, then enable Handoff to use it.';
     control('settings').hidden=!t;
     if(!t)return;
-    for(const key of policy)control(key).value=syntax.transition[key].text;
+    for(const key of policy)control(key).value=handoffDraft.transition[key].text;
     control('duration').max=Math.min(64,t.anticipate);
     control('anticipate').min=t.duration;
     control('hint').textContent=t.resolve==='native_key'?
       'Share the pitch change so the new lead lands in its own key.':
       'Keep the incoming deck at its matched pitch after the fade.';
     for(const [name,event,fields] of effects){
-      const cue=syntax[name];
+      const cue=handoffDraft[name];
       toggle(name,!!cue);
       control(event+'-fields').hidden=!cue;
       if(cue)for(const key of fields)control(key).value=cue[key].text;
@@ -1278,6 +1336,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
     ticket++;
     phase=clamp(getPhase()||0,0,1);
     undo.length=redo.length=0;
+    selectedMarker.cue=selectedMarker.key=-1;
     mutedCues.clear();
     index=0;lane='mix';drag=null;
     sceneIndex=view==='scenes' && Number.isInteger(slot)?slot:0;
@@ -1319,6 +1378,13 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
     if(!draft?.ok)return;
     const at=last.includes('\r') ?
       last.match(/\r\n|[\s\S]/g).slice(0,code.selectionStart).join('').length:code.selectionStart;
+    for(const [kind,rows] of [['cue',syntax.cues],['key',syntax.overrides]]){
+      const index=rows.findIndex(m=>m.start<=at && at<=m.end);
+      if(index>=0){
+        focusMarker(kind,index,false);
+        dialog.dispatchEvent(new CustomEvent('mleko:marker',{detail:{kind,index}}));
+      }
+    }
     const i=syntax.keys.findIndex(k=>k.start<=at&&at<=k.end);
     if(i>=0 && i!==index){index=i;draw();}
     const chosen=syntax.arrangements.findIndex(k=>k && k.start<=at && at<=k.end);
@@ -1346,6 +1412,6 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
   });
   narrow.addEventListener('change',()=>{if(dialog.open && !narrow.matches && dialog.dataset.panel==='source')panel('timeline');});
   // Surface reads the same checked draft as the text view, never the playing plan.
-  const surface=()=>draft?.ok?{plan:draft,key:index,scene:sceneIndex,stem:stemSlot,section:sectionIndex}:undefined;
+  const surface=()=>draft?.ok?{plan:draft,session:ticket,focusMarker,key:index,scene:sceneIndex,stem:stemSlot,section:sectionIndex}:undefined;
   return {open,openFile,surface};
 }

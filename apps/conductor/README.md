@@ -1,10 +1,32 @@
-# Mleko · Conductor score studio
+# Mleko · Conductor console
 
 Conductor listens to two local recordings and arranges their estimated vocals, drums, bass and harmony. Write the rules for a buildup, drop or breakdown in a typed `.mleko` score. Blood/WASM chooses the parts on the musical grid. Web Audio and the animated strands follow the same choices.
 
-[Open the offline player](dist/Carbon-Conductor.html) · [Try five score exercises](evidence/ConductorStudioGuide.html) · [Compare the previous and current panels](evidence/ConductorReview.html) · [Explore the playback report](evidence/Endurance.html) · [Read the score](Conductor.mleko) · [Compiler reference](COMPILER.md#carbon-conductor)
+[Open the offline player](dist/Carbon-Conductor.html) · [Follow the handoff guide](evidence/ConductorConsoleGuide.html) · [Example score](Console.mleko) · [Default score](Conductor.mleko) · [Compiler reference](COMPILER.md#carbon-conductor)
 
-![The adaptive routing matrix and its highlighted score rule](evidence/ConductorStudioAdaptive.png)
+![Phrases, Harmony and Handoff side by side from the score guide](evidence/ConductorConsoleOverview.png)
+
+## Try a handoff
+
+In the standalone player, choose **Edit score → Open score** and load **Console.mleko** from this kit. Keep the two included tracks for this example. Its cues match those recordings. You can edit each bank from its controls or type directly into the highlighted source. On phones, use the **Source** tab.
+
+| Bank | What to try |
+| --- | --- |
+| [Phrases](evidence/ConductorConsolePhrases.png) | Set phrase length, search range and confidence. Adjust the weights for buildups, drops and breakdowns. Zero excludes a section. Recall **02** to find A’s drop at beat 31 or **03** for B’s at beat 44. The weight displays show the priority you set. |
+| [Harmony](evidence/ConductorConsoleHarmony.png) | Choose Compatible or Exact. Set the semitone limit, change interval in beats and confidence. Recall **01** and press a note to change the root of the first passage. The keyboard writes an override without playing a note. **Auto** returns to detection. **Unpitched** leaves the passage unshifted. |
+| [Handoff](evidence/ConductorConsoleHandoff.png) | The curve shows a 16-beat transfer inside a 32-beat lookahead. Shorten Duration, choose the arrival section, set the harmonic policy for the overlap and try the bass and resolution options. Use **Tension FX** for Scatter and Pull, then **Resolve FX** for Flash and Merge. |
+
+Press **Apply score**. Open the phrase map, press **Cue mix** on the selected pair and press **Play both**. Listen for the transfer to B at the matched drops. The [match inspector](evidence/ConductorInspectorHandoff.png) cues the start of the overlap. Outside Handoff, [Cue both](evidence/ConductorInspectorPhrases.png) positions both decks before the matched section. The [key inspector](evidence/ConductorInspectorHarmony.png) steps through detected changes without moving playback.
+
+### Write cues and overrides
+
+Press **New**, choose the deck, beat and section or key, then **Add**. Beat zero is the first beat. Select a numbered memory to edit in place. Memories follow source order, eight per page, up to 64 in each bank. A manual cue takes precedence over section detection for that kind on its deck. Use your own cues with different recordings.
+
+### Switch modes
+
+The player starts on the original Conductor arrangement. Opening Handoff shows a preview. The first parameter edit writes a bypassed transition. Enabling Handoff switches off Counterpoint in the draft. Enabling Counterpoint switches off Handoff. Both retain their settings. Apply commits the draft. For a handoff, leave beat, phrase and key lock enabled and give the chosen arrival section a positive weight.
+
+[Phone Phrases](evidence/ConductorConsolePhrasesPhone.png) · [Phone Harmony](evidence/ConductorConsoleHarmonyPhone.png) · [Phone Handoff](evidence/ConductorConsoleHandoffPhone.png) · [Five more score exercises](evidence/ConductorStudioGuide.html)
 
 ## Write an arrangement
 
@@ -124,7 +146,16 @@ Conductor is a deterministic musical scoring system. It cannot guarantee that tw
 
 ## Verification
 
-- The [build log](evidence/conductor-build.log) covers 108 Blood and 618 JavaScript tests, plus shared engine parity. Two 30-minute simulated clock runs exercised opposing tempo drift and both lead decks.
+- The [build log](evidence/conductor-build.log) covers 108 Blood and 619 JavaScript tests, plus shared engine parity.
+- [Editor checks](evidence/conductor-console.json) compare the applied plan, source text and downloaded score. They include invalid timing, mode changes, FX recall and undo.
+- [Gesture and playback checks](evidence/conductor-banks.json) exercise 11 widths from 320 to 1512 px, full cue and key memories, mouse and emulated touch editing, cancellation, the Console score and a complete transfer to deck B.
+- [Inspector checks](evidence/conductor-inspector.json) exercise both cue actions, cancellation, reopening and key navigation on both decks.
+
+### Regression tests and earlier measurements
+
+The kit retains the Studio [panel comparison](evidence/ConductorReview.html) and [playback report](evidence/Endurance.html) for reference. The endurance, audio calibration, stress and recovery figures below come from the earlier Studio release. The current player reuses its audio engine. Compare the player SHA-256 in individual browser reports to identify the build tested.
+
+
 - [Offline rendering](evidence/conductor-audio.json) compared the mixer output against isolated test tones through two competing section maps, confidence rejection, fades, bypass and solo. Peak sample error across the measured windows was below 9 × 10⁻⁸ of full scale.
 - The [real-time run](evidence/conductor-soak.json) measured 20 seconds of muted Chromium playback and the scheduled lookahead. It checked both decks' sections, individual gain and light values, interpolation near beat boundaries, beat lock, timing and queue continuity.
 - An early run trimmed the second deck's first eight buffers. The player now prepares both decks before committing the start time. The [slow startup test](evidence/conductor-cold.json) adds 240 ms of work to the second deck and verifies that both decks still start together, with every buffer submitted ahead of schedule.
@@ -152,6 +183,16 @@ With Blood 0.0.19, Node 24, Python 3, Playwright, Chromium and FFmpeg installed,
 ```sh
 sha256sum --quiet -c CHECKSUMS.sha256
 ./verify-endurance.sh
+```
+
+For the three new banks alone, run the following against the included player.
+
+```sh
+python3 -B tests/conductor-console.py
+python3 -B tests/conductor-inspector.py
+python3 -B tests/conductor-banks.py
+python3 -B tools/studio-guide.py --console
+python3 -B tests/studio-guide.py --console
 ```
 
 The [runner](verify-endurance.sh) stops on the first failed check and returns a nonzero exit status. A successful run produces the [interactive report](evidence/Endurance.html) and [desktop](evidence/Endurance.png) and [phone](evidence/EndurancePhone.png) screenshots. The previous release's baseline JSON stays archived. To run for 30 minutes per leader, set `LEAD_A_SECONDS=1800 LEAD_B_SECONDS=1800` before the command. The default live runs total three minutes and the other checks take additional time.

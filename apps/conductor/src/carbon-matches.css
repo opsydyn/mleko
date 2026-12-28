@@ -17,8 +17,8 @@ main #phraseBar{display:grid;width:100%;grid-template-columns:157px minmax(0,1fr
 #alignment :is(header,footer),#mapNames,#mapKey{display:flex;justify-content:space-between;align-items:center;gap:12px}
 #alignment header .tag{color:#d6beff}
 #mapTitle{font-size:clamp(23px,3vw,38px);letter-spacing:-.045em;font-weight:520;margin:6px 0 0}
-#alignment button{font-size:13px;font-weight:550;background:none;border:1px solid #50607a;border-radius:22px;padding:10px 16px;color:var(--ink);white-space:nowrap}
-#alignment button:hover{background:#ffffff12}
+#alignment button:not(:where(.hw *)){font-size:13px;font-weight:550;background:none;border:1px solid #50607a;border-radius:22px;padding:10px 16px;color:var(--ink);white-space:nowrap}
+#alignment button:not(:where(.hw *)):hover{background:#ffffff12}
 #alignment #mapClose{font-size:25px;font-weight:400;line-height:1;width:38px;height:38px;padding:0}
 #mapNames{margin-top:30px}
 #mapNames strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:15px}
@@ -29,7 +29,7 @@ main #phraseBar{display:grid;width:100%;grid-template-columns:157px minmax(0,1fr
 #alignment #editMatches{background:#d8bdff;color:#0d1523;border:0}
 .pairLine{padding:14px 0;border-bottom:1px solid #2b394f;display:grid;align-items:center;grid-template-columns:1fr 1.25fr 2.25fr auto;gap:10px}
 .pairLine:first-child{border-top:1px solid #2b394f}
-.pairLine span{font:13px var(--mono)}
+.pairLine>span{font:13px var(--mono)}
 .pairLine small{color:#b1bfd5}
 @media(max-width:940px){
  .phrasing #locks button{font-size:12px;min-height:34px;gap:7px;padding-inline:10px}
@@ -52,10 +52,10 @@ main #phraseBar{display:grid;width:100%;grid-template-columns:157px minmax(0,1fr
  #pairBeats,#forecast{gap:3px}
  #alignment footer{font-size:12px}
  .pairLine{grid-template-columns:1fr 1fr auto;font-size:13px}
- .pairLine button{grid-column:3;grid-row:1/3}
- .pairLine span{font-size:11px}
+ .pairLine>button{grid-column:3;grid-row:1/3}
+ .pairLine>span{font-size:11px}
  .pairLine small{grid-column:1/3;font-size:11px}
  #mapKey{font-size:9px;gap:10px;letter-spacing:.02em}
  #mapInfo{font-size:13px}
- #alignment button{padding:9px 11px;font-size:12px}
+ #alignment button:not(:where(.hw *)){padding:9px 11px;font-size:12px}
 }
