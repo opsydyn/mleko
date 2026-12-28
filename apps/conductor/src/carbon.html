@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carbon · Mleko</title>
+<style>{{CSS}}</style>
+</head>
+<body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute">
+ <defs>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 3v12m-5-7 5-5 5 5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 3v12m-5-5 5 5 5-5"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m7 6-5 6 5 6m10-12 5 6-5 6M14 3l-4 18"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M2 10v4m4-8v12m4-15v18m4-14v10m4-12v14m4-9v4"/></symbol>
+  <symbol id="i-cue" viewBox="0 0 24 24"><path d="M3 13a9 9 0 1 0 2-7L2 9m0-5v5h5"/><path fill="currentColor" stroke="none" d="M10 8v8l6-4z"/></symbol>
+  <symbol id="i-yes" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  <symbol id="i-add" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6.5 4.6c0-1 .8-1.4 1.6-.9L21 11.2q1 .7 0 1.6L8.1 20.3c-.8.5-1.6.1-1.6-.9z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path stroke-width="4" stroke-linecap="butt" d="M8 4v16m8-16v16"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q3 4 0 8M19 5q5 7 0 14"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5"/></symbol>
+ </defs>
+ <defs>
+  <symbol id="i-loop" viewBox="0 0 24 24"><path d="M3 11V9q0-4 4-4h13l-3-3m3 3-3 3M21 13v2q0 4-4 4H4l3-3m-3 3 3 3"/></symbol>
+  <symbol id="i-start" viewBox="0 0 24 24"><path d="M6 5v14M18 6 9 12l9 6z" stroke-linejoin="round"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M3 13V5m4 12V7m4 14V3m4 12V7m4 12v-6M1 12h22"/></symbol>
+ </defs>
+</svg>
+<header id="top">
+ <div id="brand">{{WORDMARK}}<span class="tag">Blood &nbsp; / &nbsp; WASM</span></div>
+ <div class="controls">
+  <div id="level"><button id="mute" title="Mute" aria-label="Mute"><svg><use href="#i-volume"/></svg></button><input type="range" min="0" max="100" value="72" id="volume" aria-label="Master volume"></div>
+  <button id="motion" aria-label="Reduce motion" title="Reduce motion"><svg><use href="#i-wave"/></svg><span>Reduce motion</span></button>
+  <button id="edit"><svg><use href="#i-code"/></svg>Edit score</button>
+ </div>
+</header>
+<main>
+ <section id="stage" aria-label="Carbon performance">
+  <canvas id="carbon" aria-hidden="true"></canvas>
+  <div id="intro"><h1 id="title">Carbon</h1><p>Drop a track on either side.</p></div>
+  <div id="clock"><div class="tag" id="clockLabel">Clock A · 16 beats</div><div id="steps"></div></div>
+  <div id="routes"></div>
+  <div id="notice" role="status"></div>
+ </section>
+ <section id="console" aria-label="Mixer">
+  <div class="deck" id="deck0" data-i="0"></div>
+  <div id="master">
+   <button id="together" disabled><svg><use href="#i-play"/></svg><span>Play both</span></button>
+   <div id="mixRow"><span class="tag">A</span><input aria-label="Crossfader from A to B" id="mix" type="range" min="0" max="1000" step="1" value="500"><span class="tag">B</span></div>
+   <button id="auto" aria-pressed="true" title="Follow the crossfader curve in the score"><span class="switch"></span>Auto mix</button>
+  </div>
+  <div class="deck" id="deck1" data-i="1"></div>
+ </section>
+</main>
+<template id="deckMarkup">
+ <div class="meta">
+  <span class="letter"></span>
+  <div class="track"><strong class="name">Listening…</strong><div class="tag"><span class="tempo"></span><span class="section"></span></div></div>
+  <button class="load" title="Open audio"><svg><use href="#i-open"/></svg>Load</button>
+ </div>
+ <div class="strip">
+  <canvas aria-hidden="true"></canvas>
+  <input type="range" min="0" max="1" step=".001" value="0" class="seek">
+ </div>
+ <div class="times"><span class="elapsed">0:00</span><span class="duration">0:00</span></div>
+ <div class="deckControls">
+  <button class="play round"><svg><use href="#i-play"/></svg></button>
+  <button class="cue round" title="Back to start"><svg><use href="#i-start"/></svg></button>
+  <button class="loop round" title="Loop track" aria-pressed="false"><svg><use href="#i-loop"/></svg></button>
+  <div class="rate"><button class="slower">−</button><button class="speed" title="Reset to original speed">1.00×</button><button class="faster">+</button></div>
+  <button class="sync" title="Match this deck to the other deck’s tempo and beat position">Sync</button>
+ </div>
+ <input class="local" type="file" accept="audio/*,.wav,.flac,.m4a,.mp3,.ogg,.opus,.aac" hidden>
+</template>
+<div id="drop" hidden><div>Load deck A</div><div>Load deck B</div></div>
+{{EDITOR}}
+<script type="module">
+{{LIB}}
+const example={{SCORE}};
+const bytes=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
+const audioExamples={{DEMOS}};
+const engine=await makeEngine(bytes({{WASM}}),{events:[],kicks:[]});
+{{APP}}
+</script>
+</body>
+</html>

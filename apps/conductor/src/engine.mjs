@@ -1,5 +1,7 @@
 // Fixed Wasm workspace. Views are refreshed if the compiler grows memory.
 // The visual front end adds typed geometry. Blood owns the audio and clock.
+import { createCarbonCore } from './carbon-core.mjs';
+import { createCarbonDeck } from './carbon-deck.mjs';
 import { createAbsence } from './absence.mjs';
 import { createChroma } from './chroma.mjs';
 import { createEcho } from './echo.mjs';
@@ -169,12 +171,13 @@ export async function makeEngine(binary, data, defaults = {}) {
   const pulse = reserve(Uint32Array, 2);
   // A second listener shares only the short-lived input buffers. Its
   // observations never write the performance clock, cuts or last kick.
-  const probe = {
+  const makeProbe = () => ({
     opening: reserve(Float64Array, 3600),
     listen: reserve(Float64Array, 328),
     pulse: reserve(Uint32Array, 2),
     plan: reserve(Float64Array, 17),
-  };
+  });
+  const probe = makeProbe();
   const left = reserve(Float32Array, 480);
   const right = reserve(Float32Array, 480);
   let liveFrames = 0;
@@ -247,7 +250,23 @@ export async function makeEngine(binary, data, defaults = {}) {
     };
   }
   const modules = createScoreLinker(wasm, reserve, refreshViews, compileUnit);
+  let carbon;
+  const carbonCore = () => carbon ??= createCarbonCore(wasm,reserve,refreshViews);
+  // Select a compiler by the first typed declaration, ignoring leading comments.
+  // Strings in a Milk archive or in a legacy score cannot switch the language.
+  function isCarbon(source) {
+    if(typeof source!=='string')return false;
+    const head=source.slice(0,16384).replace(/"[^"\n\r]*"|#[^\n\r]*/g,s=>s[0]==='#'?' ':'""');
+    return /^\s*score\s*""\s*\{\s*source\s+\w+\s*:\s*Deck\b/.test(head);
+  }
   function compile(source, options = {}) {
+    if(isCarbon(source)){
+      const core=carbonCore();
+      if(options.preview)return core.check(source);
+      const result=core.compile(source);
+      if(result.ok)current=result;
+      return result;
+    }
     return modules.compile(source, { ...defaults, ...options });
   }
   function compileUnit(source, { archiveOnly, images, preview, inspect, project } = {}) {
@@ -598,11 +617,20 @@ export async function makeEngine(binary, data, defaults = {}) {
       throw Error('Audio analysis failed');
     return listener.view;
   }
-  let pass = 0;
-  async function scan(buffer, progress = () => true) {
+  const deckProbes = [], deckAdapters = [];
+  function scanDeck(i, buffer, progress = () => true) {
+    if(i!==0 && i!==1) throw RangeError('Choose deck A or B');
+    const listener = deckProbes[i] ??= makeProbe();
+    const adapter = deckAdapters[i] ??= createCarbonDeck(wasm,reserve,refreshViews,createStyleClock);
+    return scanHops(buffer,progress,listener,adapter);
+  }
+  function scan(buffer, progress = () => true) {
+    return scanHops(buffer,progress,probe);
+  }
+  async function scanHops(buffer,progress,probe,deck) {
     refreshViews();
     if (!buffer.length || buffer.sampleRate !== 48000) throw Error('Expected 48 kHz PCM');
-    const ticket = ++pass;
+    const ticket = probe.ticket = (probe.ticket || 0) + 1;
     const l = buffer.getChannelData(0);
     const r = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : l;
     const n = Math.ceil(buffer.length / 480);
@@ -620,7 +648,7 @@ export async function makeEngine(binary, data, defaults = {}) {
     for (let i = 0; i < n; i++) {
       if (!(i % 128) && performance.now() > deadline) {
         await new Promise((resolve) => setTimeout(resolve, 0));
-        if (ticket !== pass || !progress(i / n)) return null;
+        if (ticket !== probe.ticket || !progress(i / n)) return null;
         deadline = performance.now() + 10;
       }
       const at = i * 480;
@@ -652,6 +680,7 @@ export async function makeEngine(binary, data, defaults = {}) {
       }
       return wasm.mleko_confirm_grid(out.ptr, j, first, next) === 1;
     });
+    if(deck)return deck(map,power,low,air,hits,buffer.duration ?? buffer.length/48000);
     // A user can opt into Follow after dropping a file. Retain only the
     // compact 20 Hz pitch fingerprint alongside the existing measurements.
     const chroma = getChroma(l, r, 48000);
@@ -1241,12 +1270,18 @@ export async function makeEngine(binary, data, defaults = {}) {
     compile,
     imports: modules.imports,
     link(source, options = {}) {
+      if(isCarbon(source)){
+        const result=carbonCore().check(source);
+        return result.ok ? {ok:true,source,imports:[]} : result;
+      }
       return modules.compile(source, { ...defaults, ...options, preview: true }, true);
     },
     check(source, options) {
       return compile(source, { ...options, preview: true });
     },
     scan,
+    scanDeck,
+    get carbon(){return carbonCore();},
     setStructure,
     styleSections,
     styleTimeline(score = current) {

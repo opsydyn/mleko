@@ -1,5 +1,66 @@
 # Mleko compiler and signal routing
 
+## Carbon
+
+[Carbon.mleko](Carbon.mleko) binds two independent recordings to a single performance. The first declared Deck is A and the second is B. Either can drive the repeating automation. The standalone player uses the same compiled WASM module as the other instruments. The dedicated Carbon grammar shares the lexer and names with the existing type system.
+
+```mleko
+score "Carbon" {
+  source dawn : Deck = local(ink: ice, trim: 0.92, tempo: auto, origin: auto)
+  source dusk : Deck = local(ink: peach, trim: 0.92, tempo: auto, origin: auto)
+
+  carbon(master: dawn, cycle: 16beat) {
+    # The last key flows back to the first.
+    at(0beat, mix: 0.5, pull: 0.54, scatter: 0.12)
+    at(4beat, mix: 0.2, pull: 0.24, scatter: 0.34)
+    at(8beat, mix: 0.5, pull: 0.96, scatter: 0.08)
+    at(12beat, mix: 0.8, pull: 0.38, scatter: 0.57)
+
+    # The other deck opens an echo or makes room in the mix.
+    duck(dusk, by: dawn.bass, depth: 0.42)
+    duck(dawn, by: dusk.bass, depth: 0.28)
+    echo(dawn, by: dusk.hit, delay: 0.75beat, send: 0.4)
+    echo(dusk, by: dawn.air, delay: 0.5beat, send: 0.32)
+
+    on dawn.drop { pull: 0.92, scatter: 0.76, flash: 0.94 }
+    on dawn.buildup { pull: 0.83, scatter: 0.41, flash: 0.5 }
+    # Bring A forward while B breaks down.
+    on dusk.breakdown { pull: 0.28, scatter: 0.8, flash: 0.12, mix: 0.15 }
+  }
+}
+```
+
+### Decks and automation
+
+- Declare exactly two different Deck names before the carbon block. The identifiers carry through the score. `local` binds a slot to a decoded recording. It takes ink and trim, followed optionally by tempo and origin together. The inks are ice, peach, rose, gold, orange, lime and cream. Trim is a linear gain from 0 to 1.
+- Use `auto` or a tempo from 40bpm to 240bpm. Origin is `auto` or the position of the first beat from 0s to 120s, specified in seconds or milliseconds. For instance, `tempo: 126bpm, origin: 45ms` gives a fixed clock with its first beat 45 ms into the file.
+- Master refers to a declared Deck. Cycle is a whole number of beats from 1 to 256. Provide 1–64 strictly increasing keys beginning at 0beat, ending before the cycle length. Fractional positions such as 3.5beat are allowed. Blood uses cubic smoothstep between neighbouring keys, including the wrap back to zero.
+- Every key has mix, pull and scatter in that order. These are unitless values from 0 to 1. A mix of 0 isolates A, 1 isolates B and 0.5 puts both at equal power before trim and ducking. Pull brings the two fields together. Scatter disperses the particles and changes their contours.
+
+### Musical interaction
+
+A route targets one Deck and reads a signal from the other. A Deck can receive one duck and one echo. Repeated effects or self-routes are compile errors. Both routes use the measured input before mixing, so reciprocal routes do not create a feedback loop.
+
+| Signal | Measurement |
+| --- | --- |
+| energy | Full-band level |
+| bass | Low-frequency level |
+| air | High-frequency change |
+| hit | Fast transient envelope |
+
+`duck(dusk, by: dawn.bass, depth: 0.42)` lowers dusk by up to 42% of its linear gain. `echo(dawn, by: dusk.hit, delay: 0.75beat, send: 0.4)` lets a hit on dusk open a single delayed copy of dawn. Delay is measured on the receiving deck’s current speed-adjusted clock, from 0.125beat to 2beat. Depth and send range from 0 to 1. The controlling deck’s pre-effect gain scales the route. Both effects fade out when their controlling deck leaves the mix.
+
+`on` accepts flow, buildup, drop and breakdown, once per section per deck. Pull, scatter and flash are normalized targets. The optional final mix field sets a fader target, weighted by the cue's section envelope and deck trim while both decks run. A second cue blends with the first in proportion to its weight. Manual crossfading overrides these targets. Visual section weights depend on the resulting deck levels. Flow covers passages outside detected events. Section edges ease over a quarter beat.
+
+### Runtime
+
+Use `engine.check(text)` for a preview and `engine.compile(text)` to commit a valid score. Both paths return an immutable Carbon plan or a diagnostic. The dedicated source editor accepts at most 16 KiB of UTF-8. `engine.scanDeck(index, buffer)` keeps one listener per deck and returns grid construction and deterministic signal lookup. Use `scan.gridFor(plan.decks[index])` and `scan.signals(grid, seconds, playing, rate)` to supply a frame to `engine.carbon.frame({a, b, mix}, plan)`. The manual fader sentinel is −1. The packed instrument also exposes `mleko.frameAt(secondsA, secondsB)` for a silent view at original speed.
+
+Blood implements the [typed grammar and two-clock evaluator](engine/carbon.blood), [performance envelopes](engine/carbon_lanes.blood) and existing [beat grid](engine/grid.blood). The shared host builds the section map and coordinates decoding, Web Audio scheduling, Canvas 2D drawing and source editing. The WASM entry points are `mleko_carbon_compile`, `mleko_carbon_frame` and `mleko_carbon_lanes`. The 328-double record holds a header, two deck declarations, four possible routes, eight visual section rules, up to 64 keys starting at offset 64, and eight optional section mix targets at 320–327. The [adapter](src/carbon-core.mjs) handles storage and preview isolation.
+
+The following chapters describe the earlier instruments in this shared engine. Each has its own performance surface.
+
+
 ## Rest
 
 [Rest.mleko](Rest.mleko) is a playable score with one Track. Use [the offline player](dist/Rest.html) to perform or edit it. Controls write individual value tokens, retaining the surrounding source and comments. The editor accepts a self-contained score of at most 16 KiB.

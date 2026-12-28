@@ -1,0 +1,98 @@
+// Thin adapter for the native Carbon score record. Each checked score owns a
+// snapshot. Native scratch buffers can be reused by previews and hot edits.
+export function createCarbonCore(wasm, reserve, refreshViews) {
+  const source = reserve(Uint8Array, 16384);
+  const text = reserve(Uint8Array, 512);
+  const wire = reserve(Float64Array, 328);
+  const state = reserve(Float64Array, 19);
+  const output = reserve(Float64Array, 16);
+  const encoder = new TextEncoder(), decoder = new TextDecoder();
+  const sections = ['flow','buildup','breakdown','drop'];
+  const signals = ['', 'energy','bass','air','hit'];
+  const records = new WeakMap();
+  let current = null, installed = null;
+
+  function check(raw) {
+    if (typeof raw !== 'string') return {ok:false, offset:0, line:1, column:1, message:'Expected a Carbon score'};
+    const skip = Number(raw.startsWith('\ufeff'));
+    const code = raw.slice(skip);
+    const fail = (message, at = 0) => {
+      const lines = code.slice(0,at).split(/\r\n|\n|\r/);
+      return {ok:false, offset:skip+at, line:lines.length, column:[...lines.at(-1)].length+1, message};
+    };
+    if (code.length > source.size) return fail('Score exceeds 16 KiB');
+    const bytes = encoder.encode(code);
+    if (bytes.length > source.size) return fail('Score exceeds 16 KiB');
+    refreshViews();
+    source.view.set(bytes);
+    const error = wasm.mleko_carbon_compile(source.ptr,bytes.length,wire.ptr,wire.size,text.ptr,text.size);
+    refreshViews();
+    const label = decoder.decode(text.view.subarray(0,text.view.indexOf(0)));
+    if (error) return fail(label,decoder.decode(bytes.subarray(0,error-1)).length);
+    const data = wire.view.slice();
+    if (data[0]!==1) throw Error('Unsupported Carbon record');
+    const [,master,cycle,n] = data;
+    const decks = [], keys = [], routes = [], reactions = [];
+    for (let d=0;d<2;d++) {
+      const h=4+6*d, r=16+5*d;
+      const name=decoder.decode(bytes.subarray(data[h],data[h+1]));
+      const ink='#'+data[h+2].toString(16).padStart(6,'0');
+      decks.push({name,ink,trim:data[h+3],tempo:data[h+4]<0?'auto':data[h+4],
+        origin:data[h+5]<0?'auto':data[h+5]});
+      if (data[r]) routes.push({kind:'duck',target:d,by:1-d,signal:signals[data[r]],depth:data[r+1]});
+      if (data[r+2]) routes.push({kind:'echo',target:d,by:1-d,signal:signals[data[r+2]],
+        send:data[r+3],delay:data[r+4]});
+      for (const [j,section] of sections.entries()) {
+        const i=26+16*d+4*j;
+        const mix=data[320+4*d+j];
+        if (data[i]) reactions.push({deck:d,section,pull:data[i+1],scatter:data[i+2],flash:data[i+3],
+          ...(mix<0 ? {} : {mix})});
+      }
+    }
+    for (let j=0;j<n;j++) {
+      const i=64+4*j;
+      keys.push({beat:data[i],mix:data[i+1],pull:data[i+2],scatter:data[i+3]});
+    }
+    for(const rows of [decks,keys,routes,reactions]) {
+      rows.forEach(Object.freeze);
+      Object.freeze(rows);
+    }
+    const plan = Object.freeze({ok:true,kind:'carbon',title:label,decks,master,cycle,keys,routes,reactions});
+    records.set(plan,data);
+    installed=data;
+    return plan;
+  }
+  function compile(code) {
+    const checked=check(code);
+    if (checked.ok) current=checked;
+    return checked;
+  }
+  function setDeck(i, deck = {}) {
+    const v=state.view;
+    v[i]=deck.beat ?? 0;
+    v[i+1]=deck.bpm>=20 && deck.bpm<=480?deck.bpm:120;
+    v[i+2]=deck.energy ?? 0;
+    v[i+3]=deck.bass ?? 0;
+    v[i+4]=deck.air ?? 0;
+    v[i+5]=deck.hit ?? 0;
+    v[i+6]=deck.playing?1:0;
+    v[i+7]=Math.max(0,sections.indexOf(deck.section));
+    v[i+8]=deck.sectionAmount ?? 1;
+  }
+  function frame(input={},plan=current) {
+    const data=records.get(plan);
+    if (!data) throw Error('Expected a checked Carbon score from this engine');
+    refreshViews();
+    if (installed!==data) { wire.view.set(data); installed=data; }
+    setDeck(0,input.a);
+    setDeck(9,input.b);
+    state.view[18]=input.mix ?? -1;
+    if (wasm.mleko_carbon_frame(wire.ptr,wire.size,state.ptr,state.size,output.ptr,output.size)!==16)
+      throw RangeError('Invalid Carbon playhead or signal');
+    const [mix,gainA,gainB,wetA,wetB,delayA,delayB,pull,scatter,flash,phase,autoMix,duckA,duckB,
+      cycleBeat,reaction]=output.view;
+    return {mix,gainA,gainB,wetA,wetB,delayA,delayB,pull,scatter,flash,phase,autoMix,duckA,duckB,
+      cycleBeat,reaction};
+  }
+  return Object.freeze({check,compile,frame,get current(){return current;}});
+}

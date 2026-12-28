@@ -1,51 +1,60 @@
-# Mleko · Rest
+# Mleko · Carbon
 
-[Play Rest](dist/Rest.html) · [Compare all seven gaps in silence](dist/Rest-Guide.html) · [Edit the instrument](Rest.mleko) · [Read the language reference](COMPILER.md#rest)
+[Open Carbon](dist/Carbon.html) · [Watch the silent preview](dist/Carbon.mp4) · [Read the score](Carbon.mleko) · [Language reference](COMPILER.md#carbon)
 
-Rest listens for a repeating attack that goes missing. It lets you borrow a sound from an earlier cycle and decide whether the silence should stay. This standalone experiment is separate from the main app. It uses the shared Blood compiler and audio analysis from Prism.
+Carbon is a two-deck instrument in the standalone Prism experiments. Each recording drives its own visual field. The score connects their sound and motion. This build is separate from the main Mleko app.
 
-![The Rest instrument on Night Current](evidence/Rest.png)
+![Carbon playing two independent decks](evidence/CarbonLive.png)
 
-## Make your first comparison
+## Hear the conversation
 
-1. Download and open `dist/Rest.html` in a current browser with Web Audio and WebAssembly. Everything is in the file. Playback starts paused. Use **Reduce motion** to freeze the moving filaments.
-2. Press **Hear lead-in** on the first gap. Three attacks about four beats apart suggest another around 6.04 s. The circular opening widens as the hit approaches. The short preview stops with this gap still selected.
-3. Choose one of the three small waveforms to hear it. **Play hit** in the centre plays the chosen sample immediately. Try the second one to borrow the sound at 2.46 s.
-4. Press **Fill gap**, then **Hear lead-in** again. The same excerpt now includes the sample at the predicted instant. The ring closes and sends out a ripple. Toggle **Filled** to take the sample away. The preview isolates this one choice, even if nearby gaps also have fills.
-5. Try the arrow buttons or the dots on the waveform. Use the large play button to hear the whole piece with all your choices. Drop a local recording anywhere or use **Open audio**. No audio is uploaded and no files are modified.
+1. Download the standalone HTML and open it in a current browser that supports Web Audio and WebAssembly. It includes the Blood engine and both demo recordings. It starts paused. **Reduce motion** holds the main artwork still during playback.
+2. Press **Play both**. Night Current on A and Last Ride on B start together at their original speeds. A moves the fader through a repeating 16-beat curve. Bass from each track briefly lowers the other. B’s hits bring out echoes of A.
+3. Leave both running at their original speeds. At about 14.32 s A drops. At 16.65 s B enters a breakdown. The score moves the fader towards A and spreads the filaments until B returns at about 20.62 s. The silent preview shows seconds 11–23 at the same source positions.
+4. Drag the crossfader to take over. **Auto mix** returns control to the score. Moving to either end isolates a deck. The two audio files remain unchanged.
+5. Press **Sync** on B to match its beat position and speed to A. The speed readout returns B to its original rate when clicked. **Sync** adjusts pitch with speed and matches the current beat once. It does not continuously correct drift or align musical keys.
+6. **Edit score** opens the three automation curves. Drag a point, change a value, or select **Routing** to adjust the cross-deck effects. The highlighted source updates with each edit. Changes take effect on **Apply score**. An invalid draft leaves playback intact. **Save .mleko** exports the score without audio.
+
+Drop one local file over the left or right half of the window, use the corresponding **Load** button, or drop two together in A/B order. A replacement starts paused at its original speed and clears looping on that side. The other side keeps its position and controls. The track waveform seeks, the return button jumps to the beginning, and the loop button repeats the whole recording. Small triangles along the waveform mark detected section changes.
 
 | Key | Action |
 | --- | --- |
-| F | Play the remembered sound now |
-| A | Toggle the selected fill |
-| C | Preview the passage around this gap |
-| [ or ] | Select the previous or next gap |
-| Space | Play or pause when the page has focus. A focused control retains its usual keyboard action. |
+| A or B | Play or pause the corresponding deck |
+| Space | Start both or pause both when the page has focus |
+| M | Toggle Auto mix |
+| Ctrl/Command + Enter | Apply a valid draft in the editor |
 
-## Make it your own
+## What the two clocks do
 
-Use **Edit score** to change the highlighted source or the controls. The other view updates automatically. Blood validates the complete draft before **Apply score** or **Save .mleko** becomes available. To import a score, drop a self-contained Rest file or use **Open score**. Review it and press **Apply score**. A Track uses the current recording. The name in the score is a label.
+Each deck has its own tempo map and beat origin. Pausing the clock deck freezes the cycle while the other deck can keep playing. Cross-deck effects and section-driven fader changes require both decks to be running. When a deck is paused the other still follows the authored crossfader position. Move the fader fully towards the playing side for an isolated listen.
 
-For a two-beat pattern try a cycle of 2 with a half-beat step. Raise the threshold for fewer, more consistent candidates. If the clock misses the pulse, edit the grid in the source. For example, `grid(beats: 4, bars: 4, origin: 0.1s, tempo: 128bpm)` fixes the first beat at 100 ms and holds 128 BPM. The file saves the instrument rules. Individual fills and the recording stay in this session. A new recording, a different search pattern or grid, or setting answer gain to zero clears scheduled fills.
+The score names the two audio slots. Opening or dropping a new score leaves the recordings and playheads in place. Matching the current beat, playback speed, looping and manual fader position are performance controls. Applying a score returns the fader to Auto mix. **Save .mleko** stores the instrument rules. Individual audio files, transport positions and manual controls stay in the current session.
 
-## What the labels mean
+## Boundaries
 
-**Kick**, **snare** and **accent** are approximate attack bands. Confidence measures how closely a slot fits a previous pattern. An intentional rest, masked drum or changed arrangement can produce a candidate. The selected sample includes all sounds in the original mix at that time. A gap means the expected attack is weak. The rest of the recording keeps playing.
+- The browser decodes audio locally into memory at 48 kHz. It needs a supported codec and enough memory for the recordings. The analyser reads the first two channels, or duplicates mono. No tags or network services are used. Long files can take time to load.
+- Beat tracking and section labels are estimates. If no reliable pulse is detected, the display reads **Free time** and the fallback clock is 120 BPM. Pin the tempo and origin in source before attempting to sync. A tempo pin fixes that deck’s grid without resampling its audio.
+- The Web Audio scheduler queues values every 10 ms, 200 ms ahead. Background tab throttling and prolonged stalls can delay automation. The motion preview was rendered offline. No physical output latency or sustained display frame rate is claimed.
+- The player uses a master compressor and a soft ceiling. Start at a comfortable volume. The tests were muted and checked rendered samples in memory. Listening quality remains unverified.
 
-The detector analyses decoded audio locally before playback and can look ahead. There is no microphone mode. The browser must support the codec and have memory for the whole file. The analysis reads the first two channels at 48 kHz, or duplicates mono. Very long recordings can take time to scan. Detection stops at 65,536 beats or 4,096 candidates. There are up to 32 armed fills and eight simultaneous manual samples. A recording with no matches remains playable.
+## Rebuild and verify
 
-## Build and verify
-
-Use Blood 0.0.19 and Node 24. The audio and browser checks also use FFmpeg, Python Playwright and Chromium on PATH. No server or installation is needed for the built HTML. The source kit includes the shared compiler and previous scores for regression tests. Rebuilding also generates the earlier players. The Rest player is the dedicated performance surface for this experiment.
+The bundled player runs without installing development tools. To rebuild, use Blood 0.0.19 and Node 24. The verification script also uses FFmpeg, Chromium and Python Playwright. Add `--film` to render the silent preview again. The source kit includes earlier scores and code for shared compiler regression tests.
 
 ```sh
+sha256sum -c CHECKSUMS.sha256
 BLOOD_NO_VERDICT_CACHE=1 ./build.sh
-./verify-rest.sh
+./verify-carbon.sh --film
 ```
 
-* [Build log](evidence/rest-build.log) covers 84 Blood tests, 457 JavaScript tests, numerical sweeps and Ice, Lacquer, Phantom Midway and Taffeta parity.
-* [Controlled edits](evidence/absence.json) mute the entire stereo mix around each of 20 known attacks, one at a time. One site was already flagged. Among the 19 new sites the detector found 19 with cuts from 80 ms before to 160 ms after, and 16 with cuts from 105 ms before to 108 ms after. There was one other new slot per series. The kick-only filter found 10/20 and 2/20. These are tests on one demo with an 80 ms matching tolerance. They cannot establish accuracy on other music.
-* [Transport](evidence/rest-transport.json) and [player](evidence/rest-player.json) exercise muted Chromium using the embedded HTML offline. They check the Web Audio schedule, render both previews into stereo PCM for comparison, test editor round trips, drop MP3 and silent WAV data, and check recovery after invalid input. No human listening or physical output latency measurement was performed.
-* [Side-by-side comparison](evidence/RestComparison.png) · [Gap at the playhead](evidence/RestGap.png) · [Score editor](evidence/RestScore.png) · [Phone layout](evidence/RestPhone.png)
+Run the checksum check before rebuilding, as the evidence includes variable runtime measurements.
 
-Verify the distributed kit with `sha256sum -c CHECKSUMS.sha256` before rebuilding. The verification scripts regenerate evidence including runtime measurements.
+| Evidence | What it covers |
+| --- | --- |
+| [Build](evidence/carbon-build.log) | 87 uncached Blood tests, lint, 472 JavaScript tests and parity for Ice, Lacquer, Phantom Midway and Taffeta |
+| [Dual-deck sweep](evidence/carbon-sweep.json) | 2,865 sample positions on both grids, including 396 where the breakdown rule moved the fader |
+| [Stereo render](evidence/carbon-audio.json) | Actual 48 kHz browser mixes with and without ducking or echo, isolated gain and delay tests, beat alignment and cancellation |
+| [Packed player](evidence/carbon-player.json) | Offline Chromium at 14 window sizes, deck independence, score round trips, live edits, silent WAV and MP3 drops, invalid data and rapid replacement |
+| [Silent preview](evidence/carbon-motion.json) | 360 frames of score-driven motion at 1280 × 720, rendered at 30 frames per second of output |
+
+[Initial view](evidence/Carbon.png) · [Beat handoff](evidence/CarbonHandoff.png) · [Score editor](evidence/CarbonEditor.png) · [Routing](evidence/CarbonRoutes.png) · [Phone layout](evidence/CarbonPhone.png)

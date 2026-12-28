@@ -5,6 +5,7 @@ namespace mleko
 @derive(Copy, Eq)
 enum Kind {
     Track,
+    Deck,
     Stem,
     Surface,
     Fabric,
@@ -29,6 +30,7 @@ enum Kind {
 fn label(t: Kind) -> str {
     match t {
         .Track => "Track"
+        .Deck => "Deck"
         .Stem => "Stem"
         .Surface => "Surface"
         .Fabric => "Fabric"

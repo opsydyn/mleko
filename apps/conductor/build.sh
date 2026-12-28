@@ -12,4 +12,5 @@ mkdir -p dist
 )
 node tools/pack.mjs
 node tools/pack-rest.mjs
+node tools/pack-carbon.mjs
 ./test.sh

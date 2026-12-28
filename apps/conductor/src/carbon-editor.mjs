@@ -1,0 +1,378 @@
+// Blood owns validation. Locate the editable values in a checked draft by
+// token boundaries, never by searching inside titles or comments.
+export function carbonSyntax(source) {
+  const parts=[], words=[], keys=[], routes=[], reactions=[], decks=[];
+  const lex=/#[^\r\n]*|"[^"\r\n]*"?|\s+|[A-Za-z_]\w*|\d+(?:\.\d+)?|./gu;
+  for(const m of source.matchAll(lex)) {
+    const text=m[0];
+    let kind='';
+    if(text[0]==='#')kind='comment';
+    else if(/^["\d]|^(auto|peach|ice|rose|gold|cream|lime|orange)$/.test(text))kind='value';
+    else if(/^(Deck|beat|ms|s|bpm)$/.test(text))kind='unit';
+    else if(/^(score|source|local|carbon|at|duck|echo|on)$/.test(text))kind='command';
+    else if(/^\w/.test(text))kind='field';
+    const token={text,kind,start:m.index,end:m.index+text.length};
+    parts.push(token);
+    if(kind!=='comment' && !/^\s/.test(text))words.push(token);
+  }
+  let header={};
+  const word=i=>words[i]?.text;
+  for(let i=0;i<words.length;i++){
+    const cmd=word(i);
+    const on=cmd==='on' && word(i+2)==='.' && word(i+4)==='{';
+    if(!on && (word(i+1)!=='(' || !['at','carbon','local','duck','echo'].includes(cmd)))continue;
+    const begin=i;
+    const stmt={start:words[i].start,kind:cmd};
+    if(cmd==='at')stmt.beat=words[i+2];
+    if(cmd==='duck'||cmd==='echo')stmt.target=word(i+2);
+    if(on){stmt.deck=word(i+1);stmt.section=words[i+3];}
+    for(;i<words.length && word(i)!==(on?'}':')');i++) {
+      if(word(i)===':' && i>begin && words[i+1]){
+        stmt[word(i-1)]=words[i+1];
+        if(word(i-1)==='by')stmt.signal=words[i+3];
+      }
+    }
+    if(i>=words.length)break;
+    stmt.end=words[i].end;
+    if(on)reactions.push(stmt);
+    else if(cmd==='at')keys.push(stmt);
+    else if(cmd==='carbon')header=stmt;
+    else if(cmd==='local')decks.push(stmt);
+    else routes.push(stmt);
+  }
+  function replace(changes) {
+    let result=source;
+    for(const [token,value] of changes.slice().sort(([a],[b])=>b.start-a.start))
+      result=result.slice(0,token.start)+value+result.slice(token.end);
+    return result;
+  }
+  function insert(after,point) {
+    const key=keys[after];
+    const line=source.lastIndexOf('\n',key.start-1)+1;
+    const indent=source.slice(line,key.start).match(/^[ \t]*/)[0];
+    const text='at('+point.beat+'beat, mix: '+point.mix+', pull: '+point.pull+', scatter: '+point.scatter+')';
+    const tail=source.slice(key.end).match(/^[ \t]*(?:#[^\r\n]*)?(?=\r?\n|$)/)?.[0]??'';
+    const pos=key.end+tail.length;
+    const nl=source.includes('\r\n')?'\r\n':'\n';
+    return source.slice(0,pos)+nl+indent+text+source.slice(pos);
+  }
+  function remove(index) {
+    if(index===0)return source;
+    const key=keys[index];
+    const comments=parts.filter(t=>t.kind==='comment' && key.start<t.start && t.end<key.end);
+    let left=source.slice(0,key.start),right=source.slice(key.end);
+    if(comments.length)return left+comments.map(t=>t.text+'\n').join('')+right;
+    if(/^[ \t]*$/.test(left.slice(left.lastIndexOf('\n')+1)) && /^[ \t]*\r?\n/.test(right)){
+      left=left.slice(0,left.lastIndexOf('\n')+1);
+      right=right.replace(/^[ \t]*\r?\n/,'');
+    }
+    return left+right;
+  }
+  return {parts,keys,routes,reactions,decks,header,replace,insert,remove};
+}
+
+export function installCarbonEditor(core,example,current,apply,getPhase) {
+  const dialog=document.getElementById('studio');
+  const $=id=>document.getElementById('ce-'+id);
+  const code=$('code'),highlight=$('highlight'),plot=$('plot'),routes=$('routing');
+  const fields=['mix','pull','scatter'], inks=['#7adffc','#ff976f','#c2a1ff'];
+  const views=[...dialog.querySelectorAll('[data-view]')],lanes=[...dialog.querySelectorAll('[data-lane]')];
+  const narrow=matchMedia('(max-width:835px)');
+  const undo=[],redo=[];
+  let last='',draft,syntax,index=0,lane='mix',drag=null,phase=0,ticket=0;
+  const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
+  const pad=x=>String(x).padStart(2,'0');
+  const round=x=>Math.round(x*1000)/1000;
+  const label=(key)=>key[0].toUpperCase()+key.slice(1);
+  const filename=()=>((draft?.title??'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64)||'Carbon')+'.mleko';
+  function panel(view){
+    dialog.dataset.panel=view;
+    views.forEach(el=>el.setAttribute('aria-pressed',el.dataset.view===view));
+    $('timeline').hidden=view==='routing';
+    routes.hidden=view!=='routing';
+    if(view==='routing' && draft?.ok)routing();
+    if(narrow.matches)dialog.scrollTop=0;
+    sync();
+  }
+  function warn(message){
+    $('message').textContent=message;
+    $('message').classList.add('ce-warning');
+  }
+  function sync(){
+    highlight.scrollLeft=code.scrollLeft;
+    highlight.scrollTop=code.scrollTop;
+  }
+  function push(snapshot){
+    undo.push(snapshot);
+    if(undo.length>100)undo.shift();
+    redo.length=0;
+  }
+  function snapshot(){
+    return {text:last,index,lane};
+  }
+  function render(){
+    syntax=carbonSyntax(last);
+    const frag=document.createDocumentFragment();
+    for(const {text,kind} of syntax.parts){
+      if(!kind){frag.append(text);continue;}
+      const span=document.createElement('span');
+      span.className=kind;span.textContent=text;frag.append(span);
+    }
+    highlight.replaceChildren(frag,'\n');sync();
+    $('undo').disabled=!undo.length;$('redo').disabled=!redo.length;
+    $('timeline').disabled=routes.disabled=$('apply').disabled=$('save').disabled=!draft.ok;
+    $('filename').textContent=filename();
+    $('status').textContent=draft.ok?'Checked · Blood':'Check score';
+    $('message').classList.remove('ce-warning');
+    $('message').textContent=draft.ok?
+      'Changes stay in the editor until you apply the score. Saving exports the rules without audio.':
+      (draft.line?'Line '+draft.line+', column '+draft.column+' · ':'')+draft.message;
+    dialog.classList.toggle('ce-invalid',!draft.ok);
+    if(!draft.ok){
+      if(narrow.matches && dialog.dataset.panel!=='source')panel('source');
+      return;
+    }
+    const select=$('master');
+    select.replaceChildren(...draft.decks.map(({name},i)=>new Option(name,i)));
+    select.value=draft.master;
+    $('cycle').value=draft.cycle;
+    index=clamp(index,0,draft.keys.length-1);
+    draw();
+    if(!routes.hidden)routing();
+  }
+  function change(text,{record=true,requireValid=false,select=index}={}){
+    const checked=core.check(text);
+    if(requireValid && !checked.ok){
+      render();warn(checked.message);
+      if(narrow.matches)$('message').scrollIntoView({block:'center'});
+      return false;
+    }
+    if(record && text!==last)push(snapshot());
+    last=text;draft=checked;index=select;
+    if(code.value!==text){
+      const {scrollLeft,scrollTop}=code;
+      code.value=text;
+      code.scrollTop=scrollTop;code.scrollLeft=scrollLeft;
+    }
+    render();
+    return true;
+  }
+  function update(token,value){
+    if(!draft?.ok||!token)return;
+    change(syntax.replace([[token,value]]),{requireValid:true});
+  }
+  function draw(){
+    const {keys,cycle}=draft,key=keys[index],n=keys.length;
+    const x=b=>42+338*b/cycle,y=v=>170-148*v;
+    $('counter').textContent=pad(index+1)+' / '+pad(n);
+    $('prev').disabled=$('next').disabled=n===1;
+    $('add').disabled=n>=64;
+    $('delete').disabled=$('beat').disabled=index===0;
+    $('beat').max=cycle;
+    for(const k of ['beat',...fields])$(k).value=key[k];
+    for(const el of lanes)el.setAttribute('aria-pressed',el.dataset.lane===lane);
+    const body=[];
+    const svg=(type,attrs,text)=>{
+      const el=document.createElementNS('http://www.w3.org/2000/svg',type);
+      for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);
+      if(text!==undefined)el.textContent=text;
+      body.push(el);
+    };
+    for(let i=0;i<=4;i++){
+      const x0=x(cycle*i/4),y0=y(i/4);
+      svg('path',{d:'M'+x0+' 22V170 M42 '+y0+'H380',stroke:'#1f2a3c'});
+      svg('text',{x:x0,y:194,fill:'#9caabd','text-anchor':'middle'},cycle*i/4);
+      if(!(i%2))svg('text',{x:29,y:y0+4,fill:'#9caabd','text-anchor':'end'},i/4);
+    }
+    // A cubic Bézier with 1/3 and 2/3 control times and level tangents
+    // gives Blood's smoothstep curve, including the wrap back to key 0.
+    for(const field of [...fields.filter(f=>f!==lane),lane]){
+      const colour=inks[fields.indexOf(field)];
+      let d='M42 '+y(keys[0][field]);
+      for(let j=0;j<n;j++){
+        const a=keys[j], b=keys[(j+1)%n];
+        const from=x(a.beat),to=x(j===n-1?cycle:b.beat),step=(to-from)/3;
+        d+=' C'+(from+step)+' '+y(a[field])+' '+(to-step)+' '+y(b[field])+' '+to+' '+y(b[field]);
+      }
+      if(lane===field)svg('path',{d:d+'V170 H42 Z',fill:colour,opacity:.08});
+      svg('path',{d,stroke:colour,fill:'none','stroke-width':field===lane?2.4:1.4,opacity:field===lane?1:.38});
+    }
+    svg('path',{d:'M'+x(cycle*phase)+' 13V171',stroke:'#fff2df',opacity:.68,'stroke-dasharray':'3 4'});
+    svg('path',{d:'M'+(x(cycle*phase)-4)+' 9h8l-4 6Z',fill:'#fff2df'});
+    const colour=inks[fields.indexOf(lane)];
+    for(let i=0;i<n;i++){
+      const pos={cx:x(keys[i].beat),cy:y(keys[i][lane])};
+      if(i===index)svg('circle',{...pos,r:12,fill:colour,opacity:.2});
+      svg('circle',{...pos,r:i===index?6:4.8,stroke:colour,'stroke-width':2,fill:i===index?colour:'#0a101d'});
+      svg('circle',{...pos,r:12,fill:'transparent','data-index':i});
+    }
+    plot.replaceChildren(...body);
+  }
+  function choose(i) {
+    index=(i+draft.keys.length)%draft.keys.length;
+    draw();
+    if(!narrow.matches){
+      const line=last.slice(0,syntax.keys[index].start).split('\n').length;
+      const h=parseFloat(getComputedStyle(code).lineHeight);
+      const top=h*(line-1);
+      if(top<code.scrollTop || top+2*h>code.scrollTop+code.clientHeight)
+        code.scrollTop=Math.max(0,top-code.clientHeight*.4);
+      sync();
+    }
+  }
+  plot.onpointerdown=e=>{
+    const i=e.target.getAttribute('data-index');
+    if(!draft?.ok || i===null || !e.isPrimary || e.button!==0)return;
+    e.preventDefault();
+    choose(+i);
+    plot.setPointerCapture(e.pointerId);
+    drag={id:e.pointerId,startX:e.clientX,startY:e.clientY,snapshot:snapshot(),saved:false};
+  };
+  plot.onpointermove=e=>{
+    if(!drag||e.pointerId!==drag.id||!draft.ok)return;
+    if(!drag.saved && Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)<3)return;
+    const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(plot.getScreenCTM().inverse());
+    const {keys,cycle}=draft,k=syntax.keys[index];
+    const changes=[[k[lane],round(clamp((170-pt.y)/148,0,1))]];
+    if(index){
+      const left=Math.floor(keys[index-1].beat*4)+1;
+      const right=Math.ceil((keys[index+1]?.beat??cycle)*4)-1;
+      if(left<=right)changes.push([k.beat,clamp(Math.round((pt.x-42)/338*cycle*4),left,right)/4]);
+    }
+    const next=syntax.replace(changes);
+    if(next===last)return;
+    if(!drag.saved){push(drag.snapshot);drag.saved=true;}
+    change(next,{record:false,requireValid:true});
+  };
+  plot.onlostpointercapture=plot.onpointerup=plot.onpointercancel=()=>{drag=null;};
+  $('prev').onclick=()=>choose(index-1);
+  $('next').onclick=()=>choose(index+1);
+  $('delete').onclick=()=>{
+    if(index)change(syntax.remove(index),{select:index-1,requireValid:true});
+  };
+  $('add').onclick=()=>{
+    const a=draft.keys[index],b=draft.keys[index+1]??draft.keys[0];
+    const point={beat:round((a.beat+(b.beat||draft.cycle))/2)};
+    for(const field of fields)point[field]=round((a[field]+b[field])/2);
+    change(syntax.insert(index,point),{select:index+1,requireValid:true});
+  };
+  for(const el of views)el.onclick=()=>panel(el.dataset.view);
+  for(const el of lanes)el.onclick=()=>{lane=el.dataset.lane;draw();};
+  for(const id of ['beat',...fields]){
+    $(id).onchange=e=>update(syntax.keys[index]?.[id],e.target.value);
+  }
+  $('master').onchange=e=>update(syntax.header.master,draft.decks[+e.target.value].name);
+  $('cycle').onchange=e=>update(syntax.header.cycle,e.target.value);
+
+  function routing(){
+    const oldTop=routes.parentElement.scrollTop;
+    const fragment=document.createDocumentFragment();
+    const active=document.activeElement?.id;
+    function group(title,items){
+      const heading=document.createElement('h3');
+      heading.textContent=title;
+      const row=document.createElement('div');
+      row.className='ce-fields';
+      for(const [caption,token,menu] of items) {
+        const box=document.createElement('label');
+        const input=document.createElement(menu?'select':'input');
+        input.id='ce-route-'+token.start;
+        if(menu)for(const value of menu)input.add(new Option(label(value),value));
+        else if(caption==='Delay · beats')
+          Object.assign(input,{type:'number',min:.125,max:2,step:.125});
+        else Object.assign(input,{type:'number',min:0,max:1,step:.01});
+        input.value=token.text;
+        input.onchange=()=>update(token,input.value);
+        box.append(caption,input);row.append(box);
+      }
+      fragment.append(heading,row);
+    }
+    const colours=['ice','peach','rose','cream','orange','lime','gold'];
+    syntax.decks.forEach((d,i)=>group((i?'B':'A')+' · '+draft.decks[i].name,
+      [['Ink',d.ink,colours],['Trim',d.trim]]));
+    for(const r of syntax.routes){
+      const items=[['Signal',r.signal,['energy','bass','air','hit']]];
+      if(r.kind==='duck')items.push(['Depth',r.depth]);
+      else items.push(['Delay · beats',r.delay],['Send',r.send]);
+      group(label(r.kind)+' · '+r.by.text+' → '+r.target,items);
+    }
+    for(const r of syntax.reactions)group(r.deck+' · '+label(r.section.text),
+      [['Pull',r.pull],['Scatter',r.scatter],['Flash',r.flash],...(r.mix?[['Mix',r.mix]]:[])]);
+    const help=document.createElement('p');help.className='ce-help';
+    help.textContent='Duck lowers the receiving deck’s volume. Echo adds a delayed copy. A section mix can move the fader when both decks play in Auto mix. Add routes and section cues in the source.';
+    fragment.append(help);
+    routes.replaceChildren(fragment);
+    routes.parentElement.scrollTop=oldTop;
+    if(active?.startsWith('ce-route-'))document.getElementById(active)?.focus({preventScroll:true});
+  }
+  function restore(from,to){
+    if(!from.length)return;
+    to.push(snapshot());
+    const previous=from.pop();
+    lane=previous.lane;
+    change(previous.text,{record:false,select:previous.index});
+  }
+  $('undo').onclick=()=>restore(undo,redo);
+  $('redo').onclick=()=>restore(redo,undo);
+  $('reset').onclick=()=>change(example,{select:0});
+  $('close').onclick=()=>dialog.close();
+  $('apply').onclick=()=>{
+    if(!draft?.ok)return;
+    try{apply(last,draft);dialog.close();}
+    catch(error){warn(error.message);if(narrow.matches)panel('source');}
+  };
+  $('save').onclick=()=>{
+    if(!draft?.ok)return;
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(new Blob([last],{type:'text/plain;charset=utf-8'}));
+    link.download=filename();link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),2000);
+  };
+  function open(){
+    if(dialog.open)return;
+    ticket++;
+    phase=clamp(getPhase()||0,0,1);
+    undo.length=redo.length=0;
+    index=0;lane='mix';drag=null;
+    dialog.showModal();
+    panel('timeline');
+    change(current(),{record:false});
+    code.scrollLeft=code.scrollTop=dialog.scrollTop=routes.parentElement.scrollTop=0;
+    code.setSelectionRange(0,0);sync();
+  }
+  async function openFile(file){
+    if(!file)return;
+    open();
+    const id=++ticket;
+    try{
+      if(file.size>16384)throw Error('Choose a Carbon score up to 16 KiB.');
+      const text=await file.text();
+      if(id!==ticket||!dialog.open)return;
+      if(narrow.matches)panel('source');
+      change(text,{select:0});
+      code.scrollLeft=code.scrollTop=0;sync();
+    }catch(error){
+      if(id===ticket&&dialog.open){warn(error.message);if(narrow.matches)panel('source');}
+    }
+  }
+  $('open').onclick=()=>$('file').click();
+  $('file').onchange=e=>{openFile(e.target.files[0]);e.target.value='';};
+  code.onscroll=sync;
+  code.oninput=()=>change(code.value);
+  code.onkeyup=code.onclick=()=>{
+    if(!draft?.ok)return;
+    const at=last.includes('\r') ?
+      last.match(/\r\n|[\s\S]/g).slice(0,code.selectionStart).join('').length:code.selectionStart;
+    const i=syntax.keys.findIndex(k=>k.start<=at&&at<=k.end);
+    if(i>=0 && i!==index){index=i;draw();}
+  };
+  dialog.addEventListener('keydown',e=>{
+    if(e.ctrlKey||e.metaKey){
+      const key=e.key.toLowerCase();
+      const action=key==='z'?(e.shiftKey?'redo':'undo'):key==='y'?'redo':key==='enter'?'apply':null;
+      if(action){e.preventDefault();$(action).click();}
+    }else if(e.key==='Enter'&&e.target.type==='number'){e.preventDefault();e.target.blur();}
+  });
+  narrow.addEventListener('change',()=>{if(dialog.open && !narrow.matches && dialog.dataset.panel==='source')panel('timeline');});
+  return {open,openFile};
+}

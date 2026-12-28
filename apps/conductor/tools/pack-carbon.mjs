@@ -1,0 +1,56 @@
+// Package a dedicated Carbon surface with the same compiler and audio analysis
+// as the rest of the offline studio. No server or import maps are required.
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { createCarbonCore } from '../src/carbon-core.mjs';
+import { createCarbonDeck } from '../src/carbon-deck.mjs';
+import { createAbsence } from '../src/absence.mjs';
+import { createCarbonTransport } from '../src/carbon-transport.mjs';
+import { createCarbonArt } from '../src/carbon-art.mjs';
+import { carbonSyntax, installCarbonEditor } from '../src/carbon-editor.mjs';
+import { createChroma } from '../src/chroma.mjs';
+import { createEcho } from '../src/echo.mjs';
+import { createVariations } from '../src/variations.mjs';
+import { createRefrainDetector } from '../src/repeats.mjs';
+import { readEnsemble } from '../src/ensemble.mjs';
+import { createMotionClock } from '../src/motion-clock.mjs';
+import { createStyleClock } from '../src/style-clock.mjs';
+import { readEntityScore } from '../src/entity/score.mjs';
+import { detectStructure, arrangeSections } from '../src/choreography/structure.mjs';
+import { createMilkCatalogue } from '../src/milk/catalogue.mjs';
+import { createMilkSource } from '../src/milk/source.mjs';
+import { createMilkCore } from '../src/milk/core.mjs';
+import { createScoreLinker } from '../src/modules.mjs';
+import { makeEngine } from '../src/engine.mjs';
+process.chdir(fileURLToPath(new URL('../',import.meta.url)));
+const text = path => readFileSync(path,'utf8');
+const inline = data => JSON.stringify(data).replaceAll('<','\\u003c');
+const source = text('Carbon.mleko');
+const track = JSON.parse(text('assets/track.json'));
+const wasm = readFileSync('dist/mleko.wasm');
+const engine = await makeEngine(wasm,track);
+const plan = engine.compile(source);
+if(!plan.ok || plan.kind!=='carbon') throw Error(plan.message ?? 'Missing Carbon score');
+const parts={
+  CSS:text('src/carbon.css')+'\n'+text('src/carbon-editor.css'),
+  EDITOR:text('src/carbon-editor.html'),
+  WORDMARK:text('assets/wordmark.svg'),
+  SCORE:inline(source),
+  WASM:inline(wasm.toString('base64')),
+  DEMOS:inline(['loop','last-ride'].map(name=>readFileSync('assets/'+name+'.mp3').toString('base64'))),
+  LIB:[createCarbonCore,createCarbonDeck,createAbsence,createCarbonTransport,createCarbonArt,carbonSyntax,installCarbonEditor,
+    createChroma,createEcho,createVariations,createRefrainDetector,readEnsemble,createMotionClock,
+    createStyleClock,readEntityScore,detectStructure,arrangeSections,createMilkCatalogue,
+    createMilkSource,createMilkCore,'const milkCore=createMilkCore();',createScoreLinker,
+    makeEngine].join('\n'),
+  APP:text('src/carbon-app.js'),
+};
+const notices=['LICENSE','licenses/blood/LICENSE','licenses/blood/THIRD-PARTY-NOTICES.md']
+  .map(text).join('\n').replaceAll('--','- -');
+const html=text('src/carbon.html').replace(/\{\{([A-Z]+)\}\}/g,(_,name)=>{
+  if(!(name in parts))throw Error('Unknown Carbon input '+name);
+  return parts[name];
+}).replace('</body>',()=>'<!--'+notices+'-->\n</body>');
+mkdirSync('dist',{recursive:true});
+writeFileSync('dist/Carbon.html',html);
+console.log('Carbon · packed',wasm.length,'bytes of Blood/WASM with offline player');

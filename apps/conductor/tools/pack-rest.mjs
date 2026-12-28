@@ -2,6 +2,8 @@
 // as the rest of the offline studio. No server or import maps are required.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { createCarbonCore } from '../src/carbon-core.mjs';
+import { createCarbonDeck } from '../src/carbon-deck.mjs';
 import { createAbsence } from '../src/absence.mjs';
 import { createRestTransport } from '../src/rest-transport.mjs';
 import { createRestArt } from '../src/rest-art.mjs';
@@ -35,7 +37,7 @@ const parts={
   SCORE:inline(source),
   WASM:inline(wasm.toString('base64')),
   TRACK:inline(track),
-  LIB:[createAbsence,createRestTransport,createRestArt,restSyntax,installRestEditor,
+  LIB:[createCarbonCore,createCarbonDeck,createAbsence,createRestTransport,createRestArt,restSyntax,installRestEditor,
     createChroma,createEcho,createVariations,createRefrainDetector,readEnsemble,createMotionClock,
     createStyleClock,readEntityScore,detectStructure,arrangeSections,createMilkCatalogue,
     createMilkSource,createMilkCore,'const milkCore=createMilkCore();',createScoreLinker,

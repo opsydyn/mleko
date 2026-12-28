@@ -36,7 +36,9 @@ export async function checkScores(files, output = console) {
         continue;
       }
       const routes = record.routes;
-      const details = routes
+      const details = record.kind === 'carbon'
+        ? ['·', record.keys.length, 'keys ·', routes.length, 'routes ·', record.reactions.length, 'reactions']
+        : routes
         ? ['·', routes.operations, 'operations →', routes.targets.join(', ')]
         : [];
       const count = record.imports?.length;

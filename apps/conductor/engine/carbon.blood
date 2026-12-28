@@ -1,0 +1,345 @@
+namespace mleko
+
+// Carbon is a distinct performance surface in the shared compiler. Deck
+// bindings use the same name table as the other Mleko types. The wire
+// record is 328 f64s: 4 header, 2*6 decks, 2*5 routes, 8*4 reactions,
+// 6 reserved, up to 64 keys of (beat, mix, pull, scatter), 8 mix cues.
+fn Parser.carbon_source(mut p: Parser, mut row: [f64]) fails { Problem } {
+    p.expect("source")?
+    let start = p.at
+    row[0] = start.to_f64()
+    row[1] = p.end.to_f64()
+    let name = p.identifier()?
+    p.expect(":")?
+    p.expect("Deck")?
+    p.bind(name, .Deck, start)?
+    p.expect("=")?
+    p.expect("local")?
+    p.expect("(")?
+    p.argument("ink")?
+    if p.take("peach")? { row[2] = 0xff976fu32.to_f64() }
+    else { row[2] = p.ink()?.to_f64() }
+    p.expect(",")?
+    p.argument("trim")?
+    row[3] = p.number(0.0,1.0,false)?
+    row[4] = -1.0
+    row[5] = -1.0
+    if p.take(",")? {
+        p.argument("tempo")?
+        if !p.take("auto")? {
+            row[4] = p.number(40.0,240.0,false)?
+            p.expect("bpm")?
+        }
+        p.expect(",")?
+        p.argument("origin")?
+        if !p.take("auto")? { row[5] = p.duration(0.0,120000.0)?/1000.0 }
+    }
+    p.expect(")")?
+}
+
+fn Parser.deck_id(mut p: Parser) -> u64 fails { Problem } {
+    let first = p.word() == p.names[0].name
+    p.ref_name(.Deck)?
+    if first { 0 } else { 1 }
+}
+
+fn Parser.carbon_amount(mut p: Parser, field: str) -> f64 fails { Problem } {
+    p.argument(field)?
+    p.number(0.0,1.0,false)?
+}
+
+// Routes always read pre-mix measurements, never another effect's output.
+// Exactly one sender is allowed for each effect on each receiving deck.
+fn Parser.carbon_route(mut p: Parser, echoing: bool, mut plan: [f64]) fails { Problem } {
+    p.expect("(")?
+    let start = p.at
+    let target = p.deck_id()?
+    let slot = 16+5*target+(if echoing { 2u64 } else { 0u64 })
+    if plan[slot] > 0.0 { fail Problem { at: start, message: "Duplicate effect on this deck" } }
+    p.expect(",")?
+    p.argument("by")?
+    let at = p.at
+    if p.deck_id()? == target { fail Problem { at, message: "Route a signal from the other deck" } }
+    p.expect(".")?
+    if p.take("energy")? { plan[slot] = 1.0 }
+    else if p.take("bass")? { plan[slot] = 2.0 }
+    else if p.take("air")? { plan[slot] = 3.0 }
+    else if p.take("hit")? { plan[slot] = 4.0 }
+    else { fail Problem { at: p.at, message: "Expected energy, bass, air or hit" } }
+    p.expect(",")?
+    if echoing {
+        p.argument("delay")?
+        plan[slot+2] = p.beats(0.125,2.0,false)?
+        p.expect(",")?
+        plan[slot+1] = p.carbon_amount("send")?
+    } else {
+        plan[slot+1] = p.carbon_amount("depth")?
+    }
+    p.expect(")")?
+}
+
+fn Parser.carbon_reaction(mut p: Parser, mut plan: [f64]) fails { Problem } {
+    let start = p.at
+    let deck = p.deck_id()?
+    p.expect(".")?
+    let kind = if p.take("flow")? { 0u64 }
+        else if p.take("buildup")? { 1u64 }
+        else if p.take("breakdown")? { 2u64 }
+        else if p.take("drop")? { 3u64 }
+        else { fail Problem { at: p.at, message: "Expected flow, buildup, breakdown or drop" } }
+    let slot = 26+16*deck+4*kind
+    if plan[slot] > 0.0 { fail Problem { at: start, message: "Duplicate reaction to the same section" } }
+    plan[slot] = 1.0
+    p.expect("{")?
+    plan[slot+1] = p.carbon_amount("pull")?
+    p.expect(",")?
+    plan[slot+2] = p.carbon_amount("scatter")?
+    p.expect(",")?
+    plan[slot+3] = p.carbon_amount("flash")?
+    if p.take(",")? {
+        plan[320+deck*4+kind] = p.carbon_amount("mix")?
+    }
+    p.expect("}")?
+}
+
+fn parse_carbon(source: [u8], mut plan: [f64]) -> str fails { Problem } {
+    if source.len() > 16384 { fail Problem { at: 0, message: "Score exceeds 16 KiB" } }
+    let code = std.text.from_utf8_slice(source) catch {
+        std.Malformed { at } => { fail Problem { at, message: "Invalid UTF-8" } }
+    }
+    let p = Parser { code }
+    p.next()?
+    p.expect("score")?
+    let title = p.word()
+    if !title.starts_with("\"") || title.len() < 3 {
+        fail Problem { at: p.at, message: "Give the score a quoted title" }
+    }
+    p.next()?
+    p.expect("{")?
+    plan[0] = 1.0
+    for slot in 320..328u64 { plan[slot] = -1.0 }
+    p.carbon_source(mut plan[4..10])?
+    p.carbon_source(mut plan[10..16])?
+    p.expect("carbon")?
+    p.expect("(")?
+    p.argument("master")?
+    plan[1] = p.deck_id()?.to_f64()
+    p.expect(",")?
+    p.argument("cycle")?
+    plan[2] = p.beats(1.0,256.0,true)?
+    p.expect(")")?
+    p.expect("{")?
+    let keys = 0u64
+    let prior = -1.0
+    plan[20] = 0.5
+    plan[25] = 0.5
+    while !p.take("}")? {
+        if p.take("at")? {
+            if keys == 64 { fail Problem { at: p.at, message: "Use at most 64 keys" } }
+            p.expect("(")?
+            let at = p.at
+            let pos = p.beats(0.0,256.0,false)?
+            if keys == 0 && pos != 0.0 { fail Problem { at, message: "Start the cycle at 0beat" } }
+            if pos <= prior || pos >= plan[2] {
+                fail Problem { at, message: "Place each key after the last and inside the cycle" }
+            }
+            let slot = 64+4*keys
+            plan[slot] = pos
+            p.expect(",")?
+            plan[slot+1] = p.carbon_amount("mix")?
+            p.expect(",")?
+            plan[slot+2] = p.carbon_amount("pull")?
+            p.expect(",")?
+            plan[slot+3] = p.carbon_amount("scatter")?
+            p.expect(")")?
+            prior = pos
+            keys += 1
+        } else if p.take("duck")? { p.carbon_route(false, mut plan)? }
+        else if p.take("echo")? { p.carbon_route(true, mut plan)? }
+        else if p.take("on")? { p.carbon_reaction(mut plan)? }
+        else { fail Problem { at: p.at, message: "Expected at, duck, echo or on" } }
+    }
+    if keys == 0 { fail Problem { at: p.at, message: "Write at least one key at 0beat" } }
+    plan[3] = keys.to_f64()
+    p.expect("}")?
+    if p.at != p.code.len() { fail Problem { at: p.at, message: "Unexpected text after score" } }
+    title[1..title.len()-1].clone()
+}
+
+@export("mleko_carbon_compile")
+pub fn carbon_compile(source: [u8], mut plan: [f64], mut text: [u8]) -> u32 {
+    if plan.len() < 328 || text.len() < 81 {
+        copy_text("Carbon score buffers too small", mut text)
+        return 1
+    }
+    let next: [f64; 328] = [0.0; 328]
+    let title = parse_carbon(source,mut next) catch {
+        Problem { at, message } => {
+            copy_text(message,mut text)
+            return at.to_u32()+1
+        }
+    }
+    for i in 0..328 { plan[i] = next[i] }
+    copy_text(title,mut text)
+    0
+}
+
+// Each input is beat, bpm, energy, bass, air, hit, playing, section,
+// section weight. The final scalar is a crossfader override or -1.
+// The evaluation is a pure function of the two audio playheads. No
+// integration step or hidden tempo accumulator is required after seeking.
+fn carbon_valid(v: f64, maximum: f64) -> bool {
+    v >= 0.0 && v <= maximum && v.floor() == v
+}
+
+@export("mleko_carbon_frame")
+pub fn carbon_frame(plan: [f64], state: [f64], mut out: [f64]) -> u32 {
+    if plan.len() < 328 || state.len() < 19 || out.len() < 16 || plan[0] != 1.0 ||
+       !carbon_valid(plan[1],1.0) || !(plan[2] >= 1.0 && carbon_valid(plan[2],256.0)) ||
+       !(plan[3] >= 1.0 && carbon_valid(plan[3],64.0)) ||
+       !(state[18] == -1.0 || (state[18] >= 0.0 && state[18] <= 1.0)) { return 0 }
+    let length = plan[2]
+    let keys = plan[3].to_u64()
+    for d in 0..2u64 {
+        let off = 9*d
+        if !(state[off] >= -1e12 && state[off] <= 1e12 && state[off+1] >= 20.0 &&
+             state[off+1] <= 480.0 && carbon_valid(state[off+6],1.0) &&
+             carbon_valid(state[off+7],3.0) && state[off+8] >= 0.0 && state[off+8] <= 1.0 &&
+             plan[7+6*d] >= 0.0 && plan[7+6*d] <= 1.0) { return 0 }
+        for k in 2..6u64 {
+            if !(state[off+k] >= 0.0 && state[off+k] <= 1.0) { return 0 }
+        }
+        let fx = 16+5*d
+        if !(carbon_valid(plan[fx],4.0) && carbon_valid(plan[fx+2],4.0) &&
+             plan[fx+1] >= 0.0 && plan[fx+1] <= 1.0 && plan[fx+3] >= 0.0 && plan[fx+3] <= 1.0 &&
+             plan[fx+4] >= 0.125 && plan[fx+4] <= 2.0) { return 0 }
+    }
+    for i in 26..58u64 {
+        if !(plan[i] >= 0.0 && plan[i] <= 1.0) { return 0 }
+    }
+    let time = phase_at(state[9*plan[1].to_u64()],length)
+    let left = 64u64
+    let right = left
+    let edge = length
+    if plan[64] != 0.0 { return 0 }
+    for i in 0..keys {
+        let at = 64+4*i
+        if !(plan[at] < length && (i == 0 || plan[at] > plan[at-4])) { return 0 }
+        for k in 1..4u64 {
+            if !(plan[at+k] >= 0.0 && plan[at+k] <= 1.0) { return 0 }
+        }
+        if plan[at] <= time { left = at }
+        else if plan[at] < edge { edge = plan[at]; right = at }
+    }
+    let amount = smooth_step((time-plan[left])/(edge-plan[left]))
+    let auto = plan[left+1]*(1.0-amount)+plan[right+1]*amount
+    // A section can hand the mix to the other deck. Both transports must
+    // be playing. Resolve overlapping cues once, before computing gains,
+    // to keep the crossfader independent of the order of the declarations.
+    let blend = 0.0
+    let targets = 0.0
+    for d in 0..2u64 {
+        let i = 9*d
+        let section = state[i+7].to_u64()
+        let target = plan[320+4*d+section]
+        if target == -1.0 { continue }
+        if !(target >= 0.0 && target <= 1.0) { return 0 }
+        let influence = state[6]*state[15]*state[i+8]*plan[7+6*d]*plan[26+16*d+4*section]
+        targets += target*influence
+        blend += influence
+    }
+    auto = unit(auto*(1.0-unit(blend))+targets/std.num.max(1.0,blend))
+    let mix = if state[18] >= 0.0 { state[18] } else { auto }
+    let pull = plan[left+2]*(1.0-amount)+plan[right+2]*amount
+    let scatter = plan[left+3]*(1.0-amount)+plan[right+3]*amount
+    let trig = std.f64.sin_cos(1.5707963267948966*mix)
+    let level: [f64;2] = [0.0;2]
+    if mix < 1.0 { level[0] = trig.1*plan[7] }
+    if mix > 0.0 { level[1] = trig.0*plan[13] }
+    let active = state[6]*state[15]
+    let total = 0.0
+    let attraction = 0.0
+    let spread = 0.0
+    let flash = 0.0
+    for d in 0..2u64 {
+        let other = 1-d
+        let fx = 16+5*d
+        let input = 9*d
+        let gate = active*unit(1.4142135623730951*level[other])
+        let duck = 0.0
+        let send = 0.0
+        if plan[fx] > 0.0 { duck = gate*state[9*other+1+plan[fx].to_u64()]*plan[fx+1] }
+        if plan[fx+2] > 0.0 && state[input+2] > 0.0 {
+            send = gate*state[9*other+1+plan[fx+2].to_u64()]*plan[fx+3]
+        }
+        let gain = level[d]*(1.0-duck)
+        out[1+d] = gain
+        out[3+d] = gain*send
+        out[5+d] = plan[fx+4]
+        out[12+d] = duck
+        // Weight simultaneous section cues by the pre-duck mix. Combining
+        // their contributions is independent of declaration order.
+        let slot = 26+16*d+4*state[input+7].to_u64()
+        let weight = plan[slot]*state[input+6]*state[input+8]*level[d]
+        total += weight
+        attraction += weight*plan[slot+1]
+        spread += weight*plan[slot+2]
+        flash += weight*plan[slot+3]*(0.25+0.75*state[input+5])
+    }
+    let keep = 1.0-unit(total)
+    let norm = std.num.max(1.0,total)
+    out[0] = mix
+    out[7] = unit(keep*pull+attraction/norm)
+    out[8] = unit(keep*scatter+spread/norm)
+    out[9] = unit(flash/norm)
+    out[10] = time/length
+    out[11] = auto
+    out[14] = time
+    out[15] = unit(total)
+    16
+}
+
+test "Carbon shares Deck bindings, converts origin units and rejects misrouted sources atomically" {
+    let plan: [f64;328] = [0.0;328]
+    let text: [u8;128] = [0;128]
+    let good = b"score \"C\" { source x : Deck = local(ink: ice, trim: 1) source y : Deck = local(ink: peach, trim: 1, tempo: 126bpm, origin: 40ms) carbon(master: y, cycle: 8beat) { at(0beat, mix: 0.25, pull: 0, scatter: 0.5) duck(x, by: y.bass, depth: 0.5) } }"
+    assert carbon_compile(good,mut plan,mut text) == 0
+    assert plan[1] == 1.0 && plan[2] == 8.0 && plan[3] == 1.0
+    assert plan[8] == -1.0 && plan[9] == -1.0
+    assert plan[14] == 126.0 && plan[15] == 0.04
+    assert plan[16] == 2.0 && plan[17] == 0.5
+    let bad = b"score \"Bad\" { source x : Deck = local(ink: rose, trim: 0) source y : Deck = local(ink: peach, trim: 1) carbon(master: x, cycle: 16beat) { at(0beat, mix: 0, pull: 0, scatter: 0) echo(x, by: x.hit, delay: 1beat, send: 1) } }"
+    assert carbon_compile(bad,mut plan,mut text) > 0
+    assert plan[1] == 1.0 && plan[2] == 8.0 && plan[7] == 1.0 && plan[65] == 0.25
+}
+
+test "Carbon uses the master only for time, gates sends and preserves the cycle seam" {
+    let plan: [f64;328] = [0.0;328]
+    let text: [u8;128] = [0;128]
+    let state: [f64;19] = [0.0;19]
+    let out: [f64;16] = [0.0;16]
+    let src = b"score \"C\" { source a : Deck = local(ink: ice, trim: 1) source b : Deck = local(ink: peach, trim: 1) carbon(master: b, cycle: 8beat) { at(0beat, mix: 0, pull: 0.25, scatter: 0.5) at(4beat, mix: 1, pull: 1, scatter: 0) echo(b, by: a.hit, delay: 0.5beat, send: 0.5) } }"
+    assert carbon_compile(src,mut plan,mut text) == 0
+    state[0] = 4.0
+    state[1] = 110.0
+    state[5] = 1.0
+    state[6] = 1.0
+    state[10] = 148.0
+    state[11] = 1.0
+    state[18] = -1.0
+    assert carbon_frame(plan,state,mut out) == 16
+    assert out[0] == 0.0 && out[1] == 1.0 && out[2] == 0.0
+    state[9] = -2.0
+    assert carbon_frame(plan,state,mut out) == 16
+    assert out[0] == 0.5 && out[4] == 0.0 && out[14] == 6.0
+    state[15] = 1.0
+    assert carbon_frame(plan,state,mut out) == 16
+    assert out[4] > 0.35 && out[4] < 0.36
+    assert std.f64.abs(1.0-out[1]*out[1]-out[2]*out[2]) < 1e-10
+    state[9] = 8.0
+    assert carbon_frame(plan,state,mut out) == 16
+    assert out[0] == 0.0 && out[14] == 0.0
+    plan[3] = 65.0
+    out[0] = 99.0
+    assert carbon_frame(plan,state,mut out) == 0 && out[0] == 99.0
+}

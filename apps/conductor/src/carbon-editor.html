@@ -1,0 +1,56 @@
+<dialog id="studio" aria-labelledby="ce-title">
+  <header class="ce-bar">
+    <h2 id="ce-title">Edit score</h2>
+    <button id="ce-open"><svg viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 3v12m-5-7 5-5 5 5"/></svg>Open score</button>
+    <input id="ce-file" type="file" accept=".mleko,text/plain" hidden>
+    <button id="ce-save"><svg viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 3v12m-5-5 5 5 5-5"/></svg>Save .mleko</button>
+    <button id="ce-close" aria-label="Close editor"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+  </header>
+  <div class="ce-body">
+    <section class="ce-controls">
+      <div class="ce-tabs">
+        <button data-view="timeline" aria-pressed="true">Timeline</button>
+        <button data-view="routing" aria-pressed="false">Routing</button>
+        <button data-view="source" aria-pressed="false">Source</button>
+      </div>
+      <fieldset id="ce-timeline">
+        <div class="ce-fields">
+          <label>Clock deck<select id="ce-master"></select></label>
+          <label>Cycle · beats<input id="ce-cycle" type="number" min="1" max="256" step="1"></label>
+        </div>
+        <div class="ce-lanes">
+          <button data-lane="mix" aria-pressed="true">Mix</button>
+          <button data-lane="pull" aria-pressed="false">Pull</button>
+          <button data-lane="scatter" aria-pressed="false">Scatter</button>
+        </div>
+        <svg id="ce-plot" viewBox="0 0 400 211" aria-label="Automation over one cycle. Select a key below for precise changes." role="img"></svg>
+        <div class="ce-caption">Drag a point to move a key. The curve loops.</div>
+        <div class="ce-row">
+          <button id="ce-prev" aria-label="Previous key">‹</button>
+          <output id="ce-counter"></output>
+          <button id="ce-next" aria-label="Next key">›</button>
+          <button id="ce-add">+ Add key</button>
+          <button id="ce-delete">Delete</button>
+        </div>
+        <div class="ce-fields ce-values">
+          <label>Beat<input type="number" id="ce-beat" min="0" step="0.25"></label>
+          <label>Mix<input type="number" id="ce-mix" min="0" max="1" step="0.01"></label>
+          <label>Pull<input type="number" id="ce-pull" min="0" max="1" step="0.01"></label>
+          <label>Scatter<input type="number" id="ce-scatter" min="0" max="1" step="0.01"></label>
+        </div>
+        <p class="ce-help">Mix moves from deck A (0) to B (1). Pull joins the two shapes. Scatter spreads them apart.</p>
+      </fieldset>
+      <fieldset id="ce-routing" hidden></fieldset>
+    </section>
+    <section class="ce-source">
+      <div class="ce-source-title"><span id="ce-filename"></span><span id="ce-status"></span></div>
+      <div class="ce-stack"><pre id="ce-highlight" aria-hidden="true"></pre><textarea id="ce-code" autocorrect="off" autocapitalize="off" wrap="off" spellcheck="false" aria-label="Carbon score"></textarea></div>
+      <div id="ce-message" role="status"></div>
+    </section>
+  </div>
+  <div class="ce-footer">
+    <button id="ce-reset">Restore example</button>
+    <button id="ce-undo">Undo</button><button id="ce-redo">Redo</button>
+    <button id="ce-apply">Apply score</button>
+  </div>
+</dialog>
