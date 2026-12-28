@@ -30,7 +30,9 @@ export async function makeEngine(binary, data, defaults = {}) {
   const partIndex = reserve(Uint32Array, 1025);
   const wire = reserve(Float64Array, 720);
   const routes = reserve(Float64Array, 624);
-  const audioSignals = reserve(Float64Array, 24);
+  const audioSignals = reserve(Float64Array, 25);
+  // Ordinals match live[24] and the four genre input slots in modulation.blood.
+  const genres = ['other', 'trance', 'techno', 'metal'];
   const routed = reserve(Float64Array, 41);
   const controls = ['bend', 'twist', 'ripple', 'opacity', 'abstract', 'morph', 'scatter'];
   for (let i = 1; i <= 32; i++) controls.push('q' + i);
@@ -120,7 +122,9 @@ export async function makeEngine(binary, data, defaults = {}) {
       placementEnd: offset(values[21]),
       memory: source.slice(offset(values[22]), offset(values[23])),
       discovery:
-        values[24] < 0 ? null : { beats: values[24], transients: values[25], width: values[26] },
+        values[24] < 0
+          ? null
+          : { beats: values[24], transients: values[25], width: values[26] },
       discoveryStart: offset(values[27]),
       discoveryEnd: offset(values[28]),
     };
@@ -210,7 +214,12 @@ export async function makeEngine(binary, data, defaults = {}) {
           'A bind and conduct both write ' + conflict.target,
           doc.address(conflict.at)
         );
+      // Check opcode boundaries so a numeric literal cannot enable the tag UI.
+      let usesGenre = false;
+      for (let i = 48; i < 48 + 3 * ext[1]; i += 3)
+        if (ext[i] === 1 && ext[i + 1] >= 20 && ext[i + 1] < 24) usesGenre = true;
       record.routes = Object.freeze({
+        ...(usesGenre ? { genre: true } : {}),
         targets: Object.freeze(targets),
         operations: ext[1],
         morphTarget: ext[11] ? ext[2] : null,
@@ -220,7 +229,12 @@ export async function makeEngine(binary, data, defaults = {}) {
       });
     }
     if (flags & 2 || record.routes?.pearls) {
-      const weave = readWeave(wire.view.subarray(split), text, (at) => skip + address(at), source);
+      const weave = readWeave(
+        wire.view.subarray(split),
+        text,
+        (at) => skip + address(at),
+        source
+      );
       if (project) project.mapWeave(weave);
       Object.freeze(weave.positions);
       if (weave.discovery) Object.freeze(weave.discovery);
@@ -469,7 +483,7 @@ export async function makeEngine(binary, data, defaults = {}) {
   }
   // The host only supplies observations and event ages. Blood owns the
   // envelopes, arithmetic, reuse of intermediate signals and target bounds.
-  function modulate(time, field, points = [], manualKey = 0, manualAge = -1) {
+  function modulate(time, field, points = [], manualKey = 0, manualAge = -1, genre = 'other') {
     if (!current?.routes) return null;
     if (
       !Number.isFinite(time) ||
@@ -482,6 +496,8 @@ export async function makeEngine(binary, data, defaults = {}) {
     refreshViews();
     const src = audioSignals.view;
     src.fill(0);
+    src[24] = genres.indexOf(genre);
+    if (src[24] < 0) throw new RangeError('Unknown genre profile');
     src[0] = field.sideEnergy;
     src[1] = field.midEnergy;
     src[2] = field.level;
@@ -511,6 +527,7 @@ export async function makeEngine(binary, data, defaults = {}) {
       throw Error('Invalid signal input');
     const out = routed.view;
     const frame = {
+      ...(current.routes.genre ? { genre } : {}),
       sideEnergy: src[0],
       midEnergy: src[1],
       level: src[2],
@@ -614,7 +631,9 @@ export async function makeEngine(binary, data, defaults = {}) {
     const { events, lo, section, kind, tempo, beat } = musicClock(time);
     const elapsed = section ? time - section.time : 0;
     const until = events[lo]?.time ?? structure?.duration ?? 0;
-    const sectionPhase = section ? Math.min(1, elapsed / Math.max(0.01, until - section.time)) : 0;
+    const sectionPhase = section
+      ? Math.min(1, elapsed / Math.max(0.01, until - section.time))
+      : 0;
     const music = {
       time,
       beat,
@@ -676,7 +695,11 @@ export async function makeEngine(binary, data, defaults = {}) {
   // transition and supplies the same continuous flight envelope as Swarm.
   function cueAt(beat, track, signals, score = current, native = plan) {
     const { cues, length, loop, folds } = track;
-    const at = track.events ? (signals.time ?? 0) : loop ? beat % length : Math.min(length, beat);
+    const at = track.events
+      ? (signals.time ?? 0)
+      : loop
+        ? beat % length
+        : Math.min(length, beat);
     if (!Number.isFinite(at) || at < 0) throw Error('Invalid section clock');
     let index = 0,
       end = cues.length;
@@ -691,11 +714,20 @@ export async function makeEngine(binary, data, defaults = {}) {
     const { forms } = score.swarm;
     const flipped = kind === 'reassemble';
     const base = flipped ? to : from;
-    if (wasm.mleko_swarm(native.ptr, native.size, 0, base, t, swarmState.ptr, swarmState.size) !== 4)
+    if (
+      wasm.mleko_swarm(native.ptr, native.size, 0, base, t, swarmState.ptr, swarmState.size) !==
+      4
+    )
       throw Error('Invalid choreography clock');
     const [id, , progress, arc] = swarmState.view;
     const q = progress * progress * (3 - 2 * progress);
-    const flight = flipped ? 1 - q : kind === 'explode' ? 1 - (1 - progress) ** 3 : flock ? 1 : 0;
+    const flight = flipped
+      ? 1 - q
+      : kind === 'explode'
+        ? 1 - (1 - progress) ** 3
+        : flock
+          ? 1
+          : 0;
     const { section, rise } = cue;
     const energy = track.energy;
     const frame = at * 10,

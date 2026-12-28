@@ -53,7 +53,7 @@ For an in-memory project pass `{ filename, files }` as the second argument to `e
 
 ## Scene studio
 
-[Scene editor](src/scene-editor.mjs) opens from the same studio as the patch canvas. JavaScript supplies the visual tools and the existing entity and cue front ends. Blood/WASM supplies the shared compiler and native transition clock. The shipped WASM binary and all original scores are unchanged.
+[Scene editor](src/scene-editor.mjs) opens from the same studio as the patch canvas. JavaScript supplies the visual tools and the existing entity and cue front ends. Blood/WASM supplies the shared compiler and native transition clock. The original scores are unchanged. The new WASM binary also accepts Track.genre inputs.
 
 * [Entities](src/scene-entities.mjs) indexes entity declarations and actor bindings by their physical UTF-16 ranges along the scene import chain. The hierarchy collapses repeated instances to the declaration that made them. Insertions keep the file’s line endings. A preview of an uncast entity includes its definitions and dependencies without committing a new actor to the score.
 * [Cues](src/scene-cues.mjs) maps each section to the linked start pose, beat offsets, targets and argument spans. The first imported morph can have a separate target in an outer file. Pair checks prevent overlapping explosions and orphan returns. When a removal or retarget would strand an entry binding, the editor offers a separate confirmation to update both declarations.
@@ -93,7 +93,7 @@ This is a local preview API. There is no agent service connection, credential ha
 
 ## Patch editor
 
-The entry's UTF-8 source and its imports are the persistence format. The graph lives in the offline host and uses the existing Blood/WASM compiler. The original v3/v4 records, the DSL grammar and the instrument files are unchanged.
+The entry's UTF-8 source and its imports are the persistence format. The graph lives in the offline host and uses the existing Blood/WASM compiler. The original score files and existing v3/v4 record layouts remain compatible. Track.genre extends the accepted Signal expressions.
 
 1. [The studio](src/studio.mjs) owns one shared draft. Switching from text to canvas flushes a pending source check. When a file fails, the canvas clears the stale connections and offers to return to the exact source location.
 2. [Port discovery](src/patch-ports.mjs) reads the names in the checked, linked scope. It includes the stereo properties, passage bank events and indexed pulses, available surface controls, the actual cast and writable Milk registers. The scene conductor reserves its own registers. The roles come from the compiler’s import records.
@@ -179,6 +179,34 @@ The raw WASM entry accepts the **lowered** program. For complete files such as P
 
 For a negative example, change `monitor(pearls, mode: stereo, loop: true)` to `monitor(dots, mode: stereo, loop: true)` in Duet. The compiler points to `dots` and reports `Expected Memory<Passage>, found Memory<Pitch, Mark<Clip>>`.
 
+## Track genre
+
+A declared `Track` supplies four scalar Signal inputs. Exactly one is 1 on each valid frame. All other genre inputs are 0. Use the actual Stage Track name, even in a linked entry. The compiler rejects unknown members, bare `song.genre` and access on a different type. The gates can feed every normal Signal destination.
+
+```mleko
+let inTrance : Signal = song.genre.trance
+bind ring.morph(bloom) <- inTrance * (0.72 + field.sideEnergy)
+bind ring.scatter(shards) <- song.genre.metal * pearls.transient
+bind ring.ripple <- song.genre.techno * pearls.beat
+bind backdrop.q13 <- song.genre.other
+```
+
+This fragment assumes Prism's imported cast, field, bank and conductor. Replace the corresponding bindings to keep a single writer. [Prism](Prism.mleko) contains the complete example. A standalone Ice score can simply insert `bind ring.bend <- song.genre.techno * 0.5` before its handlers.
+
+| Track member | Live ordinal | Input opcode 1 operand | Prism shader |
+| --- | --- | --- | --- |
+| `genre.other` | 0 | 20 | q13 |
+| `genre.trance` | 1 | 21 | q10 |
+| `genre.techno` | 2 | 22 | q11 |
+| `genre.metal` | 3 | 23 | q12 |
+
+[Blood](engine/signals.blood) resolves each nested name and emits a normal typed input. [The VM](engine/modulation.blood) constructs all four values from the profile ordinal and evaluates the expressions in the same pass as passage envelopes. The host sets `plan.routes.genre` only when the program actually reads a genre gate. The matching modulation snapshot includes `genre`. Older programs retain their original record shape.
+
+[The tag reader](src/genre-tags.mjs) processes up to 2 MiB over 256 random-access slices per recording, with a 4096-byte field limit and up to 32 values. It decodes explicit genre fields, including supported ID3 genre numbers and one-based MP4 genre codes. Family matching uses normalized words and a finite list of subgenres. The first recognized family wins. Missing, unsupported and unreadable tags select `other`. This is a fixed vocabulary. A new family requires compiler and host support. New effects, routing, materials and combinations of existing gates are ordinary score edits.
+
+[Recording state](src/genre-profile.mjs) is shared by the two views. The last accepted File wins. A late read cannot overwrite a newer track or an override made during a read. A metadata error never rejects decoded audio. The standalone host exposes `mleko.genre.raw`, `.format`, `.pending`, `.detected`, `.mode` and `.active`. Call `mleko.genre.select('metal')` to override, or `mleko.genre.select('auto')` to follow the tag. The host passes only the resolved family to Blood. No tag text is interpolated into source or evaluated.
+
+
 ## Signal expressions
 
 [Moire.mleko](Moire.mleko) is a complete linked score. For a smaller exercise, insert this block in [Ice](Ice.mleko) immediately after the declaration of `ring`. The result, [Thread](examples/Thread.mleko), compiles to a Stage with Taffeta analysis and nine playable pearls, without a separate Weave view.
@@ -195,12 +223,13 @@ bind ring.twist <- (1 - stereo.correlation) * 0.5 - gems.narrow
 bind ring.ripple <- gems.pulse + gems[3].pulse * 0.2
 ```
 
-A Stage can use a field on its own or a passage bank on its own. Add the complete Fabric and monitor declarations from [Duet](Duet.mleko) to offer a Weave view. Keep only one instance of each bank type and one field. An unlinked Fabric retains its original width and fold grammar.
+A Stage can use a Track genre gate, a stereo field or a passage bank independently. Add the complete Fabric and monitor declarations from [Duet](Duet.mleko) to offer a Weave view. Keep only one instance of each bank type and one field. An unlinked Fabric retains its original width and fold grammar.
 
 [Blood](engine/signals.blood) resolves names, checks properties and emits one forward-only program. Each `Signal` holds a unitless scalar. It can reuse any earlier Signal. Use decimal literals from 0 to 32, parentheses, unary minus, multiplication, addition and subtraction. Multiplication binds more tightly than addition and subtraction. Beats, samples and durations belong in typed arguments such as `release`. Expressions allow up to 16 levels of recursion. All bindings together allow 192 instructions. Each intermediate result is bounded to ±10,000. A routed score needs an audio source and at least one Stage destination. Each destination has a single writer, including across `conduct` and `bind`.
 
 | Input on an already declared value | Meaning |
 | --- | --- |
+| `Track.genre.trance`, `.techno`, `.metal`, `.other` | Exactly one active gate. See [Track genre](COMPILER.md#track-genre). |
 | `StereoField.sideEnergy`, `.midEnergy` | Fraction of the recording's power in the Side and Mid components. Both return zero in silence. |
 | `StereoField.level`, `.correlation` | Stereo RMS clipped to 0–1, and left/right correlation from −1 to 1. |
 | `Memory<Passage>.pulse` | Strongest active envelope, between 0 and 1. |
@@ -219,7 +248,7 @@ A Stage can use a field on its own or a passage bank on its own. Add the complet
 
 The choreographer blends the routed amount into a hold or a transition towards the same actor. A scripted morph keeps its target until complete. A scripted flock retains its membership. An additional scatter outside a scripted flock launches 96 instances of the selected actor. At zero influence the authored sequence resumes its exact pose. Reducing motion suppresses these visual routes and preserves the controls and sample playback.
 
-The JS API `engine.modulate(seconds, field, points, manualKey, manualAge)` returns one snapshot for the playhead or `null` on unlinked scores. Pass it to `engine.mesh(columns, snapshot)` after `engine.frame(sample)`, and in `{time:seconds, modulation:snapshot}` for `engine.swarm` and `plan.milkRuntime.controls`. See [the integration tests](tests/composition.test.mjs) for full examples, including active plan preservation after a failed edit.
+The JS API `engine.modulate(seconds, field, points, manualKey, manualAge, genre)` accepts an optional final family name, defaults it to `other`, and returns one snapshot for the playhead or `null` on unlinked scores. Pass it to `engine.mesh(columns, snapshot)` after `engine.frame(sample)`, and in `{time:seconds, modulation:snapshot}` for `engine.swarm` and `plan.milkRuntime.controls`. See [the integration tests](tests/composition.test.mjs) for full examples, including active plan preservation after a failed edit.
 
 ## WASM ABI v4 for linked scores
 
@@ -232,7 +261,7 @@ The compiler takes the same arguments as v3. Supply 720 doubles for a general cl
 | 141–143 | Reserved |
 | 144–719 | Up to 192 triples of opcode and two operands. Opcodes 0 through 5 encode literal, input, add, subtract, multiply and negate. Instruction operands reference zero-based earlier registers. |
 
-[The VM](engine/modulation.blood) exports `mleko_modulate(programPtr, 624, livePtr, 24, outPtr, 41)` with f64 slices. The program starts at plan slot 96. Live input holds Side power share, Mid power share, level and correlation, then nine pairs of age in seconds and kind, then manual age and key. Negative ages mean pending or absent. Kinds 0–5 mean generic, beat, transient, widening, narrowing and manual. Manual key zero disables the live trigger. The VM returns 41 on success and writes the 39 controls, strongest pulse and one-based key. A rejected program or invalid observation returns zero and leaves the output untouched. The mesh accepts the original 24 motion values or an extended 28 with bend, twist, ripple and key.
+[The VM](engine/modulation.blood) exports `mleko_modulate(programPtr, 624, livePtr, 25, outPtr, 41)` with f64 slices. Slot 24 is a whole genre ordinal from 0 to 3. Legacy callers with 24 slots select `other`. The program starts at plan slot 96. Live input holds Side power share, Mid power share, level and correlation, then nine pairs of age in seconds and kind, then manual age and key. Negative ages mean pending or absent. Kinds 0–5 mean generic, beat, transient, widening, narrowing and manual. Manual key zero disables the live trigger. The VM returns 41 on success and writes the 39 controls, strongest pulse and one-based key. A rejected program or invalid observation returns zero and leaves the output untouched. The mesh accepts the original 24 motion values or an extended 28 with bend, twist, ripple and key.
 
 ## WASM ABI v3 for unlinked scores
 

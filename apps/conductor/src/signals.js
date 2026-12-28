@@ -3,11 +3,21 @@
 let provider = null,
   lastStrike = null,
   modulation = null;
+function refreshGenre() {
+  // Do not blend a paused pose with trails left by the previous material.
+  // During playback let normal feedback carry the transition.
+  if (!playing || still) {
+    theatre?.clear();
+    milkStage?.clear();
+  }
+  invalidate();
+}
 function installSignals(next) {
   provider = next;
   lastStrike = modulation = null;
   showPearls(next);
-  invalidate();
+  if (next && patch.routes?.genre) refreshGenre();
+  else invalidate();
 }
 function triggerPearl(key, when) {
   lastStrike = { key, when };
@@ -22,7 +32,8 @@ function sampleSignals(time, wall) {
     provider.sample(time),
     provider.points,
     lastStrike?.key ?? 0,
-    age
+    age,
+    window.parent.mleko.genre.active
   );
   if (still) {
     // Retain the readout, markers and static silk. Suppress the moving layers.
@@ -35,7 +46,9 @@ function sampleSignals(time, wall) {
       morph: 0,
       abstract: 0,
       scatter: 0,
-      milk: {},
+      // Freeze a tagged composite at its first frame. Geometry, pulses
+      // and the untagged instruments keep the original reduced-motion rules.
+      milk: patch.routes.genre ? m.milk : {},
     };
   }
   return m;

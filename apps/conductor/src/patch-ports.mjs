@@ -38,6 +38,7 @@ export function createPatchPorts(engine, source, options = {}, plan) {
   let depth = 0,
     choreograph = false,
     surface,
+    track,
     field,
     bank;
   function actor(name) {
@@ -49,6 +50,13 @@ export function createPatchPorts(engine, source, options = {}, plan) {
     else if (word === '}') {
       depth--;
       if (depth === 1) choreograph = false;
+    } else if (
+      depth === 1 &&
+      word === 'source' &&
+      words[i + 2] === ':' &&
+      words[i + 3] === 'Track'
+    ) {
+      track = words[i + 1];
     } else if (depth === 1 && word === 'let' && words[i + 2] === ':') {
       const name = words[i + 1],
         type = words[i + 3];
@@ -77,10 +85,20 @@ export function createPatchPorts(engine, source, options = {}, plan) {
 
   const entities = [...cast].map((name) => ({ name, type: actors.get(name) }));
   const inputs = [],
+    genreChoices = [],
     outputs = [];
   function properties(list, name, keys) {
     for (const key of keys) list.push(name + '.' + key);
   }
+  // Offer the first genre gate in + Signal. Once used, all four become
+  // ordinary inputs on the canvas and in the source menus.
+  if (track)
+    properties(plan.routes?.genre ? inputs : genreChoices, track + '.genre', [
+      'trance',
+      'techno',
+      'metal',
+      'other',
+    ]);
   if (field) properties(inputs, field, ['sideEnergy', 'midEnergy', 'level', 'correlation']);
   if (bank) {
     properties(inputs, bank, ['pulse', 'beat', 'transient', 'widen', 'narrow', 'manual', 'key']);
@@ -96,5 +114,5 @@ export function createPatchPorts(engine, source, options = {}, plan) {
       if (!reserved.has('q' + i)) outputs.push(plan.milk.name + '.q' + i);
     }
   }
-  return { inputs, outputs, entities, imports };
+  return { inputs, outputs, entities, imports, genreChoices };
 }

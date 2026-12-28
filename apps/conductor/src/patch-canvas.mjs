@@ -38,6 +38,8 @@ export function createPatchCanvas({ model, edit, code, meters }) {
     return n;
   };
   const icons = {
+    genre:
+      'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM5 12a7 7 0 0 1 7-7m7 7a7 7 0 0 1-7 7',
     field: 'M2 12h3l3-8 4 16 4-13 3 5h3',
     pearls: 'M6 4v16M12 8v8M18 5v14M2 12h20',
     signal: 'M2 16c5 0 5-10 10-10s5 10 10 10',
@@ -176,8 +178,11 @@ export function createPatchCanvas({ model, edit, code, meters }) {
       const group = [...cards.values()].filter((box) => {
         const kind = box.dataset.node.split(':')[0];
         return (
-          (['field', 'bank'].includes(kind) ? 0 : ['signal', 'cast'].includes(kind) ? 1 : 2) ===
-          column
+          (['genre', 'field', 'bank'].includes(kind)
+            ? 0
+            : ['signal', 'cast'].includes(kind)
+              ? 1
+              : 2) === column
         );
       });
       if (!group.length) return;
@@ -453,7 +458,11 @@ export function createPatchCanvas({ model, edit, code, meters }) {
   function sample() {
     const frame = state.draft.changed().length ? null : meters();
     for (const [key, bar] of readouts) {
-      const n = frame?.[key] ?? frame?.milk?.[key];
+      let n = frame?.[key] ?? frame?.milk?.[key];
+      if (key.includes('.genre.')) {
+        n = frame?.genre ? Number(frame.genre === short(key)) : undefined;
+        bar.parentElement.classList.toggle('activeGate', n === 1);
+      }
       const amount = Number.isFinite(n) ? Math.min(1, Math.abs(n)) : 0;
       bar.firstChild.style.transform = 'scaleX(' + amount + ')';
       bar.title = Number.isFinite(n)
@@ -466,6 +475,7 @@ export function createPatchCanvas({ model, edit, code, meters }) {
     const text = button(label, 'Select ' + name, () => arm(name), 'jackLabel');
     row.append(text);
     if (actor) row.append(el('small', '', actor));
+    else if (name.includes('.genre.')) meter(row, name);
     else if (
       ['sideEnergy', 'midEnergy', 'level', 'correlation', 'pulse'].includes(short(name)) &&
       !name.includes('[')
@@ -529,17 +539,26 @@ export function createPatchCanvas({ model, edit, code, meters }) {
     readouts.clear();
     nodes.replaceChildren();
     const { inputs, outputs, entities } = graph.ports;
+    const genres = inputs.filter((n) => n.includes('.genre.'));
     const stereo = inputs.filter((n) => /\.(sideEnergy|midEnergy|level|correlation)$/.test(n));
-    const pearls = inputs.filter((n) => !stereo.includes(n));
+    const pearls = inputs.filter((n) => !stereo.includes(n) && !genres.includes(n));
     const surface = outputs.filter((n) => /\.(bend|twist|ripple|opacity)$/.test(n));
     const scene = outputs.filter((n) => actorSlot(n) || short(n) === 'abstract');
     const milk = outputs.filter((n) => /\.q\d+$/.test(n));
+    nodes.classList.toggle('withGenre', !!genres.length);
+    let top = 0;
+    if (genres.length) {
+      const c = card('genre', 'genre', 'Genre', 'Track', 0, top);
+      for (const n of genres) inputRow(c, n, short(n));
+      top += c.offsetHeight + 14;
+    }
     if (stereo.length) {
-      const c = card('field', 'field', 'StereoField', 'Field', 0, 0, 'weave');
+      const c = card('field', 'field', 'StereoField', 'Field', 0, top, 'weave');
       for (const n of stereo) inputRow(c, n, short(n));
+      top += genres.length ? c.offsetHeight + 14 : 205;
     }
     if (pearls.length) {
-      const c = card('bank', 'pearls', 'Passages', 'Bank', 0, stereo.length ? 205 : 0, 'weave');
+      const c = card('bank', 'pearls', 'Passages', 'Bank', 0, top, 'weave');
       for (const n of pearls.filter((n) => !n.includes('['))) inputRow(c, n, short(n));
       extra(
         c,
@@ -782,8 +801,38 @@ export function createPatchCanvas({ model, edit, code, meters }) {
       inspectorButton('Create', 'Create signal', add)
     );
     const parts = el('div', 'patchLine patchParts');
+    const from = select('Start from', graph.numeric, start, (v) => (text.value = v));
+    parts.append(from);
+    if (graph.ports.genreChoices.length) {
+      let suggestion = '';
+      const label = (key) => key[0].toUpperCase() + key.slice(1);
+      const genre = select('Use genre', graph.ports.genreChoices, '', (value) => {
+        from.value = '';
+        text.value = value;
+        if (name.value && name.value !== suggestion) return;
+        const base = 'is' + label(short(value));
+        suggestion = base;
+        for (let i = 2; graph.signals.includes(suggestion); i++) suggestion = base + i;
+        name.value = suggestion;
+      });
+      genre.id = 'patchGenre';
+      for (const option of genre.options) option.textContent = label(short(option.value));
+      for (const [menu, placeholder] of [
+        [from, 'Start from…'],
+        [genre, 'Use genre…'],
+      ]) {
+        const prompt = new Option(placeholder, '');
+        prompt.disabled = true;
+        menu.prepend(prompt);
+      }
+      genre.value = '';
+      from.addEventListener('change', () => {
+        genre.value = '';
+        if (name.value === suggestion) name.value = '';
+      });
+      parts.append(genre);
+    }
     parts.append(
-      select('Start from', graph.numeric, start, (v) => (text.value = v)),
       el('span', 'patchNote', 'Use any earlier signal.'),
       el('span', 'patchSpace'),
       inspectorButton('Cancel', 'Cancel new signal', () => inspect(active))

@@ -6,7 +6,7 @@ const archive = createScoreArchive();
 const library = Object.freeze(
   Object.fromEntries(Object.entries(scores).map(([name, text]) => [name + '.mleko', text]))
 );
-const defaults = { files: library, filename: 'Moire.mleko' };
+const defaults = { files: library, filename: initialScore + '.mleko' };
 const views = new Map(),
   files = { stage: null, weave: null };
 let engine,
@@ -27,11 +27,39 @@ function fail(error) {
   notify('Could not load the instrument. ' + error.message, true);
   console.error(error);
 }
+const genres = createGenreProfile(createGenreTags(), (profile) => {
+  renderGenre(profile);
+  if (engine.current?.routes?.genre) views.get('stage')?.refreshGenre();
+});
+const choices = Array.from(document.querySelectorAll('[data-genre]'));
+for (const button of choices)
+  button.onclick = () => genres.profile.select(button.dataset.genre);
+function renderGenre(profile) {
+  const { active, raw, mode, pending, format } = profile;
+  const label = raw.join(' · ') || (pending ? 'Reading tags…' : 'No genre tag');
+  $('tagValue').textContent = label;
+  $('tagValue').title = [format, label].filter(Boolean).join(' · ');
+  $('genreBar').dataset.family = active;
+  for (const button of choices)
+    button.setAttribute('aria-pressed', String(mode === button.dataset.genre));
+  const name = choices.find((b) => b.dataset.genre === active).textContent;
+  $('genreStatus').textContent =
+    (mode !== 'auto'
+      ? 'Manual'
+      : pending
+        ? 'Reading'
+        : active === 'other'
+          ? 'Fallback'
+          : format) +
+    '  /  ' +
+    name;
+}
 function recording(view, file) {
   // Share the source file by reference. Weave retains native sample positions
   // while Stage decodes its own 48 kHz performance copy when first displayed.
   if (!active || active === view) {
     files[view] = recordingFile = file;
+    genres.load(file);
     if (view === 'stage') connect();
   }
 }
@@ -70,6 +98,8 @@ function update(plan) {
   style.setProperty('--base', active === 'stage' ? plan.ground : '#080b15');
   style.setProperty('--accent', active === 'stage' ? plan.accent : '#85e6e3');
   $('view').hidden = plan.kind !== 'hybrid';
+  $('genreBar').hidden = !plan.routes?.genre || active !== 'stage';
+  if (!$('genreBar').hidden) renderGenre(genres.profile);
   const count = plan.imports?.length ?? 0;
   $('imports').hidden = $('patchOpen').hidden = !count;
   $('importCount').textContent = count + (count === 1 ? ' import' : ' imports');
@@ -93,7 +123,8 @@ function remember(code, tab) {
   source = code;
   selected = tab;
   if (!tab) return;
-  if (code === scores[tab] && !Object.keys(options.overrides ?? {}).length) sessions.delete(tab);
+  if (code === scores[tab] && !Object.keys(options.overrides ?? {}).length)
+    sessions.delete(tab);
   else sessions.set(tab, { source: code, options });
 }
 function revision(code) {
@@ -333,8 +364,8 @@ try {
     track,
     defaults
   );
-  source = scores.Moire;
-  selected = 'Moire';
+  selected = initialScore;
+  source = scores[selected];
   const first = engine.compile(source);
   if (!first.ok) throw Error(first.message);
   const lib = {
@@ -350,6 +381,7 @@ try {
   window.mleko = Object.freeze({
     engine,
     agents: studio.agents,
+    genre: genres.profile,
     lib,
     scores,
     track,

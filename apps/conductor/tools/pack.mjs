@@ -1,3 +1,5 @@
+import { createGenreTags } from '../src/genre-tags.mjs';
+import { createGenreProfile } from '../src/genre-profile.mjs';
 import { createDiscovery } from '../weave/src/discovery.mjs';
 import { createFeatures } from '../weave/src/features.mjs';
 import { createAnalysis } from '../weave/src/analysis.mjs';
@@ -68,6 +70,7 @@ for (const name of [
   'Taffeta',
   'Duet',
   'Moire',
+  'Prism',
 ]) {
   const project = loadProject(engine, name + '.mleko');
   const result = engine.compile(project.source, project);
@@ -82,7 +85,8 @@ for (const name of [
 }
 const inline = (object) => JSON.stringify(object).replaceAll('<', '\\u003c');
 const replacements = {
-  CSS: text('src/style.css') + '\n' + text('src/milk/panel.css') + '\n' + text('src/pearls.css'),
+  CSS:
+    text('src/style.css') + '\n' + text('src/milk/panel.css') + '\n' + text('src/pearls.css'),
   MILK_PANEL: text('src/milk/panel.html'),
   MILK_EDITOR:
     'const milkExample = ' +
@@ -97,6 +101,8 @@ const replacements = {
   // The library entry points are closed functions. Bundle their
   // source directly so the offline module has no imports or path rewrites.
   LIBRARY: [
+    createGenreTags,
+    createGenreProfile,
     createMilkCatalogue,
     createMilkSource,
     createMilkCore,
@@ -232,12 +238,15 @@ const inputs = {
   SONG: inline(encoded('assets/loop.mp3')),
   LICENSES: text('licenses/blood/THIRD-PARTY-NOTICES.md').replaceAll('--', '- -'),
 };
-const html = text('src/unified.html').replace(/\{\{([A-Z_]+)\}\}/g, (_, name) => {
-  if (!(name in inputs)) throw Error('Missing input ' + name);
-  return inputs[name];
-});
+const player = (initial) =>
+  text('src/unified.html').replace(/\{\{([A-Z_]+)\}\}/g, (_, name) => {
+    if (name === 'START') return inline(initial);
+    if (!(name in inputs)) throw Error('Missing input ' + name);
+    return inputs[name];
+  });
 mkdirSync('dist', { recursive: true });
-writeFileSync('dist/Mleko.html', html);
+writeFileSync('dist/Mleko.html', player('Moire'));
+writeFileSync('dist/Prism.html', player('Prism'));
 console.log(
   'Packed',
   Object.keys(scores).length,

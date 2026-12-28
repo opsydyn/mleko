@@ -1,0 +1,145 @@
+# Spectrum / four materials for one recording.
+# Open Prism.mleko to route the Track and the stereo image into q10–q15.
+score "Spectrum" {
+  source backdrop : Milk.Preset = milk("Spectrum.milk") {
+    version.preset : Milk.PresetVersion = 201
+    version.warp : Milk.ShaderVersion = 0
+    version.composite : Milk.ShaderVersion = 4
+    display.gamma : Milk.Gamma = 1.0
+    wave.opacity : Milk.WaveOpacity = 0
+    feedback.decay : Milk.Decay = 0.8
+    composite.shader : Milk.CompositeShader = """
+      shader_body
+      {
+          float x = (uv.x-0.5)*texsize.x/texsize.y;
+          float y = uv.y-0.47;
+          float d = sqrt(x*x+y*y)+0.001;
+          float a = atan2(y,x);
+          float t = time*0.52;
+          float hit = saturate(q15+0.6*q25);
+          float lift = saturate(q14);
+          float2 cell = floor(uv*texsize.xy);
+          float grain = frac(52.982*frac(cell.x*0.06711+cell.y*0.005837));
+          float mask = 1.0-smoothstep(0.35,0.94,d);
+          float3 ink = float3(0.012,0.018,0.048);
+
+          // Amber caustics reflected in concentric ripples.
+          float ripple = sin(6*a+t*3.0+sin(d*14.0+t));
+          float glass = abs(sin(29.0*d-ripple*1.6+lift-t*4.0));
+          float rim = exp(-abs(d-0.33-0.042*ripple)*18.0);
+          float3 gold = float3(1.0,0.61,0.28);
+          float3 copper = gold*(rim*0.62+exp(-glass*12.0)*0.43+0.09);
+          copper += float3(0.08,0.19,0.25)*(1.0-ripple);
+
+          // Curved ribbons spiral inward, edged with electric blue.
+          float wind = 5.0*a-8.0*log(d+0.1)+t*3.0;
+          float wave = sin(wind+lift*sin(3.0*a-t));
+          float path = abs(sin(19.0*d+wave*1.9-t*3.0));
+          float halo = exp(-abs(d-0.345-0.075*wave)*16.0);
+          float3 iris = lerp(float3(0.16,0.78,1.0),float3(0.93,0.12,1.0),0.50+0.48*sin(wind*2.0+4.0*d));
+          float3 mist = iris*(0.14+0.37*wave*wave+0.67*halo+0.84*exp(-path*8.0));
+          mist += float3(0.14,0.28,0.67)*exp(-path*2.4);
+
+          // Lime sequencer gates advance in steps on the beat clock.
+          float lane = floor(abs(x)*32.0);
+          float height = 0.15+0.085*sin(lane*0.72+floor(q29)*1.57)+0.065*cos(lane*2.31)+hit*0.1;
+          float band = abs(y)-height;
+          float bars = step(0.19,frac(abs(x)*32.0))*step(0.22,frac(abs(y)*108.0));
+          float rail = abs(frac((abs(x)+0.16)/max(abs(y),0.06)*4.0)-0.5);
+          float scan = abs(frac(1.8/max(abs(y),0.06)+t*2.0)-0.5);
+          float grid = exp(-min(rail,scan)*33.0)*smoothstep(0.09,0.44,abs(y));
+          float3 acid = float3(0.58,1.0,0.13)*(0.66*step(band,0.0)*bars+exp(-abs(band)*145.0));
+          acid += float3(0.07,0.76,0.64)*(grid+0.14*bars);
+
+          // Hot fractures, iron teeth and stray embers.
+          float teeth = abs(frac(19.0*a/6.2831853+t*0.33)-0.5);
+          float crack = abs(d-0.23-teeth*0.35-0.02*sin(81.0*a+t*8.0)-0.04*hit);
+          float flame = abs(y)-0.087*abs(x)-0.049*sin(24.0*abs(x)+t*7.0)-0.016*sin(81.0*abs(x)-t*9.0);
+          float spark = step(0.997,grain)*saturate(d*3.0);
+          float3 fire = float3(1.0,0.10,0.022)*(exp(-crack*14.0)+0.82*exp(-abs(flame)*12.0)+0.10);
+          fire += float3(1.0,0.65,0.32)*(exp(-crack*178.0)+exp(-abs(flame)*194.0)+spark);
+          fire += float3(0.42,0.02,0.01)*teeth;
+
+          float3 light = q10*mist+q11*acid+q12*fire+q13*copper;
+          ret = saturate(ink+mask*light*(0.82+0.20*hit+0.12*lift)+0.033*grain);
+      }
+    """
+  }
+  source song : Track = local("Night Current")
+  # A dropped file replaces the demo. Capture its attacks in slots 1 to 9.
+  listen(song, sensitivity: 1.0, length: 0.68beat)
+  source arc  : Stem  = song.stem("Arc")
+  let notes : Event<Note> = song.part("Arc").notes
+  let kick  : Event<Hit>  = song.part("Kick").hits
+  let ring  : Surface = grooves(ink: cream, ground: black, lines: 108)
+
+  entity Turbine {
+    group(turn: [16*sin(beat*30),14*cos(time*20),-beat*9]) {
+      repeat 24 as i {
+        group(turn: [0,0,i*15]) {
+          let span : Number = 0.57 + 0.04*sin(beat*90+i*45) + 0.09*tension
+          box(at: [0,span,0], turn: [0,15,32], size: [0.039,0.21+kick*0.068,0.024], color: ink, finish: pearl)
+          box(at: [0,span+0.025,0.03], turn: [0,0,32], size: [0.006,0.12,0.009], color: gold, finish: neon)
+        }
+      }
+    }
+  }
+  entity Lotus {
+    group(turn: [0,0,beat*11]) {
+      repeat 16 as i {
+        group(turn: [0,0,i*22.5]) {
+          petal(at: [0,0.62,0], turn: [28,0,27], size: [0.079,0.31+0.10*bass,0.075], color: ink, finish: pearl)
+          sphere(at: [0,0.94,0], scale: 0.029, color: rose, finish: neon)
+        }
+      }
+    }
+  }
+  let halo : Entity = Turbine(ink: cream)
+  let bloom : Entity = Lotus(ink: ice)
+  let shards : Entity = prism(ink: gold, spin: 0.86)
+
+  choreograph(ring, start: halo, sensitivity: 1.32, abstract: 0.055, folds: 5) {
+    on buildup {
+      morph(bloom, over: 3beat, twist: 0.24, abstract: 0.15 + 0.25 * tension)
+      hold(2beat, abstract: 0.38 + 0.27 * tension)
+    }
+    on breakdown {
+      morph(bloom, over: 4beat, twist: -0.37, abstract: 0.96)
+      hold(2beat)
+    }
+    on drop {
+      explode(into: shards, count: 96, spread: 1.14, over: 1.5beat, abstract: 0.06)
+      hold(6beat)
+      reassemble(halo, over: 4beat, abstract: 0.055)
+    }
+  }
+
+  conduct(backdrop, layer: true, scale: 1, opacity: 0.93) {
+    q25 : Number = flight
+    q29 : Number = beat
+  }
+
+  on kick as k {
+    ring.press(k.velocity * 1.0)
+  }
+
+  # Each pitch keeps its most recent sound and mark together.
+  let dots : Memory<Pitch, Mark<Clip>> = remember(keys: 9, replace: oldest)
+  on notes as n {
+    let clip : Clip = arc.slice(n.onset, until: min(n.next, n.end + 52ms))
+    dots[n.pitch] = ring.pin(n.pitch, ink: rose, holding: clip)
+  }
+
+  # Each repeat sends the captured sound through the return bus.
+  on pluck(dots) as mark {
+    let taps : Event<Return> = echo(mark, every: 0.375beat,
+                                   repeats: 4, decay: 0.54, pan: alternate)
+    on taps as t {
+      send(t.clip, to: returnBus, gain: t.level, pan: t.pan)
+      ring.ripple(t.origin, energy: t.level, side: t.pan)
+    }
+  }
+
+  dance(ring, cast: 1, feedback: 0.64, phrase: 8beat)
+  show(ring)
+}

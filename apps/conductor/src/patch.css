@@ -269,6 +269,23 @@ main:has(#modules.patching.patchFull[open]) iframe {
 .patchNode.pearls {
   --tint: var(--pearls);
 }
+.patchNode.genre {
+  --tint: #b4eb91;
+}
+.genre .activeGate {
+  background: color-mix(in srgb, var(--tint) 8%, transparent);
+}
+.genre .activeGate .jackLabel {
+  color: var(--tint);
+}
+/* Fit three source cards alongside the existing Signal and output columns. */
+.withGenre :is(.genre, .field, .pearls) .nodeHead {
+  height: 33px;
+  margin-bottom: 4px;
+}
+.withGenre :is(.genre, .field, .pearls) :is(.patchRow, .patchJack) {
+  height: 24px;
+}
 .patchNode.signal {
   --tint: var(--signal);
 }

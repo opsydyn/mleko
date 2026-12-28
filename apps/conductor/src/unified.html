@@ -10,6 +10,7 @@
   <header>
     <nav aria-label="Instrument scores" inert>
       <span class="label">Scores</span>
+      <button data-score="Prism">Prism</button>
       <button data-score="Moire">Moiré</button>
       <button data-score="Ice">Ice</button>
       <button data-score="Lacquer">Lacquer</button>
@@ -42,6 +43,21 @@
         <input id="folder" type="file" webkitdirectory multiple hidden>
       </div>
     </nav>
+    <section id="genreBar" aria-label="Track genre" hidden>
+      <div id="genreTag">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 4h9l9 9-8 8-10-10Z"/><circle cx="8" cy="9" r="1.4"/></svg>
+        <span class="label">Genre</span>
+        <bdi id="tagValue" dir="auto"></bdi>
+      </div>
+      <div id="genreChoices" role="group" aria-label="Visual genre">
+        <button data-genre="auto" title="Follow embedded genre tags">Auto</button>
+        <button data-genre="trance">Trance</button>
+        <button data-genre="techno">Techno</button>
+        <button data-genre="metal">Metal</button>
+        <button data-genre="other">Neutral</button>
+      </div>
+      <output id="genreStatus" aria-live="polite"></output>
+    </section>
   </header>
   <main>
     <iframe id="stage" title="Stage instrument" allow="fullscreen" inert></iframe>
@@ -100,7 +116,7 @@
           <button data-jump="2">Outputs</button>
           <button id="patchAll">Fit all</button>
         </div>
-        <div id="patchCanvas" tabindex="0" role="group" aria-label="Moiré signal routing. Select an output, then an input. Drag the background to pan.">
+        <div id="patchCanvas" tabindex="0" role="group" aria-label="Score signal routing. Select an output, then an input. Drag the background to pan.">
           <div id="patchWorld">
             <svg id="patchCables" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
             <div id="patchNodes"></div>
@@ -134,6 +150,7 @@
     const pages = { stage: {{STAGE}}, weave: {{WEAVE}} };
     const track = {{TRACK}}, music = {{SONG}}, binary = {{WASM}};
     const scores = Object.freeze({{SCORES}});
+    const initialScore = {{START}};
     {{APP}}
   </script>
   <!-- {{LICENSES}} -->

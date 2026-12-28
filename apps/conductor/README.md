@@ -1,4 +1,38 @@
-# Mleko · Scene studio
+# Mleko · Prism
+
+Open [dist/Prism.html](dist/Prism.html) locally in a modern browser with WebGL 2. Try **Trance**, **Techno**, **Metal** and **Neutral** while paused to compare one moment. Press Play to hear how the track shapes each material. The Stage can flash and move quickly. **Reduce motion** holds the composite still and suppresses the moving controls.
+
+[Compare the screenshots](dist/Prism-Guide.html) · [Prism project](dist/Prism.zip) · [Score](Prism.mleko) · [Shader and entities](Spectrum.mleko) · [Typed signals](COMPILER.md#track-genre)
+
+## Drop a track
+
+Drop a local recording on Stage or choose **Open audio**. **Auto** reads embedded genre tags. The first recognised family wins. A new accepted recording resets the manual choice. The current choice follows the same recording between Stage and Weave. Auto restores the detected choice immediately. Recording analysis and the nine playable pearls stay live as you change styles. The built-in excerpt starts in Neutral.
+
+| Embedded genre examples | Prism response |
+| --- | --- |
+| Goa Trance, Psytrance, Vocal Trance | Widening stereo opens the Lotus. The field bends a cyan and violet spiral. |
+| Detroit Techno, Minimal Techno | A lime grid steps with the beat. Beat passages push the turbine towards abstraction. |
+| Black Metal, Thrash Metal, Metalcore | Attacks scatter 96 prisms across red fractures. A manual strike can launch them too. |
+| Missing, unreadable or unfamiliar tag | Amber ripples follow the recording. Pick any style by hand. |
+
+The browser reads explicit ID3v1 and v2.2–2.4 genre fields, WAV INFO and embedded ID3, FLAC comments, Ogg Vorbis and Opus comments, and common MP4/M4A genre atoms. Audio decoding still depends on browser codec support. No upload or online lookup occurs. File names, titles and acoustic features never decide the genre. Beat and stereo analysis drive the animation separately.
+
+## Make your own mapping
+
+1. Open **Patch** in Prism. A lit row on the Genre card shows the current gate. Select **metal** and then **ripple** to replace the ripple expression. Use **Mix** to add it instead.
+2. Choose **Code** to see the exact edit. Try `bind ring.ripple <- song.genre.metal * pearls.transient`. Return to **Canvas** to see both cables. **Apply project** commits a checked draft. **Save project** exports the four score files. Audio and the temporary manual choice remain local.
+3. In an unmodified Moiré patch, choose **＋ Signal → Use genre… → Trance → Create**. Connect **isTrance** to a destination, then apply. The card follows the Track name declared in the imported stage.
+4. For a different palette, edit `Spectrum.mleko` in the imported files. In the composite, `q10` through `q13` select the materials and `q14` and `q15` carry the stereo swell and attack. Scene rehearsal uses its own clock. Use Stage to see live genre and audio modulation.
+
+[Metadata fixtures](tests/genre-tags.test.mjs) · [VM and switching tests](tests/genre.test.mjs) · [Graph tests](tests/genre-patch.test.mjs) · [Browser run](evidence/genre.json)
+
+## Genre verification
+
+The offline browser loaded the same MP3 frames with Goa Trance, Detroit Techno and Black Metal tags. Each changed the Stage automatically. A file named “Metal Techno Trance” without a genre tag stayed Neutral. [Seven tagged recordings](evidence/genre-formats.json) in six formats also reached the expected gate, including the unfamiliar Chamber Music tag.
+
+The four poses in the [comparison](dist/Prism-Guide.html) use manual choices at the start of the same recording. The [pixel comparison](evidence/genre-pixels.json) measures an 820 × 460 region excluding the controls. The [renderer check](evidence/genre-render.json) records rounded average RGB values in that area for Graph, GPU and WASM. The biggest channel difference across backends was 2 out of 255. This is a colour check on paused frames. It does not measure pixel-perfect parity or sustained frame rate. WebGL used Chromium's SwiftShader. The browser loaded the packed HTML into an offline page because this host blocks file URL navigation.
+
+## Scene studio
 
 Open [dist/Mleko.html](dist/Mleko.html) in a browser with WebGL 2. In **Moiré**, choose **Patch → Scene**. Press play under the 3D viewport to rehearse. The preview has its own beat clock and starts paused. If the track is already playing on Stage, it keeps playing while you edit.
 
@@ -142,6 +176,7 @@ For a smaller example, choose **Open score** and load [Thread](examples/Thread.m
 
 | Score | What to try |
 | --- | --- |
+| [Prism](Prism.mleko) | Drop a tagged file or use the manual choices above Stage. |
 | [Moiré](Moire.mleko) | Start in **Milk +** with the stereo field, membrane, 3D actors and animated Milk preset. |
 | [Ice](Ice.mleko) | Start **Night Current** and press **1–9**. Each pitch remembers its latest clip. The echo drives both the sound and the ripples. |
 | [Lacquer](Lacquer.mleko) | Switch from Ice while playing and compare the groove count, echo interval and pan. Drop a recording to capture fresh cuts. |
@@ -151,7 +186,7 @@ For a smaller example, choose **Open score** and load [Thread](examples/Thread.m
 
 Stage uses the 48 kHz performance clock. Weave retains the decoded recording's sample positions. The last successfully loaded local file follows you between the views. Each view decodes it as needed, so browser codec support and available memory still matter. Switching between views stops playback. Stage can read the hidden Weave analyser throughout a performance.
 
-The player starts with the same Night Current excerpt for all four instruments. **Open score** applies a local `.mleko`. **Edit score** lets you try a draft and save the score. A dot beside an example means you have applied a change in this session. Save it before closing the page. A saved score carries parameter values and manual sample positions. Reopen the same audio alongside it to recall those positions.
+The player starts with the same Night Current excerpt for the included instruments. **Open score** applies a local `.mleko`. **Edit score** lets you try a draft and save the score. A dot beside an example means you have applied a change in this session. Save it before closing the page. A saved score carries parameter values and manual sample positions. Reopen the same audio alongside it to recall those positions.
 
 The stage can include rapid motion and flashing light. Use **Reduce motion** before starting playback if needed.
 
@@ -169,7 +204,7 @@ The stage can include rapid motion and flashing light. Use **Reduce motion** bef
 The included build runs on its own. Use Node 24 to check a score, run the tests or repack changes to the host and examples.
 
 ```sh
-node tools/check.mjs Moire.mleko examples/Thread.mleko Ice.mleko Lacquer.mleko Midway.mleko Taffeta.mleko Duet.mleko
+node tools/check.mjs Prism.mleko Moire.mleko examples/Thread.mleko Ice.mleko Lacquer.mleko Midway.mleko Taffeta.mleko Duet.mleko
 ./test.sh
 node tools/pack.mjs
 ```
@@ -178,7 +213,7 @@ The packer follows imports from the bundled example scores and includes each ref
 
 To change Blood code, install [Blood 0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19), Clang and wasm-ld on PATH. The verification build used Blood revision 5e13f0cd and LLVM 19. Run `./build.sh` from the kit. Blood generates a local store in `engine/.blood`.
 
-The optional `./verify-ui.sh` rebuilds Moire-Aurora.zip through the UI and checks the downloaded score against the example event trace with [tools/rehearse.mjs](tools/rehearse.mjs). See the [clock comparison](evidence/rehearsal.json). It uses Python 3, Playwright and a system Chromium executable on PATH. It loads the packed HTML into an offline page with muted output. It captures the score views, exercises file handoff and playback, and compares the Web Audio output to numeric references. The tests use software WebGL. Performance on a physical GPU remains unmeasured.
+The optional `./verify-ui.sh` tests the Prism tag and patch flows, exports Prism.zip and regenerates Prism-Guide.html. If FFmpeg is installed with the codecs listed in [the format test](tests/genre-formats.py), it also checks temporary conversions of the project's own excerpt. It then rebuilds Moire-Aurora.zip through the UI and checks the downloaded score against the example event trace with [tools/rehearse.mjs](tools/rehearse.mjs). See the [clock comparison](evidence/rehearsal.json). It uses Python 3, Playwright and a system Chromium executable on PATH. It loads the packed HTML into an offline page with muted output. It captures the score views, exercises file handoff and playback, and compares the Web Audio output to numeric references. The tests use software WebGL. Performance on a physical GPU remains unmeasured.
 
 [Screenshot gallery](dist/Verification.html) · [Build and regression log](evidence/build.log) · [Moiré checks](evidence/composition.json) · [Analysis tests](evidence/provider.json) · [Player checks](evidence/browser.json) · [File handoff](evidence/handoff.json) · [Stereo transport](evidence/audio.json) · [Original engine fixture](tests/fixtures/parity.json)
 

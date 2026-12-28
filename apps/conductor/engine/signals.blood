@@ -27,7 +27,19 @@ fn Routing.emit(mut r: Routing, op: u64, a: f64, b: f64, at: u64) -> u64 fails {
 }
 
 fn Parser.signal_input(mut p: Parser, kind: Kind) -> f64 fails { Problem } {
+    let at = p.at
     p.ref_name(kind)?
+    if kind == .Track {
+        if !p.take(".")? || !p.take("genre")? {
+            fail Problem { at, message: "Expected Signal, found Track. Use a genre gate such as song.genre.trance" }
+        }
+        p.expect(".")?
+        if p.take("other")? { return 20.0 }
+        if p.take("trance")? { return 21.0 }
+        if p.take("techno")? { return 22.0 }
+        if p.take("metal")? { return 23.0 }
+        fail Problem { at: p.at, message: "Track.genre offers trance, techno, metal or other" }
+    }
     if kind == .PassageBank && p.take("[")? {
         let n = p.number(1.0, 9.0, true)?
         for token in ["]", ".", "pulse"] { p.expect(token)? }
@@ -75,12 +87,12 @@ fn Parser.expression(mut p: Parser, mut r: Routing, minimum: u64, depth: u64) ->
             for binding in p.names {
                 if binding.name == name { left = binding.reg; break }
             }
-        } else if kind == .StereoField || kind == .PassageBank {
+        } else if kind == .StereoField || kind == .PassageBank || kind == .Track {
             let index = p.signal_input(kind)?
             r.source = true
             left = r.emit(1, index, 0.0, at)?
         } else {
-            fail Problem { at, message: "Expected Signal, StereoField or Memory<Passage>, found ${label(kind)}" }
+            fail Problem { at, message: "Expected Signal, StereoField, Memory<Passage> or Track.genre gate, found ${label(kind)}" }
         }
     }
     loop {
@@ -157,7 +169,7 @@ fn Routing.resolve(mut r: Routing, forms: [Form], at: u64) fails { Problem } {
         }
         return
     }
-    if !r.source { fail Problem { at, message: "A stage binding needs a StereoField or Memory<Passage> signal" } }
+    if !r.source { fail Problem { at, message: "A stage binding needs a StereoField, Memory<Passage> or Track.genre signal" } }
     if r.timeline_at != 0 && !r.timeline {
         fail Problem { at: r.timeline_at, message: "This control needs a choreograph block" }
     }

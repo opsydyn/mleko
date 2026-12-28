@@ -14,6 +14,8 @@ fn signal_index(x: f64, limit: u64) -> bool {
 }
 
 // ABI live = stereo(4), nine (age,kind) pairs, manual age and key.
+// Optional live[24] selects one Track.genre gate (other, trance, techno, metal).
+// A legacy 24-value frame selects other, the same as an untagged track.
 // Outputs = 39 routed controls, the strongest envelope, and its 1-based key.
 // No heap allocation, mutable clock state, or generated executable code.
 @export("mleko_modulate")
@@ -24,7 +26,10 @@ pub fn modulate(program: [f64], live: [f64], mut dst: [f64]) -> u32 {
     for i in 0..24 {
         if !std.f64.is_finite(live[i]) { return 0 }
     }
-    let inputs: [f64; 20] = [0.0; 20]
+    let genre = if live.len() > 24 { live[24] } else { 0.0 }
+    if !signal_index(genre, 4) { return 0 }
+    let inputs: [f64; 24] = [0.0; 24]
+    inputs[20+genre.to_u64()] = 1.0
     for i in 0..4 {
         let minimum = if i == 3 { -1.0 } else { 0.0 }
         inputs[i] = std.num.clamp(live[i], minimum, 1.0)
@@ -63,7 +68,7 @@ pub fn modulate(program: [f64], live: [f64], mut dst: [f64]) -> u32 {
             if !(a >= 0.0 && a <= 32.0) { return 0 }
             value = a
         } else if op == 1.0 {
-            if !signal_index(a, 20) { return 0 }
+            if !signal_index(a, 24) { return 0 }
             value = inputs[a.to_u64()]
         } else {
             if !signal_index(a, i) || !signal_index(b, i) { return 0 }
@@ -126,4 +131,50 @@ test "a stage signal cannot read an untyped property of the pitch memory" {
     let r = Routing {}
     let bad = try p.expression(mut r, 0, 0)
     assert bad.is_err()
+}
+
+test "a Track exposes four exclusive genre gates with a legacy fallback" {
+    let p = Parser { code: "ring.bend <- tune.genre.other ring.twist <- tune.genre.trance ring.ripple <- tune.genre.techno ring.opacity <- tune.genre.metal" }
+    p.next()?
+    p.bind("tune", .Track, 0)?
+    p.bind("ring", .Surface, 0)?
+    let r = Routing {}
+    for i in 0..4 {
+        p.route(mut r)?
+        assert r.code[i].op == 1
+        assert r.code[i].a == 20.0+i.to_f64()
+    }
+    assert r.source
+    let plan: [f64; 720] = [0.0; 720]
+    write_routes(r, false, mut plan)
+    let live: [f64; 25] = [0.0; 25]
+    let result: [f64; 41] = [0.0; 41]
+    for i in 0..4 {
+        live[24] = i.to_f64()
+        assert modulate(plan[96..720], live, mut result) == 41
+        for j in 0..4 {
+            let expected = if i == j { 1.0 } else { 0.0 }
+            assert result[j] == expected
+        }
+    }
+    assert modulate(plan[96..720], live[0..24], mut result) == 41
+    assert result[0] == 1.0 && result[1] == 0.0 && result[2] == 0.0 && result[3] == 0.0
+    for bad in [0.5f64, -1.0, 4.0] {
+        live[24] = bad
+        result[0] = 77.0
+        assert modulate(plan[96..720], live, mut result) == 0
+        assert result[0] == 77.0
+    }
+}
+
+test "only a known Track genre gate can be used as a signal" {
+    for source in ["song", "song.level", "song.genre", "song.genre.trap", "field.genre.metal"] {
+        let p = Parser { code: source.clone() }
+        p.next()?
+        p.bind("song", .Track, 0)?
+        p.bind("field", .StereoField, 0)?
+        let r = Routing {}
+        let bad = try p.expression(mut r, 0, 0)
+        assert bad.is_err()
+    }
 }
