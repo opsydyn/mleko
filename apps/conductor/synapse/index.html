@@ -3,7 +3,7 @@
 <title>Synapse · Mleko</title><style>/*STYLE*/</style></head>
 <body>
 <header><div class="brand">WORDMARK</div><b>Synapse</b><span class="tech">BLOOD / WASM</span>
-<nav><button id="open"><svg viewBox="0 0 24 24"><path d="M3 19V5h7l3 3h8v11Z M3 12h18"/></svg>Open trace</button>
+<nav><button id="command" aria-pressed="false">Command</button><button id="open"><svg viewBox="0 0 24 24"><path d="M3 19V5h7l3 3h8v11Z M3 12h18"/></svg>Open trace</button>
 <button id="edit"><svg viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-2-15-4 18"/></svg>Edit score</button>
 <button id="connect"><i></i><span>Live input</span></button></nav>
 <input type="file" id="file" accept=".jsonl,.ndjson,.mleko" hidden></header>
@@ -21,8 +21,26 @@
 <select id="pick" aria-label="Filter by agent"><option>All agents</option></select>
 <div id="feed"></div>
 </aside>
+<aside id="console" hidden>
+<div class="topline"><h2>Command</h2><button id="audit">Save log</button></div>
+<div id="pool"></div>
+<button id="resolve" hidden></button>
+<section id="station">
+<div class="topline"><strong id="operator"></strong><button id="suspend"></button></div>
+<p id="assignment"></p><progress id="progress" max="1" value="0"></progress>
+<div id="newJob">
+<label for="job">Assign work</label><select id="job"></select>
+<label for="after" id="afterLabel">Wait for report from</label><select id="after"></select>
+<button id="assign">Assign</button></div>
+<button id="redirect" hidden>Redirect task</button>
+<p id="hint" role="status"></p>
+</section>
+<div class="topline"><h2>Reports</h2><button id="reports" disabled>Export JSON</button></div>
+<div id="outputs"></div>
+</aside>
 </main>
 <footer>
+<div id="commandBar" hidden><span>LOCAL SESSION</span><strong id="sourceTrace"></strong><span id="latest"></span></div>
 <div class="transport"><div id="restart"></div><div id="play"></div><div id="next"></div></div>
 <div class="timeline">
 <div class="times"><span id="now"></span><span id="position"></span><span id="end"></span></div>

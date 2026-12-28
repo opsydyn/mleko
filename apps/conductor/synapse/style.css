@@ -93,3 +93,30 @@ aside>*{min-width:0}
 #feed .event{border:none;border-top:1px solid var(--border);border-radius:0;padding:12px 4px;grid-template-columns:auto minmax(0,1fr) auto}
 @media(max-height:700px) and (min-width:771px){#lanes{max-height:85px}aside{padding-top:10px;gap:8px}}
 @media(max-width:770px){aside{height:640px}#lanes{max-height:160px}.legend{bottom:6px}}
+body.command #open,body.command #connect,body.command .transport,body.command .timeline,body.command #speed,body.command #full{display:none}
+body.command main{grid-template-columns:1fr clamp(330px,26vw,420px)}
+#commandBar{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 18px;flex:1;min-width:0}
+#commandBar span{font:11px var(--mono);letter-spacing:.08em;color:#82efdc}
+#commandBar #latest{grid-column:1/-1;color:var(--low)}
+#commandBar>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#console{display:flex;flex-direction:column;overflow:auto;padding-bottom:15px;scrollbar-width:thin}
+#console>*{flex:none}
+#console button,#console select{font-size:13px;padding:8px 10px}
+#console select{width:100%;padding-right:24px}
+#console button:disabled{opacity:.45;cursor:default}
+#pool{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#pool button{display:grid;justify-items:start;justify-content:start;gap:3px}
+#pool small{font:11px var(--mono);color:#abbbce}
+#console #resolve{color:#ffb092;background:#301d25;border:1px solid #6d403c}
+#station{background:#101b2c;padding:14px;border:1px solid #304463;border-radius:10px}
+#operator{font-size:18px}
+#station p,#outputs{color:#becde1;font-size:13px;line-height:1.5;margin:6px 0}
+#station progress{width:100%;accent-color:#70ebd6;height:8px;margin:3px 0 12px}
+#newJob{display:grid;gap:7px}
+#station label{font:11px var(--mono);color:#9eafc6}
+#station #assign,#station #redirect{width:100%;background:#83ecd9;color:#0b1528;font-weight:600}
+#station #hint{color:#95dce5;margin-bottom:0}
+#outputs{overflow-wrap:anywhere;white-space:pre-line}
+#command[aria-pressed=false]{border-color:#528d92;color:#91efdd}
+@media(max-width:850px){header .tech{display:none}header b{font-size:16px;padding-left:9px}nav button svg{display:none}}
+@media(max-width:770px){nav{display:grid;grid-template-columns:1fr 1fr}.command nav{display:flex}.command #view{height:430px}#console{height:auto;grid-row:3}.command footer{grid-row:4}#commandBar{flex-basis:100%}}

@@ -1,3 +1,4 @@
+import {consolePanel} from './console.mjs';
 import {lanes} from './flow.mjs';
 import {transport} from '../hardware/synapse.ts';
 import {Timeline,readTrace,format,inks,kinds,upper,makeSynapse,bytes} from './model.mjs';
@@ -17,7 +18,28 @@ async function boot(){
   let last=performance.now(),cursor=-1,motion=.6,live=null,follow=false,needsDraw=true,lastPaint=-1;
   let still=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const renderLanes=lanes($('lanes'),id=>select(id===focus?'':id));
-  const draw=stage($('space'),engine,agent=>select(agent===focus?'':agent));
+  let panel=null,command=false,previous;
+  const draw=stage($('space'),engine,agent=>command?panel.pick(agent):select(agent===focus?'':agent));
+  $('command').onclick=()=>{
+    if(live||$('connect').disabled)return say('Disconnect live input first to analyse the captured trace.');
+    if(!command){
+      previous={title:$('name').textContent,label:$('mode').textContent,playing};
+      if(panel?.source!==timeline)panel=consolePanel(timeline,engine,previous.title,save,say);
+      panel.resume();pause(true);
+      str('mode','LOCAL WORKERS');str('name','Synapse Command');
+    }else{
+      str('mode',previous.label);str('name',previous.title);pause(!previous.playing);
+    }
+    command=!command;
+    document.body.classList.toggle('command',command);
+    $('command').setAttribute('aria-pressed',String(command));
+    str('command',command?'Back to trace':'Command');
+    $('toast').hidden=true;
+    $('commandBar').hidden=!command;
+    $('console').hidden=!command;
+    document.querySelector('main > aside').hidden=command;
+    needsDraw=true;
+  };
   const duration=()=>{
     let end=timeline.end+3000;
     for(const node of timeline.agents.values()){
@@ -73,6 +95,7 @@ async function boot(){
   $('pick').onchange=e=>select(e.target.value);
   document.addEventListener('keydown',e=>{
     if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]'))return;
+    if(command){if(e.key==='Escape')panel.cancel();return}
     if(e.key==='Escape'&&document.body.classList.contains('expanded'))return $('full').click();
     if(e.target.closest('input,button,select,textarea'))return;
     if(e.code==='Space'){e.preventDefault();toggle()}
@@ -83,16 +106,18 @@ async function boot(){
     $('connect').lastElementChild.textContent='Live input';$('speed').disabled=false;
   }
   function load(log,title,label,start=0){
-    disconnect();timeline=log;mode=label;select();seek(start);pause(false);
+    panel=null;disconnect();timeline=log;mode=label;select();seek(start);pause(false);
     str('name',title);str('mode',label.toUpperCase());redraw();
   }
   $('save').onclick=()=>timeline.rows.length?save(timeline.serialize(),'Synapse.jsonl'):say('Waiting for events');
   $('open').onclick=()=>$('file').click();
   async function file(f){
     if(!f)return;
+    if(command)return say('Return to the trace before loading a file.');
     try{
       if(f.size>bytes)throw Error('File exceeds 8 MiB');
       const text=await f.text();
+      if(command)return;
       if(/\.mleko$/i.test(f.name)){openEditor(text);return}
       load(readTrace(text),f.name.replace(/\.(ndjson|jsonl)$/i,''),'Recorded trace');
     }catch(e){say(e.message)}
@@ -212,6 +237,15 @@ async function boot(){
   }
   function tick(now){
     const delta=Math.max(0,now-last);last=now;
+    if(command){
+      if(needsDraw){panel.invalidate();needsDraw=false;lastPaint=-1}
+      if(lastPaint<0||now-lastPaint>=30){
+        try{panel.frame(now,draw,plan,.4+motion,still,cue)}
+        catch(e){$('command').click();say(e.message)}
+        lastPaint=now;
+      }
+      requestAnimationFrame(tick);return;
+    }
     if(playing){
       clock+=delta*(live?1:parseFloat($('speed').value));
       if(clock>=duration()){
@@ -231,6 +265,8 @@ async function boot(){
     requestAnimationFrame(tick);
   }
   new ResizeObserver(()=>needsDraw=true).observe($('view'));
-  redraw();requestAnimationFrame(tick);
+  redraw();
+  if(location.hash==='#command')$('command').click();
+  requestAnimationFrame(tick);
 }
 boot().catch(e=>{say(e.message);console.error(e)});

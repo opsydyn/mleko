@@ -149,6 +149,10 @@ export function stage(canvas,engine,choose){
     }
     for(const n of points){
       orb(n,t,drive);
+      if(n.status){
+        c.beginPath();c.arc(n.x,n.y,n.r*1.35,-tau/4,-tau/4+tau*n.progress);
+        line('#87f1d8',1,3);
+      }
       if(n.impact&&!n.waiting){
         c.beginPath();c.arc(n.x,n.y,n.r*1.52,0,tau);line('#ff937c',.85,1.5);
       }
@@ -157,7 +161,7 @@ export function stage(canvas,engine,choose){
     for(const n of points){
       if(nodes.length>9&&!n.chosen)continue;
       c.font=(w<570?'11':'13')+'px system-ui';c.textBaseline='middle';
-      const text=n.agent.length>17?n.agent.slice(0,15)+'…':n.agent;
+      const text=(n.agent.length>17?n.agent.slice(0,15)+'…':n.agent)+(n.status?' · '+n.status:'');
       const len=c.measureText(text).width+29;
       const x=max(6,min(w-len-6,n.x-len/2)),y=min(h-17,n.y+n.r*1.35+15);
       n.box=[x,y,len];

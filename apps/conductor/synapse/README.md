@@ -69,4 +69,19 @@ Send explicit dependencies through the native JSONL stream. In this example both
 - Blood/WASM ranks agents by how many other agents depend on them directly or indirectly at the playhead. The largest count wins, with ties going to the earliest spawn. The ring marks a root blocker. Click the bottleneck to inspect it, or select a waiting agent and follow its dependency one hop at a time.
 - In the demo at 10.6 seconds, Scribe needs Verifier and Verifier needs Builder. The first handoff at 15.8 seconds releases Verifier. Rewind to restore both waits.
 
-Optional typed routes `on agent.wait : Pulse` and `on agent.handoff : Pulse` customise the visuals and sound. Older seven-route scores inherit the context and result pulses respectively. The single-turn Codex adapter does not invent dependencies. Synapse visualises reported relationships and never starts, cancels or redirects jobs.
+Optional typed routes `on agent.wait : Pulse` and `on agent.handoff : Pulse` customise the visuals and sound. Older seven-route scores inherit the context and result pulses respectively. The single-turn Codex adapter does not invent dependencies. Trace mode visualises reported relationships. Command mode controls a separate local pool.
+
+## Synapse Command
+
+Choose **Command** in the header or open the player with `#command`. This creates six cooperative local workers in the browser. They process the full current trace, including events beyond the playhead. Disconnect a live stream first to capture it. Recorded events never issue commands. The source stays unchanged.
+
+1. The session opens with Builder paused during a dependency audit. Verifier needs Builder's report and Scribe needs Verifier's review. **Resume & prioritise Builder** increases the work processed per scheduling interval. Each review starts only after its input is delivered.
+2. Select an idle node on the canvas or use its named button. Choose a job and press **Assign**. To add a dependency, choose **Review a report** and select a worker with unfinished work.
+3. **Pause agent** stops that worker between processing batches. Resume continues from the same cursor. Other agents keep working.
+4. Choose **Redirect task**, then click an idle, unpaused destination. The cursor, partial results, priority and dependent reviews follow the task. The source agent retains its own pause state. Escape cancels destination selection.
+5. **Export JSON** saves finished reports. **Save log** saves a JSONL activity trace for visual replay. The log may contain source agent names in report summaries. Replaying a log does not restore workers.
+6. **Back to trace** freezes the local pool. Open Command again to resume. Export before loading another trace or closing the page, which discards the session.
+
+The workload profile counts events per source agent. Error review counts reported errors. Dependency audit uses the Blood/WASM dependency graph at each event timestamp, weighting elapsed milliseconds by the number of direct and indirect dependents. Scores overlap along chains and should not be summed as wall time. A review consumes a finished report and computes its total and leading contributor.
+
+The scheduler runs on the browser thread in cooperative batches, so background tab throttling can slow it down. It accepts only the built-in report operations. There is no shell, external model invocation or control channel to Codex or a remote agent. The existing bridge stays read-only.
