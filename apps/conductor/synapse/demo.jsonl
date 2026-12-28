@@ -10,28 +10,33 @@
 {"at":6030,"agent":"Verifier","type":"tool","summary":"Inspect snapshots"}
 {"at":6700,"agent":"Scout","type":"result","summary":"12 packages found"}
 {"at":7600,"agent":"Scribe","type":"context","summary":"Loaded change log","load":0.62}
+{"at":7800,"agent":"Scribe","type":"wait","target":"Verifier","summary":"Await test report"}
 {"at":8100,"agent":"Builder","type":"tool","summary":"Compile sources","load":0.46}
+{"at":8450,"agent":"Verifier","type":"wait","target":"Builder","summary":"Await compiled bundle"}
 {"at":9210,"agent":"Architect","type":"result","summary":"Build order resolved"}
+{"at":9860,"agent":"Architect","type":"handoff","target":"Builder","summary":"Send dependency map"}
 {"at":10100,"agent":"Conductor","type":"think","summary":"Coordinating build","load":0.43}
 {"at":11400,"agent":"Scout","type":"tool","summary":"Read lockfile"}
-{"at":12300,"agent":"Verifier","type":"result","summary":"Baseline restored","load":0.31}
-{"at":13500,"agent":"Scribe","type":"think","summary":"Summarising changes"}
 {"at":14800,"agent":"Architect","type":"context","summary":"Dependency map ready","load":0.73}
+{"at":15800,"agent":"Builder","type":"handoff","target":"Verifier","summary":"Deliver first bundle"}
 {"at":16000,"agent":"Builder","type":"result","summary":"Bundle created"}
 {"at":17100,"agent":"Verifier","type":"tool","summary":"Compare artifacts","load":0.5}
 {"at":18300,"agent":"Scout","type":"result","summary":"All versions pinned"}
 {"at":19800,"agent":"Verifier","type":"error","summary":"Snapshot mismatch"}
+{"at":20400,"agent":"Verifier","type":"wait","target":"Builder","summary":"Await corrected bundle"}
+{"at":21000,"agent":"Scribe","type":"wait","target":"Verifier","summary":"Await final checks"}
 {"at":21500,"agent":"Conductor","type":"context","summary":"Recovery plan loaded","load":0.71}
 {"at":22400,"agent":"Architect","type":"think","summary":"Planning retry"}
+{"at":23000,"agent":"Architect","type":"handoff","target":"Builder","summary":"Send recovery plan"}
 {"at":23900,"agent":"Builder","type":"tool","summary":"Rebuild with pinned fonts"}
-{"at":25000,"agent":"Scribe","type":"tool","summary":"Update draft"}
 {"at":26100,"agent":"Conductor","type":"think","summary":"Coordinating retry"}
 {"at":27300,"agent":"Scout","type":"complete","summary":"Discovery complete"}
 {"at":28400,"agent":"Builder","type":"result","summary":"New bundle ready"}
+{"at":28600,"agent":"Builder","type":"handoff","target":"Verifier","summary":"Deliver corrected bundle"}
 {"at":29200,"agent":"Verifier","type":"tool","summary":"Rerun comparison"}
 {"at":30500,"agent":"Architect","type":"complete","summary":"Plan delivered"}
-{"at":32000,"agent":"Scribe","type":"result","summary":"Notes ready"}
 {"at":33500,"agent":"Verifier","type":"result","summary":"Snapshots match"}
+{"at":34000,"agent":"Verifier","type":"handoff","target":"Scribe","summary":"Share test report"}
 {"at":34800,"agent":"Builder","type":"complete","summary":"Build verified"}
 {"at":36300,"agent":"Verifier","type":"complete","summary":"Checks passed"}
 {"at":37800,"agent":"Scribe","type":"complete","summary":"Draft delivered"}

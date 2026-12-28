@@ -13,6 +13,8 @@ fn syn_index(mut p: Parser, domain: u32) -> u64 fails { Problem } {
         if token == "context" { return 4 }
         if token == "error" { return 5 }
         if token == "complete" { return 6 }
+        if token == "wait" { return 7 }
+        if token == "handoff" { return 8 }
         fail Problem { at, message: "Unknown AgentStream event" }
     }
     if domain == 1 {
@@ -54,7 +56,7 @@ fn syn_parse(source: [u8], mut plan: [f64]) fails { Problem } {
     p.expect("events")?
     p.expect("(")?
     p.expect(")")?
-    let seen: [bool; 7] = [false; 7]
+    let seen: [bool; 9] = [false; 9]
     let count = 0u64
     while p.take("on")? {
         p.expect(name)?
@@ -63,7 +65,7 @@ fn syn_parse(source: [u8], mut plan: [f64]) fails { Problem } {
         let event = syn_index(mut p, 0)?
         if seen[event] { fail Problem { at, message: "Duplicate event route" } }
         seen[event] = true
-        count += 1
+        if event < 7 { count += 1 }
         let i = event * 5
         p.expect(":")?
         p.expect("Pulse")?
@@ -83,12 +85,17 @@ fn syn_parse(source: [u8], mut plan: [f64]) fails { Problem } {
     }
     p.expect("}")?
     if p.at != p.code.len() { fail Problem { at: p.at, message: "Unexpected trailing token" } }
-    if count != 7 { fail Problem { at: p.at, message: "Route all seven AgentStream events" } }
+    // Previous scores inherit context and result envelopes.
+    for j in 0u64..5 {
+        if !seen[7] { plan[35+j] = plan[20+j] }
+        if !seen[8] { plan[40+j] = plan[15+j] }
+    }
+    if count != 7 { fail Problem { at: p.at, message: "Route all seven base events" } }
 }
 
 @export("mleko_synapse_compile")
 pub fn syn_compile(source: [u8], mut plan: [f64], mut text: [u8]) -> u32 {
-    if plan.len() < 35 || text.len() < 100 { return 1 }
+    if plan.len() < 45 || text.len() < 100 { return 1 }
     syn_parse(source, mut plan) catch {
         Problem { at, message } => {
             copy_text(message, mut text)
@@ -119,5 +126,26 @@ pub fn syn_pose(kind: u32, strength: f64, duration: f64, age: f64, load: f64, mu
     out[2] = bend
     out[3] = size
     out[4] = 1.0+load*0.7
+    1
+}
+
+// One-based prerequisite indices, zero means runnable. Count distinct
+// downstream agents held by each dependency, including indirect waits.
+@export("mleko_synapse_impact")
+pub fn syn_impact(edges: [u32], mut impact: [u32]) -> u32 {
+    let n = edges.len()
+    if n > 32 || impact.len() < n { return 0 }
+    for i in 0u64..n { impact[i] = 0 }
+    for i in 0u64..n {
+        let next = edges[i]
+        let depth = 0u64
+        while next != 0 {
+            let j = next.to_u64()-1
+            if j >= n || depth >= n { return 0 }
+            impact[j] += 1
+            next = edges[j]
+            depth += 1
+        }
+    }
     1
 }

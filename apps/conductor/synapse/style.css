@@ -79,3 +79,17 @@ textarea{width:100%;height:42vh;white-space:pre}
  .transport>div{height:29px;width:29px}#play,#drive{height:39px;width:39px}.sound button{min-width:auto;padding:8px}.sound select{font-size:12px}
  aside{grid-row:4;height:490px;padding:16px}.expanded #space{height:100%;top:0}.actions button{font-size:12px;padding:8px}
 }
+aside{grid-template-rows:auto auto auto auto minmax(0,1fr);gap:12px}
+aside>*{min-width:0}
+#flow{display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}
+#lanes{max-height:min(22vh,170px);overflow:auto;scrollbar-width:thin}
+#flow #lanes button,#flow #blocker{width:100%;font-size:12px;padding:4px 6px;min-height:25px;border:0;border-radius:4px}
+#flow #lanes button{display:grid;grid-template-columns:29% minmax(0,1fr) 31%;text-align:left}
+#lanes span,#lanes b,#blocker{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lanes span{text-align:right;font:11px var(--mono)}
+#lanes canvas{width:100%;height:13px;background:#162034}
+#flow #blocker{display:block;color:#ffab93;background:#2c1c26;padding:7px;text-align:left}
+#flow #blocker:hover{background:#452839}
+#feed .event{border:none;border-top:1px solid var(--border);border-radius:0;padding:12px 4px;grid-template-columns:auto minmax(0,1fr) auto}
+@media(max-height:700px) and (min-width:771px){#lanes{max-height:85px}aside{padding-top:10px;gap:8px}}
+@media(max-width:770px){aside{height:640px}#lanes{max-height:160px}.legend{bottom:6px}}

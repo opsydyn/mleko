@@ -9,4 +9,6 @@ score "Synapse" {
   on agent.context  : Pulse = swell(violet, 0.75, 2800ms, 310Hz)
   on agent.error    : Pulse = fracture(ember, 1, 3600ms, 120Hz)
   on agent.complete : Pulse = converge(gold, 1, 2700ms, 820Hz)
+  on agent.wait     : Pulse = swell(gold, 0.6, 2200ms, 180Hz)
+  on agent.handoff  : Pulse = send(mint, 1, 2000ms, 740Hz)
 }

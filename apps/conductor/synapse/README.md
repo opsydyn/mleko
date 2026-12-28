@@ -52,3 +52,21 @@ Start from [Synapse.mleko](Synapse.mleko). This standalone dialect accepts one n
 ## Develop in the repository
 
 From apps/conductor with Node 24+, run `npm run setup` once and `npm run synapse:build` to type-check the Effect Knobs controls and bundle the HTML. The checked WASM includes the Conductor lexer and Synapse compiler and motion exports. To rebuild it first, run `npm run synapse:engine` with Blood 0.0.19 on PATH. The browser host draws the projected curves with Canvas 2D. Run `npm run synapse:test` after building with Python Playwright and Chromium installed. The kit includes a ready-to-play bundle and stream scripts. The repository contains the full build inputs.
+
+## Follow collaboration
+
+Each agent represents a single workstream. In Activity, the coloured lanes share a time axis from zero to the latest displayed update. Thin segments show waiting. Click any lane to inspect the agent. Active counts open agents without a reported wait, including agents recovering from an error. It does not measure CPU use.
+
+Send explicit dependencies through the native JSONL stream. In this example both agents must already be spawned.
+
+```jsonl
+{"at":8450,"agent":"Verifier","type":"wait","target":"Builder","summary":"Await bundle"}
+{"at":15800,"agent":"Builder","type":"handoff","target":"Verifier","summary":"Deliver bundle"}
+```
+
+- A dashed arrow points from the waiting agent to its prerequisite. Each agent can wait for one active agent at a time. A new wait replaces the old one. Self-links, cycles and missing or completed targets are rejected.
+- A solid arrow shows a handoff from sender to recipient. It releases the recipient if it was waiting on that sender. Completing a prerequisite releases all its direct waiters. An agent's own next non-context event also ends its wait. Context updates preserve the wait.
+- Blood/WASM ranks agents by how many other agents depend on them directly or indirectly at the playhead. The largest count wins, with ties going to the earliest spawn. The ring marks a root blocker. Click the bottleneck to inspect it, or select a waiting agent and follow its dependency one hop at a time.
+- In the demo at 10.6 seconds, Scribe needs Verifier and Verifier needs Builder. The first handoff at 15.8 seconds releases Verifier. Rewind to restore both waits.
+
+Optional typed routes `on agent.wait : Pulse` and `on agent.handoff : Pulse` customise the visuals and sound. Older seven-route scores inherit the context and result pulses respectively. The single-turn Codex adapter does not invent dependencies. Synapse visualises reported relationships and never starts, cancels or redirects jobs.

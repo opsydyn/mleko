@@ -61,3 +61,41 @@ test('Synapse Codex adapter discards content and emits one public turn',()=>{
   assert.deepEqual(log.rows.map(r=>r.type),['spawn','think','tool','error','complete']);
   assert.ok(!log.serialize().includes('secret'));
 });
+test('Synapse keeps pre-orchestration scores and rejects duplicate collaboration routes',()=>{
+  const legacy=engine.compile(score.replace(/^.*agent\.(wait|handoff).*$/gm,''));
+  assert.deepEqual(legacy.wait,plan.context);
+  assert.deepEqual(legacy.handoff,plan.result);
+  assert.throws(()=>engine.compile(score.replace('agent.wait','agent.handoff')),/Duplicate/);
+});
+test('Synapse WASM counts indirect waits across handoffs, rewinds and replay',()=>{
+  const log=readTrace(String(read('demo.jsonl')));
+  for(const trace of [log,readTrace(log.serialize())]){
+    for(const [at,n] of [[10600,2],[15800,1],[22400,2],[28600,1],[34000,0],[10600,2]]){
+      const nodes=trace.snapshot(at),flow=engine.analyse(nodes);
+      assert.equal(flow.blocked,n);
+      assert.equal(flow.running+flow.blocked,nodes.filter(r=>r.type!=='complete').length);
+      assert.equal(flow.bottleneck?.agent,n===2?'Builder':n===1?'Verifier':undefined);
+      assert.equal(flow.bottleneck?.impact??0,n);
+    }
+  }
+});
+test('Synapse rejects invalid edges atomically and releases matching waits only',()=>{
+  const l=new Timeline();
+  const add=(agent,type,target)=>l.add({agent,type,target,at:l.rows.length,...(type==='context'?{load:.6}:{})});
+  add('a','spawn');
+  for(const agent of ['b','c'])l.add({agent,type:'spawn',parent:'a',at:1});
+  add('a','wait','b');add('b','wait','c');add('a','context');
+  for(const target of ['a','b','c','unknown'])assert.throws(()=>add('c','wait',target));
+  assert.throws(()=>add('a','handoff','a'));
+  assert.throws(()=>add('a','think','b'));
+  assert.equal(l.rows.length,6);
+  add('c','handoff','a');
+  assert.equal(engine.analyse(l.snapshot(l.end)).blocked,2);
+  add('c','complete');
+  assert.equal(engine.analyse(l.snapshot(l.end)).blocked,1);
+  assert.throws(()=>add('a','wait','c'));
+  add('a','think');
+  assert.equal(engine.analyse(l.snapshot(l.end)).blocked,0);
+  assert.equal(l.snapshot(5)[0].waitMs,2);
+  assert.throws(()=>engine.analyse([{agent:'a',waiting:'b'},{agent:'b',waiting:'a'}]));
+});

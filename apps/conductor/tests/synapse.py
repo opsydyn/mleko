@@ -44,6 +44,13 @@ try:
         status('position','PAUSED')
         page.mouse.move(1,1)
         page.screenshot(path=root/'dist/Synapse.png')
+        status('blocker','Builder holds 2')
+        click('#blocker')
+        wait('document.querySelector("#pick").value==="Builder"')
+        click('#lanes button:last-child')
+        status('blocker','Waiting on Verifier')
+        click('#blocker')
+        wait('document.querySelector("#pick").value==="Verifier"')
         for w,h in [(1280,720),(390,844),(1440,880)]:
             page.set_viewport_size(dict(width=w,height=h))
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
@@ -89,14 +96,18 @@ try:
         send(agent='Worker',at=800,type='spawn',parent='Root')
         send(agent='Worker',at=1200,type='tool',summary='Checking')
         status('feed','Checking')
+        send(agent='Root',at=1600,type='wait',target='Worker')
+        status('blocker','Worker holds 1')
         click('#play button')
         status('position','BUFFERING')
         send(agent='Worker',at=4200,type='context',load=.56)
+        send(agent='Worker',at=4800,type='handoff',target='Root')
         send(agent='Worker',at=5500,type='complete',summary='Finished')
         page.wait_for_timeout(150)
         assert 'Finished' not in page.inner_text('#feed')
         click('#play button')
         status('feed','Finished')
+        assert page.is_hidden('#blocker')
         page.select_option('#pick','Worker')
         status('metrics','56%')
         click('#connect')
@@ -104,7 +115,8 @@ try:
         with page.expect_download() as download:
             click('#save')
         data=download.value.path().read_bytes()
-        assert len(data.splitlines())==5 and b'hidden' not in data
+        assert len(data.splitlines())==7 and b'hidden' not in data
+        assert json.loads(data.splitlines()[3])['target']=='Worker'
         upload(data)
         status('mode','RECORDED')
         click('#connect')

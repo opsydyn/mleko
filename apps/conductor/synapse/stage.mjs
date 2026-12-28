@@ -102,6 +102,24 @@ export function stage(canvas,engine,choose){
       c.beginPath();c.moveTo(x+d*cos(a),y+d*sin(a));c.lineTo(x+d*1.35*cos(a+.05),y+d*1.35*sin(a+.05));line(color,energy);
     }
   }
+  function arrow(a,b,color,phase,wait){
+    const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+    if(d<a.r+b.r)return;
+    const bend=min(d*.25,unit*92);
+    const pos=s=>[a.x+dx*s-dy/d*bend*4*s*(1-s),a.y+dy*s+dx/d*bend*4*s*(1-s)];
+    c.save();
+    if(wait)c.setLineDash([4,6]);
+    c.beginPath();
+    for(let i=0;i<=60;i++)c.lineTo(...pos(i/60));
+    line(color,.73,1.5);
+    c.setLineDash([]);
+    const [x,y]=pos(.5),[u,v]=pos(.51);
+    c.translate(x,y);c.rotate(Math.atan2(v-y,u-x));
+    c.beginPath();c.moveTo(-6,-5);c.lineTo(1,0);c.lineTo(-6,5);line(color,1,2);
+    c.restore();
+    const [px,py]=pos(phase);
+    haze(px,py,15,color,.75);dot(px,py,2.5,color);
+  }
   function draw(nodes,plan,at,drive,focus,still){
     fit(); if(!w||!h)return;
     const t=still?0:at*.001;
@@ -113,15 +131,28 @@ export function stage(canvas,engine,choose){
       dot(x,y,i%17?.55:1,'#93c4e6',.16+.13*sin(i+t*.48));
     }
     points=nodes.map(n=>{
-      const [a,b]=point(n.index),route=plan[n.type];
-      const pose=engine.pose(route,still?route.ms:n.age,n.load);
+      const [a,b]=point(n.index);
+      const route=n.waiting?plan.wait:n.type==='wait'?plan.handoff:plan[n.type];
+      const pose=engine.pose(route,still||(!n.waiting&&n.type==='wait')?route.ms:n.waiting?n.waitMs:n.age,n.load);
       const r=unit*(n.index===0?102:37+6*sin(13*n.index))*pose.scale*(nodes.length>9?.72:1);
       return {...n,...pose,mode:route.mode,color:route.color,chosen:n.agent===focus,r,
         x:w*a+unit*7*sin(.39*t+n.index),y:h*b+unit*8*cos(.51*t+n.index*2)};
     });
     const map=new Map(points.map(n=>[n.agent,n]));
     for(const n of points)if(n.parent)link(map.get(n.parent),n,t,drive);
-    for(const n of points)orb(n,t,drive);
+    for(const n of points){
+      if(n.waiting)arrow(n,map.get(n.waiting),plan.wait.color,still?.5:(n.waitMs/plan.wait.ms)%1,true);
+      if(n.transfer&&at-n.transfer.at<plan.handoff.ms){
+        const pose=engine.pose(plan.handoff,at-n.transfer.at,n.load);
+        arrow(n,map.get(n.transfer.target),plan.handoff.color,still?.5:pose.flow,false);
+      }
+    }
+    for(const n of points){
+      orb(n,t,drive);
+      if(n.impact&&!n.waiting){
+        c.beginPath();c.arc(n.x,n.y,n.r*1.52,0,tau);line('#ff937c',.85,1.5);
+      }
+    }
     c.globalCompositeOperation='source-over';
     for(const n of points){
       if(nodes.length>9&&!n.chosen)continue;

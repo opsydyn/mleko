@@ -1,8 +1,9 @@
+import {lanes} from './flow.mjs';
 import {transport} from '../hardware/synapse.ts';
 import {Timeline,readTrace,format,inks,kinds,upper,makeSynapse,bytes} from './model.mjs';
 import {stage} from './stage.mjs';
 const $=id=>document.getElementById(id);
-const labels=['Spawn','Think','Tool','Result','Context','Error','Done'];
+const labels=['Spawn','Think','Tool','Result','Context','Error','Done','Wait','Handoff'];
 const str=(id,t)=>{$(id).textContent=t};
 let timeout;
 function say(msg){str('toast',msg);$('toast').hidden=false;clearTimeout(timeout);timeout=setTimeout(()=>$('toast').hidden=true,4200)}
@@ -15,6 +16,7 @@ async function boot(){
   let source=SCORE,plan=engine.compile(source),timeline=readTrace(DEMO),clock=10600,playing=true,focus='',mode='Demo trace';
   let last=performance.now(),cursor=-1,motion=.6,live=null,follow=false,needsDraw=true,lastPaint=-1;
   let still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const renderLanes=lanes($('lanes'),id=>select(id===focus?'':id));
   const draw=stage($('space'),engine,agent=>select(agent===focus?'':agent));
   const duration=()=>{
     let end=timeline.end+3000;
@@ -147,12 +149,20 @@ async function boot(){
     }));
     needsDraw=true;
   }
-  function activity(nodes,count){
-    const active=nodes.filter(n=>n.type!=='complete').length;
+  function activity(nodes,count,{running,blocked,bottleneck}){
+
     const picked=nodes.find(n=>n.agent===focus);
     if(!picked)focus='';
+    renderLanes(timeline,nodes,plan,focus,clock);
+    const blocker=$('blocker');
+    blocker.hidden=!bottleneck;
+    if(bottleneck){
+      const id=picked?.waiting??bottleneck.agent;
+      blocker.textContent=picked?.waiting?'Waiting on '+id+' · inspect →':'Bottleneck · '+id+' holds '+bottleneck.impact+' →';
+      blocker.onclick=()=>select(id);
+    }
     const data=picked?[[picked.count,'Events'],[picked.measured?Math.round(picked.load*100)+'%':'—','Context'],[nodes.filter(n=>n.parent===focus).length,'Children']]:
-      [[nodes.length,'Agents'],[active,'Active'],[count,'Events']];
+      [[nodes.length,'Agents'],[running,'Active'],[blocked,'Waiting']];
     $('metrics').replaceChildren(...data.map(([n,s])=>{
       const d=document.createElement('div'),b=document.createElement('b'),m=document.createElement('small');
       b.textContent=n;m.textContent=s;d.className='metric';d.append(b,m);return d;
@@ -165,7 +175,7 @@ async function boot(){
       const button=document.createElement('button'),b=document.createElement('b'),detail=document.createElement('small'),time=document.createElement('time'),type=document.createElement('em');
       button.className='event';button.style.setProperty('--tone',plan[r.type].color);
       b.textContent=r.agent;type.textContent=labels[kinds.indexOf(r.type)];b.append(type);
-      detail.textContent=r.summary||labels[kinds.indexOf(r.type)];time.textContent=format(r.at);
+      detail.textContent=(r.target?'→ '+r.target+' · ':'')+(r.summary||labels[kinds.indexOf(r.type)]);time.textContent=format(r.at);
       button.append(document.createElement('i'),b,time,detail);
       button.title='Seek to '+r.at+' ms · '+r.summary;
       button.onclick=()=>{pause(true);seek(r.at);select(r.agent)};
@@ -213,7 +223,8 @@ async function boot(){
     if(changed&&playing&&cursor>=0&&n>cursor)cue(timeline.rows[n-1]);
     if(changed||needsDraw||(playing&&now-lastPaint>=(still?100:30))){
       const nodes=timeline.snapshot(clock);
-      if(changed){cursor=n;activity(nodes,n)}
+      const flow=engine.analyse(nodes);
+      if(changed||needsDraw){cursor=n;activity(nodes,n,flow)}
       if(!still||changed||needsDraw)draw(nodes,plan,clock,.4+motion,focus,still);
       timelinePaint();needsDraw=false;lastPaint=now;
     }
