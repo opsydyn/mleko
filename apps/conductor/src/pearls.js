@@ -106,21 +106,21 @@ function selectPearls(enabled) {
   });
   invalidate();
 }
-function stopPearl(voice) {
-  const at = actx.currentTime;
+function stopPearl(voice, when = null) {
+  const at = when === null ? actx.currentTime : Math.max(actx.currentTime, when - 0.016);
   voice.amp.gain.cancelScheduledValues(at);
   voice.amp.gain.setTargetAtTime(0, at, 0.003);
   voice.node.stop(at + 0.016);
   speaking = speaking.filter((s) => s !== voice);
 }
-async function playPearl(k) {
+async function playPearl(k, scheduled = null, pressure = 1) {
   if (!pearlMode() || !Number.isInteger(k) || k < 0 || k > 8) return;
   const revision = pearlRevision,
     ticket = loadId,
     buffer = phrase,
     point = pearlSource.points[k];
   try {
-    await boot();
+    if (scheduled === null) await boot();
     if (ticket !== loadId || revision !== pearlRevision || !pearlMode() || phrase !== buffer)
       return;
     const rate = buffer.sampleRate;
@@ -129,16 +129,16 @@ async function playPearl(k) {
     const duration = frames / rate;
     const fade = min(duration / 2, (patch.weave?.fade ?? patch.analysis?.fade ?? 5) / 1000);
     // Keep distinct notes polyphonic and retrigger a repeated key cleanly.
-    for (const v of speaking.filter((s) => s.pearl === k + 1)) stopPearl(v);
+    for (const v of speaking.filter((s) => s.pearl === k + 1)) stopPearl(v, scheduled);
     const previous = speaking.filter((s) => s.pearl);
     if (previous.length >= 4 || speaking.length >= 32) {
       if (!previous.length) return;
-      stopPearl(previous[0]);
+      stopPearl(previous[0], scheduled);
     }
     const node = actx.createBufferSource(),
       amp = actx.createGain();
-    const when = actx.currentTime + 0.005,
-      gain = playing ? 0.76 : 1;
+    const when = scheduled ?? actx.currentTime + 0.005,
+      gain = pressure * (playing ? 0.76 : 1);
     node.buffer = buffer;
     if (fade > 0) {
       amp.gain.setValueAtTime(0, when);
@@ -147,7 +147,7 @@ async function playPearl(k) {
       amp.gain.linearRampToValueAtTime(0, when + duration);
     } else amp.gain.value = gain;
     node.connect(amp).connect(master);
-    const voice = { node, amp, auto: false, pearl: k + 1 };
+    const voice = { node, amp, when, auto: scheduled !== null, pearl: k + 1 };
     node.onended = () => {
       node.disconnect();
       amp.disconnect();
@@ -156,7 +156,7 @@ async function playPearl(k) {
     };
     node.start(when, first / rate, duration);
     speaking.push(voice);
-    triggerPearl(k + 1, when);
+    if (scheduled === null) triggerPearl(k + 1, when);
     invalidate();
   } catch (error) {
     if (stageActive && revision === pearlRevision) failed();
@@ -164,7 +164,7 @@ async function playPearl(k) {
 }
 function updatePearls(modulation, t) {
   if (!pearlMode()) return;
-  const active = speaking.findLast((s) => s.pearl);
+  const active = speaking.findLast((s) => s.pearl && s.when <= actx.currentTime);
   const pulse = min(1, max(0, modulation?.pulse || 0));
   const key = active?.pearl || (pulse > 0.01 ? modulation.key : 0);
   pearlPulse = active ? 1 : pulse;

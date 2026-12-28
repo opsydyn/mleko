@@ -11,6 +11,7 @@ uniform vec4 travel;  // morph, morph envelope, swarm flight, abstraction
 uniform vec4 design;  // population, spread, twist, folds
 uniform float total,pan,direction;
 uniform float layerScale;
+uniform vec2 voiceOffset;
 const highp int pass=FLOW_PASS;
 out vec4 light;
 out vec2 uv;
@@ -195,5 +196,5 @@ void main(){
   }
   float depth=max(.72,4.92-p.z);
   gl_Position=vec4(p.x*4.02*min(1.,aspect)/aspect,p.y*4.02*min(1.,aspect),depth*1.012-.46,depth);
-  gl_Position.xy*=layerScale;
+  gl_Position.xy=gl_Position.xy*layerScale+voiceOffset*gl_Position.w;
 }

@@ -1,7 +1,7 @@
 // The visual editor edits the original .mleko text, never the linked score.
 // Offsets are UTF-16 for textarea selection. Blood checks the resulting program,
 // including the surface and actor types which may live in other files.
-export function createMotionSource(text, surface = 'ring') {
+export function createMotionSource(text, surface = 'ring', voiceName = null) {
   function check(condition, message) {
     if (!condition) throw Error(message);
   }
@@ -27,22 +27,30 @@ export function createMotionSource(text, surface = 'ring') {
   check(word(0) === 'score' && word(2) === '{', 'Expected an entry score');
   let depth = 1,
     block,
-    finish;
+    finish,
+    dynamicsSpan,
+    dynamics;
+  const voice = voiceName != null;
   for (let i = 3; i < tokens.length; i++) {
     check(depth > 0, 'Unexpected text after score');
     if (word(i) === '{') depth++;
     else if (word(i) === '}') depth--;
     else if (
       depth === 1 &&
-      word(i) === 'motion' &&
       word(i + 1) === '(' &&
-      word(i + 4) === '{'
+      (voice
+        ? word(i) === 'voice' && word(i + 2) === voiceName
+        : word(i) === 'motion' && word(i + 4) === '{')
     ) {
-      check(!block, 'Only one motion block is allowed');
+      check(
+        !block,
+        voice ? 'Duplicate voice ' + voiceName : 'Only one motion block is allowed'
+      );
       block = i;
     }
   }
   check(depth === 0, 'Unclosed score or motion block');
+  check(!voice || block, 'Unknown voice ' + voiceName);
 
   const rows = [],
     slots = [],
@@ -83,7 +91,17 @@ export function createMotionSource(text, surface = 'ring') {
     time: [0, 86400],
     occurrence: [1, 1024, true],
     offset: [-1024, 1024],
+    inertia: [0, 1],
+    damping: [0, 1],
+    spring: [0, 1],
   };
+  const defaults = { inertia: 0.75, damping: 0.5, spring: 0.4 };
+  const controls = Object.keys(defaults);
+  const dynamicsSlots = {};
+  function coefficient(key, value) {
+    bounded(key, value);
+    return Math.round(value * 1000) / 1000;
+  }
   function name(value) {
     check(
       typeof value === 'string' && /^[A-Za-z_]\w{0,79}$/.test(value),
@@ -145,9 +163,30 @@ export function createMotionSource(text, surface = 'ring') {
       if (limits[key][2]) check(!value.includes('.'), key + ' must be a whole number');
       return Number(value);
     }
-    surface = name(word(i++));
+    if (voice) {
+      // The ensemble header is validated by the score compiler. Its parameters
+      // belong to the voice, so motion edits leave this entire span untouched.
+      take(voiceName);
+      while (i < tokens.length && ![')', '{', '}'].includes(word(i))) i++;
+    } else surface = name(word(i++));
     take(')');
     take('{');
+    if (word(i) === 'dynamics') {
+      dynamicsSpan = { start: take('dynamics').start };
+      dynamics = {};
+      take('(');
+      for (const key of controls) {
+        take(key);
+        take(':');
+        dynamicsSlots[key] = tokens[i];
+        dynamics[key] = coefficient(key, number(key));
+        take(',');
+      }
+      take('acceleration');
+      take(':');
+      dynamics.acceleration = take('continuous').word;
+      dynamicsSpan.end = take(')').end;
+    }
     while (word(i) !== '}') {
       check(rows.length < 64, 'At most 64 motion keys');
       const verb = tokens[i++];
@@ -261,7 +300,9 @@ export function createMotionSource(text, surface = 'ring') {
   }
   function remove(index) {
     const row = get(index);
-    const span = rows.length === 1 ? { start: tokens[block].start, end: finish.end } : row;
+    return removeSpan(rows.length === 1 ? span : row);
+  }
+  function removeSpan(span) {
     const margin = pad(span);
     const tail = text.slice(span.end).match(/^[ \t]*(?:\r\n?|\n)/);
     if (margin !== undefined && tail)
@@ -274,6 +315,36 @@ export function createMotionSource(text, surface = 'ring') {
       );
     const gap = margin === undefined && text[span.end] === ' ' ? 1 : 0;
     return text.slice(0, span.start) + comments(span).join('') + text.slice(span.end + gap);
+  }
+  // Keep the dynamics declaration outside the key index. Toggling it must
+  // preserve key selection, comments, line endings and every other track.
+  function setDynamics(patch) {
+    if (patch === null) return dynamicsSpan ? removeSpan(dynamicsSpan) : text;
+    check(block, 'Add a motion key before enabling dynamics');
+    check(typeof patch === 'object' && !Array.isArray(patch), 'Expected dynamics settings');
+    const updated = { ...(dynamics ?? defaults) };
+    for (const key of Object.keys(patch)) {
+      if (key === 'acceleration') check(patch[key] === 'continuous', 'Expected continuous');
+      else {
+        check(controls.includes(key), 'Unexpected dynamics field ' + key);
+        updated[key] = coefficient(key, patch[key]);
+      }
+    }
+    if (dynamicsSpan) {
+      return splice(
+        controls
+          .filter((key) => updated[key] !== dynamics[key])
+          .map((key) => [dynamicsSlots[key], updated[key]])
+      );
+    }
+    const line =
+      'dynamics(' +
+      controls.map((key) => key + ': ' + decimal(updated[key])).join(', ') +
+      ', acceleration: continuous)';
+    const first = rows[0],
+      indent = pad(first);
+    const gap = indent === undefined ? ' ' : eol + indent;
+    return text.slice(0, first.start) + line + gap + text.slice(first.start);
   }
   function update(index, patch) {
     const old = get(index);
@@ -341,6 +412,9 @@ export function createMotionSource(text, surface = 'ring') {
         } else field('momentum');
       }
     }
+    return splice(edits);
+  }
+  function splice(edits) {
     // A replacement may start where an insertion belongs. Apply the longer
     // span first so neither edit consumes text introduced by the other.
     edits.sort(([a], [b]) => b.start - a.start || b.end - a.end);
@@ -352,5 +426,18 @@ export function createMotionSource(text, surface = 'ring') {
     return result;
   }
   const locate = (offset) => rows.findLastIndex((r) => r.start <= offset && offset <= r.end);
-  return { rows, update, insert, remove, locate, targets, surface };
+  const span = block ? { start: tokens[block].start, end: finish.end } : undefined;
+  return {
+    rows,
+    update,
+    insert,
+    remove,
+    locate,
+    targets,
+    surface,
+    span,
+    dynamics,
+    dynamicsSpan,
+    setDynamics,
+  };
 }

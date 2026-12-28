@@ -615,10 +615,10 @@ export function readEntityScore(source, milk = null, catalogue = [], presetAt) {
       else if (w === '}') {
         depth--;
         if (depth === 1) inside = false;
-      } else if (depth === 1 && w === 'motion' && tokens[i + 1]?.value === '(') {
+      } else if (depth === 1 && (w === 'motion' || w === 'voice') && tokens[i + 1]?.value === '(') {
         inside = true;
         if (!timeline.reactions) fail('Motion requires a section choreography', tokens[i]);
-        if (tokens[i + 2]?.value !== surface)
+        if (w === 'motion' && tokens[i + 2]?.value !== surface)
           fail('Use the choreographed surface', tokens[i + 2] ?? tokens[i]);
       } else if (
         inside &&

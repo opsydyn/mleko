@@ -1,3 +1,49 @@
+# Mleko · Dynamics, Ensemble and Takes
+
+[Play Ensemble](dist/Ensemble.html) · [Watch the turn](dist/Ensemble.mp4) · [See the controls](dist/Ensemble-Guide.html) · [Open Dynamics on its own](dist/Dynamics.html) · [Read the language reference](COMPILER.md#continuous-dynamics)
+
+The standalone player runs locally in a WebGL 2 browser. It opens paused and includes a demo recording. The stage can flash. Use **Reduce motion** for a still picture. Local files stay in the browser. The main Mleko app and the original Momentum prototype remain separate.
+
+![Three independent shapes on the same clock](evidence/EnsembleStudio.png)
+
+## First rehearsal
+
+1. Open **Ensemble.html**. On a smaller screen choose **Motion**. On **Lead**, choose key 3, scroll the inspector to **Lead-in** and press **Play**. Turn on **Audio** to follow the recording. The iris redirects the morph at beat 16 and arrives at rest on beat 24. The silent video reaches this redirect three seconds in.
+2. **Dynamics** controls how each morph responds. Drag **Spring** down, then change **Damping**. Play the same turn again. Choose the code icon beside Dynamics to edit its statement directly. **Scene** returns to the corresponding track. The [solo score](Dynamics.mleko) isolates this lead.
+3. Choose **Luna** or **Sol** above the inspector. Each voice has its own keys and blend graph. **Place** edits its home, size and coupling. Try −0.8 on Luna to reverse its pull. Choose **Keys** to return. The plus button adds a fourth voice. Selecting a different voice keeps the same playhead and camera.
+4. Use **Apply project** to hear and see the draft on Stage, then **Save project** to keep the entry and three imports. Reopen the ZIP with **Open score**. [Ensemble project](dist/Ensemble.zip) · [Ensemble source](Ensemble.mleko) · [Solo project](dist/Dynamics.zip)
+
+## Record a portable take
+
+![Portable take with three editable gestures](evidence/TakesStage.png)
+
+Close Scene to return to Stage. Choose **Pearls**, open **Takes** and press **Record**. Play the numbered pads or keys 1–9, then press **Stop** in the take strip. The first tap becomes beat zero. A pressure-sensitive pen can set a different level on each tap. Select a dot to edit its beat, key and level. Remove and Undo work on this performance independently of the score.
+
+**Save** in Takes writes a separate `.take.json` containing beat offsets, pad numbers and pressure. Choose **Open audio** and load a local file the browser can decode. Let the new pearls appear. **Replay** uses the new tempo map and the samples on the current bank. **Open** in Takes imports a gesture file from a previous session. The performance lasts up to 256 beats or 256 taps. Save it before closing the page.
+
+## Build and verification
+
+Run `./build.sh` with Blood 0.0.19 and Node 24. The full source kit includes the Blood engine, browser host, typed scores, packaged players, tests and captures. The [clean build log](evidence/build.log) records the unit suites and parity checks. The [native measurements](evidence/dynamics-reference.json) cover 5,040 turns, 91,840 poses and up to eight actors. The velocity and acceleration checks concern the authored morph. Other inputs and deliberate cuts remain independent.
+
+To repeat just these browser checks with Chromium, Playwright and Pillow installed, run the following in this directory.
+
+```sh
+python3 -B tests/dynamics.py
+python3 -B tests/momentum-vertices.py Dynamics
+python3 -B tests/ensemble.py
+python3 -B tests/takes.py Ensemble >evidence/takes.json
+node tools/ensemble-report.mjs
+python3 -B tests/ensemble-guide.py
+```
+
+[Live clock checks](evidence/dynamics.json) · [WebGL vertices](evidence/dynamics-vertices.json) · [Ensemble edits and ZIP round trip](evidence/ensemble.json) · [Web Audio scheduling](evidence/takes.json) · [Gallery checks](evidence/ensemble-guide.json)
+
+The browser checks used offline, muted Chromium with SwiftShader. The take check loaded a shorter excerpt of the bundled recording, verified destination sample offsets and measured scheduling on the Web Audio clock. The Node suite also tests different tempo maps. Physical audio latency and sustained hardware frame rate remain unmeasured.
+
+Run `python3 -B tools/ensemble-clip.py` with FFmpeg to recreate the silent movie. It steps the actual preview at [24 samples per second](evidence/ensemble-clip.json) for 7.5 seconds. The performance of a live display cannot be inferred from this movie.
+
+The chapters below describe earlier prototypes. Their screenshot guides and browser evidence are preserved from their respective builds.
+
 # Continuum · Momentum
 
 [Open the standalone player](dist/Momentum.html) · [Watch the comparison](dist/Momentum.mp4) · [Browse the screenshots](dist/Momentum-Guide.html) · [Editable project](dist/Momentum.zip) · [Read Momentum.mleko](Momentum.mleko) · [Momentum reference](COMPILER.md#carrying-momentum)

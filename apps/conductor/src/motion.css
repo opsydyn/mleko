@@ -508,3 +508,84 @@ body:has(#modules.scening[open] .scMotion) #genreBar {
     padding-block: 5px;
   }
 }
+
+/* These controls belong to the whole track. Keep them together above its key. */
+.moDynamics {
+  border-block: var(--hair);
+  margin-bottom: 8px;
+  padding-block: 3px;
+  color: #b7c8dc;
+  font:
+    12px Arial,
+    sans-serif;
+}
+.moDynamics .scRow {
+  justify-content: space-between;
+  gap: 5px;
+}
+#sceneWorkspace .moSwitch {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 0;
+  gap: 7px;
+  font: inherit;
+}
+#sceneWorkspace .moSwitch[aria-checked='true'] {
+  color: var(--sea);
+}
+.moSwitch::before {
+  content: '';
+  width: 25px;
+  height: 14px;
+  border-radius: 12px;
+  background: radial-gradient(circle at 7px center, #d6deed 4px, transparent 5px) #445065;
+}
+.moSwitch[aria-checked='true']::before {
+  background: radial-gradient(circle at 18px center, #0b1a26 4px, transparent 5px) var(--sea);
+}
+.moSmooth {
+  margin-left: auto;
+  font: var(--mono);
+  font-size: 10px;
+  color: #a4b9d1;
+}
+.moResponse {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 2px;
+}
+.moResponse label {
+  font-size: 11px;
+}
+.moResponse > div {
+  min-width: 0;
+}
+#sceneWorkspace .moResponse input[type='number'] {
+  margin-block: 4px;
+  height: 24px;
+  font-size: 12px;
+  padding: 2px 4px;
+  text-align: center;
+  appearance: textfield;
+}
+.moResponse input::-webkit-inner-spin-button,
+.moResponse input::-webkit-outer-spin-button {
+  appearance: none;
+}
+#sceneWorkspace .moResponse input[type='range'] {
+  display: block;
+  margin: 0 0 3px;
+  height: 16px;
+}
+@media (max-width: 880px) {
+  .moSmooth {
+    display: none;
+  }
+  .moResponse {
+    gap: 4px;
+  }
+  .moResponse label {
+    font-size: 10px;
+  }
+}

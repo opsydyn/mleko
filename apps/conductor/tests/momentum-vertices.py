@@ -9,6 +9,9 @@ from pathlib import Path
 import shutil
 import sys
 
+entry = sys.argv[1] if len(sys.argv)>1 else "Momentum"
+assert entry in ("Momentum","Dynamics")
+
 from playwright.sync_api import expect, sync_playwright
 
 
@@ -172,7 +175,7 @@ with sync_playwright() as pw, pw.chromium.launch(
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('console', lambda m: errors.append(m.text[:300]) if m.type == 'error' else None)
     page.on('request', lambda r: requests.append(r.url[:120]) if r.url.startswith(('http:', 'https:')) else None)
-    source = (root / 'dist/Momentum.html').read_text()
+    source = (root / ('dist/'+entry+'.html')).read_text()
     page.set_content(source.replace('</head>', '<script>'+probe+'</script></head>', 1))
     page.wait_for_function("() => !!document.getElementById('scenePreview')?.dataset.pose || !document.getElementById('sceneGlError').hidden")
     expect(page.locator('#sceneGlError')).to_be_hidden()
@@ -211,5 +214,5 @@ with sync_playwright() as pw, pw.chromium.launch(
     assert control['relativeVelocityJump'] > .9 and control['speedRatio'] < .02, control
     report.update(browserErrors=errors, network=requests)
     output = json.dumps(report, indent=2, allow_nan=False)
-    (root / 'evidence/momentum-vertices.json').write_text(output+'\n')
+    (root / ('evidence/'+entry.lower()+'-vertices.json')).write_text(output+'\n')
     print(output)

@@ -6,6 +6,7 @@ export function createSceneEditor({
   createSceneClock,
   createMotionEditor,
   createMotionSource,
+  readEnsemble,
   createBlendSource,
   stage,
   profile,
@@ -111,10 +112,85 @@ export function createSceneEditor({
     hint.replaceChildren(text);
     hint.classList.toggle('scError', error);
   }
+  let ensemble, surface;
+  const selectedPlan = () => state.result.voices?.find(p => p.voice.name === s.voice) ?? state.result;
+  const selectedTrack = () => ensemble?.voices.find(t => t.name === s.voice);
+  const entryFile = () => state.base.options.filename;
+
+  function switchVoice(name, open = false) {
+    stop();
+    s.voice = name ?? null;
+    s.mode = 'motion';
+    s.tab = open ? 'position' : 'motion';
+    s.focusKey = false;
+    const timeline = state.base.engine.motionTimeline(selectedPlan());
+    const live = timeline.entries.filter(e => e.lane === 'shape' && e.status === 'key' && e.time <= s.second);
+    s.key = live.sort((a,b) => b.time-a.time)[0]?.index ?? 0;
+    motion.setUp(false, surface);
+    render();
+  }
+
+  function voiceBar() {
+    if (!ensemble?.primary) return;
+    const bar = el('div', 'scRow voiceBar');
+    bar.setAttribute('role','group');
+    bar.setAttribute('aria-label','Ensemble voices');
+    for (const t of [null,...ensemble.voices]) {
+      const label = t?.name ?? 'lead';
+      const chip = button(cap(label), () => switchVoice(t?.name), 'voiceTab', 'Edit voice ' + label);
+      chip.dataset.voice = label;
+      press(chip, (t?.name ?? null) === (s.voice ?? null));
+      bar.append(chip);
+    }
+    const add = button(ensemble.voices.length ? '＋' : '＋ Voice', addVoice, 'scAdd', 'Add voice');
+    add.id = 'voiceAdd';
+    if (ensemble.voices.length < 3) bar.append(add);
+    if (s.voice) {
+      const position = button(s.tab === 'position' ? 'Keys' : 'Place', () =>
+        select({tab:s.tab === 'position' ? 'motion' : 'position'}), 'scLink', 'Voice position and coupling');
+      position.id = 'voicePlace';
+      bar.append(position);
+    }
+    inspector.append(bar);
+  }
+
+  function addVoice() {
+    let n=1;
+    while ([ensemble.primary,...ensemble.voices].some(t => t.name === 'voice' + n)) n++;
+    const name = 'voice' + n;
+    const slot = ensemble.voices.length;
+    const file = entryFile(), src = files[file], end = (ensemble.voices.at(-1) ?? ensemble.primary).end;
+    const newline = src.includes('\r\n') ? '\r\n' : '\n';
+    const target = s.actor || state.result.motionActors[0];
+    const inserted = ['', '',
+      '  voice(' + name + ', x: ' + [-0.66,0.66,0][slot] + ', y: ' + [0.2,-0.2,0.64][slot] + ', size: 0.3, coupling: 0) {',
+      '    at 0s show(' + target + ')', '  }'].join(newline);
+    change(() => ({ [file]:src.slice(0,end) + inserted + src.slice(end) }),
+      {voice:name, tab:'position', key:0, focusKey:false});
+  }
+
+  function positionPanel() {
+    const t = selectedTrack(), file = entryFile(), src = files[file];
+    title(cap(t.name), 'Voice placement');
+    for (const [k,label,low] of [['x','X',-1],['y','Y',-1],['size','Size',0.1],['coupling','Coupling',-1]]) {
+      const control = number(label,t[k],[low,1,0.01], v => change(() => {
+        if (v.trim() === '' || !Number.isFinite(+v)) throw Error('Enter a number');
+        const range = t.slots[k] ?? {start:t.close,end:t.close};
+        const value = (t.slots[k] ? '' : ', coupling: ') + fmt(+v);
+        return {[file]:src.slice(0,range.start) + value + src.slice(range.end)};
+      }));
+      control.id = 'voice-' + k;
+    }
+    note('Positive coupling pulls the two voices together during a morph or flight. Negative values push them apart. Zero leaves them independent.');
+    row(button('Edit keys', () => select({tab:'motion'}), 'scAdd'),
+      button('Remove voice', () => change(() => ({[file]:src.slice(0,t.start)+src.slice(t.end)}),
+        {voice:null,key:0,tab:'motion'}), 'scDanger'));
+  }
+
   const motion = createMotionEditor({
     createMotionSource,
     createBlendSource,
-    get: () => ({ s, state, files, entities }),
+    get: () => ({ s, state: {...state,result:selectedPlan(),lead:state.result}, files, entities }),
     change,
     select,
     code,
@@ -235,6 +311,8 @@ export function createSceneEditor({
   }
   function reveal() {
     if (!cues || !state?.result.ok) return code();
+    if (s.tab === 'position' && selectedTrack())
+      return code(entryFile(), {start:selectedTrack().start, end:selectedTrack().body});
     if (s.tab === 'motionGrid') return motion.revealGrid();
     if (s.tab === 'motion' || s.tab === 'newMotion') return motion.reveal();
     if (s.tab === 'cue' || s.tab === 'addCue') return code(cues.path, cue());
@@ -285,7 +363,7 @@ export function createSceneEditor({
     try {
       view ??= preview(arena, draw, (i) => chooseActor(s.actor, i));
       const stats = view.draw({
-        plan: state.result,
+        plan: adaptive ? selectedPlan() : state.result,
         selected: s.part,
         actor: isSolo ? s.actor : undefined,
         entity: isSolo ? actor() : undefined,
@@ -302,6 +380,7 @@ export function createSceneEditor({
       });
       $('sceneGlError').hidden = true;
       const statsText = [];
+      if (stats.voices) statsText.push(s.voice || 'lead');
       if (stats.count) statsText.push(stats.count + ' × ' + (stats.member || 'members'));
       if (stats.flight) statsText.push(Math.round(stats.flight * 100) + '% flight');
       if (stats.phase) statsText.push(Math.round(stats.phase * 100) + '% morph');
@@ -959,9 +1038,11 @@ export function createSceneEditor({
   }
   function inspect() {
     const top = inspector.scrollTop,
-      key = s.tab + s.actor + s.part + s.section + s.index + s.key;
+      key = s.tab + (s.voice || '') + s.actor + s.part + s.section + s.index + s.key;
     inspector.replaceChildren();
-    if (s.tab === 'motionGrid') motion.gridPanel();
+    if (s.mode === 'motion') voiceBar();
+    if (s.tab === 'position' && selectedTrack()) positionPanel();
+    else if (s.tab === 'motionGrid') motion.gridPanel();
     else if (s.tab === 'motion' || s.tab === 'newMotion') motion.inspect();
     else if (s.tab === 'cue') cueDetails();
     else if (s.tab === 'settings') settings();
@@ -1146,10 +1227,16 @@ export function createSceneEditor({
       }
       files = Object.fromEntries(paths.map((path) => [path, draft.read(path)]));
       entities = createSceneEntities(files);
-      cues = createSceneCues(files, entry, result.motion);
+      ensemble = result.motion ? readEnsemble(source) : null;
+      if (fresh || !selectedTrack()) {
+        s.voice = null;
+        if (s.tab === 'position') s.tab = 'motion';
+      }
+      cues = createSceneCues(files, entry, [result, ...(result.voices ?? [])].flatMap(p=>p.motion ?? []));
       const ports = createPatchPorts(base.engine, source, options, result);
       names = ports.entities.map((a) => a.name);
-      motion.setUp(fresh, ports.surface);
+      surface = ports.surface;
+      motion.setUp(fresh, surface);
       if (!entities.actors.length) throw Error('Declare an Entity to start.');
       block.hidden = true;
       render();
@@ -1186,7 +1273,19 @@ export function createSceneEditor({
     forget,
     reveal,
     agents,
-    selectSource: motion.selectSource,
+    selectSource(offset) {
+      if (state?.result.ok && ensemble?.primary && block.hidden) {
+        const pos = n => files[entryFile()].slice(0,n).replace(/\r\n?/g, '\n').length;
+        const chosen = [ensemble.primary, ...ensemble.voices].find(t =>
+          pos(t.start) <= offset && offset <= pos(t.end));
+        if (chosen) {
+          const name = chosen === ensemble.primary ? null : chosen.name;
+          const header = name && offset < pos(chosen.body);
+          if (header || name !== s.voice) switchVoice(name, header);
+        }
+      }
+      motion.selectSource(offset);
+    },
     openMotion() {
       if (state?.result.ok && block.hidden && s.mode !== 'motion') motion.choose();
     },

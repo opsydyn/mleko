@@ -69,7 +69,7 @@ export function createMotionEditor({
     const { state, s, files } = get();
     entry = state.base.options.filename;
     source = files[entry];
-    doc = createMotionSource(source, surface);
+    doc = createMotionSource(source, surface, s.voice);
     if (doc.rows.length !== (state.result.motion?.length ?? 0))
       throw Error('Edit motion in the project entry.');
     if (fresh) {
@@ -134,7 +134,14 @@ export function createMotionEditor({
     const pos = (n) => source.slice(0, n).replace(/\r\n?/g, '\n').length;
     const i = doc.rows.findIndex((r) => pos(r.start) <= offset && offset <= pos(r.end));
     if (i >= 0) choose(i);
-    else {
+    else if (
+      doc.dynamicsSpan &&
+      pos(doc.dynamicsSpan.start) <= offset &&
+      offset <= pos(doc.dynamicsSpan.end)
+    ) {
+      select({ mode: 'motion', tab: 'motion' });
+      $('moDynamics')?.focus();
+    } else {
       const span = createBlendSource(source).gridSpan;
       if (span && pos(span.start) <= offset && offset <= pos(span.end))
         select({ mode: 'motion', tab: 'motionGrid' });
@@ -245,10 +252,84 @@ export function createMotionEditor({
     row(button('Back to keys', () => choose(), 'scAdd'));
   }
   function remove(i) {
+    if (get().s.voice) return doc.remove(i);
     const styles = createBlendSource(source);
     if (doc.rows.length === 1 && !styles.rows.length && styles.grid)
       return createMotionSource(styles.setGrid(null)).remove(i);
     return doc.remove(i);
+  }
+  function dynamicsPanel() {
+    const active = !!doc.dynamics;
+    const panel = el('div', 'moDynamics');
+    const head = el('div', 'scRow');
+    const update = (patch, focus) => {
+      // Keep the playhead fixed while adjusting the shape of the curve.
+      change(() => ({ [entry]: doc.setDynamics(patch) }));
+      $(focus)?.focus({ preventScroll: true });
+    };
+    const toggle = button(
+      'Dynamics',
+      () => update(active ? null : {}, 'moDynamics'),
+      'moSwitch',
+      'Track dynamics'
+    );
+    toggle.id = 'moDynamics';
+    toggle.setAttribute('role', 'switch');
+    toggle.setAttribute('aria-checked', String(active));
+    toggle.title = 'Keep speed and acceleration continuous across morphs on this track.';
+    head.append(toggle);
+    if (active) {
+      const link = button(
+        '‹/›',
+        () => code(entry, doc.dynamicsSpan),
+        'scLink',
+        'Show dynamics source'
+      );
+      link.id = 'moDynamicsSource';
+      head.append(el('span', 'moSmooth', 'Continuous'), link);
+    }
+    panel.append(head);
+    if (active) {
+      const controls = el('div', 'moResponse');
+      for (const [key, help] of [
+        ['inertia', 'Coast longer before turning toward the new shape.'],
+        ['damping', 'Shorten the coast and soften the rebound.'],
+        ['spring', 'Add a spring to the transition.'],
+      ]) {
+        const label = cap(key);
+        const box = el('div');
+        box.title = help;
+        const n = input(
+          label,
+          doc.dynamics[key],
+          (v) => update({ [key]: v === '' ? NaN : +v }, n.id),
+          'number'
+        );
+        n.id = 'mo' + label;
+        const caption = el('label', '', label);
+        caption.htmlFor = n.id;
+        const slider = input(
+          label + ' slider',
+          '',
+          (v) => update({ [key]: +v }, slider.id),
+          'range'
+        );
+        slider.id = n.id + 'Slider';
+        for (const field of [n, slider]) {
+          field.min = 0;
+          field.max = 1;
+          field.step = 0.001;
+        }
+        slider.value = n.value;
+        slider.oninput = () => {
+          n.value = slider.value;
+        };
+        box.append(caption, n, slider);
+        controls.append(box);
+      }
+      panel.append(controls);
+    }
+    inspector.append(panel);
   }
   function inspect() {
     if (get().s.tab === 'newMotion' || !doc.rows.length) return create();
@@ -284,6 +365,7 @@ export function createMotionEditor({
       cap(r.kind) + ' · ' + name(r),
       state[e.status] ?? timeLabel(e.time) + '  /  ' + fmt(e.beat) + ' beats'
     );
+    if (doc.dynamics || r.kind === 'morph') dynamicsPanel();
     const picker = doc.rows.map((v, k) => [k, k + 1 + ' · ' + label(v) + ' · ' + cap(v.kind)]);
     control(
       'Key',
@@ -357,8 +439,8 @@ export function createMotionEditor({
         menu(
           'Morph momentum',
           [
-            ['', 'Default · ease'],
-            ['carry', 'Carry velocity'],
+            ['', doc.dynamics ? 'Default · dynamics' : 'Default · ease'],
+            ['carry', doc.dynamics ? 'Carry dynamics' : 'Carry velocity'],
             ['reset', 'Reset velocity'],
           ],
           r.momentum ?? '',
@@ -393,7 +475,7 @@ export function createMotionEditor({
     lead.disabled = jump.disabled;
     row(
       jump,
-      ...(r.kind === 'morph' && r.momentum ? [lead] : []),
+      ...(r.kind === 'morph' && (r.momentum || doc.dynamics) ? [lead] : []),
       button(
         'Beat grid',
         () => select({ tab: 'motionGrid' }),
@@ -430,9 +512,13 @@ export function createMotionEditor({
       if (incoming.length > 1) {
         const mix = incoming.join(' + ');
         note(
-          r.momentum === 'carry'
-            ? 'Carries the speed and direction of ' + mix + ' into this morph.'
-            : 'Starts from the live blend of ' + mix + '.'
+          doc.dynamics
+            ? r.momentum === 'reset'
+              ? 'Reset bypasses track dynamics for this morph.'
+              : 'Carries velocity and acceleration from ' + mix + '.'
+            : r.momentum === 'carry'
+              ? 'Carries the speed and direction of ' + mix + ' into this morph.'
+              : 'Starts from the live blend of ' + mix + '.'
         );
       }
     }
@@ -523,19 +609,28 @@ export function createMotionEditor({
     const chart = el('div', 'moChart');
     // Keep every duration handle reachable, including two morphs that end
     // together. Group intersecting ranges by musical time, not source order.
-    const tiers = new Map();
-    const shapes = keys
-      .filter((k) => k.lane === 'shape' && k.time != null && k.time < length)
-      .sort((a, b) => a.time - b.time);
-    let ends = [];
-    for (const k of shapes) {
-      if (ends.every((t) => t <= k.time + 1e-8)) ends = [];
-      let row = ends.findIndex((t) => t <= k.time + 1e-8);
-      if (row === -1) row = ends.length;
-      ends[row] = k.end;
-      tiers.set(k.index, { row, ends });
+    function tiersFor(entries) {
+      const tiers = new Map();
+      const shapes = entries
+        .filter((k) => k.lane === 'shape' && k.time != null && k.time < length)
+        .sort((a, b) => a.time - b.time);
+      let ends = [];
+      for (const k of shapes) {
+        if (ends.every((t) => t <= k.time + 1e-8)) ends = [];
+        let row = ends.findIndex((t) => t <= k.time + 1e-8);
+        if (row === -1) row = ends.length;
+        ends[row] = k.end;
+        tiers.set(k.index, { row, ends });
+      }
+      const depth = Math.max(1, ...Array.from(tiers.values(), (t) => t.ends.length));
+      return { shapes, tiers, depth };
     }
-    const depth = Math.max(1, ...Array.from(tiers.values(), (t) => t.ends.length));
+    // Hold the preview at exactly the same size while inspecting another voice.
+    const { shapes, tiers, depth: ownDepth } = tiersFor(keys);
+    const depth = state.lead?.voices
+      ? Math.max(...[state.lead,...state.lead.voices].map(track =>
+          tiersFor(state.base.engine.motionTimeline(track).entries).depth))
+      : ownDepth;
     if (depth > 1) chart.style.setProperty('--shapeHeight', depth * 24 + 2 + 'px');
     chart.style.minWidth = Math.max(715, timeline.clientWidth * scale) + 'px';
     const ruler = el('div', 'moRuler'),
@@ -550,7 +645,7 @@ export function createMotionEditor({
     count.disabled = !idle.length;
     count.id = 'moInactive';
     chart.append(count, ruler);
-    const blend = doc.rows.some((row) => row.momentum);
+    const blend = !!state.lead?.voices || !!doc.dynamics || doc.rows.some((row) => row.momentum);
     chart.classList.toggle('moCurves', blend);
     const group = el('div', 'moTrack');
     for (const [lane, caption] of [
@@ -622,7 +717,8 @@ export function createMotionEditor({
         if (key.duration && key.end <= length) marks.add(key.end);
       }
     for (const time of [...marks].sort((a, b) => a - b)) {
-      const pose = state.base.engine.motionAt(time, state.result);
+      const engine = state.base.engine;
+      const pose = (engine.voiceAt ?? engine.motionAt)(time, state.result);
       const x = ((360 * time) / length).toFixed(4);
       points.push(x + ',' + (41 - 38 * pose.cue.abstract).toFixed(2));
       if (blend && pose.weights)
@@ -672,7 +768,11 @@ export function createMotionEditor({
         b.style.bottom = 'calc(' + pct(1 - (tier.row + 1) / tier.ends.length) + ' + 2px)';
         b.classList.add('moOverlap');
       }
-      if (r.momentum) {
+      if (r.kind === 'morph' && doc.dynamics && r.momentum !== 'reset') {
+        b.dataset.momentum = 'carry';
+        b.dataset.dynamics = 'continuous';
+        b.title += ' · Continuous acceleration';
+      } else if (r.momentum) {
         b.dataset.momentum = r.momentum;
         b.title += ' · ' + cap(r.momentum) + ' velocity';
       }

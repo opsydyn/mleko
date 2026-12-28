@@ -16,11 +16,33 @@ struct MotionRow {
     spread: f64 = 0.0
 }
 
+// The last morph slot stores the three unit-interval controls as base-1001
+// digits, reserving zero for pre-Dynamics scores. The mode still records
+// whether the author omitted momentum, requested carry or chose a reset.
+fn Parser.motion_dynamics(mut p: Parser) -> f64 fails { Problem } {
+    if !p.take("dynamics")? { return 0.0 }
+    p.expect("(")?
+    p.argument("inertia")?
+    let inertia = p.number(0.0, 1.0, false)?
+    p.expect(",")?
+    p.argument("damping")?
+    let damping = p.number(0.0, 1.0, false)?
+    p.expect(",")?
+    p.argument("spring")?
+    let spring = p.number(0.0, 1.0, false)?
+    p.expect(",")?
+    p.argument("acceleration")?
+    p.expect("continuous")?
+    p.expect(")")?
+    1.0+(1000.0*inertia).round()+1001.0*((1000.0*damping).round()+1001.0*(1000.0*spring).round())
+}
+
 fn Parser.motion_keys(mut p: Parser, mut rows: Vec<MotionRow>) fails { Problem } {
     p.expect("(")?
     p.ref_name(.Surface)?
     p.expect(")")?
     p.expect("{")?
+    let dynamics = p.motion_dynamics()?
     while p.word() != "}" {
         if rows.len() == 64 { fail Problem { at: p.at, message: "At most 64 motion keys" } }
         let row = MotionRow {}
@@ -65,6 +87,7 @@ fn Parser.motion_keys(mut p: Parser, mut rows: Vec<MotionRow>) fails { Problem }
             else { p.expect("beat")? }
             if row.action == 2 {
                 p.expect(",")?
+                row.spread = dynamics
                 p.argument("twist")?
                 let sign = if p.take("-")? { -1.0 } else { 1.0 }
                 row.value = sign*p.number(0.0, 2.0, false)?
@@ -140,7 +163,7 @@ fn valid_motion(program: [f64]) -> bool {
             if !signal_index(program[j+8], 2049) || program[j+8] < 8.0 ||
                !(program[j+9] >= 0.2 && program[j+9] <= 2.5) { return false }
         } else if op == 2.0 {
-            if !signal_index(program[j+8], 3) || program[j+9] != 0.0 { return false }
+            if !signal_index(program[j+8], 3) || !signal_index(program[j+9], 1003003002) { return false }
         } else if program[j+8] != 0.0 || program[j+9] != 0.0 { return false }
     }
     true
@@ -196,24 +219,28 @@ struct MotionPose {
     target: f64
     weights: [f64; 8] = [0.0; 8]
     velocity: [f64; 8] = [0.0; 8]
+    acceleration: [f64; 8] = [0.0; 8]
     phase: f64 = 0.0
     flight: f64 = 0.0
     lift: f64 = 0.0
+    vertical: f64 = 0.0
     member: f64 = -1.0
     count: f64 = 0.0
     spread: f64 = 1.0
     twist: f64 = 0.0
     spin: f64 = 0.0
+    angular: f64 = 0.0
 }
 
 fn MotionPose.land(mut s: MotionPose, actor: f64) {
-    for i in 0..8u64 { s.weights[i] = 0.0; s.velocity[i] = 0.0 }
+    for i in 0..8u64 { s.weights[i] = 0.0; s.velocity[i] = 0.0; s.acceleration[i] = 0.0 }
     s.weights[actor.to_u64()] = 1.0
     s.source = actor
     s.target = actor
     s.phase = 0.0
     s.twist = 0.0
     s.spin = 0.0
+    s.angular = 0.0
 }
 
 // Symmetric seventh-degree step. The fourth-order zeros keep the square
@@ -232,6 +259,121 @@ fn bound_rate(value: f64, velocity: f64, low: f64, high: f64) -> f64 {
     0.0
 }
 
+fn dynamic_morph(program: [f64], j: u64) -> bool {
+    program[j+3] == 2.0 && program[j+8] != 2.0 && program[j+9] > 0.0
+}
+
+// In the direction of one boundary, require
+// max(0,v)*d + max(0,a)*d²/2 <= gap.
+// Return the least reciprocal travel cap k = 1/d satisfying that inequality.
+// A zero gap is possible at rest or when a value rounds to a boundary.
+fn drift_limit(gap: f64, velocity: f64, acceleration: f64) -> f64 {
+    if gap <= 0.0 { return 0.0 }
+    let v = std.num.max(velocity, 0.0)
+    let a = std.num.max(acceleration, 0.0)
+    0.5*(v+std.f64.sqrt(v*v+2.0*gap*a))/gap
+}
+
+@derive(Copy)
+struct Redirect {
+    q: f64
+    keep: f64
+    dq: f64
+    ddq: f64
+    drift: f64
+    slope: f64
+    curve: f64
+}
+
+// The common phase is p+p(1-p)f(p). The sum of the absolute bounds
+// on f is 0.955, so even full spring rebound stays within [0,1].
+// The oscillator's frequency slows with inertia. The exponential controls
+// damping. The final beta(6,6) curve has sixth-order endpoint zeros,
+// leaving even the square root of the actor arc at rest through order two.
+fn redirect_curve(p: f64, rate: f64, code: u64, limit: f64) -> Redirect {
+    let inertia = (code%1001).to_f64()*0.001
+    let damping = ((code/1001)%1001).to_f64()*0.001
+    let spring = (code/1002001).to_f64()*0.001
+    let frequency = 12.566370614359172*(1.15-0.45*inertia)
+    let decay = 5.0*damping
+    let wave = std.f64.sin_cos(frequency*p)
+    let amplitude = 0.78*spring*std.f64.exp(-decay*p)
+    let f = 0.25*(0.5-inertia)+0.1*(0.5-damping)+amplitude*wave.0
+    let df = amplitude*(frequency*wave.1-decay*wave.0)
+    let ddf = amplitude*((decay*decay-frequency*frequency)*wave.0-2.0*frequency*decay*wave.1)
+    let edge = p*(1.0-p)
+    let phase = p+edge*f
+    let tail = (1.0-p)*(1.0-p*f)
+    let du = (1.0+(1.0-2.0*p)*f+edge*df)*rate
+    let ddu = (-2.0*f+2.0*(1.0-2.0*p)*df+edge*ddf)*rate*rate
+    let u = std.num.min(phase, tail)
+    let cube = u*u*u
+    let step = cube*cube*(462.0-u*(1980.0-u*(3465.0-u*(3080.0-u*(1386.0-u*252.0)))))
+    let q = if phase < 0.5 { step } else { 1.0-step }
+    let keep = if phase < 0.5 { 1.0-step } else { step }
+    let product = phase*tail
+    let fourth = product*product*product*product
+    let dq = 2772.0*fourth*product*du
+    let ddq = 2772.0*fourth*(5.0*(tail-phase)*du*du+product*ddu)
+    // d(t) = t / sqrt(1+(kt)²) maps elapsed time onto the bounded
+    // tangent continuation with d'(0)=1 and d''(0)=0.
+    let k = limit+rate*(0.25+3.0*(1.0-inertia)+3.0*damping)
+    let time = p/rate
+    let z = time*k
+    let scale = 1.0/std.f64.sqrt(1.0+z*z)
+    let slope = scale*scale*scale
+    Redirect { q, keep, dq, ddq, drift: time*scale, slope,
+               curve: -3.0*k*(z*scale)*slope*scale }
+}
+
+// Evaluate a quadratic continuation and its first two derivatives at
+// bounded travel d, then apply the product rule to the destination blend.
+fn Redirect.component(c: Redirect, x: f64, v: f64, a: f64, goal: f64) -> (f64,f64,f64) {
+    let w = x+c.drift*(v+0.5*c.drift*a)
+    let dw = (v+c.drift*a)*c.slope
+    let ddw = (v+c.drift*a)*c.curve+a*c.slope*c.slope
+    (c.keep*w+c.q*goal,
+     c.keep*dw+c.dq*(goal-w),
+     c.keep*ddw-2.0*c.dq*dw+c.ddq*(goal-w))
+}
+
+fn MotionPose.redirect(mut s: MotionPose, actor: f64, twist: f64, code: u64, progress: f64, rate: f64) {
+    let limit = std.num.max(drift_limit(s.twist+2.0, -s.spin, -s.angular),
+                            drift_limit(2.0-s.twist, s.spin, s.angular))
+    limit = std.num.max(limit, drift_limit(s.flight, -s.lift, -s.vertical))
+    limit = std.num.max(limit, drift_limit(1.0-s.flight, s.lift, s.vertical))
+    // A common travel preserves sum(weights) = 1 and zero derivative
+    // sums. Nonnegative shares therefore suffice for the upper bounds.
+    for i in 0..8u64 {
+        limit = std.num.max(limit, drift_limit(s.weights[i], -s.velocity[i], -s.acceleration[i]))
+    }
+    let curve = redirect_curve(progress, rate, code, limit)
+    s.source = actor
+    for i in 0..8u64 {
+        if s.weights[i] > 0.0 && i.to_f64() != actor && s.source == actor { s.source = i.to_f64() }
+        let goal = if i.to_f64() == actor { 1.0 } else { 0.0 }
+        let w = curve.component(s.weights[i], s.velocity[i], s.acceleration[i], goal)
+        s.weights[i] = std.num.clamp(w.0, 0.0, 1.0)
+        s.velocity[i] = w.1
+        s.acceleration[i] = w.2
+    }
+    let angle = curve.component(s.twist, s.spin, s.angular, twist)
+    s.twist = std.num.clamp(angle.0, -2.0, 2.0)
+    s.spin = angle.1
+    s.angular = angle.2
+    let height = curve.component(s.flight, s.lift, s.vertical, 0.0)
+    s.flight = std.num.clamp(height.0, 0.0, 1.0)
+    s.lift = height.1
+    s.vertical = height.2
+    if s.flight == 0.0 {
+        s.member = -1.0
+        s.count = 0.0
+        s.spread = 1.0
+    }
+    s.target = actor
+    s.phase = s.weights[actor.to_u64()]
+}
+
 fn MotionPose.apply(mut s: MotionPose, program: [f64], j: u64, progress: f64, rate: f64) {
     let action = program[j+3]
     let actor = program[j+4]
@@ -241,16 +383,24 @@ fn MotionPose.apply(mut s: MotionPose, program: [f64], j: u64, progress: f64, ra
         s.count = program[j+8]
         s.spread = program[j+9]
         let t = 1.0-progress
+        s.vertical = -6.0*(1.0-s.flight)*t*rate*rate
         s.lift = 3.0*(1.0-s.flight)*t*t*rate
         s.flight = 1.0-(1.0-s.flight)*t*t*t
         s.spin = 0.0
-        for i in 0..8u64 { s.velocity[i] = 0.0 }
+        s.angular = 0.0
+        for i in 0..8u64 { s.velocity[i] = 0.0; s.acceleration[i] = 0.0 }
+        return
+    }
+    if dynamic_morph(program, j) {
+        s.redirect(actor, program[j+7], program[j+9].to_u64()-1, progress, rate)
         return
     }
     let carry = action == 2.0 && program[j+8] == 1.0
     let q = style_smooth(progress)
     let keep = 1.0-q
     let dq = 6.0*progress*(1.0-progress)*rate
+    let ddq = if progress == 1.0 { 0.0 } else { 6.0*(1.0-2.0*progress)*rate*rate }
+    let curve = 0.0
     let drift = 0.0
     let slope = 0.0
     if carry {
@@ -260,6 +410,7 @@ fn MotionPose.apply(mut s: MotionPose, program: [f64], j: u64, progress: f64, ra
         else { keep = step; q = 1.0-step }
         let edge = progress*(1.0-progress)
         dq = 140.0*edge*edge*edge*rate
+        ddq = 420.0*edge*edge*(1.0-2.0*progress)*rate*rate
         let k = std.num.max(bound_rate(s.twist, s.spin, -2.0, 2.0),
                             bound_rate(s.flight, s.lift, 0.0, 1.0))
         for i in 0..8u64 {
@@ -270,11 +421,13 @@ fn MotionPose.apply(mut s: MotionPose, program: [f64], j: u64, progress: f64, ra
         let scale = 1.0/std.f64.sqrt(1.0+z*z)
         drift = elapsed*scale
         slope = scale*scale*scale
+        curve = -3.0*k*(z*scale)*slope*scale
     }
     if action == 1.0 {
         s.land(actor)
         s.flight = 0.0
         s.lift = 0.0
+        s.vertical = 0.0
     } else {
         if action == 4.0 && (s.flight == 1.0 || q == 1.0) { s.land(actor) }
         else {
@@ -289,6 +442,7 @@ fn MotionPose.apply(mut s: MotionPose, program: [f64], j: u64, progress: f64, ra
                 }
                 let goal = if i.to_f64() == actor { 1.0 } else { 0.0 }
                 let w = s.weights[i]+drift*s.velocity[i]
+                s.acceleration[i] = (keep*curve-2.0*dq*slope)*s.velocity[i]+ddq*(goal-w)
                 s.velocity[i] = keep*slope*s.velocity[i]+dq*(goal-w)
                 // A tangent followed for billions of its original durations
                 // can round a boundary contact a fraction of an ulp below zero.
@@ -297,13 +451,15 @@ fn MotionPose.apply(mut s: MotionPose, program: [f64], j: u64, progress: f64, ra
             let twist = program[j+7]
             if active > 1 {
                 let angle = s.twist+drift*s.spin
+                s.angular = (keep*curve-2.0*dq*slope)*s.spin+ddq*(twist-angle)
                 s.spin = keep*slope*s.spin+dq*(twist-angle)
                 s.twist = if progress == 1.0 { twist } else { std.num.clamp(angle+(twist-angle)*q, -2.0, 2.0) }
-            } else { s.twist = twist; s.spin = 0.0 }
+            } else { s.twist = twist; s.spin = 0.0; s.angular = 0.0 }
             s.target = actor
             s.phase = s.weights[actor.to_u64()]
         }
         let height = s.flight+drift*s.lift
+        s.vertical = (keep*curve-2.0*dq*slope)*s.lift-ddq*height
         s.lift = keep*slope*s.lift-dq*height
         s.flight = std.num.clamp(keep*height, 0.0, 1.0)
     }
@@ -371,7 +527,7 @@ fn motion_sample(program: [f64], resolved: [f64], beat: f64, initial_actor: u32,
         let start = resolved[3*i+1]
         let over = resolved[3*i+2]
         let action = program[10*i+4]
-        if action == 2.0 && program[10*i+9] == 1.0 { moving = true }
+        if action == 2.0 && (program[10*i+9] == 1.0 || dynamic_morph(program, 1+10*i)) { moving = true }
         if !(start >= -1e12 && start <= 1e12) || !(over >= 0.0 && over <= 262144.0) ||
            (over == 0.0) != (action == 1.0) { return 0 }
         if t == -1.0 || t == -2.0 || t == -3.0 { continue }
@@ -392,7 +548,7 @@ fn motion_sample(program: [f64], resolved: [f64], beat: f64, initial_actor: u32,
         let rate = if duration == 0.0 { 0.0 } else { 1.0/duration }
         if clock.len() > 0 && duration > 0.0 {
             let time = if i+1 < n { resolved[3*geometry[i+1]] } else { seconds }
-            if program[j+3] == 2.0 && program[j+8] == 1.0 {
+            if program[j+3] == 2.0 && (program[j+8] == 1.0 || dynamic_morph(program, j)) {
                 let end = grid_walk(clock, origin+resolved[index+1]+duration, true)
                 let span = end-resolved[index]
                 if !(span > 0.0) { return 0 }
@@ -455,6 +611,12 @@ fn motion_sample(program: [f64], resolved: [f64], beat: f64, initial_actor: u32,
             dst[30] = pose.spin
             dst[31] = if arc > 0.0 && arc < 1.0 { derivative/(2.0*arc) } else { 0.0 }
             dst[32] = pose.lift
+            if dst.len() >= 43 {
+                for i in 0..8u64 { dst[33+i] = pose.acceleration[i] }
+                dst[41] = pose.angular
+                dst[42] = pose.vertical
+                return 43
+            }
             return 33
         }
         return 22
@@ -764,3 +926,62 @@ test "a long follow-through after a tiny acceleration never leaves the cast simp
     }
 }
 
+
+test "dynamics directives are scoped, bounded, and dormant with no morphs" {
+    let p = Parser { code: "(r) { dynamics(inertia: 0.7496, damping: 0.5, spring: 0.4, acceleration: continuous) at 0s morph(a, over: 2bar, twist: 1) at 3beat morph(a, over: 1bar, twist: -0.5, momentum: reset) }" }
+    p.next()?
+    p.bind("r", .Surface, 0)?
+    p.bind("a", .Entity, 0)?
+    let rows: Vec<MotionRow> = []
+    p.motion_keys(mut rows)?
+    let plan: [f64; 1349] = [0.0; 1349]
+    write_motion(rows, mut plan)
+    assert plan[1337] == 0.0 && plan[1347] == 2.0
+    assert plan[1338] == 401301651.0 && plan[1348] == plan[1338]
+    assert valid_motion(plan[1328..1349])
+    assert dynamic_morph(plan, 1329) && !dynamic_morph(plan, 1339)
+    let dormant = Parser { code: "(r) { dynamics(inertia: 1, damping: 1, spring: 1, acceleration: continuous) at 0s abstract(to: 0.75, over: 2bar) }" }
+    dormant.next()?
+    dormant.bind("r", .Surface, 0)?
+    let single: Vec<MotionRow> = []
+    dormant.motion_keys(mut single)?
+    assert single.len() == 1 && single[0].action == 5 && single[0].spread == 0.0
+    for code in [
+        "(r) { dynamics(inertia: 1.1, damping: 0, spring: 0, acceleration: continuous) at 0s show(a) }",
+        "(r) { dynamics(inertia: 1, damping: -1, spring: 0, acceleration: continuous) at 0s show(a) }",
+        "(r) { dynamics(inertia: 1, damping: 0, spring: 1.2, acceleration: continuous) at 0s show(a) }",
+        "(r) { dynamics(inertia: 1, damping: 0, spring: 0, acceleration: instant) at 0s show(a) }",
+        "(r) { at 0s show(a) dynamics(inertia: 1, damping: 0, spring: 0, acceleration: continuous) }"
+    ] {
+        let q = Parser { code: code.clone() }
+        q.next()?
+        q.bind("r", .Surface, 0)?
+        q.bind("a", .Entity, 0)?
+        let invalid: Vec<MotionRow> = []
+        let bad = try q.motion_keys(mut invalid)
+        assert bad.is_err()
+    }
+}
+
+test "dynamics retains position, velocity and acceleration at a tempo marker" {
+    let clock: [f64; 7] = [0.0,4.0,4.0,120.0, 2.0,60.0,2.0]
+    let program: [f64; 21] = [
+        2.0,
+        4.0,0.0,0.0, 2.0,1.0,8.0,4.0,0.65,0.0,401301651.0,
+        8.0,1.0,0.0, 2.0,2.0,4.0,4.0,-0.5,1.0,401301651.0
+    ]
+    let times: [f64; 6] = [0.0; 6]
+    let pose: [f64; 43] = [0.0; 43]
+    let before: [f64; 43] = [0.0; 43]
+    assert motion_resolve(program, clock, mut times) == 2
+    assert motion_at_time(program, times, clock, 2.0, 0, 0.0, mut pose) == 43
+    program[0] = 1.0
+    assert motion_at_time(program[0..11], times[0..3], clock, 2.0, 0, 0.0, mut before) == 43
+    for i in 14..43u64 { assert pose[i] == before[i] }
+    assert pose[7] == before[7] && pose[8] == before[8]
+    assert std.f64.abs(pose[34]) > 0.001 && std.f64.abs(pose[41]) > 0.001
+    program[0] = 2.0
+    assert motion_at_time(program, times, clock, 6.0, 0, 0.0, mut pose) == 43
+    assert pose[16] == 1.0 && pose[7] == -0.5 && pose[8] == 0.0
+    for i in 22..43u64 { assert pose[i] == 0.0 }
+}

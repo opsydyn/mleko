@@ -3,8 +3,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 export function makeGallery(title, prefix, slides) {
   const body = slides
     .map(
-      ([file, label, time, name, caption], i) =>
-        `<article ${i ? 'hidden' : ''}><div><small>${time}</small><h2>${name}</h2><p>${caption}</p></div><img alt="${name}" src="data:image/png;base64,${readFileSync('evidence/' + prefix + file + '.png').toString('base64')}"></article>`
+      ([file, label, time, name, caption, imagePrefix = prefix], i) =>
+        `<article ${i ? 'hidden' : ''}><div><small>${time}</small><h2>${name}</h2><p>${caption}</p></div><img alt="${name}" src="data:image/png;base64,${readFileSync('evidence/' + imagePrefix + file + '.png').toString('base64')}"></article>`
     )
     .join('');
   const tabs = slides

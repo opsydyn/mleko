@@ -165,6 +165,7 @@ function activate(source, plan, { images = new Map() } = {}) {
   patch = plan;
   activeImages = draftImages = images;
   // Silence outstanding returns, never interrupt the main audio transport.
+  takes?.stop();
   quiet();
   seqAt = actx?.currentTime || 0;
   refreshInstrument();

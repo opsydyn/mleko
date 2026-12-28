@@ -1,5 +1,6 @@
 // Fixed Wasm workspace. Views are refreshed if the compiler grows memory.
 // The visual front end adds typed geometry. Blood owns the audio and clock.
+import { readEnsemble } from './ensemble.mjs';
 import { createMotionClock } from './motion-clock.mjs';
 import { createStyleClock } from './style-clock.mjs';
 import { createScoreLinker } from './modules.mjs';
@@ -33,6 +34,8 @@ export async function makeEngine(binary, data, defaults = {}) {
   const wire = reserve(Float64Array, 1969);
   const styleClock = createStyleClock(wasm, reserve, refreshViews, styleSections);
   const motionClock = createMotionClock(wasm, reserve, refreshViews, styleClock);
+  const ensembleInput = reserve(Float64Array, 24), ensembleOutput = reserve(Float64Array, 12);
+  const groups = new WeakMap();
   let draftTracks = new WeakMap();
   const styleCode = reserve(Float64Array, 604);
   const styleInput = reserve(Float64Array, 4),
@@ -178,7 +181,41 @@ export async function makeEngine(binary, data, defaults = {}) {
       return diagnostic('Native score exceeds 16 KiB');
     const visual = readEntityScore(doc.code, doc.preset, milkCore.catalogue, doc.start);
     if (visual.message) return diagnostic(visual.message, doc.address(visual.offset));
-    const bytes = encoder.encode(visual.code);
+    // Validate every projected track before installing the primary program.
+    // The actor scan ran over all blocks, giving every track the same IDs.
+    const extra = [];
+    let mainCode = visual.code;
+    if (/\bvoice\b/.test(visual.code)) {
+      let group;
+      try {
+        group = readEnsemble(visual.code);
+      } catch (e) {
+        return diagnostic(e.message, doc.address(visual.address(e.offset ?? 0)));
+      }
+      if (group.voices.length && inspect)
+        return diagnostic('Declare ensemble voices in the project entry',
+          doc.address(visual.address(group.voices[0].start)));
+      for (const track of group.voices) {
+        const {code,address} = group.project(track);
+        const program = encoder.encode(code);
+        if (program.length > maxBytes) return diagnostic('Voice exceeds 16 KiB');
+        refreshViews();
+        input.view.set(program);
+        wire.view.fill(0);
+        const issue = wasm.mleko_compile(input.ptr, program.length, wire.ptr, wire.size,
+          output.ptr, output.size);
+        refreshViews();
+        if (issue) {
+          const message = decoder.decode(output.view.subarray(0, output.view.indexOf(0)));
+          const pos = address(decoder.decode(program.subarray(0, issue - 1)).length);
+          return diagnostic(track.name + ' · ' + message, doc.address(visual.address(pos)));
+        }
+        const {name,x,y,size,coupling} = track;
+        extra.push({voice:Object.freeze({name,x,y,size,coupling}), wire:wire.view.slice()});
+      }
+      if (extra.length) mainCode = group.project(group.primary).code;
+    }
+    const bytes = encoder.encode(mainCode);
     if (bytes.length > maxBytes) return diagnostic('Score exceeds 16 KiB');
     const address = (at) =>
       doc.address(visual.address(decoder.decode(bytes.subarray(0, at)).length));
@@ -377,6 +414,17 @@ export async function makeEngine(binary, data, defaults = {}) {
       if (!preview) plan.view.set(stage);
     }
     if (!preview && !(flags & 1)) plan.view.fill(0);
+    if (extra.length) {
+      record.voices = Object.freeze(extra.map(({voice,wire}) => {
+        const clone = { ...record, voice };
+        delete clone.dynamics;
+        motionClock.compile(clone, wire, visual.actorNames);
+        styleClock.compile(clone, wire);
+        return Object.freeze(clone);
+      }));
+      const tracks = [record,...record.voices];
+      for (const track of tracks) groups.set(track, tracks);
+    }
     const result = Object.freeze(record);
     if (!preview) {
       if (linked) routes.view.set(wire.view.subarray(96, 720));
@@ -988,6 +1036,26 @@ export async function makeEngine(binary, data, defaults = {}) {
   // Sample an applied or checked draft without swapping the live render plan.
   // The scene preview, the Stage renderer and Milk's conductor call this path.
   function motionAt(seconds, score = current, signals = {}) {
+    const group = groups.get(score);
+    if (!group) return voiceAt(seconds,score,signals);
+    const layers = group.map(track => voiceAt(seconds,track,signals));
+    refreshViews();
+    for (let i=0; i<layers.length; i++) {
+      const row = group[i].voice ?? { name:'lead', x:0, y:0, size:0.64, coupling:0 };
+      layers[i].voice = row.name;
+      ensembleInput.view.set([row.x,row.y,row.size,row.coupling,
+        Math.min(1,Math.max(0,layers[i].cue.arc)),Math.min(1,Math.max(0,layers[i].flight))], i*6);
+    }
+    const n = wasm.mleko_ensemble(ensembleInput.ptr, layers.length * 6,
+      ensembleOutput.ptr, ensembleOutput.size);
+    if (Number(n) !== layers.length) throw Error('Invalid ensemble geometry');
+    for (let i=0; i<layers.length; i++) {
+      const [x,y,size] = ensembleOutput.view.subarray(i*3,i*3+3);
+      layers[i].placement = {x,y,size};
+    }
+    return { ...layers[group.indexOf(score)], ensemble: layers };
+  }
+  function voiceAt(seconds, score, signals) {
     if (
       !score?.swarm?.timeline?.reactions ||
       !Number.isFinite(seconds) ||
@@ -1046,6 +1114,7 @@ export async function makeEngine(binary, data, defaults = {}) {
     },
     blendAt,
     motionAt,
+    voiceAt,
     motionTimeline(score = current) {
       return score?.motion ? motionClock.resolve(score).timeline : null;
     },

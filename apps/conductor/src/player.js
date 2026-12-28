@@ -496,7 +496,7 @@ function quiet(all = true) {
   speaking = speaking.filter((s) => !all && !s.auto);
   echoes = echoes.filter((e) => !all && !e.auto);
 }
-function pluck(k, time, t, auto = false) {
+function pluck(k, time, t, auto = false, pressure = 1) {
   const dub = +by('dub').value / 100;
   const actions = engine.pluck(k, sampleAt(t), dub);
   for (const { delay, pan, gain, energy, offset, size } of actions) {
@@ -508,7 +508,7 @@ function pluck(k, time, t, auto = false) {
       const length = size / data.sr;
       node.buffer = live ? phrase : grains;
       lr.pan.value = pan;
-      const level = gain * (live ? 0.72 : 1.14);
+      const level = gain * pressure * (live ? 0.72 : 1.14);
       amp.gain.value = level;
       if (live) {
         // The extra pre-roll in Blood protects the transient during this ramp.
@@ -534,18 +534,22 @@ function pluck(k, time, t, auto = false) {
         old.node.stop(actx.currentTime + 0.017);
       }
     }
-    if (energy > 0) echoes.push({ k, at: when, g: energy, pan, auto });
+    if (energy > 0) echoes.push({ k, at: when, g: energy * pressure, pan, auto });
   }
   if (echoes.length > 96) echoes = echoes.slice(-96);
   invalidate();
 }
-function perform(k, save = false) {
+var takes;
+function perform(k, save = false, pressure = 1) {
   if (!stageActive) return;
   if (live && (save || by('export').getAttribute('aria-pressed') === 'true')) {
     saveCut(k);
     return;
   }
-  if (pearlMode()) return playPearl(k);
+  if (pearlMode()) {
+    takes?.capture(k, pressure);
+    return playPearl(k, null, pressure);
+  }
   if (!sampleReady(k)) {
     announce(
       holding ? 'Release the bank to collect more cuts.' : 'Play the track to fill this dot.',
@@ -553,10 +557,11 @@ function perform(k, save = false) {
     );
     return;
   }
+  takes?.capture(k, pressure);
   const ticket = loadId;
   boot()
     .then(() => {
-      if (ticket === loadId) pluck(k, actx.currentTime + 0.005, now());
+      if (ticket === loadId) pluck(k, actx.currentTime + 0.005, now(), false, pressure);
     })
     .catch(failed);
 }
@@ -605,6 +610,7 @@ function start(at) {
   invalidate();
 }
 function stopTrack() {
+  takes?.stop();
   clearInterval(timer);
   quiet();
   if (transport) {
@@ -697,7 +703,7 @@ for (let k = 0; k < names.length; k++) {
   spot.addEventListener('pointerdown', (ev) => {
     if (ev.button === 0) {
       ev.preventDefault();
-      perform(k, ev.shiftKey);
+      perform(k, ev.shiftKey, ev.pointerType === 'pen' ? ev.pressure || 1 : 1);
     }
   });
   spot.addEventListener('click', (ev) => {
@@ -718,6 +724,7 @@ by('motion').onclick = () => {
 };
 
 by('take').onclick = () => {
+  takes?.stop();
   demo = !demo;
   updateButtons();
   invalidate();
@@ -735,6 +742,7 @@ by('dub').oninput = () =>
   (by('amount').textContent = Number(Number(by('dub').value).toFixed(2)) + '%');
 by('seek').oninput = () => seekTo((+by('seek').value / 1000) * max(0, period - 1 / data.sr));
 function seekTo(seconds) {
+  takes?.stop();
   resetCadence();
   held = seconds;
   milkStage?.clear();
@@ -746,6 +754,7 @@ function seekTo(seconds) {
   invalidate();
 }
 document.addEventListener('keydown', (ev) => {
+  if (ev.target.closest?.('#takeStudio input,#takeStudio select')) return;
   if (!stageActive || by('sheet').open || ev.metaKey || ev.altKey || ev.ctrlKey || ev.repeat)
     return;
   if (live && ev.key === 'Escape') {
@@ -806,6 +815,7 @@ setupStage();
 setupInput();
 refreshInstrument();
 setupPearls();
+takes = createPortableTakes();
 new ResizeObserver(() => {
   setup();
   invalidate();

@@ -66,7 +66,7 @@ function updateLabels() {
   by('hold').hidden = !live;
   by('export').hidden = !live;
   by('export').setAttribute('aria-pressed', 'false');
-  by('takeName').textContent = live ? 'Auto reply' : 'Play a take';
+  by('takeName').textContent = live ? 'Auto reply' : 'Demo take';
   by('take').title = live
     ? 'Answer every other detected beat with a captured cut'
     : 'Hear an example performance over Night Current';

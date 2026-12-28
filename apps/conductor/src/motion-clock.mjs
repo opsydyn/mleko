@@ -5,7 +5,7 @@ export function createMotionClock(wasm, reserve, refreshViews, styleClock) {
     cache = new WeakMap();
   const program = reserve(Float64Array, 641),
     times = reserve(Float64Array, 192);
-  const frame = reserve(Float64Array, 33);
+  const frame = reserve(Float64Array, 43);
   let live;
   const actions = ['', 'show', 'morph', 'explode', 'reassemble', 'abstract'];
   const units = ['s', '', '', '', 'beat', 'bar', 'phrase', 'buildup', 'drop', 'breakdown'];
@@ -20,6 +20,15 @@ export function createMotionClock(wasm, reserve, refreshViews, styleClock) {
         const [type, pos, bias, action, actor, over, length, value, count, spread] =
           data.subarray(i * 10 + 1, i * 10 + 11);
         const kind = actions[action];
+        if (kind === 'morph' && spread && !record.dynamics) {
+          const value = spread - 1;
+          record.dynamics = Object.freeze({
+            inertia: (value % 1001) / 1000,
+            damping: (Math.floor(value / 1001) % 1001) / 1000,
+            spring: Math.floor(value / 1002001) / 1000,
+            acceleration: 'continuous',
+          });
+        }
         if (!kind || (kind !== 'abstract' && !actors[actor]))
           throw Error('Invalid motion target');
         return Object.freeze({
@@ -88,7 +97,8 @@ export function createMotionClock(wasm, reserve, refreshViews, styleClock) {
     const cuts = entries
       .filter((e) => e.status === 'key' && score.motion[e.index].kind === 'show')
       .map((e) => e.time);
-    const carry = score.motion.some((row) => row.momentum === 'carry');
+    const carry = score.motion.some((row) =>
+      row.momentum === 'carry' || (score.dynamics && row.kind === 'morph' && row.momentum !== 'reset'));
     const output = { data, resolved, timeline, cuts, carry, bindClock: grid.bindClock };
     cache.set(grid, output);
     return output;
@@ -152,6 +162,8 @@ export function createMotionClock(wasm, reserve, refreshViews, styleClock) {
       const weights = snapshot();
       const velocity = Array.from(frame.view.subarray(22, 22 + forms.length));
       const [twistVelocity, arcVelocity, flightVelocity] = frame.view.subarray(30);
+      const acceleration = Array.from(frame.view.subarray(33, 33 + forms.length));
+      const [twistAcceleration, flightAcceleration] = frame.view.subarray(41);
       let tailWeights = weights;
       if (arc > 0) {
         // A fixed delay keeps the tail moving smoothly through tempo
@@ -164,6 +176,7 @@ export function createMotionClock(wasm, reserve, refreshViews, styleClock) {
       Object.assign(base, {
         weights,
         velocity,
+        acceleration,
         tailWeights,
         index: id,
         next,
@@ -174,7 +187,9 @@ export function createMotionClock(wasm, reserve, refreshViews, styleClock) {
       });
       Object.assign(cue, {
         kind: row.kind,
-        momentum: row.momentum,
+        momentum: row.momentum ?? (score.dynamics && row.kind === 'morph' ? 'carry' : undefined),
+        twistAcceleration,
+        flightAcceleration,
         smoothArc: rec.carry,
         twistVelocity,
         arcVelocity,

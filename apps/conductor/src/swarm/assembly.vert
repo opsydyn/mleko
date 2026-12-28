@@ -27,6 +27,7 @@ uniform vec4 timing; // seconds, sample position, progress, flight
 uniform vec4 recipe; // actor, movement, shape, spacing
 uniform vec4 scene; // source shape, target shape, camera aspect, framing
 uniform float layerScale;
+uniform vec2 voiceOffset;
 uniform vec4 group; // substrate / population / solo, incoming, population size, opposite size
 out vec3 local;
 out vec3 world;
@@ -98,7 +99,7 @@ void main(){
     world=p;
     float z=max(.72,4.92-p.z);
     gl_Position=vec4(p.x*4.02*min(1.,aspect)/aspect,p.y*4.02*min(1.,aspect),z*1.012-.46,z);
-    gl_Position.xy*=layerScale;
+    gl_Position.xy=gl_Position.xy*layerScale+voiceOffset*gl_Position.w;
     return;
   }
   if(recipe.x==3. && shape==4.)magnify*=.85;

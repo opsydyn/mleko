@@ -2,6 +2,13 @@
 set -eu
 cd "$(dirname "$0")"
 mkdir -p evidence
+node tools/check-dynamics.cjs >evidence/dynamics-reference.json
+python3 -B tests/dynamics.py
+python3 -B tests/momentum-vertices.py Dynamics
+python3 -B tests/ensemble.py
+python3 -B tests/takes.py Ensemble >evidence/takes.json
+node tools/ensemble-report.mjs
+python3 -B tests/ensemble-guide.py >evidence/ensemble-guide.json
 node tools/check-motion.cjs >evidence/motion-reference.json
 node tools/check-momentum.cjs >evidence/momentum-reference.json
 python3 -B tests/momentum.py

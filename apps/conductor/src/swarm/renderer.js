@@ -107,6 +107,23 @@ function makeAssembly(gl, program, shaders, engine, model, machine, bytes, stage
     height,
     layerScale = 1
   ) {
+    if (layout.ensemble) {
+      // Draw the same cast at independent clock poses into one depth buffer.
+      // Keep the field palette tied to the lead for a stable Milk backdrop.
+      let clear = true, palette;
+      for (const layer of layout.ensemble) {
+        const ink = draw(layer,time,audio,aspect,origin,bass,stageFB,width,height,layerScale);
+        clear &&= depthEmpty;
+        palette ??= ink;
+      }
+      depthEmpty = clear;
+      return palette;
+    }
+    const position = layout.placement;
+    const dx = position?.x ?? 0, dy = position?.y ?? 0;
+    // In portrait, put the long axis along the height of the canvas.
+    const offset = aspect >= 1 ? [dx,dy] : [-dy,dx];
+    if (position) layerScale *= position.size;
     depthEmpty = false;
     const { source, target: to, phase, flight } = layout;
     const aId = source.shape ?? to.shape,
@@ -118,6 +135,7 @@ function makeAssembly(gl, program, shaders, engine, model, machine, bytes, stage
     gl.uniform4f(u.timing, time, origin, layout.cue ? 0 : phase, layout.cue ? 0 : flight);
     gl.uniform1f(u.opacity, 1);
     gl.uniform1f(u.layerScale, layerScale);
+    gl.uniform2fv(u.voiceOffset, offset);
     gl.uniform2f(u.mist, 0, 0);
     gl.uniform4f(u.scene, aId ?? 1, bId ?? 1, aspect, 3.52 * Math.min(1, aspect / 0.99));
     stage.use(6, u.joints, empty);
@@ -250,7 +268,8 @@ function makeAssembly(gl, program, shaders, engine, model, machine, bytes, stage
           flight > 0 ? portrait.color : empty,
           layerScale,
           posedForm,
-          poseRows
+          poseRows,
+          offset
         );
       if (layout.weights) {
         const ink = [

@@ -124,6 +124,9 @@ export function createScenePreview(
             : target;
     return {
       layout,
+      voices: layout.ensemble?.map(({placement,voice,weights,cue})=>({
+        voice, placement, weights, kind:cue.kind
+      })),
       state,
       kind: cue.kind,
       ...(weights
@@ -524,7 +527,7 @@ export function createScenePreview(
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.DEPTH_TEST);
       const { time, beat, kick, air, touch, bass, pan } = state;
-      const fit = timeline ? 0.94 / (1 + layout.flight * 0.27) : 1.04;
+      const fit = timeline ? 0.94 / (1 + (layout.ensemble?.[0].flight ?? layout.flight) * 0.27) : 1.04;
       assembly.draw(
         layout,
         time,

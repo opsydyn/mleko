@@ -1,3 +1,5 @@
+import { readEnsemble } from '../src/ensemble.mjs';
+import { createTakeModel,createPortableTakes } from '../src/takes.mjs';
 import { createAnchorEditor } from '../src/anchor-editor.mjs';
 import { createMotionEditor } from '../src/motion-editor.mjs';
 import { createMotionClock } from '../src/motion-clock.mjs';
@@ -84,6 +86,8 @@ for (const name of [
   'Orbit',
   'Continuum',
   'Momentum',
+  'Dynamics',
+  'Ensemble',
   'Alloy',
 ]) {
   const project = loadProject(engine, name + '.mleko');
@@ -100,7 +104,7 @@ for (const name of [
 const inline = (object) => JSON.stringify(object).replaceAll('<', '\\u003c');
 const replacements = {
   CSS:
-    text('src/style.css') + '\n' + text('src/milk/panel.css') + '\n' + text('src/pearls.css'),
+    text('src/style.css') + '\n' + text('src/milk/panel.css') + '\n' + text('src/pearls.css') + '\n' + text('src/takes.css'),
   MILK_PANEL: text('src/milk/panel.html'),
   MILK_EDITOR:
     'const milkExample = ' +
@@ -169,6 +173,7 @@ const replacements = {
     createMotionEditor,
     createMotionSource,
     createMotionClock,
+    readEnsemble,
     createStyleClock,
     makeEngine,
   ].join('\n'),
@@ -210,7 +215,7 @@ const replacements = {
     assemblyVertex: text('src/swarm/assembly.vert'),
     assembly: text('src/swarm/assembly.frag'),
   }),
-  PLAYER: ['pearls', 'membrane', 'signals', 'player']
+  PLAYER: [createTakeModel, createPortableTakes].join('\n') + '\n' + ['pearls', 'membrane', 'signals', 'player']
     .map((name) => text('src/' + name + '.js'))
     .join('\n'),
   EDITOR: text('src/editor.js'),
@@ -280,7 +285,7 @@ const inputs = {
 const player = (initial) =>
   text('src/unified.html').replace(/\{\{([A-Z_]+)\}\}/g, (_, name) => {
     if (name === 'START') return inline(initial);
-    if (name === 'MOTION_DEMO') return ['Continuum', 'Momentum'].includes(initial) ? initial : 'Orbit';
+    if (name === 'MOTION_DEMO') return ['Continuum', 'Momentum', 'Dynamics', 'Ensemble'].includes(initial) ? initial : 'Orbit';
     if (!(name in inputs)) throw Error('Missing input ' + name);
     return inputs[name];
   });
@@ -289,6 +294,8 @@ writeFileSync('dist/Mleko.html', player('Moire'));
 writeFileSync('dist/Orbit.html', player('Orbit'));
 writeFileSync('dist/Continuum.html', player('Continuum'));
 writeFileSync('dist/Momentum.html', player('Momentum'));
+writeFileSync('dist/Dynamics.html', player('Dynamics'));
+writeFileSync('dist/Ensemble.html', player('Ensemble'));
 writeFileSync('dist/Relay.html', player('Relay'));
 writeFileSync('dist/Cascade.html', player('Cascade'));
 writeFileSync('dist/Prism.html', player('Prism'));

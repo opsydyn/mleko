@@ -112,7 +112,7 @@ function makeChoreography(gl, program, shaders, engine, model, colour) {
     }
     joints = floats(4, jointRow);
   }
-  function draw(layout, signals, w, h, thumbnail, layerScale, posedForm, poseRows) {
+  function draw(layout, signals, w, h, thumbnail, layerScale, posedForm, poseRows, offset) {
     const { source, target, cue, phase, flight } = layout;
     const { time, beat, kick, air, touch, bass, pan } = signals;
     const { abstract, arc, count, twist, spread, folds } = cue;
@@ -173,6 +173,7 @@ function makeChoreography(gl, program, shaders, engine, model, colour) {
       gl.uniform4f(u.design, count, spread, twist, folds);
       if (u.pan) gl.uniform1f(u.pan, pan);
       gl.uniform1f(u.layerScale, layerScale);
+      gl.uniform2fv(u.voiceOffset,offset);
       if (u.direction) gl.uniform1f(u.direction, cue.kind === 'reassemble' ? -1 : 1);
       if (u.total) gl.uniform1f(u.total, particles);
     }

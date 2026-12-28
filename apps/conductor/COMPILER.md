@@ -64,7 +64,7 @@ For an in-memory project pass `{ filename, files }` as the second argument to `e
 
 ### Adaptive 3D motion
 
-[Orbit](Orbit.mleko) is the runnable entry. A project can add a single `motion(surface)` block to a scene that has a section-driven `choreograph` block. The scene can be imported. Put the motion keys in the entry, just like the style keys. This keeps the same scene reusable across different arrangements. The surface must match the one in `choreograph`. Targets must be named `Entity` bindings. An actor from a local template or an imported scene can appear exclusively in motion. The existing limit of eight distinct actors covers the whole cast.
+[Orbit](Orbit.mleko) is the runnable entry. A project can add one lead `motion(surface)` block to a scene that has a section-driven `choreograph` block. The scene can be imported. Put the motion keys in the entry, just like the style keys. This keeps the same scene reusable across different arrangements. The surface must match the one in `choreograph`. Targets must be named `Entity` bindings. An actor from a local template or an imported scene can appear exclusively in motion. The existing limit of eight distinct actors covers the whole cast.
 
 ```mleko
 motion(ring) {
@@ -133,7 +133,7 @@ motion(ring) {
 }
 ```
 
-The optional argument follows `twist` in a `motion` morph. Its two values are unquoted identifiers. Omitting it is equivalent to `momentum: reset`. Newly created morphs in the visual editor start with `carry`. On the demo grid, the redirection is beat 16 and the new deadline is beat 24. A reversal can keep moving toward the former target briefly, slow to zero and turn back.
+The optional argument follows `twist` in a `motion` morph. Its two values are unquoted identifiers. Without a dynamics declaration, omitting it is equivalent to `momentum: reset`. Newly created morphs in the visual editor start with `carry`. On the demo grid, the redirection is beat 16 and the new deadline is beat 24. A reversal can keep moving toward the former target briefly, slow to zero and turn back.
 
 The evaluator reconstructs the full trajectory from the score on every seek. For each interrupted key it samples all cast weights and their signed derivatives, including twist and any existing flight. A carried morph resolves both musical endpoints on the recording clock, then uses elapsed **seconds** between them. The outgoing rate of a beat-based key uses the tempo immediately before the interruption. This retains speed even on a tempo marker. A tempo change inside a carried key adjusts the deadline. The other lanes retain their existing musical timing.
 
@@ -153,6 +153,48 @@ rate  = (1 − q) v / (1 + (k t)²)^(3/2) + 140 p³ (1 − p)³ (g − x) / D
 Scores using carry use the smooth arc `sqrt(4 × sum(w² × (1 − w)))` throughout. It matches the original two-actor arc, with no saturation corner for three or more contributors. The trail samples up to 360 ms earlier and respects hard cuts. The GLSL renderer wraps each static particle angle before adding time to preserve small changes at high particle IDs. The velocity guarantee concerns the authored morph. An intentional `show`, a different audio input, a separate abstraction key, per-key Milk controls or a discontinuous rig expression can still change the picture independently.
 
 In **Motion**, overlap the shape blocks. **Blend** shows each entity's share in its ink colour. The arrows in the cast show the sign of the individual rates. The %/s readout is the sum of positive share derivatives in percentage points per second. It measures the rate of transfer between actors. **Lead-in** seeks two beats before the selected key. Choose **Go to start** to inspect the exact turn.
+
+### Continuous dynamics
+
+See [Dynamics.mleko](Dynamics.mleko) for one track and [Ensemble.mleko](Ensemble.mleko) for three. Use one optional `dynamics` statement before any keys in a motion or voice block.
+
+```mleko
+motion(ring) {
+  dynamics(inertia: 0.76, damping: 0.32, spring: 0.82, acceleration: continuous)
+  at 0beat show(halo)
+  at 1bar morph(bloom, over: 5bar, twist: 0.62)
+  at 1phrase morph(iris, over: 2bar, twist: -0.78, momentum: carry)
+}
+```
+
+All three numeric controls take values from 0 to 1, rounded to the nearest thousandth. Increasing **inertia** slows the spring and maintains incoming motion longer. Increasing **damping** shortens the follow-through and reduces oscillation. **Spring** changes the amplitude of the oscillation. The only acceleration mode in this version is `continuous`. Omit the declaration to restore the previous behaviour. A morph in a dynamic track inherits these settings whether momentum is omitted or set to `carry`. Explicit `momentum: reset` opts out on that key. The dynamics statement can stay in source when there are no morphs.
+
+[The Blood evaluator](engine/motion.blood) samples the current value, velocity and acceleration at the exact incoming onset. The continuation for elapsed time t is `x + v d + a d² / 2` with `d = t / sqrt(1 + (kt)²)`. This has the original first and second derivatives at zero. A common travel bound keeps the actor shares nonnegative and normalized, twist within ±2 and flight within [0,1]. A damped sinusoid shifts the phase inside a smooth beta(6,6) curve. Its sixth-order endpoints let the blend land at rest, including the square-root arc. The clock resolves deadlines in seconds through tempo changes, so each pose can be reconstructed from a seek.
+
+Continuity applies to the morph parameters. Separate changes to audio, abstraction, camera, shaders, a hard cut or the onset of an explosion can change the image. This is a bounded response curve with an authored landing time. It does not simulate collisions or gravity.
+
+### Ensemble voices
+
+After the lead block, declare up to three additional voices in the project entry. Every voice uses the same scene, musical grid and roster of up to eight named entities. Each has up to 64 keys, its own optional dynamics and independent shape and abstraction lanes. The overall 16 KiB native program budget still applies.
+
+```mleko
+voice(luna, x: -0.74, y: 0.27, size: 0.35, coupling: 0.48) {
+  dynamics(inertia: 0.35, damping: 0.24, spring: 0.95, acceleration: continuous)
+  at 0s show(iris)
+  at 1bar morph(shards, over: 2bar, twist: -0.7)
+  at 2bar morph(bloom, over: 2bar, twist: 1.4)
+}
+```
+
+Names are unique. The lead surface name and `lead` are reserved. Header arguments are ordered. X and Y range from −1 to 1 around the centre of the frame. The long axis turns vertical in a portrait canvas. Size is 0.1–1. The lead scales to 0.64 when it has companions. Optional signed coupling ranges from −1 to 1 with a default of zero. Positive draws each pair together, negative pushes them apart and zero leaves them at home. Either voice's blend arc or flight can activate the interaction. The response is proportional to the separation and shared according to squared sizes. Coincident homes have no separation to act on. Choose sizes and margins to keep the desired parts inside the frame.
+
+[The host](src/ensemble.mjs) maps voice headers to source ranges and projects each body into its own motion program with the shared cast. Blood checks all programs before the proposed edit is installed. [The native placement function](engine/ensemble.blood) takes input rows of six doubles (x, y, size, coupling, arc, flight), writes x, y and size per row and returns the voice count or zero on error. The scene and Stage render the voices through a shared 3D assembly. The lead drives Milk controls and the Stage caption. Inspect `plan.voices` for secondary plans. `engine.motionAt(seconds, plan)` includes all poses in `ensemble`, ordered lead first. Passing a secondary plan selects that voice’s readout without moving the others.
+
+### Portable takes
+
+[Takes](src/takes.mjs) is a Stage performance file separate from the score. A UTF-8 `.take.json` contains exactly `format` (the string `mleko.take`), `version` (1) and `events` (an ordered array). Each event contains only `beat` (0–256), `key` (whole number 1–9) and `pressure` (0.01–1). Equal beats are allowed. The editor displays level in percent. Files are limited to 64 KiB and 256 events. Unknown fields and invalid values are rejected before replacing the current take.
+
+Recording starts at the first valid played pad. Replay starts on an upcoming beat using the current Pearl or Dot bank, including across source loops. Blood supplies the destination beat map. The browser schedules existing local slices on the Web Audio clock. Playback skips unavailable cuts or events more than 60 ms late. Pause, seek, bank changes and score replacement stop a take. The take keeps pad gestures only. The project ZIP and take are saved separately. Camera moves, editor changes, audio, file paths and tags are absent.
 
 ### Rehearsing agent events
 
@@ -435,11 +477,11 @@ Clear slots 720–1327 before reuse. A grid for a motion-only scene can use slot
 
 ### Optional motion program
 
-Allow 1969 f64 slots for scores with motion in either ABI, clearing the scratch record before reuse. Slot 1328 is the count, followed by 10 doubles per key. Each row has anchor kind, coordinate or occurrence, signed offset, action, actor index, duration, duration unit, twist or abstraction, action payload and spread. For explosions the payload is the population. For morphs it is 0 for omitted momentum, 1 for carry, and 2 for reset. Other actions require zero. Actions 1–5 are show, morph, explode, reassemble and abstract. Units 4–6 are beat, bar and phrase. [Blood](engine/motion.blood) validates all references and resolves lexical entity identities to indices.
+Allow 1969 f64 slots for scores with motion in either ABI, clearing the scratch record before reuse. Slot 1328 is the count, followed by 10 doubles per key. Each row has anchor kind, coordinate or occurrence, signed offset, action, actor index, duration, duration unit, twist or abstraction, action payload and spread. For explosions the payload is the population. For morphs it is 0 for omitted momentum, 1 for carry, and 2 for reset. For morphs the spread slot is zero without dynamics. With dynamics it holds 1 + I + 1001 D + 1002001 S, where I, D and S are the three controls in integer thousandths. Other actions require zero payload. Actions 1–5 are show, morph, explode, reassemble and abstract. Units 4–6 are beat, bar and phrase. [Blood](engine/motion.blood) validates all references and resolves lexical entity identities to indices.
 
 * `mleko_motion_resolve(program, clock, output)` takes pointer and length pairs. The program starts at its count. The clock uses the same layout as the style grid. Success returns the key count, with three output doubles per key in original order giving start seconds, signed beat and duration in beats. Negative seconds −1, −2 and −3 indicate missing, early and late.
-* `mleko_motion_at(program, resolved, beat, initialActor, initialAbstract, output)` accepts the two input slices, three scalars and an output slice. For a buffer of 14–21 doubles it returns 14. These fields hold source, target, phase, flight, member, count, spread, twist, arc, shape key index, shape progress, abstraction, abstraction key index and abstraction progress. Missing indices are −1. With capacity for 22–32 doubles it returns 22, appending eight actor weights in cast order. Unused slots contain zero. In a morph, phase is the current destination’s share. Source is a single label. Use all eight weights to reconstruct an interrupted pose. A 33-double or larger frame requests 33 values. Slots 22–29 give the eight signed weight rates, 30 gives the twist rate, 31 the arc rate and 32 the flight rate, all per beat. Invalid inputs return zero.
-* `mleko_motion_at_time(program, resolved, clock, seconds, initialActor, initialAbstract, output)` supplies the grid as an additional input slice. Frame lengths and offsets match the beat evaluator. Rates are per second. Use this entry point for recordings with tempo changes.
+* `mleko_motion_at(program, resolved, beat, initialActor, initialAbstract, output)` accepts the two input slices, three scalars and an output slice. For a buffer of 14–21 doubles it returns 14. These fields hold source, target, phase, flight, member, count, spread, twist, arc, shape key index, shape progress, abstraction, abstraction key index and abstraction progress. Missing indices are −1. With capacity for 22–32 doubles it returns 22, appending eight actor weights in cast order. Unused slots contain zero. In a morph, phase is the current destination’s share. Source is a single label. Use all eight weights to reconstruct an interrupted pose. A buffer of 33–42 doubles requests 33 values. Slots 22–29 give the eight signed weight rates, 30 gives the twist rate, 31 the arc rate and 32 the flight rate, all per beat. Capacity for 43 or more requests 43 values. Positions 33–40 contain actor accelerations, 41 contains twist acceleration and 42 contains flight acceleration in units per beat squared. Invalid inputs return zero.
+* `mleko_motion_at_time(program, resolved, clock, seconds, initialActor, initialAbstract, output)` supplies the grid as an additional input slice. Frame lengths and offsets match the beat evaluator. Rates are per second and accelerations per second squared. Use this entry point for recordings with tempo changes.
 * [The host](src/motion-clock.mjs) caches per checked score and scan. Use `engine.motionTimeline(plan)` for the immutable timeline and `engine.motionAt(seconds, plan, signals)` for a deterministic pose. Once a shape key is active, the host exposes the cast-sized arrays `weights`, `velocity` and `tailWeights` in `plan.motionActors` order. The cue also exposes `twistVelocity`, `arcVelocity` and `flightVelocity` per second. The applied score is the default. Changing the recording invalidates the resolved tables without changing the source or recompiling the module.
 
 ## WASM ABI v3 for unlinked scores

@@ -1,0 +1,152 @@
+/* Compact, non-modal edit strip keeps all nine pads and the transport usable. */
+#takeOpen {
+  display: flex;
+  align-items: center;
+  pointer-events: auto;
+  margin-top: 11px;
+  min-height: 31px;
+  padding: 3px 11px;
+  gap: 7px;
+  color: var(--paper);
+  background: #080b14db;
+  border: 1px solid #fff3dd59;
+  border-radius: 40px;
+  font: 600 12px Arial, sans-serif;
+}
+#takeOpen:hover,
+#takeOpen[aria-expanded=true] {
+  color: var(--ink);
+  background: var(--paper);
+}
+#takeOpen svg { color: var(--a); }
+#stage.editingTake:not(.projecting) {
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+}
+.projecting #takeStudio { display: none; }
+#takeStudio {
+  min-width: 0;
+  border-top: 1px solid var(--rule);
+  padding: 11px 0;
+  font-size: 13px;
+}
+#takeStudio .tkToolbar, #takeInspect,
+#takeStudio button, #takeInspect label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+#takeStudio strong { margin-right: 10px; font-size: 16px; }
+#takeStudio button, #takeStudio select, #takeStudio input:not([type=file]) {
+  font: 12px/1.2 Arial, sans-serif;
+  color: var(--paper);
+  border-radius: 7px;
+  padding: 4px 11px;
+  background: #ffffff06;
+  border: 1px solid #fff3dd38;
+  min-height: 29px;
+}
+#takeStudio :is(input, select):focus-visible {
+  outline: 1px solid var(--paper);
+  outline-offset: 1px;
+}
+#takeStudio select { background: var(--ink); min-width: 78px; }
+#takeStudio :disabled { opacity: 0.49; cursor: default; }
+#takeStudio button:not(:disabled):hover { border-color: var(--paper); }
+#takeRecord i { width: 8px; height: 8px; background: var(--a); border-radius: 50%; }
+#takeStudio button[aria-pressed=true] {
+  color: #080b14;
+  background: var(--paper);
+  border-color: var(--paper);
+}
+#takeStudio #takeRecord[aria-pressed=true] {
+  background: var(--a);
+  border-color: var(--a);
+}
+#takeRecord[aria-pressed=true] i { border-radius: 1px; background: #080b14; }
+#takeStatus {
+  flex: 1;
+  text-align: center;
+  font: 11px/1.3 var(--mono);
+  color: #9af4ed;
+}
+#takeRoll {
+  margin: 7px 14px;
+  position: relative;
+}
+#takeLane {
+  background:
+    linear-gradient(to right,#ffe2c625 1px, transparent 1px) left / calc(100% / var(--beats)) 100%,
+    linear-gradient(to right,#ffe2c60d 1px, transparent 1px) left / calc(25% / var(--beats)) 100%,
+    linear-gradient(to bottom,transparent 49%, #fff2 49%, #fff2 51%, transparent 51%);
+  height: 48px;
+  position: relative;
+}
+#takeCursor {
+  position: absolute;
+  height: 100%;
+  width: 2px;
+  top: 0;
+  pointer-events: none;
+  background: #9af4ed;
+  box-shadow: 0 0 5px #9af4ed;
+  z-index: 3;
+}
+#takeStudio #takeLane button {
+  position: absolute;
+  transform: translateX(-50%);
+  background: color-mix(in srgb, var(--a) calc(32% + var(--force) * 68%), #12121f);
+  width: 23px;
+  min-height: 23px;
+  justify-content: center;
+  border: 1px solid #0a0a17;
+  padding: 0;
+  border-radius: 50%;
+  font: bold 12px var(--mono);
+  color: #fff;
+  text-shadow: 0 1px 3px #000;
+  opacity: 1;
+}
+#takeStudio #takeLane button:is([aria-pressed=true], :focus-visible) {
+  color: #090b17;
+  text-shadow: none;
+  background: var(--paper);
+  box-shadow: 0 0 0 1px #fff3d8;
+  z-index: 2;
+}
+#takeInspect {
+  color: var(--muted);
+  font-size: 12px;
+}
+#takeStudio #takeInspect input {
+  width: 65px;
+  padding: 4px 5px;
+  font: 11px var(--mono);
+  appearance: textfield;
+}
+#takeInspect input::-webkit-inner-spin-button { appearance: none; }
+#takeStudio #takeInspect #takeBeat { width: 84px; }
+#takeStudio #takeInspect #takeKey { width: 31px; }
+#takeInspect span { margin-left: auto; font-size: 11px; }
+@media (max-width: 850px) {
+  #takeInspect span { display: none; }
+  #takeStudio .tkToolbar, #takeInspect { flex-wrap: wrap; gap: 5px; }
+  #takeStudio button, #takeStudio select { padding: 4px 8px; }
+}
+@media (max-width: 680px) {
+  #takeStudio { padding: 6px 0; }
+  #takeStatus { order: 2; flex: 0 0 100%; }
+  #takeStudio strong { display: none; }
+  #takeStudio .tkToolbar, #takeInspect { justify-content: center; }
+  #takeRoll { margin: 4px 12px; }
+  #takeOpen { margin-top: 6px; min-height: 28px; }
+  #stage.editingTake:not(.projecting) { min-height: 705px; }
+}
+@media (max-width: 420px) {
+  #takeStudio select, #takeStudio button { padding: 4px 6px; }
+  #takeStudio select { min-width: 65px; }
+  #takeStudio #takeInspect #takeBeat { width: 72px; }
+  #takeStudio #takeInspect #takePressure { width: 42px; }
+  #takeStudio #takeInspect label { gap: 4px; }
+  #takeInspect { max-width: 345px; margin-inline: auto; }
+}
+
