@@ -109,3 +109,7 @@ The scheduler runs on the browser thread in cooperative batches, so background t
 ## Synapse Reasoning
 
 [Run the standalone Reasoning console](reasoning/README.md) to explore questions, challenges and proposed tests and follow the evidence behind a conclusion.
+
+## Synapse Laboratory
+
+[Run a synthetic stereo test](laboratory/README.md) with a human-approved plan, bounded execution and reviewed evidence.

@@ -30,12 +30,12 @@ const page=text('relay/index.html').replace('WORDMARK',()=>text('../assets/wordm
   .replace('/*JS*/',()=>relay.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'));
 write('../dist/Synapse-Relay.html',page);
 console.log('Built Synapse-Relay.html',page.length);
-for(const product of ['Ensemble','Autonomy','Memory','Cognition','Reasoning']){
-const autonomous=product!=='Ensemble',reasoning=product==='Reasoning',cognition=reasoning||product==='Cognition',memory=product==='Memory'||cognition;
+for(const product of ['Ensemble','Autonomy','Memory','Cognition','Reasoning','Laboratory']){
+const autonomous=product!=='Ensemble',laboratory=product==='Laboratory',reasoning=laboratory||product==='Reasoning',cognition=reasoning||product==='Cognition',memory=product==='Memory'||cognition;
 const ensemble=await build({
   absWorkingDir:process.cwd(),entryPoints:['ensemble/app.mjs'],bundle:true,format:'iife',platform:'browser',target:'es2022',
   minify:true,write:false,define:{WASM:JSON.stringify(read('synapse.wasm').toString('base64')),SCORE:JSON.stringify(text('Synapse.mleko')),
-    REASONING:JSON.stringify(reasoning),COGNITION:JSON.stringify(cognition),MEMORY:JSON.stringify(memory),AUTONOMY:JSON.stringify(autonomous),ENSEMBLE:JSON.stringify(text(product.toLowerCase()+'/'+product+'.mleko'))}
+    LABORATORY:JSON.stringify(laboratory),REASONING:JSON.stringify(reasoning),COGNITION:JSON.stringify(cognition),MEMORY:JSON.stringify(memory),AUTONOMY:JSON.stringify(autonomous),ENSEMBLE:JSON.stringify(text(product.toLowerCase()+'/'+product+'.mleko'))}
 });
 let template=text('ensemble/index.html');
 if(autonomous)template=template.replaceAll('Ensemble','Autonomy').replace('ENSEMBLE','AUTONOMY').replace('Delegate','Propose').replace('Review','Adapt').replace('Synthesise','Review &amp; deliver');
@@ -55,8 +55,12 @@ if(reasoning)template=template.replaceAll('Cognition','Reasoning').replace('COGN
   .replace('<label>Title', '<label>Record type<select id="kind"></select></label><label>Conclusion<select id="target"></select></label><label>Title')
   .replace('<h2 id="claimTitle">','<p id="relation"></p><h2 id="claimTitle">')
   .replace('This removes the local record.', 'This removes the local record and all its linked evidence, questions and plans.');
+if(laboratory)template=template.replaceAll('Reasoning','Laboratory').replace('REASONING','LABORATORY')
+  .replace('<div id="trail">','<section id="bench" hidden></section><div id="trail">')
+  .replace('<p id="retention">','<button type="button" hidden id="recipe">Insert stereo test</button><p id="retention">')
+  .replace('<dialog id="editor">',()=>text('laboratory/confirm.html')+'<dialog id="editor">');
 const consoleHtml=template.replace('WORDMARK',()=>text('../assets/wordmark.svg'))
-  .replace('/*STYLE*/',()=>text('style.css')+text('relay/style.css')+(memory?text('memory/style.css'):'')+(cognition?text('cognition/style.css'):'')+(reasoning?text('reasoning/style.css'):'')+'#details,#slots{white-space:pre-wrap}#start{width:100%;background:#83ecd9;color:#0b1528;font-weight:600}')
+  .replace('/*STYLE*/',()=>text('style.css')+text('relay/style.css')+(memory?text('memory/style.css'):'')+(cognition?text('cognition/style.css'):'')+(reasoning?text('reasoning/style.css'):'')+(laboratory?text('laboratory/style.css'):'')+'#details,#slots{white-space:pre-wrap}#start{width:100%;background:#83ecd9;color:#0b1528;font-weight:600}')
   .replace('/*JS*/',()=>ensemble.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'));
 write('../dist/Synapse-'+product+'.html',consoleHtml);
 }

@@ -1,6 +1,7 @@
 import {indexNotes,assess} from '../cognition/intelligence.mjs';
 import {explain,inbox} from '../cognition/review.mjs';
 import {setup,fields,renderTrail} from '../reasoning/view.mjs';
+import {bench,template} from '../laboratory/view.mjs';
 import {stage} from '../stage.mjs';
 
 const $=id=>document.getElementById(id);
@@ -81,8 +82,10 @@ export function library({engine,palette,request,sync,context}){
     const attached=selected.has(id);
     if(COGNITION){
       check=assess(focus,records);
+      $('assessment').hidden=LABORATORY&&focus.kind==='experiment';
       explain($('assessment'),check,policy.cognition);
     }
+    if(LABORATORY)bench(focus,records,context(),change,inspect);
     const held=REASONING&&renderTrail(focus,records,policy.reasoning,inspect);
     text('attach',attached?'Detach from next run':'Attach to next run');
     $('attach').disabled=!ready||!policy.approved||!focus.share||!attached&&
@@ -105,6 +108,7 @@ export function library({engine,palette,request,sync,context}){
   }
   function previewDraft(){
     const {policy}=context(),body=$('bodyNote').value.trim();
+    if(LABORATORY)template();
     const result=assess({body,origin:'Manual',kind:REASONING?fields().kind:undefined},records);
     const blocked=policy.cognition.block&&result.conflicts.length>0;
     $('storeNote').disabled=blocked||records.length>=policy.capacity;
@@ -153,9 +157,12 @@ export function library({engine,palette,request,sync,context}){
     active=true;$('libraryGrid').inert=true;
     try{
       const {score,revision}=context();
-      await request('/command',{...fields,revision,score});
-      await sync();await load();$('search').value='';inspect(records[0]?.id);
-      feedback(fields.action==='forget'?'Discovery removed.':'Discovery saved.');
+      await request('/command',{revision,...fields,score});
+      await sync();await load();$('search').value='';
+      const test=LABORATORY&&['execute','discard'].includes(fields.action);
+      inspect(test?fields.id:records[0]?.id);
+      feedback(test?(fields.action==='execute'?'Measurement ready for review.':'Measurement discarded.'):
+        fields.action==='forget'?'Discovery removed.':'Discovery saved.');
     }catch(e){feedback(e.message)}
     finally{active=false;$('libraryGrid').inert=false}
   }
@@ -164,6 +171,7 @@ export function library({engine,palette,request,sync,context}){
   $('leave').onclick=()=>$('library').close();
   $('library').onclose=()=>{
     if(REASONING){$('trail').replaceChildren();$('target').replaceChildren()}
+    if(LABORATORY)$('bench').replaceChildren();
     records=[];shown=[];focus=null;index=null;check=null;if(COGNITION){preview.replaceChildren();text('assessment','')}$('matches').replaceChildren();$('newDiscovery').reset();
     for(const id of ['contents','noteTitle','sourceNote','expires'])text(id,'');
   };
