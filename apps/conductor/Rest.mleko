@@ -1,0 +1,15 @@
+# A missing hit stays silent until you choose to answer it.
+score "Rest" {
+  source song : Track = local("Night Current")
+  styles {
+    grid(beats: 4, bars: 4, origin: auto)
+  }
+
+  rest(song, cycle: 4beat, step: 0.5beat,
+       history: 3, threshold: 0.72) {
+    listen(band: all)
+    anticipate(over: 1beat, tension: 0.8)
+    gap(hold: 0.75beat, depth: 0.9)
+    answer(length: 0.5beat, gain: 0.7, release: 1beat)
+  }
+}

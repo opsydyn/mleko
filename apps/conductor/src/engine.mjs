@@ -1,5 +1,6 @@
 // Fixed Wasm workspace. Views are refreshed if the compiler grows memory.
 // The visual front end adds typed geometry. Blood owns the audio and clock.
+import { createAbsence } from './absence.mjs';
 import { createChroma } from './chroma.mjs';
 import { createEcho } from './echo.mjs';
 import { createVariations } from './variations.mjs';
@@ -35,7 +36,9 @@ export async function makeEngine(binary, data, defaults = {}) {
   const output = reserve(Uint8Array, 512);
   // Compile into a transaction buffer, never the active render slots.
   const partIndex = reserve(Uint32Array, 1025);
-  const wire = reserve(Float64Array, 2037);
+  const wire = reserve(Float64Array, 2050);
+  const detectAbsence = createAbsence(wasm, reserve, refreshViews);
+  const restOutput = reserve(Float64Array, 3);
   const getChroma = createChroma(wasm, reserve, refreshViews);
   const echo = createEcho(wasm, reserve, refreshViews);
   const variations = createVariations(wasm, reserve, refreshViews);
@@ -47,6 +50,36 @@ export async function makeEngine(binary, data, defaults = {}) {
   const recallResult = reserve(Float64Array, 3);
   const acoustic = new WeakMap(), noMatches = Object.freeze([]);
   let matches = new WeakMap();
+  // Each scan owns its own results. Changing the light or sampler
+  // envelope does not invalidate the detected transient sequence.
+  function rests(score = current) {
+    const features = acoustic.get(structure), r = score?.rest;
+    if (!r || !features) return noMatches;
+    const cache = features.gaps ??= new Map();
+    const key = JSON.stringify([score.grid,r.cycle,r.step,r.history,r.threshold,r.band]);
+    if (!cache.has(key)) {
+      const result = detectAbsence(features,styleClock.resolve(score).timeline,r);
+      if (cache.size >= 6) cache.delete(cache.keys().next().value);
+      cache.set(key,result);
+    }
+    return cache.get(key);
+  }
+  function restPose(delta, answerAge = -1, score = current) {
+    const r = score?.rest;
+    if (!r) return null;
+    refreshViews();
+    if (wasm.mleko_rest_pose(delta,answerAge,r.over,r.tension,r.hold,r.depth,r.release,
+          restOutput.ptr,restOutput.size) !== 3) throw RangeError('Invalid Rest clock');
+    const [anticipation,gap,ripple] = restOutput.view;
+    return {anticipation,gap,ripple};
+  }
+  function restLevel(time) {
+    const frame = acoustic.get(structure);
+    if (!frame || !(time >= 0 && time < frame.duration)) return {body:0,low:0,air:0};
+    const i = Math.floor(time*100);
+    const avg = x => (x[Math.max(0,i-2)]+x[Math.max(0,i-1)]*2+x[i]*3)/6;
+    return {body:avg(frame.power),low:avg(frame.low),air:avg(frame.air)};
+  }
   // Cache by recording and grid so tweaking a fade doesn't repeat the scan.
   function refrains(score = current) {
     const features = acoustic.get(structure);
@@ -324,6 +357,12 @@ export async function makeEngine(binary, data, defaults = {}) {
     const kind = ['', 'stage', 'weave', 'hybrid'][flags & 3];
     const record = { ok: true, kind, title: text };
     motionClock.compile(record, wire.view, visual.actorNames);
+    if (wire.view[2037]) {
+      const [cycle,step,history,threshold,index,over,tension,hold,depth,length,gain,release] =
+        wire.view.subarray(2038,2050);
+      const band = ['all','kick','snare','accent'][index];
+      record.rest = Object.freeze({cycle,step,history,threshold,band,over,tension,hold,depth,length,gain,release});
+    }
     if (wire.view[1969]) {
       const [span,step,threshold,mix,fade,mode,gain] = wire.view.subarray(1969);
       record.refrain = Object.freeze({
@@ -1216,6 +1255,9 @@ export async function makeEngine(binary, data, defaults = {}) {
     },
     blendAt,
     refrains,
+    rests,
+    restPose,
+    restLevel,
     recallAt,
     varyTap(tap,match) {
       const result = variations.varyTap(tap,match);

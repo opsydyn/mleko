@@ -11,4 +11,5 @@ mkdir -p dist
   blood build mleko --target wasm32-unknown --emit cdylib -o ../dist/mleko.wasm
 )
 node tools/pack.mjs
+node tools/pack-rest.mjs
 ./test.sh

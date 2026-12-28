@@ -13,6 +13,8 @@ struct Patch {
     motion_at: u64 = 0
     refrain: Refrain = Refrain {}
     refrain_at: u64 = 0
+    rest: Rest = Rest {}
+    rest_at: u64 = 0
     stage: bool = false
     fabric: bool = false
     weave: Weave = Weave {}
@@ -394,6 +396,10 @@ fn parse(source: [u8]) -> Patch fails { Problem } {
             group = if receiver == .Fabric { 2u32 } else { 0u32 }
             if receiver == .Surface || receiver == .MilkPreset { p.route(mut patch.routes)? }
             else { p.motion(mut patch.weave)? }
+        } else if p.take("rest")? {
+            if patch.rest_at > 0 { fail Problem { at: start, message: "Duplicate rest block" } }
+            patch.rest_at = start
+            patch.rest = p.rest()?
         } else if p.take("refrain")? {
             group = 0
             if patch.refrain_at > 0 { fail Problem { at: start, message: "Duplicate refrain block" } }
@@ -483,7 +489,7 @@ fn parse(source: [u8]) -> Patch fails { Problem } {
             p.declaration(mut patch)?
             group = declaration_group(p.names[p.names.len()-1].kind)
         } else {
-            fail Problem { at: p.at, message: "Expected source, let, listen, bind, styles, motion, refrain, discover, place, on, dance, swarm, show or closing brace" }
+            fail Problem { at: p.at, message: "Expected source, let, listen, bind, styles, motion, refrain, rest, discover, place, on, dance, swarm, show or closing brace" }
         }
         patch.parts.push(Part { at: start, group })
     }
@@ -498,8 +504,8 @@ fn parse(source: [u8]) -> Patch fails { Problem } {
         if !patch.routes.timeline { fail Problem { at: patch.motion_at, message: "Motion needs a choreograph block" } }
         resolve_motion(mut patch.motion, patch.forms)?
     }
-    // A scene can author its grid without opting in to genre-based styles.
-    if patch.styles_at > 0 && patch.styles.len() == 0 && patch.motion.len() == 0 {
+    // A scene or Rest instrument can author its grid without opting in to genre-based styles.
+    if patch.styles_at > 0 && patch.styles.len() == 0 && patch.motion.len() == 0 && patch.rest_at == 0 {
         fail Problem { at: patch.styles_at, message: "Styles need a time key or section rule" }
     }
     if patch.styles.len() > 0 && !patch.routes.uses_genre() {
@@ -520,7 +526,17 @@ fn parse(source: [u8]) -> Patch fails { Problem } {
             fail Problem { at: p.at, message: "A fabric needs both pluck and hold handlers" }
         }
     }
-    if (patch.stage || !patch.fabric) && (!patch.pinned || !patch.played || !patch.shown) {
+    // A Track and Rest alone form a playable stage. Once a traditional
+    // stage is declared, its note and pluck handlers remain mandatory.
+    if patch.rest_at > 0 && !patch.stage {
+        if patch.fabric || p.names.len() != 1 {
+            fail Problem { at: patch.rest_at, message: "Rest needs a single Track or a complete Stage" }
+        }
+        patch.stage = true
+        patch.paper = 0x7adffc
+        patch.ground = 0x070d1d
+        patch.accent = 0xff659c
+    } else if (patch.stage || !patch.fabric) && (!patch.pinned || !patch.played || !patch.shown) {
         fail Problem { at: p.at, message: "A score needs note and pluck handlers and show(surface)" }
     }
     patch

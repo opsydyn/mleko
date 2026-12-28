@@ -297,7 +297,13 @@ export function createScoreLinker(wasm, reserve, refreshViews, compileUnit) {
     const track = binding(shared);
     push(before, shared.code);
     if (stage) {
+      // A grid-only styles block supplies the Rest clock. It has no genre
+      // routes to rebind. An explicit local styles block takes precedence.
+      const inheritGrid = stage.plan.rest && stage.plan.grid && !stage.plan.styles &&
+        !list.some((t, i) => t.word === 'styles' && list[i+1]?.word === '{');
       for (const { kind, code } of stage.parts) {
+        if (inheritGrid && kind === 'routes' && tokens(code)[0]?.word === 'styles')
+          push(before, code);
         if (kind === 'stage') push(before, code);
         if (kind === 'surface')
           push(

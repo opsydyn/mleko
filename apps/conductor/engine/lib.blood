@@ -58,6 +58,13 @@ fn compile_record(source: [u8], mut plan: [f64], mut text: [u8], mut rows: [u32]
             return 1
         }
     }
+    if patch.rest_at > 0 {
+        size = 2050
+        if plan.len() < size {
+            copy_text("Plan too small for Rest", mut text)
+            return 1
+        }
+    }
     if plan.len() < size {
         copy_text("Signal routing requires a 720-slot plan", mut text)
         return 1
@@ -96,6 +103,7 @@ fn compile_record(source: [u8], mut plan: [f64], mut text: [u8], mut rows: [u32]
     }
     if patch.motion.len() > 0 { write_motion(patch.motion, mut plan) }
     if patch.refrain_at > 0 { write_refrain(patch.refrain, mut plan) }
+    if patch.rest_at > 0 { write_rest(patch.rest, mut plan) }
     if patch.fabric { plan[1] += 2.0 }
     if patch.fabric || (linked && patch.weave.bank_end > 0) {
         write_weave(patch.weave, mut plan, 67)

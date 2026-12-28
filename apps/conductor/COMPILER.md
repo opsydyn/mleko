@@ -1,5 +1,58 @@
 # Mleko compiler and signal routing
 
+## Rest
+
+[Rest.mleko](Rest.mleko) is a playable score with one Track. Use [the offline player](dist/Rest.html) to perform or edit it. Controls write individual value tokens, retaining the surrounding source and comments. The editor accepts a self-contained score of at most 16 KiB.
+
+```mleko
+# A missing hit stays silent until you choose to answer it.
+score "Rest" {
+  source song : Track = local("Night Current")
+  styles {
+    grid(beats: 4, bars: 4, origin: auto)
+  }
+
+  rest(song, cycle: 4beat, step: 0.5beat,
+       history: 3, threshold: 0.72) {
+    listen(band: all)
+    anticipate(over: 1beat, tension: 0.8)
+    gap(hold: 0.75beat, depth: 0.9)
+    answer(length: 0.5beat, gain: 0.7, release: 1beat)
+  }
+}
+```
+
+| Field | Accepted values | Effect |
+| --- | --- | --- |
+| cycle | 1–16 whole beats | Distance between repetitions |
+| step | 0.25beat, 0.5beat, 1beat | Separation between candidate slots |
+| history | 2–8 whole cycles | Number of earlier cycles checked |
+| threshold | 0.5–1 | Minimum pattern confidence |
+| band | all, kick, snare, accent | Search all three attack bands or one |
+| over, tension | 0.125–8 beats, 0–1 | Lead time and strength of the approach |
+| hold, depth | 0.125–8 beats, 0–1 | Duration and size of the opening |
+| length, gain | 0.125–2 beats, 0–1 | Sample length at the earlier tempo and linear playback gain |
+| release | 0.125–8 beats | Length of the answering ripple |
+
+All parameters in the rest block are required, in the order shown. Use the literal suffix `beat` for durations. The grid is optional. It can use the measured origin and tempo or specify both. In the shared compiler a completed stage can also declare one Rest block. A stage import carries the Rest block and inherits its grid-only styles declaration if the importing score supplies no styles block. The dedicated editor runs a single local Rest score.
+
+### Interpreting the result
+
+The host decodes the recording to 48 kHz PCM. The shared scan measures 10 ms windows and builds a musical timeline. [Blood](engine/absence.blood) compares peaks in bass, residual body and high-frequency change. A candidate needs support in at least three quarters of recent cycles, including the latest one, with two supporting attacks at minimum. An inconsistent onset phase or an attack at least 42% as strong as expected rules out the slot. A look ahead rejects many quiet endings. The strongest qualifying band wins and an earlier attack supplies the default sample. The analysis uses the recording, including neighbouring material, so it is intended for loaded files.
+
+`engine.rests()` returns a frozen list ordered by time. Each item exposes the predicted time in seconds, the measured beat and grid beat, band, confidence, expected and observed strengths, the selected source position and the per-cycle strengths and times. Only earlier hits above the support floor can be selected. The player schedules armed responses against the Web Audio clock. Visual frame timing does not determine audio onset.
+
+`engine.restPose(delta, answerAge)` accepts signed beats from the expected hit and beats since an answer, with −1 for no answer. [Blood](engine/rest.blood) returns anticipation, gap and ripple. The renderer draws the filaments in Canvas 2D. The browser handles file input, Web Audio, the interface and scheduling.
+
+### Native layout
+
+For Rest scores the compiler needs 2,050 f64 slots. Slot 2037 marks presence. Slots 2038–2049 contain cycle, step, history, threshold, band index, over, tension, hold, depth, length, gain and release in order. Earlier layouts remain usable. Clear a shared scratch record when switching to shorter plans.
+
+`mleko_absence` takes three contiguous f32 envelope arrays, an f64 grid with a final boundary and the detector settings. A failure returns zero. A successful call returns one plus the result count. Each row holds slot, seconds, band index, confidence, source slot, source seconds, expected and observed strength, followed by history strengths then history seconds. The [adapter](src/absence.mjs) handles allocation and beat conversion. `mleko_rest_pose` writes three f64 values.
+
+The following chapters document other parts of the shared engine. Their existing examples use their respective players.
+
+
 ## Follow
 
 In [Echo](Echo.mleko), the optional `follow` declaration comes after `gestures` and before the optional `evolve` block. Omitting it retains the previous Refrain detector and five-input evolution rules. Using it alone retimes recall without changing the pad numbers or adding a visual transform.

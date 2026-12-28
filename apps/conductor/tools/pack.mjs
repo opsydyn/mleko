@@ -1,3 +1,4 @@
+import { createAbsence } from '../src/absence.mjs';
 import { createChroma } from '../src/chroma.mjs';
 import { createEcho } from '../src/echo.mjs';
 import { createVariations } from '../src/variations.mjs';
@@ -181,6 +182,7 @@ const replacements = {
     createMotionEditor,
     createEcho,
     createChroma,
+    createAbsence,
     createVariations,
     createRefrainDetector,
     createRefrainSource,
