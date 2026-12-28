@@ -1,32 +1,33 @@
 // Blood owns validation. Locate the editable values in a checked draft by
 // token boundaries, never by searching inside titles or comments.
 export function carbonSyntax(source) {
-  const parts=[], words=[], keys=[], routes=[], reactions=[], decks=[], pace=[], pairs=[], cues=[];
+  const parts=[], words=[], keys=[], routes=[], reactions=[], decks=[], pace=[], pairs=[], cues=[], overrides=[];
   const nl=source.includes('\r\n')?'\r\n':'\n';
   const lex=/#[^\r\n]*|"[^"\r\n]*"?|\s+|[A-Za-z_]\w*|\d+(?:\.\d+)?|./gu;
   for(const m of source.matchAll(lex)) {
     const text=m[0];
     let kind='';
     if(text[0]==='#')kind='comment';
-    else if(/^["\d]|^(auto|preserve|true|false|peach|ice|rose|gold|cream|lime|orange)$/.test(text))kind='value';
-    else if(/^(Deck|beat|ms|s|bpm)$/.test(text))kind='unit';
-    else if(/^(score|source|local|carbon|at|duck|echo|on|pace|lock|pair|phrase|cue)$/.test(text))kind='command';
+    else if(/^["\d]|^(auto|preserve|compatible|exact|none|[A-G]b?_(major|minor)|true|false|peach|ice|rose|gold|cream|lime|orange)$/.test(text))kind='value';
+    else if(/^(Deck|beat|ms|s|bpm|st)$/.test(text))kind='unit';
+    else if(/^(score|source|local|carbon|at|duck|echo|on|pace|lock|pair|phrase|cue|harmony|key)$/.test(text))kind='command';
     else if(/^\w/.test(text))kind='field';
     const token={text,kind,start:m.index,end:m.index+text.length};
     parts.push(token);
     if(kind!=='comment' && !/^\s/.test(text))words.push(token);
   }
-  let header={},lock,phrase;
+  let header={},lock,phrase,harmony;
   const word=i=>words[i]?.text;
   for(let i=0;i<words.length;i++){
     const cmd=word(i);
     const on=cmd==='on' && word(i+2)==='.' && word(i+4)==='{';
-    if(!on && (word(i+1)!=='(' || !['at','carbon','local','duck','echo','lock','pace','phrase','pair','cue'].includes(cmd)))continue;
+    if(!on && (word(i+1)!=='(' || !['at','carbon','local','duck','echo','lock','pace','phrase','pair','cue','harmony','key'].includes(cmd)))continue;
     const begin=i;
     const stmt={start:words[i].start,kind:cmd};
     if(cmd==='at'||cmd==='pace')stmt.beat=words[i+2];
     if(cmd==='lock')stmt.follower=words[i+2];
     if(cmd==='pair')stmt.section=words[i+2];
+    if(cmd==='key')stmt.deck=words[i+2];
     if(cmd==='cue'){stmt.deck=words[i+2];stmt.section=words[i+4];}
     if(cmd==='duck'||cmd==='echo')stmt.target=word(i+2);
     if(on){stmt.deck=word(i+1);stmt.section=words[i+3];}
@@ -45,6 +46,8 @@ export function carbonSyntax(source) {
     else if(cmd==='carbon'){header=stmt;header.bodyAt=words[i+1]?.end;}
     else if(cmd==='local')decks.push(stmt);
     else if(cmd==='lock')lock=stmt;
+    else if(cmd==='harmony')harmony=stmt;
+    else if(cmd==='key')overrides.push(stmt);
     else if(cmd==='phrase')phrase=stmt;
     else if(cmd==='pair')pairs.push(stmt);
     else if(cmd==='cue')cues.push(stmt);
@@ -81,6 +84,22 @@ export function carbonSyntax(source) {
   }
   const remove=index=>index===0?source:removeStatement(keys[index]);
   const removeCue=index=>removeStatement(cues[index]);
+  function setHarmony(enabled){
+    if(harmony?.enabled)return replace([[harmony.enabled,String(enabled)]]);
+    if(harmony){
+      if(enabled)return source;
+      const at=harmony.end-1;
+      return source.slice(0,at)+', enabled: false'+source.slice(at);
+    }
+    if(!enabled||!lock)return source;
+    return insertAfter(pace.at(-1)??lock,
+      'harmony(mode: compatible, limit: 3st, confidence: 0.55, change: 4beat, enabled: true)');
+  }
+  function addOverride(name,beat,value){
+    if(!harmony)return source;
+    return insertAfter(overrides.at(-1)??harmony,'key('+name+', at: '+beat+'beat, value: '+value+')');
+  }
+  const removeOverride=index=>removeStatement(overrides[index]);
   function setPhrase(enabled){
     if(phrase?.enabled)return replace([[phrase.enabled,String(enabled)]]);
     if(phrase){
@@ -134,7 +153,7 @@ export function carbonSyntax(source) {
     if(oldUnit)changes.push([oldUnit,'']);
     return replace(changes);
   }
-  return {parts,keys,routes,reactions,decks,header,lock,pace,phrase,pairs,cues,
+  return {parts,keys,routes,reactions,decks,header,lock,pace,phrase,pairs,cues,harmony,overrides,setHarmony,addOverride,removeOverride,
     replace,insert,remove,setMaster,setLock,setGrid,setPhrase,setPair,addCue,removeCue};
 }
 
@@ -144,6 +163,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
   const code=$('code'),highlight=$('highlight'),plot=$('plot'),routes=$('routing');
   const fields=['mix','pull','scatter'], inks=['#7adffc','#ff976f','#c2a1ff'];
   const views=[...dialog.querySelectorAll('[data-view]')],lanes=[...dialog.querySelectorAll('[data-lane]')];
+  const harmonyTab=views.find(el=>el.dataset.view==='harmony'),harmonies=$('harmony');
   const phraseTab=views.find(el=>el.dataset.view==='phrases'),phrases=$('phrases');
   const narrow=matchMedia('(max-width:835px)');
   const undo=[],redo=[];
@@ -153,16 +173,18 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
   const round=x=>Math.round(x*1000)/1000;
   const label=(key)=>key[0].toUpperCase()+key.slice(1);
   const filename=()=>((draft?.title??'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64)||'Carbon')+
-    (draft?.phrase?'-Phrase':draft?.lock?'-Lock':'')+'.mleko';
+    (draft?.harmony?'-Harmony':draft?.phrase?'-Phrase':draft?.lock?'-Lock':'')+'.mleko';
   function panel(view){
     dialog.dataset.panel=view;
     views.forEach(el=>el.setAttribute('aria-pressed',el.dataset.view===view));
-    $('timeline').hidden=view==='routing' || view==='phrases';
+    $('timeline').hidden=view==='routing' || view==='phrases'||view==='harmony';
+    harmonies.hidden=view!=='harmony';
     routes.hidden=view!=='routing';
     phrases.hidden=view!=='phrases';
     routes.parentElement.scrollTop=0;
     if(view==='routing' && draft?.ok)routing();
     if(view==='phrases' && draft?.ok)drawPhrases();
+    if(view==='harmony' && draft?.ok)drawHarmony();
     if(narrow.matches)dialog.scrollTop=0;
     sync();
   }
@@ -192,7 +214,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
     }
     highlight.replaceChildren(frag,'\n');sync();
     $('undo').disabled=!undo.length;$('redo').disabled=!redo.length;
-    $('timeline').disabled=routes.disabled=phrases.disabled=$('apply').disabled=$('save').disabled=!draft.ok;
+    $('timeline').disabled=routes.disabled=phrases.disabled=harmonies.disabled=$('apply').disabled=$('save').disabled=!draft.ok;
     $('filename').textContent=filename();
     $('status').textContent=draft.ok?'Checked · Blood':'Check score';
     $('message').classList.remove('ce-warning');
@@ -204,6 +226,8 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
       if(narrow.matches && dialog.dataset.panel!=='source')panel('source');
       return;
     }
+    harmonyTab.hidden=!draft.lock;
+    if(harmonyTab.hidden&&!harmonies.hidden)panel('routing');
     phraseTab.hidden=!draft.lock;
     if(phraseTab.hidden && !phrases.hidden)panel('routing');
     const select=$('master');
@@ -214,6 +238,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
     draw();
     if(!routes.hidden)routing();
     if(!phrases.hidden)drawPhrases();
+    if(!harmonies.hidden)drawHarmony();
   }
   function change(text,{record=true,requireValid=false,select=index}={}){
     const checked=core.check(text);
@@ -370,6 +395,64 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
       $('cue-add').scrollIntoView({block:'nearest'});
     }
   };
+  const selector=$('key-value');
+  for(const mode of ['major','minor']){
+    const group=document.createElement('optgroup');
+    group.label=label(mode);
+    for(const note of ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'])
+      group.append(new Option(note.replace('b','♭')+' '+mode,note+'_'+mode));
+    selector.append(group);
+  }
+  selector.add(new Option('Automatic','auto'));
+  selector.add(new Option('Unpitched','none'));
+  $('harmony-enabled').onclick=()=>checkedEdit(syntax.setHarmony(!draft.harmony?.enabled));
+  for(const key of ['mode','limit','change','confidence']){
+    $('harmony-'+key).onchange=e=>update(syntax.harmony[key],e.target.value);
+  }
+  $('key-add').onclick=()=>{
+    const deck=draft.decks[+$('key-deck').value].name;
+    if(checkedEdit(syntax.addOverride(deck,$('key-beat').value,selector.value))){
+      $('key-beat').value=clamp(+$('key-beat').value+draft.harmony.change,0,1000000);
+      $('key-add').scrollIntoView({block:'nearest'});
+    }
+  };
+  function drawHarmony(){
+    const h=draft.harmony;
+    const toggle=$('harmony-enabled');
+    toggle.setAttribute('aria-pressed',!!h?.enabled);
+    toggle.textContent=h?.enabled?'On':'Off';
+    $('harmony-status').textContent=!draft.lock.enabled?'Enable Beat lock to match keys.':
+      h?.enabled?(draft.master?'B leads · A adapts':'A leads · B adapts'):'Enable to match the two keys.';
+    $('harmony-settings').hidden=!h;
+    if(!h)return;
+    for(const key of ['mode','limit','change','confidence'])
+      $('harmony-'+key).value=syntax.harmony[key].text;
+    $('harmony-hint').textContent=h.mode==='compatible'?
+      'Prefer the smallest move to the same key, a relative key or a neighbouring fifth.':
+      'Match the same tonic and mode. Different modes keep their original pitch.';
+    const rows=document.createDocumentFragment(),active=document.activeElement?.id;
+    syntax.overrides.forEach((marker,i)=>{
+      const row=document.createElement('div');
+      row.className='ce-cue-row';
+      const id='ce-key-'+i+'-';
+      for(const [name,token] of [['deck',marker.deck],['value',marker.value],['beat',marker.at]]){
+        const input=$('key-'+name).cloneNode(true);
+        input.id=id+name;
+        input.value=name==='deck'?draft.decks.findIndex(d=>d.name===token.text):token.text;
+        input.setAttribute('aria-label','Key '+(i+1)+' '+name);
+        input.onchange=()=>update(token,name==='deck'?draft.decks[+input.value].name:input.value);
+        row.append(input);
+      }
+      const remove=document.createElement('button');
+      remove.id=id+'remove';remove.textContent='×';
+      remove.setAttribute('aria-label','Remove key '+(i+1));
+      remove.onclick=()=>checkedEdit(syntax.removeOverride(i));
+      row.append(remove);rows.append(row);
+    });
+    $('key-rows').replaceChildren(rows);
+    $('key-add').disabled=syntax.overrides.length>=64;
+    if(/^ce-key-\d+-/.test(active))document.getElementById(active)?.focus({preventScroll:true});
+  }
   function drawPhrases(){
     const {phrase,lock}=draft;
     const enabled=!!phrase?.enabled,toggle=$('phrase-enabled');
@@ -553,6 +636,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
     phase=clamp(getPhase()||0,0,1);
     undo.length=redo.length=0;
     index=0;lane='mix';drag=null;
+    $('key-deck').value='0';selector.value='C_major';$('key-beat').value='0';
     $('cue-deck').value='0';$('cue-kind').value='drop';$('cue-beat').value='0';
     dialog.showModal();
     panel('timeline');

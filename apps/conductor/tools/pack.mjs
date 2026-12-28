@@ -1,3 +1,5 @@
+import { createCarbonTonal } from '../src/carbon-tonal.mjs';
+import { createCarbonHarmonic } from '../src/carbon-harmonic.mjs';
 import { createCarbonPhrase } from '../src/carbon-phrase.mjs';
 import { createCarbonArrangement } from '../src/carbon-arrangement.mjs';
 import { createCarbonCore } from '../src/carbon-core.mjs';
@@ -188,7 +190,7 @@ const replacements = {
     createMotionEditor,
     createEcho,
     createChroma,
-    createCarbonPhrase,createCarbonArrangement,createCarbonCore,createCarbonDeck,createCarbonDrift,createCarbonStretch,createAbsence,
+    createCarbonTonal,createCarbonHarmonic,createCarbonPhrase,createCarbonArrangement,createCarbonCore,createCarbonDeck,createCarbonDrift,createCarbonStretch,createAbsence,
     createVariations,
     createRefrainDetector,
     createRefrainSource,

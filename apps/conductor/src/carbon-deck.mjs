@@ -1,12 +1,25 @@
 // Each recording keeps a grid and a compact, precomputed control envelope.
 // A or B can be replaced while the other continues to play and automate.
-export function createCarbonDeck(wasm,reserve,refreshViews,createStyleClock,refine,arrangement,index){
+export function createCarbonDeck(wasm,reserve,refreshViews,createStyleClock,refine,arrangement,index,harmonic){
   let scratch;
   const clock=createStyleClock(wasm,reserve,refreshViews,()=>[]);
-  return function analyse(map,power,low,air,hits,duration,offsets){
+  return function analyse(map,power,low,air,hits,duration,offsets,keys=[],edges){
     // Track sustained drift against the original onsets before normalizing.
     // Pinned tempos bypass the resulting changes inside the musical grid.
-    if(refine)map={...map,grid:refine(map.grid,power,low,air,hits,offsets)};
+    if(refine){
+      let grid=refine(map.grid,power,low,air,hits,offsets);
+      // When the broad-band gate struggles against a tonal bed, require
+      // a stronger independent pulse spanning most of the recording.
+      if(edges && grid.confidence<.65 && keys.some(k=>k.key>=0)){
+        const first=edges.findIndex(Boolean),last=edges.findLastIndex(Boolean);
+        if(first>=0 && last-first>power.length*.7){
+          const candidate=refine({...map.grid,confidence:0},power,low,air,edges,
+            edges.map(v=>v?v-1:0));
+          if(candidate.confidence>=.74)grid=candidate;
+        }
+      }
+      map={...map,grid};
+    }
     const n=power.length;
     refreshViews();
     if(!scratch || scratch.size<4*n)
@@ -21,9 +34,10 @@ export function createCarbonDeck(wasm,reserve,refreshViews,createStyleClock,refi
       const grid={beats:4,bars:4,origin:config.origin};
       if(config.tempo!=='auto')grid.tempo=config.tempo;
       const timeline=clock.resolve({grid}).timeline;
-      const resolved={...timeline,sections,pinned:!!grid.tempo,
+      const resolved={...timeline,sections,duration,pinned:!!grid.tempo,
         adaptive:!grid.tempo && map.grid.changes.length>0,
         reliable:!!grid.tempo || timeline.confidence>=.20};
+      if(plan?.harmony && harmonic)resolved.keys=harmonic.bind(resolved,duration,keys,plan,index);
       if(plan?.phrase && arrangement){
         resolved.markers=arrangement.markers(resolved,duration,plan,index);
         if(plan.lock?.enabled && plan.phrase.enabled && resolved.reliable)
@@ -53,6 +67,6 @@ export function createCarbonDeck(wasm,reserve,refreshViews,createStyleClock,refi
       return {beat,bpm:base*rate,playing,section,sectionAmount:fade*fade*(3-2*fade),
         energy:feature(0),bass:feature(1),air:feature(2),hit:feature(3)};
     }
-    return Object.freeze({duration,gridFor,signals,sections,detected:map.grid});
+    return Object.freeze({duration,gridFor,signals,sections,keys,detected:map.grid});
   };
 }

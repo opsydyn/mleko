@@ -12,6 +12,7 @@
         <button data-view="timeline" aria-pressed="true">Timeline</button>
         <button data-view="routing" aria-pressed="false">Routing</button>
         <button data-view="phrases" aria-pressed="false" hidden>Phrases</button>
+        <button data-view="harmony" aria-pressed="false" hidden>Harmony</button>
         <button data-view="source" aria-pressed="false">Source</button>
       </div>
       <fieldset id="ce-timeline">
@@ -42,6 +43,33 @@
         <p class="ce-help">Mix moves from deck A (0) to B (1). Pull joins the two shapes. Scatter spreads them apart.</p>
       </fieldset>
       <fieldset id="ce-routing" hidden></fieldset>
+      <fieldset id="ce-harmony" hidden>
+        <div class="ce-lock-bar"><strong>Key lock</strong>
+          <button id="ce-harmony-enabled" aria-label="Key lock" aria-pressed="false">Off</button>
+        </div>
+        <div class="ce-clock-note" id="ce-harmony-status"></div>
+        <div id="ce-harmony-settings" hidden>
+          <div class="ce-fields">
+            <label>Matching<select id="ce-harmony-mode"><option value="compatible">Compatible</option><option value="exact">Exact</option></select></label>
+            <label>Limit · semitones<input id="ce-harmony-limit" type="number" step="1" min="0" max="6"></label>
+          </div>
+          <p class="ce-help" id="ce-harmony-hint"></p>
+          <div class="ce-fields">
+            <label>Min. confidence<input id="ce-harmony-confidence" type="number" step=".01" min="0" max="1"></label>
+            <label>Change every · beats<input id="ce-harmony-change" type="number" min="1" max="64"></label>
+          </div>
+          <p class="ce-help">Automatic changes follow the leader’s grid. Uncertain keys keep their original pitch.</p>
+          <h3>Key overrides</h3>
+          <div id="ce-key-rows"></div>
+          <div class="ce-cue-row">
+            <label>Deck<select id="ce-key-deck"><option value="0">A</option><option value="1">B</option></select></label>
+            <label>Key<select id="ce-key-value"></select></label>
+            <label>Beat<input id="ce-key-beat" type="number" value="0" min="0" max="1000000" step="1"></label>
+            <button id="ce-key-add">+ Add</button>
+          </div>
+          <p class="ce-help">An override starts at the source beat and lasts until the next marker. Choose Automatic to resume detection or Unpitched to leave a passage alone.</p>
+        </div>
+      </fieldset>
       <fieldset id="ce-phrases" hidden>
         <div class="ce-lock-bar">
           <strong>Phrase match</strong>

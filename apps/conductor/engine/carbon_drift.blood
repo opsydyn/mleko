@@ -180,3 +180,28 @@ pub fn carbon_attack(left: [f32], right: [f32], previous: f64, fallback: u32) ->
     }
     if fallback.to_u64() < left.len() { fallback } else { 0 }
 }
+
+// A sustained chord can modulate the listener's broad-band onset strength.
+// Track unusually sharp transients independently of that gate. Return the
+// one-based first crest in a hop, or zero when the edge is inconclusive.
+@export("mleko_carbon_edge")
+pub fn carbon_edge(left: [f32], right: [f32], previous: f64, edge: f64, average: f64) -> u32 {
+    if left.len() != right.len() || left.len() == 0 || left.len() > 480 ||
+       !(previous >= 0.0 && average >= 0.0 && edge > 4.0*average+0.00005) { return 0 }
+    let floor = std.num.max(0.00012,4.0*previous)
+    for i in 0..left.len() {
+        let l = left[i].to_f64()
+        let r = right[i].to_f64()
+        if l*l+r*r > 2.0*floor*floor { return i.to_u32()+1 }
+    }
+    0
+}
+
+test "Carbon checks relative edge and crest strength on both channels" {
+    let l: [f32;4] = [0.01;4]
+    let r: [f32;4] = [0.01,0.01,0.01,-0.51]
+    assert carbon_edge(l,r,0.02,0.1,0.01) == 4
+    assert carbon_edge(r,l,0.02,0.1,0.01) == 4
+    assert carbon_edge(l,r,0.02,0.1,0.03) == 0
+    assert carbon_edge(l,r,0.10,0.1,0.01) == 0
+}

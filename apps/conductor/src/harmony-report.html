@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carbon · Harmonic lock measurements</title>
+<style>
+:root{
+ color-scheme:dark;
+ --paper:#fff1df;--muted:#aebbd0;--line:#293549;--panel:#0e1729;
+ --a:#75ddf6;--b:#ff9a74;--c:#d0affe;--ok:#8eeacc;
+ --mono:ui-monospace,"Liberation Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:auto;max-width:1250px;padding:0 5% 34px;background:#070d1b;color:var(--paper);font:16px/1.5 Arial,sans-serif}
+h1,h2,p{margin:0}
+h1{font-size:clamp(39px,5.3vw,72px);letter-spacing:-.068em;line-height:1.12}
+h2{font-size:25px;font-weight:500;letter-spacing:-.045em;line-height:1.24}
+p,small{color:var(--muted)}
+p{max-width:64ch}
+button{background:none;border:none;color:inherit;cursor:pointer;font:600 14px Arial}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.row,.cluster,header,footer,.pill{display:flex;align-items:center;gap:14px}
+.row,header,footer{justify-content:space-between}
+.label,th,footer{font:11px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.a{color:var(--a)}.b{color:var(--b)}.c{color:var(--c)}
+header{height:72px;border-bottom:1px solid var(--line)}
+header .cluster svg{width:96px}
+header .label{border-left:1px solid #47556d;padding-left:15px}
+#save{display:flex;gap:8px;align-items:center;color:var(--muted);font-weight:400}
+#save:hover{color:var(--paper)}
+.split{display:grid;grid-template-columns:minmax(0,1fr) 336px;gap:clamp(24px,4vw,54px)}
+#intro{padding:34px 0 31px;align-items:center}
+#intro p{margin-top:10px;font-size:17px}
+#intro strong{color:var(--c);font-weight:500}
+table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}
+th,td{padding:8px 0}
+tr+tr,tbody tr:first-child{border-top:1px solid var(--line)}
+#keys td{line-height:1.38}
+#keys td:first-child{width:26%;font-weight:600}
+#keys td:last-child,#keys th:last-child{padding-left:7%}
+#keys small{display:block;font:12px var(--mono);color:var(--muted)}
+#keys td:last-child{border-left:1px dashed #394761}
+section{border-top:1px solid var(--line);padding:22px 0 26px}
+.row p{margin-top:4px;font-size:15px}
+.pill{border:1px solid #354259;padding:4px;border-radius:30px;gap:2px;background:#0c1424}
+.pill button{border-radius:26px;padding:10px 20px;white-space:nowrap;color:var(--muted)}
+.pill button:hover{color:var(--paper);background:#1e2a42}
+.pill button[aria-pressed=true]{background:var(--c);color:#130d1e}
+#plots{margin-top:22px}
+.legend{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.legend .cluster{font-size:13px;gap:16px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+#pitch{height:222px;position:relative;margin-top:10px}
+.chart{display:block;width:100%;overflow:visible}
+#pitchPlot{height:184px}
+#pick button{font:13px var(--mono);position:absolute;top:0;bottom:0;padding:0 0 6px;display:flex;align-items:flex-end;justify-content:center;isolation:isolate;white-space:nowrap;color:var(--muted)}
+#pick button:before{content:'';position:absolute;inset:0 4%;border-radius:8px;z-index:-1}
+#pick button:hover:before{background:#ffffff09}
+#pick button[aria-pressed=true]{color:var(--paper)}
+#pick button[aria-pressed=true]:before{background:#b594ff14;box-shadow:inset 0 0 0 1px #d4beff45}
+#pick span{padding:3px 10px;border-radius:8px}
+#pick button[aria-pressed=true] span{background:#483865}
+aside{background:var(--panel);border:1px solid #26334c;border-radius:15px;padding:18px 21px}
+.reading{font-size:38px;font-weight:500;line-height:1.16;letter-spacing:-.055em;font-variant-numeric:tabular-nums}
+.reading span{font-size:.52em;letter-spacing:-.015em}
+#measure{margin-top:16px}
+#measure td,#measure th{font:13px/1.4 var(--mono);text-align:right;letter-spacing:0}
+#measure th{font-size:11px}
+#measure td:first-child,#measure th:first-child{text-align:left}
+#measure td:first-child{font:14px Arial}
+#measure td:nth-child(2){color:var(--a)}
+#measure td:nth-child(3){color:var(--b)}
+#window{color:var(--c);text-transform:none}
+#hint{margin-top:12px;display:block}
+#timing{align-items:center}
+#pulsePlot{height:128px;margin-top:10px}
+#timing p{margin:6px 0 16px}
+#timing .reading{color:var(--ok)}
+details{border-block:1px solid var(--line);padding:16px 0}
+summary{cursor:pointer;font-weight:600}
+details p{font-size:14px;max-width:none;margin:10px 0}
+footer{margin-top:18px;flex-wrap:wrap;gap:8px}
+@media(max-width:980px){
+ .split{grid-template-columns:minmax(0,1fr) 296px;gap:20px}
+ .legend .cluster{gap:9px}
+ .pill button{padding:9px 13px}
+ aside{padding:16px}
+}
+@media(max-width:840px){
+ .split{grid-template-columns:minmax(0,1fr)}
+ #intro{padding:22px 0}
+ .row{flex-wrap:wrap;align-items:start}
+ #keys td:first-child{width:29%}
+ .legend{flex-wrap:wrap}
+ #timing .reading{font-size:32px}
+ #timing>div:nth-child(2){grid-row:1}
+}
+@media(max-width:520px){
+ body{font-size:14px}
+ header{height:58px}
+ header .cluster svg{width:71px}
+ header .cluster{gap:9px}
+ header .label{padding-left:10px}
+ header .label,.label,th,footer{font-size:10px;letter-spacing:.045em}
+ #save{font-size:12px;gap:5px;padding:0}
+ #intro p,.row p{font-size:14px}
+ .pill{width:100%}
+ .pill button{flex:1;padding:9px 4px;font-size:13px}
+ #pick span{padding:4px 5px}
+ #pick button{font-size:11px}
+ .legend .cluster{font-size:12px}
+ #measure td{font-size:12px}
+ .reading{font-size:32px}
+ aside{padding:14px}
+ .dot{margin-right:4px}
+}
+</style>
+<header>
+ <div class="cluster">{{MARK}}<span class="label">Carbon</span></div>
+ <button id="save"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 1v10M4.5 7 9 11.5 13.5 7M2 12v4h14v-4"/></svg>Export JSON</button>
+</header>
+<main>
+ <div id="intro" class="split">
+  <div>
+   <h1>Harmonic lock</h1>
+   <p id="finding"></p>
+  </div>
+  <table id="keys" aria-label="Detected input keys and confidence">
+   <thead><tr><th>Detected</th><th id="early"></th><th id="late"></th></tr></thead>
+   <tbody></tbody>
+  </table>
+ </div>
+ <section>
+  <div class="row">
+   <div><h2>Pitch gap</h2><p id="shifts" aria-live="polite"></p></div>
+   <div class="pill" role="group" aria-label="Compare renders">
+    <button id="control" aria-pressed="false">Bypass</button>
+    <button id="forward" aria-pressed="true">A leads</button>
+    <button id="reverse" aria-pressed="false">B leads</button>
+   </div>
+  </div>
+  <div id="plots" class="split">
+   <div>
+    <div class="legend"><span class="label">B − A · cents</span><div class="cluster" id="voices"></div></div>
+    <div id="pitch">
+     <svg id="pitchPlot" role="img" class="chart"></svg>
+     <div id="pick" role="group" aria-label="Inspect a one-second measurement window"></div>
+    </div>
+    <small id="hint">Choose a time to inspect the three peaks. The scale adjusts for bypass.</small>
+   </div>
+   <aside aria-live="polite">
+    <div class="label">Largest gap in this run</div>
+    <div class="reading c"><bdi id="gap"></bdi> <span>cents</span></div>
+    <small id="worst"></small>
+    <table id="measure" aria-label="Peak frequencies in hertz and signed differences in cents">
+     <thead><tr><th id="window"></th><th class="a">A · Hz</th><th class="b">B · Hz</th><th>Δ cents</th></tr></thead>
+     <tbody></tbody>
+    </table>
+   </aside>
+  </div>
+ </section>
+ <section id="timing" class="split">
+  <div>
+   <div class="legend"><span class="label">B − A · milliseconds</span><span class="label">Pulse number</span></div>
+   <svg class="chart" id="pulsePlot" role="img"></svg>
+  </div>
+  <div>
+   <h2>Beat timing</h2>
+   <p id="timingNote"></p>
+   <div class="label">Largest pulse gap</div>
+   <div class="reading"><bdi id="beat"></bdi> <span>ms</span></div>
+  </div>
+ </section>
+ <details open>
+  <summary>How to read these measurements</summary>
+  <p id="pitchNote"></p>
+  <p>Timing used a separate render with A leading. The engine tracked two drifting trains of clicks. The score supplied the key change at beat 16 because clicks have no key. Each marker compares the peak samples of a pulse pair.</p>
+  <p id="combined"></p>
+  <p>These offline tests use isolated signals. They do not establish key accuracy on full mixes, sound quality through a transition or real-time device latency.</p>
+ </details>
+</main>
+<footer><span>Carbon &nbsp; / &nbsp; Blood + WASM</span><span id="engine"></span></footer>
+<script>
+const data={{DATA}}, {automatic:auto,pulse,summary}=data;
+const $=id=>document.getElementById(id);
+const colors=['#75ddf6','#d0affe','#ff9a74'],voices=['Root','Third','Fifth'];
+const peak=values=>Math.max(...values.map(Math.abs));
+const signed=(n,digits=0)=>(n<0?'−':n>0?'+':'')+Math.abs(n).toFixed(digits);
+const modes=['control','forward','reverse'];
+const count=auto.forward.windows.length+auto.reverse.windows.length;
+let mode='forward',selected=1;
+
+$('finding').innerHTML='Across both leaders, automatic matching kept all '+3*count+' measured note pairs within <strong>'+
+ (Math.ceil(summary.maxGapCents*100)/100).toFixed(2)+' cents</strong> of each other. '+
+ (summary.maxLeaderSampleDelta===0?'The leader’s samples matched bypass exactly.':'The largest change to a leader sample was '+summary.maxLeaderSampleDelta+'.');
+$('early').textContent='Before '+auto.changeAtSeconds+' s';
+$('late').textContent='From '+auto.changeAtSeconds+' s';
+const keyName=k=>k===-1?'Unknown':['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'][k%12]+(k<12?' major':' minor');
+for(const [deck,states] of auto.detected.entries()){
+ const row=$('keys').tBodies[0].insertRow(),label=row.insertCell();
+ label.className=deck?'b':'a';
+ label.textContent='Deck '+(deck?'B':'A');
+ for(const time of [0,auto.changeAtSeconds]){
+   const state=states.findLast(s=>s.time<=time);
+   row.insertCell().innerHTML=keyName(state.key)+'<small title="Detection confidence">'+(100*state.confidence).toFixed(1)+'%</small>';
+ }
+}
+const marker=i=>'<span class="dot" style="background:'+colors[i]+'"></span>'+voices[i];
+$('voices').innerHTML=voices.map((name,i)=>'<span>'+marker(i)+'</span>').join('');
+$('beat').textContent=pulse.maxBeatGapMs.toFixed(4);
+$('timingNote').textContent='Both decks retained all '+pulse.counts[0]+' pulses as their input tempos drifted. This separate test uses score cues for the keys.';
+$('pitchNote').textContent='Pitch used sustained major triads at a fixed '+auto.pinnedBpm+' BPM. Percentages describe key detection confidence. Chromium rendered each deck into its own channel. A separate meter compared the three strongest peaks from 210 to 460 Hz in one-second Hann windows away from the key change. A positive gap means B was sharper. One semitone equals 100 cents.';
+const joint=data.combined;
+$('combined').textContent='Automatic tempo and key together. A third test layered the sustained triads and the drifting impulses. Carbon found the change on B at '+joint.detected[1][1].time.toFixed(2)+' seconds of source audio. The follower moved from −2 to +1 semitones. Across six steady windows the largest pitch gap was '+joint.maxGapCents.toFixed(2)+' cents. All '+joint.samples[0].length+' pulse pairs landed within '+joint.maxBeatGapMs.toFixed(3)+' ms of each other. Download the measurements to inspect this run.';
+$('engine').textContent='Offline Chromium '+data.chromium+'  /  '+data.sampleRate/1000+' kHz';
+
+function inspect(index){
+ selected=index;
+ const w=auto[mode].windows[index];
+ for(const [i,button] of [...$('pick').children].entries())
+   button.setAttribute('aria-pressed',i===selected);
+ $('window').textContent=w.time+' s';
+ const table=$('measure').tBodies[0];
+ table.replaceChildren();
+ for(const i of [0,1,2]){
+   const row=table.insertRow();
+   row.insertCell().innerHTML=marker(i);
+   for(const hz of [w.hzA[i],w.hzB[i]])row.insertCell().textContent=hz.toFixed(2);
+   row.insertCell().textContent=signed(w.gapCents[i],3);
+ }
+}
+for(const [i,w] of auto.forward.windows.entries()){
+ const button=document.createElement('button');
+ button.innerHTML='<span>'+w.time+' s</span>';
+ button.setAttribute('aria-label','Inspect peaks at '+w.time+' seconds');
+ button.onclick=()=>inspect(i);
+ $('pick').append(button);
+}
+
+// Both plots use a signed linear axis. Place observations at the measured
+// window centres and leave the unsampled change at eight seconds blank.
+function draw(svg,labels,top,bottom){
+ const w=svg.clientWidth,h=svg.clientHeight;
+ const y=v=>top+(labels[0]-v)*(h-top-bottom)/(labels[0]-labels.at(-1));
+ const parts=[];
+ function line(x,y,u,v,color,style=''){
+   parts.push('<line x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+v+'" stroke="'+color+'" '+style+'/>');
+ }
+ function text(x,y,s,anchor='middle',color='#acb9ce'){
+   parts.push('<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" fill="'+color+'" font-family="monospace" font-size="11">'+s+'</text>');
+ }
+ for(const value of labels){
+   text(34,y(value)+4,(value>0?'+':'')+String(value).replace('-','−'),'end');
+   line(42,y(value),w,y(value),value?'#28344a':'#62728f');
+ }
+ function stem(x,value,width,color){
+   line(x,y(0),x,y(value),color,'stroke-opacity=".47" stroke-width="'+width+'"');
+   line(x-width/2,y(value),x+width/2,y(value),color,'stroke-width="3"');
+ }
+ function finish(label){
+   svg.setAttribute('aria-label',label);
+   svg.innerHTML=parts.join('');
+ }
+ return {w,h,y,text,line,stem,finish};
+}
+function plot(){
+ const run=auto[mode],change=auto.changeAtSeconds;
+ const ticks=mode==='control'?[250,125,0,-125,-250]:[1.2,.6,0,-.6,-1.2];
+ const {w,h,y,text,line,stem,finish}=draw($('pitchPlot'),ticks,14,9);
+ const step=(w-42)/7;
+ const x=time=>42+step*(3.5+(time-change)/2);
+ line(x(change),26,x(change),h-9,'#838ba1','stroke-dasharray="3 4"');
+ text(x(change),18,change+' s','middle','#fff1df');
+ const width=Math.min(12,step*.20);
+ for(const [j,row] of run.windows.entries()){
+   const button=$('pick').children[j];
+   button.style.width=step+'px';
+   button.style.left=(x(row.time)-step/2)+'px';
+   row.gapCents.forEach((v,i)=>stem(x(row.time)+(i-1)*width*1.24,v,width,colors[i]));
+ }
+ finish('Deck B minus A in cents at each window. '+
+   run.windows.map(w=>w.time+' seconds, '+w.gapCents.map(n=>signed(n,3)).join(', ')).join('. '));
+}
+function timing(){
+ const {w,h,text,stem,finish}=draw($('pulsePlot'),[.2,0,-.2,-.4,-.6],8,24);
+ const n=pulse.gapsMs.length,step=(w-42)/n;
+ pulse.gapsMs.forEach((gap,i)=>{
+   const x=42+(i+.5)*step;
+   stem(x,gap,Math.min(9,step*.6),'#8eeacc');
+   if([1,8,16,24,32,n].includes(i+1))text(x,h-3,i+1);
+ });
+ finish('Timing offsets for '+n+' pairs of pulses in milliseconds. Largest absolute gap '+pulse.maxBeatGapMs+' ms.');
+}
+function render(next){
+ mode=next;
+ for(const id of modes)$(id).setAttribute('aria-pressed',id===mode);
+ const run=auto[mode],follower=mode==='forward'?'B':'A';
+ const shifts=run.transitions.map(s=>signed(s['shift'+follower]));
+ $('shifts').textContent=mode==='control'?'Harmony is off. Beat matching stays on.':
+   'Deck '+follower+' shifts by '+shifts[0]+' semitones, then '+shifts[1]+' semitone at the key change.';
+ const maximum=peak(run.windows.flatMap(w=>w.gapCents));
+ const w=run.windows.find(w=>peak(w.gapCents)===maximum);
+ const i=w.gapCents.findIndex(gap=>Math.abs(gap)===maximum);
+ $('gap').textContent=maximum.toFixed(3);
+ $('worst').textContent=voices[i]+' at '+w.time+' s';
+ plot();
+ inspect(selected);
+}
+for(const id of modes)$(id).onclick=()=>render(id);
+$('save').onclick=()=>{
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+ a.download='Carbon-Harmony.json';
+ a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+window.addEventListener('resize',()=>{plot();timing()});
+render(mode);
+timing();
+</script>
+</html>

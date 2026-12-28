@@ -1,0 +1,59 @@
+main #keyLock{border-color:#3a4658;gap:10px;min-height:40px;padding:0 16px}
+main #keyLock[aria-pressed=true]{border-color:#e7c57978;background:#2c241a;color:#ffda98}
+main #keyLock[aria-pressed=true]:hover{background:#403222}
+#keyLock[aria-pressed=true] .switch{background:currentColor}
+#keyLock[aria-pressed=true] .switch:after{background:var(--bg);left:15px}
+.harmonic #clock #linkStatus{margin-top:10px}
+.harmonic #link{gap:6px}
+main #keyDetails{min-height:31px;padding:0 10px;font:13px/1.4 var(--mono);gap:14px}
+main #keyDetails svg{height:14px;width:14px;margin-left:-8px}
+#keyA{color:var(--a)}#keyB{color:var(--b)}
+#keyResult{color:#ffe0ad;border-left:1px solid #495263;padding-left:14px}
+#tonality{width:min(728px,95vw);max-height:92svh;background:#101827;color:var(--ink);border:1px solid #34425b;border-radius:20px;padding:clamp(15px,3vw,34px);box-shadow:0 22px 84px #020610bd}
+#tonality::backdrop{background:#010612bf;backdrop-filter:blur(11px)}
+#tonality :is(header,footer),#toneTracks section>div:first-child{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#tonality header .tag{color:#ffda98}
+#toneTitle{font-size:clamp(26px,3vw,38px);letter-spacing:-.045em;font-weight:520;margin:6px 0 0}
+#tonality header button,#toneEdit{font-size:14px;font-weight:550;background:none;border:1px solid #50607a;border-radius:22px;padding:11px 17px;color:var(--ink);white-space:nowrap}
+#tonality header button{font:24px/1 Arial;width:38px;height:38px;padding:0}
+#tonality header button:hover{background:#ffffff12}
+#toneResult,#tonality footer,.toneReadout{color:#bdc7d8;font-size:14px;line-height:1.6}
+#toneResult{white-space:pre-line;margin:19px 0}
+#toneResult:first-line{color:#ffe0ad;font:15px/1.8 var(--mono)}
+#toneTracks section{border-top:1px solid #2b394f;padding:19px 0}
+#toneTracks strong{font:600 16px var(--mono);color:var(--tone);white-space:nowrap}
+#toneTracks section span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:17px}
+.toneStrip{display:flex;height:48px;position:relative;background:#070d1a;border-radius:7px;margin:14px 0 10px}
+.toneStrip button{container-type:inline-size;font:600 14px var(--mono);background:color-mix(in srgb,var(--tone) var(--strength),transparent);border:0;box-shadow:inset -1px 0 #0b1020;min-width:0;overflow:hidden;white-space:nowrap;padding:0;flex:none;text-overflow:clip}
+.toneStrip b{font-size:clamp(9px,43cqi,14px)}
+@container (max-width:14px){.toneStrip b{display:none}}
+.toneStrip button:first-child{border-radius:7px 0 0 7px}
+.toneStrip button:nth-last-child(2){border-top-right-radius:7px;border-bottom-right-radius:7px}
+.toneStrip button:hover,.toneStrip button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--tone)}
+.toneStrip i{position:absolute;top:-5px;bottom:-5px;width:2px;background:#fff2df;pointer-events:none}
+.toneReadout{font:12px/1.5 var(--mono)}
+#tonality footer{border-top:1px solid #2b394f;padding-top:22px}
+#toneEdit{background:#ffda98;color:#0d1523;border:0}
+#toneEdit:hover{background:#ffe4b5}
+@media(max-width:1120px){
+ .harmonic #locks button{font-size:12px;min-height:34px;gap:7px;padding-inline:10px}
+ .harmonic #locks svg{display:none}
+}
+@media(max-width:855px){
+ .harmonic #locks .switch{display:none}
+ .harmonic #locks button{padding-inline:12px}
+ main #keyDetails{font-size:12px;gap:10px}
+}
+@media(max-width:700px){
+ .harmonic #link{top:68px;right:auto;left:50%;transform:translateX(-50%);justify-items:center;gap:2px}
+ .harmonic #clock #linkStatus{margin-top:5px}
+ .harmonic #locks{gap:6px}
+ .harmonic #locks button{min-height:31px}
+ .harmonic #phaseRail{display:none}
+ main #keyDetails{font-size:11px;gap:9px;padding:0 6px}
+ #keyResult{padding-left:9px}
+ #tonality header .tag{font-size:9px}
+ #tonality footer,#toneResult{font-size:13px}
+ #toneEdit{font-size:12px;padding:9px 12px}
+ .toneReadout{font-size:11px}
+}

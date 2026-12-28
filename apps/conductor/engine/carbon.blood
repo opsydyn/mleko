@@ -5,9 +5,11 @@ namespace mleko
 // record is 328 f64s: 4 header, 2*6 decks, 2*5 routes, 8*4 reactions,
 // lock and pace metadata, phrase length and cue count, up to 64 keys of (beat, mix,
 // pull, scatter), 8 mix cues. Optional pace keys extend the record by
-// 2 slots each. Only scores with a phrase directive extend beyond 456.
+// 2 slots each. The optional phrase block occupies offsets 456–653.
 // Those store search, confidence, enabled, three pair weights and up to
-// 64 (deck, section, beat) markers. Earlier record sizes stay unchanged.
+// 64 (deck, section, beat) markers. Harmony appends mode, limit, confidence,
+// change interval, enabled, override count and up to 64 (deck, beat, key)
+// triples at offset 654. Earlier record sizes stay unchanged.
 fn Parser.carbon_source(mut p: Parser, mut row: [f64]) fails { Problem } {
     p.expect("source")?
     let start = p.at
@@ -196,6 +198,68 @@ fn Parser.carbon_cue_rule(mut p: Parser, mut plan: [f64]) fails { Problem } {
     plan[63] += 1.0
 }
 
+fn Parser.carbon_harmony_rule(mut p: Parser, mut plan: [f64]) fails { Problem } {
+    if plan[654] != 0.0 { fail Problem { at: p.at, message: "Use one harmony rule per score" } }
+    p.expect("(")?
+    p.argument("mode")?
+    if p.take("compatible")? { plan[654] = 1.0 }
+    else if p.take("exact")? { plan[654] = 2.0 }
+    else { fail Problem { at: p.at, message: "Expected compatible or exact" } }
+    p.expect(",")?
+    p.argument("limit")?
+    plan[655] = p.number(0.0,6.0,true)?
+    p.expect("st")?
+    p.expect(",")?
+    plan[656] = p.carbon_amount("confidence")?
+    p.expect(",")?
+    p.argument("change")?
+    plan[657] = p.beats(1.0,64.0,true)?
+    plan[658] = p.carbon_enabled()?
+    p.expect(")")?
+}
+
+// Match the 24 states of the tonal detector. Flat spellings keep #
+// available for comments in the shared lexer.
+fn Parser.carbon_key_value(mut p: Parser) -> f64 fails { Problem } {
+    if p.take("auto")? { return -2.0 }
+    if p.take("none")? { return -1.0 }
+    let code = 0.0
+    for key in ["C_major","Db_major","D_major","Eb_major","E_major","F_major",
+                "Gb_major","G_major","Ab_major","A_major","Bb_major","B_major",
+                "C_minor","Db_minor","D_minor","Eb_minor","E_minor","F_minor",
+                "Gb_minor","G_minor","Ab_minor","A_minor","Bb_minor","B_minor"] {
+        if p.take(key)? { return code }
+        code += 1.0
+    }
+    fail Problem { at: p.at, message: "Expected a key such as C_major or Bb_minor, auto or none" }
+}
+
+fn Parser.carbon_key_rule(mut p: Parser, mut plan: [f64]) fails { Problem } {
+    let count = plan[659].to_u64()
+    if count >= 64 { fail Problem { at: p.at, message: "Use at most 64 key changes" } }
+    p.expect("(")?
+    let at = p.at
+    let deck = p.deck_id()?.to_f64()
+    p.expect(",")?
+    p.argument("at")?
+    let beat = p.beats(0.0,1000000.0,true)?
+    p.expect(",")?
+    p.argument("value")?
+    let key = p.carbon_key_value()?
+    p.expect(")")?
+    for i in 0..count {
+        let pos = 660+3*i
+        if plan[pos] == deck && plan[pos+1] == beat {
+            fail Problem { at, message: "Duplicate key change on this deck and beat" }
+        }
+    }
+    let slot = 660+3*count
+    plan[slot] = deck
+    plan[slot+1] = beat
+    plan[slot+2] = key
+    plan[659] += 1.0
+}
+
 fn Parser.carbon_pace_key(mut p: Parser, mut plan: [f64]) fails { Problem } {
     let count = plan[60].to_u64()
     if count >= 64 { fail Problem { at: p.at, message: "Use at most 64 pace keys" } }
@@ -249,6 +313,8 @@ fn parse_carbon(source: [u8], mut plan: [f64]) -> str fails { Problem } {
     let pace_at = 0u64
     let phrase_at = 0u64
     let match_at = 0u64
+    let harmony_at = 0u64
+    let key_at = 0u64
     let prior = -1.0
     plan[20] = 0.5
     plan[25] = 0.5
@@ -279,6 +345,14 @@ fn parse_carbon(source: [u8], mut plan: [f64]) -> str fails { Problem } {
             if pace_at == 0 { pace_at = p.at }
             p.carbon_pace_key(mut plan)?
         }
+        else if p.take("harmony")? {
+            harmony_at = start
+            p.carbon_harmony_rule(mut plan)?
+        }
+        else if p.take("key")? {
+            if key_at == 0 { key_at = start }
+            p.carbon_key_rule(mut plan)?
+        }
         else if p.take("phrase")? {
             phrase_at = start
             p.carbon_phrase_rule(mut plan)?
@@ -294,11 +368,17 @@ fn parse_carbon(source: [u8], mut plan: [f64]) -> str fails { Problem } {
         else if p.take("duck")? { p.carbon_route(false, mut plan)? }
         else if p.take("echo")? { p.carbon_route(true, mut plan)? }
         else if p.take("on")? { p.carbon_reaction(mut plan)? }
-        else { fail Problem { at: p.at, message: "Expected lock, pace, phrase, pair, cue, at, duck, echo or on" } }
+        else { fail Problem { at: p.at, message: "Expected lock, pace, harmony, key, phrase, pair, cue, at, duck, echo or on" } }
     }
     if keys == 0 { fail Problem { at: p.at, message: "Write at least one key at 0beat" } }
     if pace_at > 0 && plan[58] == 0.0 {
         fail Problem { at: pace_at, message: "Pace requires a pitch-preserving lock" }
+    }
+    if harmony_at > 0 && plan[58] == 0.0 {
+        fail Problem { at: harmony_at, message: "Harmony requires a pitch-preserving lock" }
+    }
+    if key_at > 0 && harmony_at == 0 {
+        fail Problem { at: key_at, message: "Key changes require a harmony rule" }
     }
     if phrase_at > 0 && plan[58] == 0.0 {
         fail Problem { at: phrase_at, message: "Phrase matching requires a pitch-preserving lock" }
@@ -321,18 +401,23 @@ pub fn carbon_compile(source: [u8], mut plan: [f64], mut text: [u8]) -> u32 {
         copy_text("Carbon score buffers too small", mut text)
         return 1
     }
-    let next: [f64; 654] = [0.0; 654]
+    let next: [f64; 852] = [0.0; 852]
     let title = parse_carbon(source,mut next) catch {
         Problem { at, message } => {
             copy_text(message,mut text)
             return at.to_u32()+1
         }
     }
-    let size = if next[62] > 0.0 { 462+3*next[63].to_u64() } else { 328+2*next[60].to_u64() }
+    let size = if next[654] > 0.0 { 660+3*next[659].to_u64() }
+        else if next[62] > 0.0 { 462+3*next[63].to_u64() }
+        else { 328+2*next[60].to_u64() }
     if plan.len() < size {
         copy_text("Carbon plan too small for score",mut text)
         return 1
     }
+    // Larger hosts can reuse the same destination for legacy previews.
+    // Clear the optional extension tag only on a successful compilation.
+    if plan.len() > 654 && size <= 654 { plan[654] = 0.0 }
     for i in 0..size { plan[i] = next[i] }
     copy_text(title,mut text)
     0
@@ -571,4 +656,21 @@ test "Carbon phrases append weighted section cues without touching smaller recor
     assert plan[465] == 1.0 && plan[466] == 1.0 && plan[467] == 99.0
     assert carbon_align(plan,1.0,4.3) == 4.0
     assert carbon_pace(plan,1.0) == 1.0
+}
+
+test "Carbon harmony appends typed keys and clears the tag on a shorter successful preview" {
+    let plan: [f64;666] = [0.0;666]
+    let text: [u8;128] = [0;128]
+    let src = b"score \"Mix\" { source x : Deck = local(ink: ice, trim: 1) source y : Deck = local(ink: peach, trim: 1) carbon(master: x, cycle: 8beat) { key(x, at: 12beat, value: Db_minor) harmony(mode: compatible, limit: 4st, confidence: 0.5, change: 3beat) key(x, at: 28beat, value: auto) lock(y, to: x, pitch: preserve, offset: 0beat) at(0beat, mix: 0, pull: 0, scatter: 0) } }"
+    let old = b"score \"Mix\" { source x : Deck = local(ink: ice, trim: 1) source y : Deck = local(ink: peach, trim: 1) carbon(master: x, cycle: 8beat) { at(0beat, mix: 0, pull: 0, scatter: 0) } }"
+    assert carbon_compile(src,mut plan,mut text) == 0
+    assert plan[654] == 1.0 && plan[655] == 4.0 && plan[656] == 0.5
+    assert plan[657] == 3.0 && plan[658] == 1.0 && plan[659] == 2.0
+    assert plan[660] == 0.0 && plan[661] == 12.0 && plan[662] == 13.0
+    assert plan[663] == 0.0 && plan[664] == 28.0 && plan[665] == -2.0
+    assert carbon_compile(src,mut plan[0..665],mut text) > 0
+    assert plan[654] == 1.0 && plan[665] == -2.0
+    assert carbon_compile(b"score",mut plan,mut text) > 0
+    assert plan[654] == 1.0 && plan[665] == -2.0
+    assert carbon_compile(old,mut plan,mut text) == 0 && plan[654] == 0.0
 }

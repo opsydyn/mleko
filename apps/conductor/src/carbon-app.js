@@ -8,9 +8,9 @@ const icon=(el,id)=>el.querySelector('use').setAttribute('href','#i-'+id);
 let source=example,plan=engine.compile(source);
 if(!plan.ok)throw Error(plan.message);
 const context=new AudioContext();
-const art=createCarbonArt($('carbon'));
+const art=createCarbonArt($('carbon'),keyName);
 let manual=-1,reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let renderId=0,dirty=true,toast,forecast,displayed;
+let renderId=0,dirty=true,toast,forecast,keyPreview,displayed,lastKeys;
 const views=[],decks=[null,null],loading=[0,0],busy=[false,false];
 const transport=matched ? createLockedTransport(context,evaluate,change,engine)
   : createCarbonTransport(context,evaluate,change);
@@ -27,7 +27,7 @@ function evaluate(ta,tb,pa,pb,ra,rb){
 function snapshot(row){
   if(matched){
     const r=row||transport.rowAt();
-    return evaluate(r.timeA,r.timeB,r.playA,r.playB,r.rateA,r.rateB);
+    return {...evaluate(r.timeA,r.timeB,r.playA,r.playB,r.rateA,r.rateB),harmony:r.harmony??keyPreview};
   }
   const a=transport.state(0),b=transport.state(1);
   return evaluate(a.time,b.time,a.playing,b.playing,a.rate,b.rate);
@@ -37,7 +37,7 @@ window.mleko=Object.freeze({engine,transport,snapshot,
   frameAt:(timeA,timeB)=>evaluate(timeA,timeB,true,true,1,1),
   get source(){return source;},
   get plan(){return plan;},get busy(){return busy.some(Boolean);},
-  deck(i){return decks[i]&&{name:decks[i].name,grid:decks[i].grid,sections:decks[i].scan.sections};}
+  deck(i){return decks[i]&&{name:decks[i].name,grid:decks[i].grid,sections:decks[i].scan.sections,keys:decks[i].scan.keys};}
 });
 function notify(msg){
   clearTimeout(toast);put($('notice'),msg);
@@ -48,8 +48,10 @@ function refresh(){
   if(!renderId)renderId=requestAnimationFrame(draw);
 }
 function change(){
-  forecast=matched && plan.phrase?.enabled && !transport.state(0).playing && !transport.state(1).playing
-    ? transport.forecast():undefined;
+  const preview=matched && (plan.phrase?.enabled||plan.harmony) && !transport.state(0).playing && !transport.state(1).playing
+    ? transport.preview():undefined;
+  forecast=preview?.phrase;
+  keyPreview=preview?.harmony;
   const both=transport.state(0).playing && transport.state(1).playing;
   $('together').disabled=!decks.every(Boolean);
   icon($('together'),both?'pause':'play');
@@ -74,7 +76,7 @@ function change(){
     if(!busy[i])put(v.name,d?.name||'Load audio');
     v.name.title=d?.name||'';
     put(v.speed,st.rate.toFixed(2)+'×');
-    v.speed.title=matched?'Reset tempo trim · Pitch stays fixed':'Reset playback speed · changes pitch too';
+    v.speed.title=matched?'Reset tempo trim · Tempo changes preserve pitch':'Reset playback speed · changes pitch too';
     if(!d)continue;
     if(matched){
       const speed=transport.state(transport.trimDeck(i)).speed;
@@ -92,9 +94,15 @@ function setPlan(){
     views[i].root.setAttribute('aria-label','Deck '+letters[i]+' · '+d.name);
   }
   put($('title'),plan.title);
-  document.title=plan.title+(matched?(plan.phrase?' · Phrase lock':' · Beat lock'):'')+' · Mleko';
+  document.title=plan.title+(matched?(plan.harmony?' · Harmony':plan.phrase?' · Phrase lock':' · Beat lock'):'')+' · Mleko';
   if(matched){
     $('link').hidden=false;
+    document.body.classList.toggle('harmonic',!!plan.harmony);
+    $('keyLock').hidden=$('keyDetails').hidden=!plan.harmony;
+    $('keyLock').disabled=!plan.lock?.enabled;
+    $('keyLock').setAttribute('aria-pressed',!!(plan.lock?.enabled&&plan.harmony?.enabled));
+    if(plan.harmony)$('clock').append($('linkStatus'));
+    else $('phaseRail').before($('linkStatus'));
     $('phraseLock').hidden=!plan.phrase;
     $('phraseLock').disabled=!plan.lock?.enabled;
     $('phraseLock').setAttribute('aria-pressed',!!(plan.lock?.enabled&&plan.phrase?.enabled));
@@ -139,6 +147,7 @@ function liveEdit(text){
 }
 if(matched)$('beatLock').onclick=()=>liveEdit(carbonSyntax(source)
   .setLock(!plan.lock?.enabled,plan.decks[1-plan.master].name));
+$('keyLock').onclick=()=>liveEdit(carbonSyntax(source).setHarmony(!plan.harmony?.enabled));
 $('phraseLock').onclick=()=>liveEdit(carbonSyntax(source).setPhrase(!plan.phrase?.enabled));
 const editor=installCarbonEditor(engine.carbon,example,()=>source,apply,()=>{
   const frame=snapshot();
@@ -233,14 +242,19 @@ function draw(){
     drawPhase(frame,row);
     if(plan.phrase)showMatches(frame,row);
     const lead=plan.master?frame.b:frame.a;
-    const status={locked:lead.bpm.toFixed(1)+' BPM · Pitch held',pulse:'Set tempo in score',
-      range:'Outside 0.5–2× range',short:'No matching beat',free:'Free · Pitch held',
-      armed:decks.every(Boolean)?'Ready · Pitch held':'Reading tracks…'};
+    const pitch=plan.harmony?'':' · Pitch held';
+    const status={locked:lead.bpm.toFixed(1)+' BPM'+pitch,pulse:'Set tempo in score',
+      range:'Outside 0.5–2× range',short:'No matching beat',free:'Free'+pitch,
+      armed:decks.every(Boolean)?'Ready'+pitch:'Reading tracks…'};
     put($('linkStatus'),status[row.reason]);
+    if(plan.harmony)showKeys(frame.harmony,row);
     $('link').dataset.state=row.reason;
   }
-  if(dirty||(!reduced&&!$('studio').open&&!$('alignment').open)){
-    const pose=reduced?{...frame,flash:0,scatter:.1,pull:.5,a:{...frame.a,beat:0,bass:0,energy:0,hit:0,air:0},b:{...frame.b,beat:0,bass:0,energy:0,hit:0,air:0}}:frame;
+  const keys=frame.harmony;
+  if(keys?.outputA!==lastKeys?.outputA||keys?.outputB!==lastKeys?.outputB)dirty=true;
+  lastKeys=keys;
+  if(dirty||(!reduced&&!$('studio').open&&!$('alignment').open&&!$('tonality').open)){
+    const pose=reduced?{...frame,...(keys?{mix:.5}:{}),flash:0,scatter:.1,pull:.5,a:{...frame.a,beat:0,bass:0,energy:0,hit:0,air:0},b:{...frame.b,beat:0,bass:0,energy:0,hit:0,air:0}}:frame;
     art.draw(pose,plan.decks.map(d=>d.ink));
   }
   dirty=false;
@@ -338,9 +352,9 @@ function volume(n){
 $('volume').oninput=e=>volume(+e.target.value);
 $('mute').onclick=()=>{if(transport.volume){previous=+$('volume').value;volume(0);}else volume(previous);};
 document.addEventListener('keydown',e=>{
-  if($('studio').open||$('alignment').open||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,textarea,select'))return;
+  if($('studio').open||$('alignment').open||$('tonality').open||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,textarea,select'))return;
   if(e.key===' ' && e.target.closest('button'))return;
-  const button={' ':$('together'),a:views[0].play,b:views[1].play,m:$('auto'),l:matched&&$('beatLock'),p:matched&&plan.phrase&&$('phraseLock')}[e.key.toLowerCase()];
+  const button={' ':$('together'),a:views[0].play,b:views[1].play,m:$('auto'),k:matched&&plan.harmony&&$('keyLock'),l:matched&&$('beatLock'),p:matched&&plan.phrase&&$('phraseLock')}[e.key.toLowerCase()];
   if(button){e.preventDefault();button.click();}
 });
 let dragDepth=0;
@@ -362,6 +376,7 @@ document.addEventListener('drop',e=>{
   if(!fileEvent(e))return;
   e.preventDefault();dragDepth=0;$('drop').hidden=true;
   if($('alignment').open)$('alignment').close();
+  if($('tonality').open)$('tonality').close();
   const [file,second]=e.dataTransfer.files;
   if(!file)return;
   if(/\.mleko$/i.test(file.name)){editor.openFile(file);return;}

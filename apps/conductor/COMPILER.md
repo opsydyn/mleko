@@ -1,5 +1,53 @@
 # Mleko compiler and signal routing
 
+## Carbon harmonic matching
+
+[Harmony.mleko](Harmony.mleko) uses local recordings. This minimal example leaves the first deck at its original pitch, detects both keys, overrides the second deck for eight source beats, then resumes detection.
+
+```mleko
+score "Harmonic pair" {
+  source dawn : Deck = local(ink: ice, trim: 0.92, tempo: auto, origin: auto)
+  source dusk : Deck = local(ink: peach, trim: 0.92, tempo: auto, origin: auto)
+  carbon(master: dawn, cycle: 16beat) {
+    lock(dusk, to: dawn, pitch: preserve, offset: 0beat)
+    harmony(mode: compatible, limit: 3st, confidence: 0.55, change: 4beat)
+    key(dusk, at: 16beat, value: Bb_minor)
+    key(dusk, at: 24beat, value: auto)
+    at(0beat, mix: 0.5, pull: 0.5, scatter: 0.1)
+  }
+}
+```
+
+### Types and score rules
+
+One optional `harmony` statement requires a `lock`. A phrase rule is independent. A tempo adjustment preserves pitch on each deck. Harmonic correction adds a separate, intentional transposition on the follower. The exact argument order is shown below.
+
+| Argument | Type | Effect |
+| --- | --- | --- |
+| `mode` | `compatible` or `exact` | Select the allowed key relationships. |
+| `limit` | Whole semitones from `0st` through `6st` | Bound movement in either direction. Zero allows classification without transposition. |
+| `confidence` | Number from 0 through 1 | Both source estimates must reach this threshold. A manual key has confidence 1. |
+| `change` | Whole beats from `1beat` through `64beat` | Spacing of automatic decisions on the leader grid. |
+| `enabled` | Optional Boolean, default `true` | Suspend or resume matching while retaining the policy and overrides. |
+
+Each `key(deck, at: position, value: key)` needs a declared deck and a harmony rule. The compiler accepts up to 64 distinct deck and beat pairs in any order. Positions are integers from `0beat` through `1000000beat`. Beat zero includes any lead-in. Later positions use the source grid with tempo changes. Out-of-range markers remain in the score and have no effect on this recording.
+
+Use a root from `C Db D Eb E F Gb G Ab A Bb B`, followed by `_major` or `_minor`. Use flats for accidentals because `#` begins a comment. A key describes the source. It remains active until the next marker on that deck. Use `none` to suppress correction through a passage, or `auto` to return to local detection. These markers are absolute and follow the source through loops, skipped passages and repeats. The mix automation cycle does not repeat them.
+
+### From audio to a decision
+
+1. [The scanner](src/engine.mjs) reuses the stereo 20 Hz chromagram. It yields between blocks while another deck plays. [Blood](engine/carbon_tonal.blood) compares all 24 major and minor profiles over three and eight seconds of context. A smoothed path includes an explicit unknown state and refines change times against nearby chroma edges. Observations are a quarter second apart. [The adapter](src/carbon-tonal.mjs) processes overlapping 64-second blocks, then merges contiguous estimates with their mean confidence. Confidence is a heuristic score.
+2. [The deck grid](src/carbon-deck.mjs) checks an independent sharp-attack sequence when sustained tones interfere with the primary pulse. This fallback needs a higher confidence of at least 0.74 and attacks across more than 70% of the file. A pinned tempo still takes precedence.
+3. [The clock](src/carbon-clock.mjs) resolves both source positions after beat and phrase matching. During lock, [Blood](engine/carbon_harmonic.blood) samples the centre of the current leader interval. For a continuous reliable run this puts a detected change on its nearest interval boundary. A short modulation between centres can be skipped. The probe never crosses a manual key, unpitched passage or weak estimate. These take effect on the source timeline. With both decks playing and lock enabled but no usable beat match, harmony uses unquantized source time. A single deck or disabled lock always plays without harmonic correction.
+4. In `exact` mode, the target must share the tonic and mode. A major/minor conflict leaves pitch unchanged. In `compatible` mode, two keys in the same mode can also be a fourth or fifth apart. Opposite modes must be relative major and minor. For example, C major and A minor require zero movement. Choose the smallest permitted absolute shift, preferring the same key and then downward motion for ties. An unknown key, weak evidence or an unreachable target returns zero shift and a reason.
+5. For nonzero shifts, [the Blood resampler](engine/carbon_tune.blood) applies a 32-tap, 512-phase windowed sinc bank at a ratio of 2 raised to the semitone shift divided by 12. [Stereo overlap-add](engine/carbon_stretch.blood) compensates for the ratio on the original beat timeline. The 100 Hz planner passes a shift to each 20 ms audio hop. The overlap blends consecutive grains. Zero-shift passages use the existing stretch path. No playback-rate or detune automation is required on Web Audio nodes.
+
+### Inspection and binary layout
+
+`mleko.deck(i).keys` exposes detected spans. `mleko.deck(i).grid.keys` includes score cues. `mleko.snapshot().harmony` gives the preview while stopped and the current decision during playback. Inspect `a`, `b`, `leader`, `status`, `shiftA`, `shiftB`, `outputA`, `outputB` and `quantized`. Shifts are semitones. The existing transport field `row.shift` remains a beat offset.
+
+The checked record reserves slots 654–659 for mode, limit, threshold, beat interval, enable flag and key count. Mode codes are 1 for compatible and 2 for exact. Triples from 660 hold deck, beat and source key, up to 852 doubles in total. Keys 0–11 encode C through B major, 12–23 encode minor, −1 means none and −2 means auto. A score without harmony keeps the older record length. See [the parser](engine/carbon.blood), [immutable plan](src/carbon-core.mjs) and [policy tests](tests/harmony-clock.test.mjs).
+
 ## Carbon phrase lock
 
 [Phrase.mleko](Phrase.mleko) adds structural matching to the [beat clock](#carbon-beat-lock). The two clocks first agree on beat phase. The planner then aligns like sections, with whole-beat edits on the follower where necessary. This is a separate feature from Refrain’s recurring musical pattern detector.
@@ -45,7 +93,7 @@ Use `cue(dusk.drop, at: 44beat)` inside `carbon` to supply a known location. A c
 
 Use `scan.gridFor(plan.decks[i], plan)` for each deck. The extra plan argument includes the marker overrides. `engine.carbon.arrangement.match(plan, leaderMarkers, followerMarkers, leaderBeat, followerBeat)` returns matched pairs. The native entry points are `mleko_carbon_phrase` and `mleko_carbon_splice`. In the standalone player, `mleko.transport.forecast()` previews from current positions. While playing, read `mleko.transport.rowAt().phrase` to inspect the scheduled route, next pair, pending edit and beats remaining. The first beat of a cue is zero-based on its own recording. The upper-right performance cycle uses one-based labels.
 
-New compiled scores use slots 62 and 63 for preferred length and cue count. Starting at 456, the record adds search, confidence, enabled and three weights in buildup, breakdown, drop order. Starting at 462, each cue occupies three doubles for deck, kind and beat. The maximum size is 654 doubles. A score without a phrase rule retains its original record size.
+New compiled scores use slots 62 and 63 for preferred length and cue count. Starting at 456, the record adds search, confidence, enabled and three weights in buildup, breakdown, drop order. Starting at 462, each cue occupies three doubles for deck, kind and beat. The maximum size with phrases alone is 654 doubles. Harmony can extend that record. A score without either rule retains its original record size.
 
 ## Carbon beat lock
 

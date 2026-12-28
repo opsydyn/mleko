@@ -25,14 +25,18 @@ export function createLockedTransport(context,evaluate,onChange,engine){
     const index=Math.min(run.rows.length-1,Math.floor(step));
     return run.clock.interpolate(run.rows[index],run.rows[index+1],step-index);
   }
-  function forecast(){
-    if(!plan.phrase?.enabled || !plan.lock?.enabled || !decks.every(d=>d.grid?.reliable))return;
+  function preview(){
+    if(!decks.every(d=>d.grid))return;
     // Launch an independent, silent clock. Never consume a live row.
     const tracks=decks.map((d,i)=>{
       const {time}=state(i);
       return {...d,playing:true,time:time>=d.duration?0:time};
     });
-    return createCarbonClock(engine.carbon,plan,tracks).next().phrase;
+    return createCarbonClock(engine.carbon,plan,tracks).next();
+  }
+  function forecast(){
+    if(!plan.phrase?.enabled || !plan.lock?.enabled)return;
+    return preview()?.phrase;
   }
   function state(i,at=current()){
     const row=rowAt(at),d=decks[i];
@@ -101,9 +105,14 @@ export function createLockedTransport(context,evaluate,onChange,engine){
   function submit(i,rows,at){
     const v=run.voices[i];
     if(!v||!(i?rows[0].playB:rows[0].playA))return;
-    const d=decks[i],positions=[];
-    for(let j=0;j<rows.length;j+=2)positions.push(i?rows[j].timeB:rows[j].timeA);
-    const [l,r]=d.stretch.render(positions,!!plan.phrase?.enabled && !!plan.lock?.enabled);
+    const d=decks[i],positions=[],shifts=[];
+    for(let j=0;j<rows.length;j+=2){
+      const row=rows[j];
+      positions.push(i?row.timeB:row.timeA);
+      shifts.push((i?row.harmony?.shiftB:row.harmony?.shiftA)??0);
+    }
+    const [l,r]=d.stretch.render(positions,!!plan.phrase?.enabled && !!plan.lock?.enabled,
+      shifts.some(n=>n!==0)?shifts:undefined);
     const chunk=context.createBuffer(2,l.length,sampleRate);
     chunk.copyToChannel(l,0);
     chunk.copyToChannel(r,1);
@@ -278,7 +287,7 @@ export function createLockedTransport(context,evaluate,onChange,engine){
     const k=trimDeck(i);
     replace(()=>{decks[k].speed=Math.min(1.5,Math.max(.7,speed));});
   }
-  return {play,pause,seek,cuePair,load,configure,setLoop,setRate,trimDeck,refresh,state,rowAt,forecast,pump,
+  return {play,pause,seek,cuePair,load,configure,setLoop,setRate,trimDeck,refresh,state,rowAt,preview,forecast,pump,
     get stats(){return {misses,rendered,queued:run?.rows.length||0};},
     get volume(){return volume;},
     set volume(x){

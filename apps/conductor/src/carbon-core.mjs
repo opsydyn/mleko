@@ -1,9 +1,9 @@
 // Thin adapter for the native Carbon score record. Each checked score owns a
 // snapshot. Native scratch buffers can be reused by previews and hot edits.
-export function createCarbonCore(wasm, reserve, refreshViews, arrangement) {
+export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmonic) {
   const source = reserve(Uint8Array, 16384);
   const text = reserve(Uint8Array, 512);
-  const wire = reserve(Float64Array, 654);
+  const wire = reserve(Float64Array, 852);
   const state = reserve(Float64Array, 19);
   const output = reserve(Float64Array, 16);
   const encoder = new TextEncoder(), decoder = new TextDecoder();
@@ -31,7 +31,8 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement) {
     if (error) return fail(label,decoder.decode(bytes.subarray(0,error-1)).length);
     // Old records end after their final pace key. A phrase record has
     // a fixed extension after all 64 pace slots, followed by cue triples.
-    const length=wire.view[62]?462+3*wire.view[63]:328+2*wire.view[60];
+    // The harmony tag is cleared by Blood on success for shorter scores.
+    const length=wire.view[654]?660+3*wire.view[659]:wire.view[62]?462+3*wire.view[63]:328+2*wire.view[60];
     const data = wire.view.slice(0,length);
     if (data[0]!==1) throw Error('Unsupported Carbon record');
     const [,master,cycle,n] = data;
@@ -67,11 +68,19 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement) {
         return Object.freeze({deck:data[at],kind:sections[data[at+1]],beat:data[at+2]});
       }))
     }):undefined;
+    const harmony=data[654]?Object.freeze({
+      mode:data[654]===1?'compatible':'exact',limit:data[655],confidence:data[656],
+      change:data[657],enabled:data[658]===1,
+      keys:Object.freeze(Array.from({length:data[659]},(_,j)=>{
+        const at=660+3*j;
+        return Object.freeze({deck:data[at],beat:data[at+1],key:data[at+2]});
+      }))
+    }):undefined;
     for(const rows of [decks,keys,routes,reactions,pace]) {
       rows.forEach(Object.freeze);
       Object.freeze(rows);
     }
-    const plan = Object.freeze({ok:true,kind:'carbon',title:label,decks,master,cycle,keys,routes,reactions,lock,pace,phrase});
+    const plan = Object.freeze({ok:true,kind:'carbon',title:label,decks,master,cycle,keys,routes,reactions,lock,pace,phrase,harmony});
     records.set(plan,data);
     installed=data;
     return plan;
@@ -124,5 +133,5 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement) {
     return {mix,gainA,gainB,wetA,wetB,delayA,delayB,pull,scatter,flash,phase,autoMix,duckA,duckB,
       cycleBeat,reaction};
   }
-  return Object.freeze({check,compile,frame,pace,align,arrangement,get current(){return current;}});
+  return Object.freeze({check,compile,frame,pace,align,arrangement,harmonic,get current(){return current;}});
 }

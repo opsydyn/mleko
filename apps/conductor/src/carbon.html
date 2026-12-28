@@ -44,7 +44,7 @@
   <div id="clock"><div class="tag" id="clockLabel">Clock A · 16 beats</div><div id="steps"></div></div>
   <div id="link" hidden>
    <div id="locks">
-   <button id="beatLock" aria-pressed="true" aria-keyshortcuts="L" title="Toggle beat lock (L) · Pitch stays fixed">
+   <button id="beatLock" aria-pressed="true" aria-keyshortcuts="L" title="Toggle beat lock (L) · Tempo changes preserve pitch">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/></svg>
     Beat lock <span class="switch"></span>
    </button>
@@ -52,7 +52,14 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h8c5 0 3 12 8 12h4M2 18h5c5 0 3-12 8-12h7"/><path d="m19 3 3 3-3 3m0 6 3 3-3 3"/></svg>
     Phrase lock <span class="switch"></span>
    </button>
+   <button id="keyLock" hidden aria-pressed="true" aria-keyshortcuts="K" title="Toggle harmonic matching (K)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l12-3v12M9 9l12-3"/><ellipse cx="5.5" cy="17.5" rx="3.5" ry="3"/><ellipse cx="17.5" cy="14.5" rx="3.5" ry="3"/></svg>
+    Key lock <span class="switch"></span>
+   </button>
    </div>
+   <button id="keyDetails" hidden aria-haspopup="dialog" title="Inspect the key maps and confidence">
+    <strong id="keyA"></strong><strong id="keyB"></strong><span id="keyResult"></span><svg><use href="#i-next"/></svg>
+   </button>
    <div id="linkStatus" class="tag"></div>
    <canvas id="phaseRail" width="384" height="48" hidden role="img" aria-label="Beat positions for decks A and B" title="The upper ticks follow A. The lower ticks follow B. Both cross the centre line on a matched beat."></canvas>
   </div>
@@ -103,6 +110,12 @@
  <div id="mapKey" class="tag"><span>△ Buildup</span><span>◇ Drop</span><span>▽ Breakdown</span></div>
  <div id="mapInfo"></div><div id="mapPairs"></div>
  <footer><span>Cue both decks up to four beats before the match.</span><button id="editMatches">Edit phrases</button></footer>
+</dialog>
+<dialog id="tonality" aria-labelledby="toneTitle">
+ <header><div><div class="tag">Carbon &nbsp; / &nbsp; Harmonic matching</div><h2 id="toneTitle">Key map</h2></div><button id="toneClose" aria-label="Close key map">×</button></header>
+ <div id="toneResult"></div>
+ <div id="toneTracks"></div>
+ <footer><span id="tonePolicy"></span><button id="toneEdit">Edit harmony</button></footer>
 </dialog>
 {{EDITOR}}
 <script type="module">

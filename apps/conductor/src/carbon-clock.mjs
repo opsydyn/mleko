@@ -83,6 +83,7 @@ export function createCarbonClock(core,plan,tracks) {
     if(reason!=='locked'){shift=null;route=null;phrase=undefined;}
     const row={timeA:a.time,timeB:b.time,rateA:a.rate,rateB:b.rate,
       playA:a.playing,playB:b.playing,reason,pace:base,shift,phrase};
+    if(plan.harmony)row.harmony=core.harmonic.at(plan,decks,reason);
     // Integrate the score's pace curve near the centre of this output
     // interval. The other clock follows its beat phase even across a
     // marker where one of the measured tempos changes.

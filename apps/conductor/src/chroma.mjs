@@ -5,12 +5,12 @@ export function createChroma(wasm, reserve, refreshViews) {
   const result = reserve(Float32Array, 20 * 12);
   const grow = (old, n) => old && old.size >= n ? old :
     reserve(Float32Array, 2 ** Math.ceil(Math.log2(n)));
-  return function analyse(left, right, sampleRate) {
+  return function analyse(left, right, sampleRate, fromSecond=0, seconds=Infinity) {
     right ??= left;
     if (!left?.subarray || !right?.subarray || left.length !== right.length ||
         !Number.isInteger(sampleRate) || sampleRate < 3000 || sampleRate > 384000)
       throw RangeError('Expected equal-length PCM channels at 3–384 kHz');
-    const frames = Math.ceil(left.length * 20 / sampleRate);
+    const frames = Math.max(0,Math.min(20*seconds,Math.ceil(left.length * 20 / sampleRate)-20*fromSecond));
     const out = new Float32Array(frames * 12);
     if (!frames) return out;
     const guard = Math.floor((sampleRate + 1500) / 3000) * 258;
@@ -20,7 +20,7 @@ export function createChroma(wasm, reserve, refreshViews) {
     if (right !== left) second = grow(second, n);
     const other = right === left ? first : second;
     for (let i = 0; i < frames; i += 20) {
-      const start = i / 20 * sampleRate - guard;
+      const start = (i / 20+fromSecond) * sampleRate - guard;
       const from = Math.max(0, start), to = Math.min(left.length, start + n);
       const count = Math.min(20, frames - i);
       const copy = (target, source) => {

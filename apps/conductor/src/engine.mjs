@@ -1,5 +1,7 @@
 // Fixed Wasm workspace. Views are refreshed if the compiler grows memory.
 // The visual front end adds typed geometry. Blood owns the audio and clock.
+import { createCarbonTonal } from './carbon-tonal.mjs';
+import { createCarbonHarmonic } from './carbon-harmonic.mjs';
 import { createCarbonPhrase } from './carbon-phrase.mjs';
 import { createCarbonArrangement } from './carbon-arrangement.mjs';
 import { createCarbonCore } from './carbon-core.mjs';
@@ -256,7 +258,8 @@ export async function makeEngine(binary, data, defaults = {}) {
   const modules = createScoreLinker(wasm, reserve, refreshViews, compileUnit);
   let carbon;
   const carbonCore = () => carbon ??= createCarbonCore(wasm,reserve,refreshViews,
-    createCarbonArrangement(wasm,reserve,refreshViews,createCarbonPhrase(wasm,reserve,refreshViews)));
+    createCarbonArrangement(wasm,reserve,refreshViews,createCarbonPhrase(wasm,reserve,refreshViews)),
+    createCarbonHarmonic(wasm,createCarbonTonal(wasm,reserve,refreshViews)));
   // Select a compiler by the first typed declaration, ignoring leading comments.
   // Strings in a Milk archive or in a legacy score cannot switch the language.
   function isCarbon(source) {
@@ -631,7 +634,7 @@ export async function makeEngine(binary, data, defaults = {}) {
   function scanDeck(i, buffer, progress = () => true) {
     if(i!==0 && i!==1) throw RangeError('Choose deck A or B');
     const listener = deckProbes[i] ??= makeProbe();
-    const adapter = deckAdapters[i] ??= createCarbonDeck(wasm,reserve,refreshViews,createStyleClock,createCarbonDrift(wasm,reserve,refreshViews),carbonCore().arrangement,i);
+    const adapter = deckAdapters[i] ??= createCarbonDeck(wasm,reserve,refreshViews,createStyleClock,createCarbonDrift(wasm,reserve,refreshViews),carbonCore().arrangement,i,carbonCore().harmonic);
     return scanHops(buffer,progress,listener,adapter);
   }
   function scan(buffer, progress = () => true) {
@@ -649,7 +652,10 @@ export async function makeEngine(binary, data, defaults = {}) {
       air = new Float32Array(n),
       bpm = new Float32Array(n),
       hits = new Uint8Array(n),
-      offsets = deck ? new Uint16Array(n) : null;
+      offsets = deck ? new Uint16Array(n) : null,
+      edges = deck ? new Uint16Array(n) : null;
+    // The edge envelope needs 60 ms of history before a comparison.
+    let nextEdge = 6;
     // Hold disables writes to the pad bank. Fix the listening sensitivity so
     // the map is independent of the score open at import time.
     probe.plan.view[0] = 1;
@@ -659,7 +665,7 @@ export async function makeEngine(binary, data, defaults = {}) {
     for (let i = 0; i < n; i++) {
       if (!(i % 128) && performance.now() > deadline) {
         await new Promise((resolve) => setTimeout(resolve, 0));
-        if (ticket !== probe.ticket || !progress(i / n)) return null;
+        if (ticket !== probe.ticket || !progress((deck ? .75 : 1)*i/n)) return null;
         deadline = performance.now() + 10;
       }
       const at = i * 480;
@@ -679,6 +685,11 @@ export async function makeEngine(binary, data, defaults = {}) {
       air[i] = s[18];
       bpm[i] = s[0];
       hits[i] = Number(s[10] === at + 1);
+      if (deck && i >= nextEdge) {
+        const size = Math.min(480, buffer.length - at);
+        edges[i] = wasm.mleko_carbon_edge(left.ptr, size, right.ptr, size, power[i-1], s[18], s[21]);
+        if (edges[i]) nextEdge = i + 12;
+      }
       if (deck && hits[i]) {
         // The listener stores its latest onset with 144 frames of pre-roll.
         // Refine only this hop, while both channels are still in Wasm.
@@ -700,7 +711,22 @@ export async function makeEngine(binary, data, defaults = {}) {
       }
       return wasm.mleko_confirm_grid(out.ptr, j, first, next) === 1;
     });
-    if(deck)return deck(map,power,low,air,hits,buffer.duration ?? buffer.length/48000,offsets);
+    if(deck){
+      // Keep the same FFT guards across blocks, and let the other deck
+      // replenish audio during a long scan or a replacement file drop.
+      const duration=buffer.length/48000;
+      const fingerprint=new Float32Array(Math.ceil(buffer.length*20/48000)*12);
+      for(let second=0;second<duration;second+=12){
+        if(performance.now()>deadline){
+          await new Promise(resolve=>setTimeout(resolve,0));
+          if(ticket!==probe.ticket || !progress(.75+.25*second/duration))return null;
+          deadline=performance.now()+10;
+        }
+        fingerprint.set(getChroma(l,r,48000,second,12),second*240);
+      }
+      const keys=carbonCore().harmonic.detect(fingerprint,duration);
+      return deck(map,power,low,air,hits,duration,offsets,keys,edges);
+    }
     // A user can opt into Follow after dropping a file. Retain only the
     // compact 20 Hz pitch fingerprint alongside the existing measurements.
     const chroma = getChroma(l, r, 48000);

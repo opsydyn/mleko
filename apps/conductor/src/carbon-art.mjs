@@ -1,6 +1,6 @@
 // The two fields use local musical time. Their shared ribbon is sampled
 // between the two moving centres. Every vertex can be reconstructed on seek.
-export function createCarbonArt(canvas) {
+export function createCarbonArt(canvas,keyName) {
   const c=canvas.getContext('2d',{alpha:false});
   const {min,max,sin,cos,abs,PI,pow,exp}=Math, tau=2*PI;
   const rnd=n=>{const q=sin(n*73.419+1.183)*8311.754;return q-Math.floor(q)};
@@ -135,17 +135,36 @@ export function createCarbonArt(canvas) {
       }
       c.rotate(.32-.135*sin(t*.55));
       // The record label and orbital marker read the local fractional beat.
-      const record=mag*(.312+.035*bass);
+      const keys=frame.harmony;
+      const record=mag*((keys ? .37 : .312)+.035*bass);
       c.globalCompositeOperation='source-over';
       bloom(0,0,record*1.9,record*1.9,'#080f1a',1);
       orb(0,0,record*1.09,'#060e1c',.94);
       ring(record*1.07,ink,.56,1);
       for(let j=0;j<9;j++)ring(record*(.59+.048*j),ink,.085+.16*pow(cos(j*.83+t),2),.85);
-      const label=record*.53;
+      const label=record*(keys ? .61 : .53);
       orb(0,0,label,ink,.96);
-      ring(label*.76,'#0b1121',.56,1,.8+t,t+3.97);
-      ring(label*.63,'#0b1121',.79,1.24,-2+t,t+.7);
-      orb(0,0,label*.31,'#071021');orb(0,0,max(1,label*.092),'#fff4e0');
+      if(keys){
+        // Read both discs clockwise. Relative keys occupy the same fifths slot.
+        const key=i?keys.outputB:keys.outputA;
+        const slot=key<0?-1:((key+(key>=12?3:0))*7)%12;
+        c.save();c.scale(dir,1);
+        for(let j=0;j<12;j++){
+          const theta=tau*(j/12-.25);
+          const selected=j===slot;
+          ring(record*.87,selected?'#ffe2a3':ink,selected?1:.51,
+            max(1,record*(selected ? .077 : .028)),theta-.15,theta+.15);
+        }
+        const name=keyName(key);
+        c.textAlign='center';c.textBaseline='middle';c.fillStyle='#060f20';c.globalAlpha=1;
+        c.font='bold '+max(9,label*(name.length>2 ? .78 : .94))+'px Arial';
+        c.fillText(name,0,label*.07,label*1.56);
+        c.restore();
+      }else{
+        ring(label*.76,'#0b1121',.56,1,.8+t,t+3.97);
+        ring(label*.63,'#0b1121',.79,1.24,-2+t,t+.7);
+        orb(0,0,label*.31,'#071021');orb(0,0,max(1,label*.092),'#fff4e0');
+      }
       const turn=beat*tau/4-PI*.54;
       ring(record*1.18,ink,.48,1,turn-.91,turn);
       const mx=record*1.18*cos(turn),my=record*1.18*sin(turn);
