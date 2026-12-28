@@ -38,6 +38,28 @@ export function createCarbonSync(wasm,reserve,refreshViews){
     }
     return Object.freeze({count,at});
   }
+  // The live clock has no predicted take length. A caller can request
+  // at(i+1) to slice audio through the end of picture i, but must only
+  // commit indices below ready(). At STOP use video() for the clipped tail.
+  function live(rate){
+    if(!Number.isSafeInteger(rate)||wasm.mleko_sync_ready(0,rate,0)!==0)
+      throw RangeError('Invalid live recording sample rate');
+    function ready(frames,final=false){
+      if(!Number.isSafeInteger(frames)||typeof final!=='boolean')
+        throw RangeError('Expected integer sample count and boolean final flag');
+      const count=wasm.mleko_sync_ready(frames,rate,Number(final));
+      if(count<0)throw RangeError('Invalid delivered stereo length');
+      return count;
+    }
+    function at(index){
+      refreshViews();
+      if(!Number.isSafeInteger(index)||!wasm.mleko_sync_live_frame(rate,index,film.ptr,film.size))
+        throw RangeError('Invalid live picture index');
+      const [sample,us,duration]=film.view;
+      return {sample,us,duration};
+    }
+    return Object.freeze({ready,at});
+  }
   function timeline(data,totalFrames){
     if(!(data instanceof Float64Array)||!data.length||data.length%3||
        !Number.isSafeInteger(totalFrames)||totalFrames<=0)
@@ -82,5 +104,5 @@ export function createCarbonSync(wasm,reserve,refreshViews){
       return beat;
     };
   }
-  return Object.freeze({packet,offset,wavHeader,timeline,video});
+  return Object.freeze({packet,offset,wavHeader,timeline,video,live});
 }

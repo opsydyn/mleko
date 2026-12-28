@@ -437,8 +437,16 @@ function takeFrame({plan:score,beat,values,frame,cinema}){
   const stems=score.stems?{levels,...engine.carbon.stemFrame(levels,score,beat,true,undefined,values)}:undefined;
   return {...mixed,a,b,stems,gestures:{beat,values},takePlan:score,takeFrame:frame,cinema};
 }
+let lastMonitor=0;
 function draw(){
   renderId=0;
+  if(takeControls?.cinema?.running){
+    const now=performance.now();
+    const backlog=takeControls.cinema.backlog;
+    const interval=backlog>48?175:backlog>20?120:80;
+    if(now-lastMonitor<interval){renderId=requestAnimationFrame(draw);return;}
+    lastMonitor=now;
+  }
   const row=matched&&transport.rowAt();
   const frame=snapshot(row);
   const master=frame.handoff?.leader??plan.master;

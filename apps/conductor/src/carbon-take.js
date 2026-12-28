@@ -3,9 +3,10 @@
 function installTakeSurface(){
   const io=transport.takeIO();
   const cinema=typeof installCinema==='function'?installCinema():null;
+  const livePage=typeof createLiveCapture==='function';
   const duplex=typeof installDuplex==='function';
   const longplay=typeof installLongplay==='function';
-  const session=createCarbonSession(engine.carbon.check,undefined,cinema?'mleko.conductor.cinema':duplex?'mleko.conductor.duplex':longplay?'mleko.conductor.longplay':
+  const session=createCarbonSession(engine.carbon.check,undefined,livePage?'mleko.conductor.live':cinema?'mleko.conductor.cinema':duplex?'mleko.conductor.duplex':longplay?'mleko.conductor.longplay':
     typeof installTrace==='function'?'mleko.conductor.trace':typeof installPort==='function'?'mleko.conductor.port':
     hasStage?'mleko.conductor.stage':undefined);
   let slot=null,storage=false,operation='',message='',error=null;
@@ -47,19 +48,19 @@ function installTakeSurface(){
   const recorder=createCarbonRecorder(context,io.ceiling,result=>{
     if(closed)return;
     if(result){
-      complete(result);
+      void complete(result).then(sync).catch(e=>{abortLink();error=e.message;sync();});
     }
     if(recorder.state.error && !error){
       abortLink();error=recorder.state.error;message='';
       notify(error);
     }
     sync();
-  },{clock:engine.sync});
+  },{clock:engine.sync,onPCM:cinema?.pcm});
   const capturing=()=>stopping||['starting','recording','stopping'].includes(recorder.state.status);
   const restoring=()=>operation==='open'||operation==='restore';
   function read(){
     const r=recorder.state,active=capturing();
-    const status=active?r.status:take?'ready':r.status;
+    const status=operation==='arming'?'starting':stopping?'stopping':active?r.status:take?'ready':r.status;
     return {
       status,playing:!!preview,hasTake:!!take,busy:!!operation||(!active&&(busy.some(Boolean)||!decks.every(Boolean))),
       files:decks.filter(d=>d?.file).length,slot:slot&&{...slot},storage,message,error,
@@ -96,11 +97,12 @@ function installTakeSurface(){
     setTimeout(()=>{if(urls.has(url))revoke(url);},max(30000,blob.size/10000));
   }
   function abortLink(){
+    cinema?.abortLive();
     if(!writing)return;
     transport.observeTake(null);writing=null;
     cinema?.disarm();traceControls?.endLinked(false);
   }
-  function complete(result){
+  async function complete(result){
     const captured=writing;
     take=result;cue=0;reader=null;
     if(captured){
@@ -113,8 +115,9 @@ function installTakeSurface(){
       }
     }
     if(take.sync?.cinema)take.sync.cinema.score=source;
-    cinema?.set(take);
-    message=take.sync?.cinema?'Stage, stereo and score ready · Movie exports 1080p60':take.sync?'Stereo and gestures ready · PLAY follows the take':'Take ready · 24-bit stereo WAV';
+    cinema?.set(take,!!captured);
+    const liveMessage=await cinema?.finishLive(take,reader,error);
+    message=liveMessage||(take.sync?.cinema?'Stage, stereo and score ready · Movie exports 1080p60':take.sync?'Stereo and gestures ready · PLAY follows the take':'Take ready · 24-bit stereo WAV');
     notify(error||message);
   }
   function stopPreview(){
@@ -226,11 +229,17 @@ function installTakeSurface(){
         if(preview)return false;
         if(linked()){
           if(!traceControls.keep())return false;
+          if(cinema?.read().enabled){
+            operation='arming';sync();
+            await cinema.prepare();
+            if(closed){cinema.abortLive();return false;}
+            operation='';
+          }
           const baseline=traceControls.read().reading?source:carbonSyntax(source).setGestures([]);
           writing=createDuplexMap(engine.sync,context.sampleRate,baseline);
           transport.observeTake(writing);
           traceControls.beginLinked(writing);
-          cinema?.arm();
+          cinema?.arm(writing);
         }
         await recorder.start();
         if(!closed && recorder.state.status==='recording'){
@@ -242,17 +251,17 @@ function installTakeSurface(){
       if(action==='stop'){
         if(preview){stopPreview();return true;}
         if(!capturing())return false;
-        stopping=true;
+        stopping=true;cinema?.stopping();
         if(writing){hardware?.flush();portControls?.flush();traceControls.sealLinked();}
         const result=await recorder.stop();
         if(closed||!result){abortLink();return false;}
-        complete(result);
+        await complete(result);
         return true;
       }
       if(action==='play'){await replay();return true;}
       if(action==='wav'){
         if(!take)throw Error('Record a take first');
-        download(take.blob,cinema?'Conductor-Cinema.wav':duplex?'Conductor-Duplex.wav':'Conductor-Take.wav');return true;
+        download(take.blob,livePage?'Conductor-Live.wav':cinema?'Conductor-Cinema.wav':duplex?'Conductor-Duplex.wav':'Conductor-Take.wav');return true;
       }
       if(!['save','export','forget','restore','open'].includes(action))return false;
       const held=take?.sync&&traceControls?.read().recovery&&['save','export'].includes(action);
@@ -280,7 +289,7 @@ function installTakeSurface(){
         await updateSlot();
         message='Session saved in this browser';
       }else{
-        download(blob,cinema?'Conductor-Cinema.mleko-session':duplex?'Conductor-Duplex.mleko-session':longplay?'Conductor-Longplay.mleko-session':traceControls?'Conductor-Trace.mleko-session':
+        download(blob,livePage?'Conductor-Live.mleko-session':cinema?'Conductor-Cinema.mleko-session':duplex?'Conductor-Duplex.mleko-session':longplay?'Conductor-Longplay.mleko-session':traceControls?'Conductor-Trace.mleko-session':
           portControls?'Conductor-Port.mleko-session':hasStage?'Conductor-Stage.mleko-session':'Conductor-Take.mleko-session');
         message='Exported the score, deck setup and audio';
       }
@@ -312,7 +321,7 @@ function installTakeSurface(){
       if(capturing())void act('stop');
       return;
     }
-    cinema?.disarm();cinema?.cancel();closed=true;
+    cinema?.disarm();cinema?.cancel();cinema?.dispose();closed=true;
     for(const url of urls.keys())revoke(url);
     urls.clear();transport.observeTake(null);writing=null;recorder.dispose();take=reader=null;
   }

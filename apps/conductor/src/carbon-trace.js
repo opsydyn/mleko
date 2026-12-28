@@ -78,10 +78,12 @@ function installTrace(){
       put($('trIndex'),count?count+(count===1?' lane':' lanes'):'Ready');
     }
     if(cells.has('link'))face('link','Link','Record gesture lanes with the stereo master',mint,linked,
-      writing||takeControls?.capturing||takeControls?.playing);
+      writing||takeControls?.capturing||takeControls?.playing||takeControls?.cinema?.read().arming);
     if(cells.has('movie')){
       const film=takeControls.cinema.read();
       const locked=!film.ready||!film.capable||writing&&!recovery||takeControls.capturing||takeControls.playing;
+      if(cells.has('live'))face('live','Live','Encode 1080p60 during linked recording',rose,film.enabled,
+        writing||takeControls.capturing||takeControls.playing||!linked||film.active||film.arming);
       face('movie',film.active?'Cancel':'Movie',film.active?'Cancel movie export':'Download 1080p60 movie with stereo and score',
         film.active?rose:ice,film.active,locked&&!film.active);
       cells.get('disk').hidden=!film.direct;
@@ -241,9 +243,14 @@ function installTrace(){
     }
   }
   function press(id){
-    if(heads[id]?.disabled||takeControls?.restoring||$('studio').open)return;
+    if(heads[id]?.disabled||takeControls?.restoring||takeControls?.cinema?.read().arming||$('studio').open)return;
     if(previousSource!==source)onScore();
     try{
+      if(id==='live'){
+        takeControls.cinema.toggle();keys();takeControls.rail();
+        message(takeControls.cinema.read().enabled?'Live encodes during REC. Movie saves the result.':'Movie renders after STOP.');
+        return;
+      }
       if(id==='movie'||id==='disk'){
         void takeControls.act(takeControls.cinema.read().active?'cancelMovie':id);
         return;

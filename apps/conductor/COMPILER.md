@@ -128,6 +128,16 @@ The [clock adapter](src/carbon-sync.mjs) uses `mleko_sync_offset` to round each 
 
 Playback reads PCM in half-second windows with about two seconds of lookahead. Both the audible clock and the Stage cursor use the same launch time and recorded sample rate. The reader evaluates the recorded score at the mapped beat, then applies the most recent performed value on each touched lane. This preserves sample positions across tempo changes, repeated beats and transport jumps. Display refresh and the controller’s timestamp resolution still bound what can be seen and measured.
 
+### Live video clock
+
+[Live.mleko](Live.mleko) uses Carbon's existing typed gesture lanes and stage patches. Live is a recording choice on the hardware strip. There is no new directive that can turn on a recorder or grant device access when loading a score.
+
+The [Blood synchronizer](engine/carbon_sync.blood) exports two incremental operations. For N delivered sample frames and device rate R, `mleko_sync_ready(N,R,0)` releases floor(N × 60 / R) full pictures. A final flag of 1 includes any partial interval. `mleko_sync_live_frame(R,i,out)` returns the start sample floor(i × R / 60), rounded time in microseconds and the interval to the next rounded timestamp. Invalid indices, flags and unsafe integer ranges are rejected. STOP uses the same sealed clock as Cinema for the final audio boundary.
+
+The [live reader](src/carbon-duplex.mjs) addresses clock changes on the absolute device timeline and reuses a two-row window of the native stage tape. The [worker](src/carbon-live.mjs) receives a frozen scene for each due picture. The ordered encoder callback must match the next expected presentation time. The muxer writes interleaved picture and stereo blocks during capture. At STOP the final URL becomes available only after the attachment, seek positions, segment length and duration have been sealed and the output file has closed successfully.
+
+The v4 session is compatible with Cinema. A session stores the stage measurements and score for recovery without embedding another movie. The movie includes the applied score as a UTF-8 `Live.mleko` attachment. The source score and chronological controller log remain separately addressable in the session.
+
 ### Cinema video clock
 
 [Cinema.mleko](Cinema.mleko) uses the same typed gesture lanes as Duplex. With **Link** on, **REC** also captures the stage inputs and both section maps. **STOP** fixes the recording’s audio length and captures the score after committing the pass. The [Cinema controller](src/carbon-cinema.js) renders the movie after recording, so the encoder can take longer than real time without losing frames to an encoding deadline. The captured stage measurements have their own cadence. A version 4 session retains those measurements for rendering and contains no video bitstream.

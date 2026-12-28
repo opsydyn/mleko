@@ -77,6 +77,26 @@ function installCarbonStage(visual){
     portControls?.project(params);
     takeControls.cinema.observe(sample,leader,params);
   }
+  let monitorTime=-Infinity;
+  function preview(frame,visual,i,backlog){
+    // Monitor the encoded picture, with the same aspect as the master.
+    // Reading the frame for display is optional, and never gates encoding.
+    if(failed||studio.open||!canvas.width||!canvas.height)return;
+    const now=performance.now();
+    const interval=backlog>48?220:backlog>20?120:expanded()?30:63;
+    if(i&&now-monitorTime<interval)return;
+    monitorTime=now;
+    const ctx=canvas.getContext('2d');
+    const w=canvas.width,h=canvas.height,scale=min(w/1920,h/1080);
+    ctx.save();
+    try{
+      ctx.resetTransform();
+      ctx.fillStyle='#070c18';ctx.fillRect(0,0,w,h);
+      ctx.drawImage(frame,(w-1920*scale)/2,(h-1080*scale)/2,1920*scale,1080*scale);
+      last={...last,visual,params:visual.params,takeFrame:i};
+      draws++;
+    }finally{ctx.restore();}
+  }
   function draw(frame,master){
     if(failed)return;
     const panel=isPanel(),draft=panel?editor.surface()?.plan:undefined;
@@ -96,6 +116,7 @@ function installCarbonStage(visual){
     // Keep the output quiet when the user requests reduced motion.
     // The audio meter continues to run independently.
     if(reduced&&!dirty&&last&&!shot)return;
+    if(takeControls?.cinema?.running&&!panel&&!audition)return;
     if(!dirty&&now-clock<1000/(panel?30:60)-1)return;
     clock=now;
     try{
@@ -122,7 +143,7 @@ function installCarbonStage(visual){
     transport[name](...args);
     strike('jog');
   };
-  return Object.freeze({draw,measure,strike,expand,close,reset:signals.reset,performanceTransport,
+  return Object.freeze({draw,measure,preview,strike,expand,close,reset:signals.reset,performanceTransport,
     get expanded(){return expanded();},get info(){return visual.info;},
     get draws(){return draws;},get last(){return last;},
     get active(){

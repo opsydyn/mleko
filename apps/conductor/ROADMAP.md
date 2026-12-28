@@ -9,7 +9,7 @@ Conductor is an independent prototype. These milestones describe the standalone 
 | 3 | Harden real-time audio scheduling and memory management. | Implemented in the standalone browser player |
 | 4 | Implement adaptive stem-aware handoff. | Implemented in Stem Relay |
 | 5 | Add hot cues, beat loops, monitoring and professional metering. | Implemented in Cue |
-| 6 | Introduce session persistence and performance recording. | Take introduced recording. Duplex adds synchronized long-form capture. |
+| 6 | Introduce session persistence and performance recording. | Duplex captures stereo and gestures. Cinema renders after recording. Live encodes synchronized video during the performance. |
 | 7 | Unify Conductor with the visual instrument and patching engine. | Implemented in Stage |
 | 8 | Add MIDI, OSC and desktop audio integration. | Implemented in Port |
 | 9 | Run endurance tests on physical GPU and audio hardware. | Deferred |

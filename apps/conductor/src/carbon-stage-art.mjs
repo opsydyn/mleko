@@ -22,11 +22,30 @@ export async function createCarbonStageArt(canvas, binary) {
   });
   const names = forms.map(form => form.model?.name ?? 'prism');
   const cloth = new Float64Array(291), membrane = new Float64Array(24);
-  const c = canvas.getContext('2d', {alpha:false});
+  const offline=typeof OffscreenCanvas!=='undefined'&&canvas instanceof OffscreenCanvas;
+  const layerCanvas=()=>offline?new OffscreenCanvas(1,1):document.createElement('canvas');
+  const c = canvas.getContext('2d', {alpha:false,willReadFrequently:offline});
   const info = Object.freeze({title:score.title, imports:score.imports.map(item=>item.path),
     threads:score.weave.threads, lines:score.rows, forms:names,
     targets:score.routes.targets, samples, bytes:visual.wasm.memory.buffer.byteLength});
   let w=0,h=0,x=0,y=0,r=0,line=1, last=null;
+  let surface;
+  // Axis-aligned additive sprites. Integrate each pixel's covered area, including
+  // the fractional edge pixels, instead of scheduling individual Canvas draws.
+  function sparkle(dst,px,py,size,alpha,red,green,blue){
+    const left=max(0,floor(px)),right=min(w,Math.ceil(px+size));
+    const top=max(0,floor(py)),bottom=min(h,Math.ceil(py+size));
+    if(right<=left||bottom<=top)return;
+
+    for(let sy=top;sy<bottom;sy++){
+      const v=alpha*(min(py+size,sy+1)-max(sy,py));
+      for(let sx=left;sx<right;sx++){
+        const frac=v*(min(px+size,sx+1)-max(sx,px));
+        const offset=(sy*w+sx)*4;
+        dst[offset]+=frac*red;dst[offset+1]+=frac*green;dst[offset+2]+=frac*blue;
+      }
+    }
+  }
   let haze, light, satin, silver, ripple;
   const tracks = new WeakMap();
   const still = arrangeSections(timeline,null);
@@ -66,7 +85,7 @@ export async function createCarbonStageArt(canvas, binary) {
     ctx.strokeStyle=ink;ctx.lineWidth=thick;ctx.stroke();
   }
   function stamp(side) {
-    const layer=document.createElement('canvas');
+    const layer=layerCanvas();
     layer.width=layer.height=side;
     const g=layer.getContext('2d');
     g.translate(side/2,side/2);
@@ -112,11 +131,11 @@ export async function createCarbonStageArt(canvas, binary) {
   // no readback and no full-canvas blend for each path. The three palettes
   // are sampled once per resize. The inner loop steps along the longer axis
   // and splits each subpixel sample between its two closest neighbours.
-  let bed, pixels, background, ratio;
+  let bed, pixels, background, ratio, raster;
   const dark = new Uint32Array(Uint8Array.of(7,12,24,255).buffer)[0];
   function palette(stops) {
     const cols=canvas.width;
-    const page=document.createElement('canvas');
+    const page=layerCanvas();
     page.width=cols;page.height=1;
     const brush=page.getContext('2d');
     brush.fillStyle=gradient(brush.createLinearGradient(0,0,cols,0),stops);
@@ -132,6 +151,7 @@ export async function createCarbonStageArt(canvas, binary) {
     return ramp;
   }
   function trace(x0,y0,x1,y1,ink,strength) {
+    if(raster){raster.line(x0,y0,x1,y1,ink===satin?0:ink===silver?1:2,strength);return;}
     const dx=x1-x0,dy=y1-y0;
     const W=bed.width,H=bed.height;
     const xs=abs(dx)>=abs(dy);
@@ -165,17 +185,33 @@ export async function createCarbonStageArt(canvas, binary) {
     x=w*.5;y=h*.515;r=min(w*.30,h*.427);
     line=max(.65,min(2,sqrt(r/125)));
     ratio=d;
-    bed=c.createImageData(canvas.width,canvas.height);
-    pixels=bed.data;background=new Uint32Array(pixels.buffer);
+    raster=offline&&typeof createLiveRaster==='function'?createLiveRaster(rasterBytes,canvas.width,canvas.height):null;
+    bed=raster?new ImageData(raster.data,canvas.width,canvas.height):c.createImageData(canvas.width,canvas.height);
+    pixels=bed.data;background=new Uint32Array(pixels.buffer,pixels.byteOffset,pixels.length/4);
     satin=palette(['#5a63fa00','#2188ff','#5fdcff','#9afffc','#7fa9ff','#f9fbff',
       '#e986e4','#ff92bc','#ffb978','#ff7346','#ff835800']);
     silver=palette(['#32c1ea00','#99fafa','#65ceff','#f2d7ff','#ab8ffa',
       '#ffe0f2','#ffaf92','#ffe897','#ffa8df00']);
     ripple=palette(['#7c79ff00','#9060ef','#4a83ff','#ffeaff','#ff4385','#dc5866','#ff4c5700']);
+    if(raster)[satin,silver,ripple].forEach((row,n)=>raster.setPalette(n,row));
     haze=gradient(c.createRadialGradient(0,0,0,0,0,1),
       ['#8354db88','#5041bc48','#2a50bd27','#412cc010','#5f2f8800']);
     light=gradient(c.createRadialGradient(0,0,0,0,0,1),
       ['#fffddd','#ffbf7cc9','#fe763344','#ff558215','#c3318300']);
+    if(raster){
+      // Store RGB lighting premultiplied so the per-frame kernel can
+      // scale and add four full-resolution samples in a single operation.
+      function paint(width,height,cx,cy,rx,ry,ink){
+        const layer=layerCanvas();layer.width=width;layer.height=height;
+        const brush=layer.getContext('2d',{alpha:false});
+        brush.translate(cx,cy);brush.scale(rx,ry);brush.fillStyle=ink;
+        brush.fillRect(-1,-1,2,2);
+        return brush.getImageData(0,0,width,height).data;
+      }
+      raster.setTextures(g.getImageData(0,0,640,640).data,p.getImageData(0,0,320,320).data);
+      raster.setLights(paint(w,h,x,y,max(r*2.4,w*.46),r*1.53,haze),
+        paint(1024,1,0,.5,1024,1,light));
+    }
   }
   function glow(px,py,rx,ry,ink,alpha){
     c.save();c.translate(px,py);c.scale(rx,ry);c.globalAlpha=alpha;
@@ -183,9 +219,9 @@ export async function createCarbonStageArt(canvas, binary) {
   }
 
   function sky(beat,glint,flight){
-    c.putImageData(bed,0,0);
+    if(!raster)c.putImageData(bed,0,0);
     c.globalCompositeOperation='lighter';
-    glow(x,y,max(r*2.4,w*.46),r*1.53,haze,.66+.28*glint);
+    if(!raster)glow(x,y,max(r*2.4,w*.46),r*1.53,haze,.66+.28*glint);
     const amount=min(1650,350+floor(w*h/700));
     const depth=1+.68*flight;
     for(let i=0;i<amount;i++){
@@ -195,7 +231,13 @@ export async function createCarbonStageArt(canvas, binary) {
       const dy=sin(turn)*d*r*1.85*depth;
       const radius=(.37+z*z*1.35)*line;
       const pulse=.52+.48*cos(beat*1.31+a*15);
-      c.globalAlpha=(.08+.53*shine*pulse)*(.45+.55*glint);
+      const alpha=(.08+.53*shine*pulse)*(.45+.55*glint);
+      if(raster){
+        sparkle(pixels,x+dx,y+dy,radius,alpha,i%3===0?255:i%3===1?118:204,
+          i%3===0?151:i%3===1?228:170,i%3===0?103:255);
+        continue;
+      }
+      c.globalAlpha=alpha;
       c.fillStyle=i%3===0?'#ff9767':i%3===1?'#76e4ff':'#ccaaff';
       c.fillRect(x+dx,y+dy,radius,radius);
     }
@@ -256,9 +298,28 @@ export async function createCarbonStageArt(canvas, binary) {
     }
   }
 
+  // The sixteen perspective-scaled lamps are additive like the filaments.
+  // Evaluate the inverse lens at pixel centres before the single bed upload.
+  function lamps(beat,flight,veil,glint){
+    const distance=.95*r*(.86+.13*flight),extent=r*.093;
+    const scale=1-.18*veil,U=cos(-beat*.045),V=sin(-beat*.045);
+    const amount=.52+.34*glint,dst=pixels;
+    for(let k=0;k<48;k+=3){
+      const spin=tau*(k+1)/48,cs=cos(spin),sn=sin(spin);
+      const px=x-distance*(U*scale*sn+V*cs);
+      const py=y+distance*(U*cs-V*scale*sn);
+      raster.flare(px,py,extent,amount,U,V,scale);
+    }
+  }
+
   // Render Midway's brass and enamel wheel behind the dancing actors.
   // Optical layers remain legible on the shallow deck display.
   function wheel(beat,flight,ethereal,glint,twist){
+    if(raster){
+      lamps(beat,flight,ethereal,glint);
+      raster.wheel(beat,flight,ethereal,glint,twist);
+      return;
+    }
     c.save();c.translate(x,y);c.rotate(-beat*.045);
     const radius=r*(.86+.13*flight);
     c.scale(1-.18*ethereal,1);
@@ -289,6 +350,11 @@ export async function createCarbonStageArt(canvas, binary) {
 
   function eye(beat,bass,glint,ethereal,flight,mixValue) {
     const size=r*(.406+.022*bass+.021*glint);
+    if(raster){
+      raster.flare(x,y,size*1.69,.87-.47*ethereal,1,0,1);
+      raster.eye(beat,bass,glint,ethereal,flight,mixValue);
+      return;
+    }
     glow(x,y,size*1.69,size*1.69,light,.87-.47*ethereal);
     c.save();c.translate(x,y);c.scale(size/320,size/320);
     c.globalCompositeOperation='source-over';c.globalAlpha=1-.81*ethereal;
@@ -340,8 +406,10 @@ export async function createCarbonStageArt(canvas, binary) {
     const warmth=mix(mix(scene.index===2?1:0,scene.next===2?1:0,phase),1,override);
     const colours=[0,1].map(j=>{
       const cool=j?[117,245,255]:[116,173,255], warm=j?[255,99,134]:[255,157,128];
-      return 'rgb('+cool.map((v,k)=>Math.round(mix(v,warm[k],warmth))).join(',')+')';
+      const rgb=cool.map((v,k)=>Math.round(mix(v,warm[k],warmth)));
+      return raster?rgb:'rgb('+rgb.join(',')+')';
     });
+    const cream=[255,249,216];
     for(let i=0;i<samples;i++){
       const j=i*3,k=i*4;
       let a=phase?mix(start[j],end[j],phase):start[j];
@@ -360,11 +428,21 @@ export async function createCarbonStageArt(canvas, binary) {
       const mag=scale/(1.05-.33*depth);
       const dot=size*(.46+1.32*specks[k+2]**3+.47*veil);
       const shade=sin(k*.61+beat*.4);
-      c.globalAlpha=sat(opacity*(.43+.15*shade+.22*depth+.39*flight));
+      const alpha=sat(opacity*(.43+.15*shade+.22*depth+.39*flight));
+      if(raster){
+        const rgb=i%5===0?cream:colours[i%2];
+        sparkle(pixels,x+u*mag,y-v*mag,dot,alpha,rgb[0],rgb[1],rgb[2]);
+        continue;
+      }
+      c.globalAlpha=alpha;
       c.fillStyle=i%5===0?'#fff9d8':colours[i%2];
       c.fillRect(x+u*mag,y-v*mag,dot,dot);
     }
     if(flight && cue.member && cue.count) {
+      if(raster){
+        c.putImageData(bed,0,0);
+        surface=null;
+      }
       const radius=flight*cue.spread;
       for(let i=0;i<cue.count;i++){
         const k=i*4, theta=i*2.39996323+beat*(.108+specks[k]*.18);
@@ -416,7 +494,9 @@ export async function createCarbonStageArt(canvas, binary) {
     const {cue,flight}=scene;
     const state={time:clock,beat,kick:hit,bass,air,flight,energy:level,
       tension:cue.controls.tension,strength:cue.controls.strength};
-    background.fill(dark);
+    surface=raster?.data;
+    if(raster)raster.backdrop(.66+.28*glint);
+    else background.fill(dark);
     fabric(beat,fold,width,silk,a.energy,b.energy,hit);
     ice(beat,mod,bass,air,hit);
     sky(beat,glint,flight);
@@ -433,5 +513,5 @@ export async function createCarbonStageArt(canvas, binary) {
         'ring.opacity':mod.opacity,'ring.morph':mod.morph,'ring.scatter':mod.scatter,
         'ring.abstract':mod.abstract,'backdrop.q13':glint}};
   }
-  return Object.freeze({resize,draw,info,get last(){return last;}});
+  return Object.freeze({resize,draw,info,get surface(){return surface;},get last(){return last;}});
 }

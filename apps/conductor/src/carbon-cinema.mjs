@@ -19,10 +19,11 @@ export function createCinemaTape(engine,rate,grids){
     return {duration,events};
   }
   const tracks=grids.map(sections);
-  let count=0,last=-Infinity;
+  let count=0;
+  const stamp=n=>pages[Math.floor(n/capacity)][n%capacity*stride];
   function capture(at,frame,leader,master,params,reduced){
     const now=engine.sync.offset(0,rate,at);
-    if(now===last)count--;
+    while(count&&now<=stamp(count-1))count--;
     const page=Math.floor(count/capacity),i=count%capacity*stride;
     const out=pages[page]??=new Float64Array(capacity*stride);
     out[i]=now;
@@ -34,7 +35,36 @@ export function createCinemaTape(engine,rate,grids){
       for(const k of ['energy','bass','air','hit'])out[index++]=unit(deck[k]);
     }
     for(const name of targets)out[index++]=params[name]==null?-1:unit(params[name]);
-    last=now;count++;
+    count++;
+  }
+  // Reuse the sealed scene sampler with a sliding two-row view. Its grids
+  // stay stable throughout the take, so the renderer can cache cue tracks.
+  function liveScene(){
+    const rows=new Float64Array(stride*2);
+    const read=createCinemaScene({rows,grids:tracks},targets);
+    function load(n,offset,time){
+      const page=pages[Math.floor(n/capacity)],i=n%capacity*stride;
+      rows.set(page.subarray(i,i+stride),offset);
+      rows[offset]=time;
+    }
+    return function sample(state,position){
+      if(!count||!pages.length)throw Error('Missing live stage inputs.');
+      // Collapse duplicate positions on both sides of an interpolation,
+      // including multiple samples in the pre-roll or a skipped interval.
+      function lastAt(t){
+        let lo=0,hi=count;
+        while(lo+1<hi){
+          const mid=Math.floor((lo+hi)/2);
+          if(position(stamp(mid))<=t)lo=mid;else hi=mid;
+        }
+        return lo;
+      }
+      const a=lastAt(state.frame),left=a?Math.max(0,position(stamp(a))):0;
+      const right=a+1<count?position(stamp(a+1)):left;
+      const b=a+1<count?lastAt(right):a;
+      load(a,0,left);load(b,stride,right);
+      return read(state);
+    };
   }
   function finish(position,frames){
     if(!count)throw Error('Missing stage inputs.');
@@ -54,7 +84,7 @@ export function createCinemaTape(engine,rate,grids){
     pages.length=0;
     return {rows:out.subarray(0,end),grids:tracks};
   }
-  return {capture,finish,get count(){return count;}};
+  return {capture,finish,liveScene,grids:tracks,get count(){return count;}};
 }
 
 // Rehydrate the two archived section maps in beat units. Editing the score

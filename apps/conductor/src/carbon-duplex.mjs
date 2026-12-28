@@ -11,14 +11,14 @@ export function createDuplexMap(clock,rate,source){
       data[i]=frame;data[i+1]=x;data[i+2]=y;
       length++;
     }
-    const at=i=>pages[Math.floor(i/width)][3*(i%width)];
+    const at=(i,k=0)=>pages[Math.floor(i/width)][3*(i%width)+k];
     const all=()=>{
       const out=new Float64Array(length*3);
       for(let i=0;i<length;i+=width)
         out.set(pages[i/width].subarray(0,3*Math.min(length-i,width)),3*i);
       return out;
     };
-    return {put,all,truncate(frame){while(length&&at(length-1)>=frame)length--;}};
+    return {put,all,at,get length(){return length;},truncate(frame){while(length&&at(length-1)>=frame)length--;}};
   }
   const map=log(),events=log(),held=new Map();
   function point(at,beat,jump=false){
@@ -29,24 +29,90 @@ export function createDuplexMap(clock,rate,source){
   function move(at,id,value){
     events.put(clock.offset(0,rate,Math.max(0,at)),id,value);
   }
+  // Shared by the running and sealed clocks. Reading one row never flattens
+  // an hour of earlier data, even when a seek replaces the projected tail.
+  function after(t){
+    let lo=0,hi=map.length;
+    while(lo<hi){
+      const mid=Math.floor((lo+hi)/2);
+      if(map.at(mid)<=t)lo=mid+1;else hi=mid;
+    }
+    return lo;
+  }
+  function at(t){
+    const i=Math.max(0,after(t)-1);
+    const start=map.at(i),beat=map.at(i,1);
+    if(t<=start||i+1>=map.length||map.at(i+1,2))return beat;
+    return beat+(map.at(i+1,1)-beat)*((t-start)/(map.at(i+1)-start));
+  }
+  function piece(rows,key,t){
+    let lo=0,hi=rows.length;
+    while(lo<hi){
+      const mid=Math.floor((lo+hi)/2);
+      if(rows[mid][key]<=t)lo=mid+1;else hi=mid;
+    }
+    return lo;
+  }
+  // The last delivered sample before a hardware gap owns the skipped time.
+  function locate(t,start,shifts){
+    const n=piece(shifts,'at',t);
+    const position=n?shifts[n-1].offset+t-shifts[n-1].at:t-start;
+    return n<shifts.length?Math.min(shifts[n].offset-1,position):position;
+  }
+  function liveReader(engine,tape){
+    const core=engine.carbon,plan=core.check(source);
+    if(!plan.ok)throw Error(plan.message);
+    const names=core.gestureTargets(plan),scene=tape.liveScene();
+    const lanes=new Map();
+    let indexed=0;
+    // Most arrivals append. Split MIDI / OSC batches can be out of order.
+    // Store raw indexes so a later device clock shift needs no reindexing.
+    function index(){
+      for(;indexed<events.length;indexed++){
+        const id=events.at(indexed,1),t=events.at(indexed);
+        if(!lanes.has(id))lanes.set(id,[]);
+        const lane=lanes.get(id);
+        if(!lane.length||events.at(lane.at(-1))<t){lane.push(indexed);continue;}
+        let lo=0,hi=lane.length;
+        while(lo<hi){
+          const mid=Math.floor((lo+hi)/2);
+          if(events.at(lane[mid])<t)lo=mid+1;else hi=mid;
+        }
+        if(lo<lane.length&&events.at(lane[lo])===t)lane[lo]=indexed;
+        else lane.splice(lo,0,indexed);
+      }
+    }
+    return function sample(frame,{startFrame,corrections=[]}){
+      if(!map.length||!Number.isSafeInteger(frame)||frame<0||!Number.isSafeInteger(startFrame)||startFrame<0)
+        throw Error('Invalid live recording clock.');
+      index();
+      const n=piece(corrections,'offset',frame);
+      const t=n?corrections[n-1].at+(frame-corrections[n-1].offset):startFrame+frame;
+      const beat=at(t),values=core.gestureFrame(plan,beat);
+      const position=x=>locate(x,startFrame,corrections);
+      for(const [id,level] of held)values[names[id]]=level;
+      for(const [id,lane] of lanes){
+        let lo=0,hi=lane.length;
+        while(lo<hi){
+          const mid=Math.floor((lo+hi)/2);
+          if(position(events.at(lane[mid]))<=frame)lo=mid+1;else hi=mid;
+        }
+        if(!lo)continue;
+        let last=lane[--lo];
+        const when=position(events.at(last));
+        if(when<0)continue;
+        // Distinct timestamps in a skipped interval can land on the same
+        // sample. Match the stable end-of-take ordering for that sample.
+        while(lo&&position(events.at(lane[lo-1]))===when)last=Math.max(last,lane[--lo]);
+        values[names[id]]=events.at(last,2);
+      }
+      return {beat,values,shot:scene({frame,beat,values},position)};
+    };
+  }
   function finish({startFrame,frames,sampleRate,corrections=[]},cinema){
     if(rate!==sampleRate||!Number.isSafeInteger(startFrame)||!Number.isSafeInteger(frames)||frames<1)
       throw Error('The take has no valid audio clock.');
-    const raw=map.all();
-    if(!raw.length)throw Error('Missing take clock.');
-    function after(t){
-      let lo=0,hi=raw.length/3;
-      while(lo<hi){
-        const mid=Math.floor((lo+hi)/2);
-        if(raw[3*mid]<=t)lo=mid+1;else hi=mid;
-      }
-      return lo*3;
-    }
-    function at(t){
-      const i=Math.max(0,after(t)-3);
-      if(t<=raw[i]||i+3>=raw.length||raw[i+5])return raw[i+1];
-      return raw[i+1]+(raw[i+4]-raw[i+1])*((t-raw[i])/(raw[i+3]-raw[i]));
-    }
+    if(!map.length)throw Error('Missing take clock.');
     // Clip each constant-offset stretch independently. A clock correction
     // must not stretch earlier PCM, interpolate a seek or shift all later cues.
     const anchors=log();
@@ -58,23 +124,13 @@ export function createDuplexMap(clock,rate,source){
       const end=start+last-origin;
       anchors.put(origin,at(start),n?1:0);
       let i=after(start);
-      while(i<raw.length&&raw[i]<=end){
-        anchors.put(origin+raw[i]-start,raw[i+1],raw[i+2]);
-        i+=3;
+      while(i<map.length&&map.at(i)<=end){
+        anchors.put(origin+map.at(i)-start,map.at(i,1),map.at(i,2));
+        i++;
       }
-      if(end>start&&raw[i-3]!==end)anchors.put(last,at(end),0);
+      if(end>start&&(!i||map.at(i-1)!==end))anchors.put(last,at(end),0);
     }
-    // MIDI and OSC messages can interleave. A timestamp inside a skipped
-    // hardware interval resolves to the nearest preceding delivered sample.
-    function position(t){
-      let lo=0,hi=pieces.length;
-      while(lo+1<hi){
-        const mid=Math.floor((lo+hi)/2);
-        if(pieces[mid].at<=t)lo=mid;else hi=mid;
-      }
-      const p=pieces[lo];
-      return Math.min((pieces[lo+1]?.offset??Infinity)-1,p.offset+t-p.at);
-    }
+    const position=t=>locate(t,startFrame,corrections);
     for(let j=0;j<queued.length;j+=3){
       const frame=position(queued[j]);
       if(frame>=0&&frame<frames){queued[j]=frame;order.push(j);}
@@ -95,7 +151,7 @@ export function createDuplexMap(clock,rate,source){
     if(cinema)record.cinema=cinema.finish(position,frames);
     return record;
   }
-  return {point,move,finish,initial(id,value){held.set(id,value);}};
+  return {point,move,finish,liveReader,initial(id,value){held.set(id,value);}};
 }
 
 // The take is frozen against its pre-punch score. A separately editable

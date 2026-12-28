@@ -227,6 +227,7 @@ export function createCarbonRecorder(context,source,onChange=()=>{},options={}){
        used*6>bytes.length||run.startFrame==null||total!==run.frames+used||
        (clock&&!clock.packet(run.frames,used,total)))
       throw Error('Discontinuous audio data. Take discarded.');
+    options.onPCM?.(bytes.subarray(0,used*6),total,{startFrame:run.startFrame,corrections:run.corrections});
     const written=run.sink.append(bytes.subarray(0,used*6));
     run.frames=total;
     const acknowledge=()=>{
