@@ -1,6 +1,8 @@
 import {indexNotes,assess} from '../cognition/intelligence.mjs';
 import {explain,inbox} from '../cognition/review.mjs';
 import {setup,fields,renderTrail} from '../reasoning/view.mjs';
+import {audioBench,audioTemplate} from '../instruments/view.mjs';
+import {recipe as audioRecipe} from '../instruments/summary.mjs';
 import {bench,template} from '../laboratory/view.mjs';
 import {stage} from '../stage.mjs';
 
@@ -9,7 +11,7 @@ const text=(id,value)=>$(id).textContent=value;
 const terms=s=>new Set((s.toLowerCase().match(/[\p{L}\p{N}]+/gu)??[])
   .filter(t=>t.length>2&&!['the','and','for','was','are','with','that','from','this','use','can'].includes(t)));
 const overlap=(a,b)=>[...a].filter(t=>b.has(t)).length;
-export function library({engine,palette,request,sync,context}){
+export function library({binary,engine,palette,request,sync,context}){
   const selected=new Map();
   let index,check;
   const review=COGNITION?inbox({context,request,sync,loadNotes:()=>request('/memories')}):null;
@@ -85,7 +87,9 @@ export function library({engine,palette,request,sync,context}){
       $('assessment').hidden=LABORATORY&&focus.kind==='experiment';
       explain($('assessment'),check,policy.cognition);
     }
-    if(LABORATORY)bench(focus,records,context(),change,inspect);
+    if(INSTRUMENTS&&focus.kind==='experiment'&&focus.body===audioRecipe)
+      audioBench(focus,records,context(),change,inspect,binary,request,sync,context().score);
+    else if(LABORATORY)bench(focus,records,context(),change,inspect);
     const held=REASONING&&renderTrail(focus,records,policy.reasoning,inspect);
     text('attach',attached?'Detach from next run':'Attach to next run');
     $('attach').disabled=!ready||!policy.approved||!focus.share||!attached&&
@@ -109,6 +113,7 @@ export function library({engine,palette,request,sync,context}){
   function previewDraft(){
     const {policy}=context(),body=$('bodyNote').value.trim();
     if(LABORATORY)template();
+    if(INSTRUMENTS)audioTemplate();
     const result=assess({body,origin:'Manual',kind:REASONING?fields().kind:undefined},records);
     const blocked=policy.cognition.block&&result.conflicts.length>0;
     $('storeNote').disabled=blocked||records.length>=policy.capacity;

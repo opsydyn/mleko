@@ -1,7 +1,7 @@
 import {Reasoning,Knowledge as Base} from '../reasoning/session.mjs';
 import {parse,measure,report,example} from './stereo.mjs';
 
-const measured=Symbol('server measurement');
+export const measured=Symbol('server measurement');
 export class Knowledge extends Base {
   constructor(...args){
     super(...args);
@@ -27,8 +27,9 @@ export class Laboratory extends Reasoning {
     return prompt+'\nFor an experiment, set body to exactly this stereo test format: '+example+
       '. Use Hz 20–20000 divisible by 10, phase 1–180, steps 2–41, minimum 1–100. Each step costs 4800 frames. Limit '+laboratory.frames+' frames. A human decides whether to run it.';
   }
+  validExperiment(body){return !!parse(body)}
   proposalFields(item,task){
-    if(item.kind==='experiment'&&!parse(item.body))return;
+    if(item.kind==='experiment'&&!this.validExperiment(item.body))return;
     return super.proposalFields(item,task);
   }
   snapshot(){

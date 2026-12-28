@@ -113,3 +113,7 @@ The scheduler runs on the browser thread in cooperative batches, so background t
 ## Synapse Laboratory
 
 [Run a synthetic stereo test](laboratory/README.md) with a human-approved plan, bounded execution and reviewed evidence.
+
+## Synapse Instruments
+
+[Scan local audio with Taffeta](instruments/README.md), review measurements in the graph and explicitly attach a summary to a future team objective.

@@ -114,6 +114,9 @@ export function assess(note,others){
   const own=sentences(note.body),conflicts=[],sources=new Set();
   for(const n of others){
     if(n.id===note.id&&note.id)continue;
+    // Two measurements can describe different files. A change in measured
+    // peak or crest is not a disagreement about a recommended target.
+    if(note.origin==='Taffeta · browser measurement'&&n.origin===note.origin)continue;
     if(['question','experiment'].includes(n.kind)||['question','experiment'].includes(note.kind))continue;
     const other=sentences(n.body);
     let reason;

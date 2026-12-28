@@ -13,7 +13,7 @@ const save=(name,text)=>{
 };
 let data,compile,plan,trace,selected,online=false,busy=false,pending,dirty=true;
 let memory;
-const product=LABORATORY?'Laboratory':REASONING?'Reasoning':COGNITION?'Cognition':MEMORY?'Memory':AUTONOMY?'Autonomy':'Ensemble';
+const product=INSTRUMENTS?'Instruments':LABORATORY?'Laboratory':REASONING?'Reasoning':COGNITION?'Cognition':MEMORY?'Memory':AUTONOMY?'Autonomy':'Ensemble';
 let score=ENSEMBLE,base=0,generation=0,still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ready=()=>data.state==='Ready';
 const agent=i=>data.agents[i-1];
@@ -91,7 +91,10 @@ async function request(path,cmd){
   if(!res.ok)throw Error(res.status===409?'State changed or score rejected. Check the current plan.':'Reconnect using the private server link.');
   return res.json();
 }
+// A background poll must not invalidate an explicit post-command refresh.
+let refreshing=0;
 async function sync(){
+  refreshing++;
   const id=++generation;
   try{
     const next=await request('/state?from=0');
@@ -113,7 +116,7 @@ async function sync(){
     if(id!==generation)return;
     online=false;
     set('notice',e.message);set('mode','OFFLINE');$('console').inert=true;
-  }
+  }finally{refreshing--}
 }
 async function submit(cmd){
   busy=true;generation++;render();
@@ -149,9 +152,9 @@ function action(action){
 async function boot(){
   if(!/^[a-f0-9]{64}$/.test(token))throw Error('Use the private link printed by the server.');
   const bytes=Uint8Array.from(atob(WASM),c=>c.charCodeAt(0));
-  compile=await compiler(bytes,AUTONOMY,MEMORY,COGNITION,REASONING,LABORATORY);
+  compile=await compiler(bytes,AUTONOMY,MEMORY,COGNITION,REASONING,LABORATORY,INSTRUMENTS);
   const engine=await makeSynapse(bytes),palette=engine.compile(SCORE);
-  if(MEMORY)memory=library({engine,palette,request,sync,context:()=>({
+  if(MEMORY)memory=library({binary:bytes,engine,palette,request,sync,context:()=>({
     policy:ready()?plan?.memory:data.memory,task:current(),score,ready:ready(),revision:data.revision,attached:data.attached,still,state:data.state,lab:data.lab,proposals:data.proposals
   })});
   const draw=stage($('space'),engine,name=>{
@@ -202,7 +205,7 @@ async function boot(){
     requestAnimationFrame(paint);
   }
   requestAnimationFrame(paint);
-  async function poll(){if(!busy)await sync();setTimeout(poll,online?450:2500)}
+  async function poll(){if(!busy&&!refreshing)await sync();setTimeout(poll,online?450:2500)}
   poll();
 }
 $('edit').disabled=true;
