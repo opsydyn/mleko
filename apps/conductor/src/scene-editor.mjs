@@ -243,6 +243,16 @@ export function createSceneEditor({
     const range = (s.tab === 'part' && part()) || actor()?.definition || actor();
     return range ? code(range.path, range) : code();
   }
+  function updateMix(weights) {
+    for (const actor of $('sceneCast').children) {
+      const w = weights?.[actor.dataset.actor];
+      const meter = actor.querySelector('.scWeight');
+      const value = w > 0 ? (w < 0.0005 ? '<0.1' : +(w * 100).toFixed(1)) + '%' : '';
+      if (value === meter.textContent) continue;
+      meter.textContent = value;
+      actor.style.setProperty('--weight', (w || 0) * 100 + '%');
+    }
+  }
   function draw() {
     if (!opened || !state.result.ok || !schedule || !block.hidden) return;
     const isSolo = s.mode === 'solo',
@@ -294,9 +304,17 @@ export function createSceneEditor({
       if (stats.phase) statsText.push(Math.round(stats.phase * 100) + '% morph');
       if (!isSolo) statsText.push(Math.round((stats.abstract || 0) * 100) + '% abstract');
       else statsText.push(actor().type, stats.parts ? stats.parts + ' parts' : 'Solo');
+      updateMix(stats.flight < 1 ? stats.weights : null);
+      const contributors = Object.entries(stats.weights ?? {})
+        .filter(([name, weight]) => weight > 0 && name !== stats.to)
+        .map(([name]) => name);
       $('sceneCaption').textContent = adaptive
         ? stats.kind === 'morph'
-          ? stats.from + ' → ' + stats.to
+          ? stats.weights
+            ? contributors.length
+              ? contributors.join(' + ') + ' → ' + stats.to
+              : stats.to
+            : stats.from + ' → ' + stats.to
           : stats.kind === 'explode'
             ? 'Explode · ' + (stats.member ?? stats.from)
             : cap(stats.kind) + ' · ' + (stats.to ?? stats.from)
@@ -308,6 +326,7 @@ export function createSceneEditor({
       $('sceneStats').textContent = statsText.join('   /   ');
       arena.dataset.pose = JSON.stringify(stats);
     } catch (error) {
+      updateMix(null);
       delete arena.dataset.pose;
       $('sceneCaption').textContent = '';
       $('sceneStats').textContent = '';
@@ -471,7 +490,12 @@ export function createSceneEditor({
         e.dataTransfer.setData('application/x-mleko-entity', a.name);
         e.dataTransfer.effectAllowed = 'copy';
       };
-      b.append(icon('actor'), el('b', '', a.name), el('span', '', a.type));
+      b.append(
+        icon('actor'),
+        el('b', '', a.name),
+        el('span', '', a.type),
+        el('small', 'scWeight')
+      );
       press(b, a.name === s.actor);
       roster.append(b);
     }

@@ -5,7 +5,7 @@ export function createMotionClock(wasm, reserve, refreshViews, styleClock) {
     cache = new WeakMap();
   const program = reserve(Float64Array, 641),
     times = reserve(Float64Array, 192);
-  const frame = reserve(Float64Array, 14);
+  const frame = reserve(Float64Array, 22);
   let live;
   const actions = ['', 'show', 'morph', 'explode', 'reassemble', 'abstract'];
   const units = ['s', '', '', '', 'beat', 'bar', 'phrase', 'buildup', 'drop', 'breakdown'];
@@ -83,7 +83,11 @@ export function createMotionClock(wasm, reserve, refreshViews, styleClock) {
       ...grid.timeline,
       entries: Object.freeze(entries.map(Object.freeze)),
     });
-    const output = { data, resolved, timeline };
+    // Never trace a trail through a deliberate hard cut.
+    const cuts = entries
+      .filter((e) => e.status === 'key' && score.motion[e.index].kind === 'show')
+      .map((e) => e.beat);
+    const output = { data, resolved, timeline, cuts };
     cache.set(grid, output);
     return output;
   }
@@ -98,18 +102,21 @@ export function createMotionClock(wasm, reserve, refreshViews, styleClock) {
       live = rec;
     }
     const sequence = score.swarm.timeline;
-    const n = wasm.mleko_motion_at(
-      program.ptr,
-      data.length,
-      times.ptr,
-      resolved.length,
-      beat,
-      sequence.start,
-      initial,
-      frame.ptr,
-      frame.size
-    );
-    if (n !== frame.size) throw Error('Invalid adaptive scene pose');
+    function sample(at) {
+      const n = wasm.mleko_motion_at(
+        program.ptr,
+        data.length,
+        times.ptr,
+        resolved.length,
+        at,
+        sequence.start,
+        initial,
+        frame.ptr,
+        frame.size
+      );
+      if (n !== frame.size) throw Error('Invalid adaptive scene pose');
+    }
+    sample(beat);
     const [
       id,
       next,
@@ -134,7 +141,20 @@ export function createMotionClock(wasm, reserve, refreshViews, styleClock) {
     if (veil >= 0) cue.abstract = amount;
     if (shape >= 0) {
       const row = score.motion[shape];
+      // Snapshot before reusing the native output slot. The trail is another
+      // clock sample, so scrubbing and live playback see the same path.
+      const snapshot = () => Array.from(frame.view.subarray(14, 14 + forms.length));
+      const weights = snapshot();
+      let tailWeights = weights;
+      if (arc > 0) {
+        let earlier = beat - 1;
+        for (const cut of rec.cuts) if (cut <= beat) earlier = Math.max(earlier, cut);
+        sample(earlier);
+        tailWeights = snapshot();
+      }
       Object.assign(base, {
+        weights,
+        tailWeights,
         index: id,
         next,
         source: forms[id],

@@ -54,7 +54,7 @@ function recording(view, file) {
   }
 }
 let generation = 0;
-let welcome = ['Relay', 'Orbit'].includes(initialScore);
+let welcome = ['Relay', 'Orbit', 'Continuum'].includes(initialScore);
 function cancelWelcome() {
   welcome = false;
 }
@@ -93,7 +93,7 @@ async function connect() {
       matchMedia('(min-width:1200px)').matches
     ) {
       cancelWelcome();
-      if (selected === 'Orbit') studio.openMotion();
+      if (selected === 'Orbit' || selected === 'Continuum') studio.openMotion();
       else studio.openTimeline(plan.styles.findIndex((r) => r.unit === 'phrase'));
     }
   } catch (error) {

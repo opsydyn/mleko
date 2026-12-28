@@ -139,8 +139,15 @@ function labelForm(layout) {
   if (layout.cue) {
     const { index, kind, member, count } = layout.cue;
     const name = (f) => f.model?.name ?? ['Robot', 'Butterfly', 'Prism'][f.actor];
-    const label =
-      kind === 'morph'
+    const blend =
+      layout.weights && kind === 'morph'
+        ? patch.swarm.forms
+            .filter((f, i) => f !== layout.target && layout.weights[i] > 0)
+            .map(name)
+        : null;
+    const label = blend
+      ? (blend.length ? blend.join(' + ') + ' → ' : '') + name(layout.target)
+      : kind === 'morph'
         ? layout.source === layout.target || name(layout.source) === name(layout.target)
           ? name(layout.target)
           : name(layout.source) + ' → ' + name(layout.target)
@@ -193,7 +200,8 @@ function stageSignals(t, wall, motion, body, air) {
   };
 }
 function drawDance(t, tick, wall, controls) {
-  const beatIndex = patch.conduct || patch.motion ? engine.musicalBeat(t) : danceClock(t, tick);
+  const beatIndex =
+    patch.conduct || patch.motion ? engine.musicalBeat(t) : danceClock(t, tick);
   const layout = swarmOn ? updateSwarm(beatIndex, controls) : null;
   if (layout) labelForm(layout);
   const mode = theatre.render({

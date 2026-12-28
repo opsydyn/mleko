@@ -82,6 +82,7 @@ for (const name of [
   'Cascade',
   'Relay',
   'Orbit',
+  'Continuum',
   'Alloy',
 ]) {
   const project = loadProject(engine, name + '.mleko');
@@ -278,12 +279,14 @@ const inputs = {
 const player = (initial) =>
   text('src/unified.html').replace(/\{\{([A-Z_]+)\}\}/g, (_, name) => {
     if (name === 'START') return inline(initial);
+    if (name === 'MOTION_DEMO') return initial === 'Continuum' ? 'Continuum' : 'Orbit';
     if (!(name in inputs)) throw Error('Missing input ' + name);
     return inputs[name];
   });
 mkdirSync('dist', { recursive: true });
 writeFileSync('dist/Mleko.html', player('Moire'));
 writeFileSync('dist/Orbit.html', player('Orbit'));
+writeFileSync('dist/Continuum.html', player('Continuum'));
 writeFileSync('dist/Relay.html', player('Relay'));
 writeFileSync('dist/Cascade.html', player('Cascade'));
 writeFileSync('dist/Prism.html', player('Prism'));

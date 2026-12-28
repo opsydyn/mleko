@@ -397,6 +397,15 @@ export function createMotionEditor({
           ' s' +
           (e.duration ? ' → ' + fmt(e.end) + ' s' : '')
       );
+    if (r.kind === 'morph' && e.status === 'key' && e.time <= length) {
+      const { state: draft } = get();
+      const onset = draft.base.engine.motionAt(e.time, draft.result);
+      const incoming =
+        onset.weights?.map((w, j) => w > 0 && draft.result.motionActors[j]).filter(Boolean) ??
+        [];
+      if (incoming.length > 1)
+        note('Starts from the live blend of ' + incoming.join(' + ') + '.');
+    }
   }
   function seek(t) {
     stop();
@@ -482,6 +491,22 @@ export function createMotionEditor({
     const { s, state } = get();
     const scroll = timeline.scrollLeft;
     const chart = el('div', 'moChart');
+    // Keep every duration handle reachable, including two morphs that end
+    // together. Group intersecting ranges by musical time, not source order.
+    const tiers = new Map();
+    const shapes = keys
+      .filter((k) => k.lane === 'shape' && k.time != null && k.time < length)
+      .sort((a, b) => a.time - b.time);
+    let ends = [];
+    for (const k of shapes) {
+      if (ends.every((t) => t <= k.time + 1e-8)) ends = [];
+      let row = ends.findIndex((t) => t <= k.time + 1e-8);
+      if (row === -1) row = ends.length;
+      ends[row] = k.end;
+      tiers.set(k.index, { row, ends });
+    }
+    const depth = Math.max(1, ...Array.from(tiers.values(), (t) => t.ends.length));
+    if (depth > 1) chart.style.setProperty('--shapeHeight', depth * 24 + 2 + 'px');
     chart.style.minWidth = Math.max(715, timeline.clientWidth * scale) + 'px';
     const ruler = el('div', 'moRuler'),
       lanes = {};
@@ -567,6 +592,12 @@ export function createMotionEditor({
         'moBlock',
         label(r) + ' · ' + cap(r.kind) + ' ' + name(r)
       );
+      const tier = tiers.get(k.index);
+      if (tier?.ends.length > 1) {
+        b.style.top = 'calc(' + pct(tier.row / tier.ends.length) + ' + 2px)';
+        b.style.bottom = 'calc(' + pct(1 - (tier.row + 1) / tier.ends.length) + ' + 2px)';
+        b.classList.add('moOverlap');
+      }
       b.dataset.motion = k.index;
       b.dataset.status = k.status;
       b.style.setProperty('--tone', colors[r.kind]);
@@ -578,7 +609,7 @@ export function createMotionEditor({
         keys
           .filter((e) => e.lane === k.lane && e.time > k.time && e.status === 'key')
           .reduce((n, e) => Math.min(n, e.time), length) - k.time;
-      const open = (room / length) * w;
+      const open = tier?.ends.length > 1 ? width : (room / length) * w;
       const caption =
         r.kind === 'abstract'
           ? name(r)

@@ -1,5 +1,5 @@
 // Populate real 3D surfaces. Reuse the stage depth buffer, feedback textures,
-// material lighting and lens. At most two forms are submitted during a change.
+// material lighting and lens. Adaptive motion shares one cast with the flow pass.
 function makeAssembly(gl, program, shaders, engine, model, machine, bytes, stage) {
   const u = program(shaders.assemblyVertex, shaders.assembly);
   const surface = makeForms(bytes);
@@ -50,10 +50,11 @@ function makeAssembly(gl, program, shaders, engine, model, machine, bytes, stage
   }
   const custom = new Map(),
     tile = 256;
-  let portrait, billboard, choreography;
+  let portrait, billboard, choreography, cast;
   let depthEmpty = false;
   const empty = stage.texture(1, 1);
   function prepare(forms, timeline) {
+    cast = forms;
     // Drop resources owned by the previous score on a live edit.
     const active = new Set(forms.map((f) => f.model));
     for (const [def, { g, tex }] of custom) {
@@ -76,8 +77,8 @@ function makeAssembly(gl, program, shaders, engine, model, machine, bytes, stage
       }
       if (!f.solo && !billboard) {
         const vertices = new Float32Array([
-          -0.5, -0.5, 0, 0, 0, 1, 0, 0, 0.5, -0.5, 0, 0, 0, 1, 0, 0, -0.5, 0.5, 0, 0, 0, 1, 0, 0,
-          0.5, 0.5, 0, 0, 0, 1, 0, 0,
+          -0.5, -0.5, 0, 0, 0, 1, 0, 0, 0.5, -0.5, 0, 0, 0, 1, 0, 0, -0.5, 0.5, 0, 0, 0, 1, 0,
+          0, 0.5, 0.5, 0, 0, 0, 1, 0, 0,
         ]);
         billboard = geometry({ vertices, indices: new Uint32Array([0, 1, 2, 2, 1, 3]) });
       }
@@ -94,7 +95,18 @@ function makeAssembly(gl, program, shaders, engine, model, machine, bytes, stage
       choreography = makeChoreography(gl, program, shaders, engine, model, colour);
     choreography?.prepare(timeline ? forms : [], custom);
   }
-  function draw(layout, time, audio, aspect, origin, bass, stageFB, width, height, layerScale = 1) {
+  function draw(
+    layout,
+    time,
+    audio,
+    aspect,
+    origin,
+    bass,
+    stageFB,
+    width,
+    height,
+    layerScale = 1
+  ) {
     depthEmpty = false;
     const { source, target: to, phase, flight } = layout;
     const aId = source.shape ?? to.shape,
@@ -112,7 +124,7 @@ function makeAssembly(gl, program, shaders, engine, model, machine, bytes, stage
     stage.use(7, u.miniature, empty);
     // Only the most recently uploaded custom pose is safe to share. Forms
     // can reference the same mesh with different colours and parameters.
-    let posedForm, poseTexture;
+    let posedForm, poseRows;
     function paint(form, incoming, body, miniature = false) {
       if (body && form.solo) return;
       const pop = form.count,
@@ -122,7 +134,9 @@ function makeAssembly(gl, program, shaders, engine, model, machine, bytes, stage
       const [ink, edge] = colour(form);
       gl.uniform3fv(u.ink, ink);
       gl.uniform3fv(u.edge, edge);
-      const gap = form.solo ? 0 : Math.sqrt(mesh.area / pop) * [1.35, 1.35, 1.36, 1.55][form.actor];
+      const gap = form.solo
+        ? 0
+        : Math.sqrt(mesh.area / pop) * [1.35, 1.35, 1.36, 1.55][form.actor];
       gl.uniform4f(u.recipe, form.actor, form.motion, form.shape ?? 1, gap);
       if (body) {
         gl.bindVertexArray(mesh.vao);
@@ -138,7 +152,7 @@ function makeAssembly(gl, program, shaders, engine, model, machine, bytes, stage
           ink
         );
         posedForm = form;
-        poseTexture = actor.tex;
+        poseRows = pose;
         stage.use(6, u.joints, actor.tex);
         gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 4, actor.mesh.parts, gl.RGBA, gl.FLOAT, pose);
       } else if (form.actor === 0) {
@@ -193,10 +207,23 @@ function makeAssembly(gl, program, shaders, engine, model, machine, bytes, stage
     if (layout.cue) {
       const cue = layout.cue;
       const [beat, kick, air, touch] = audio;
-      const signals = { ...cue.controls, beat, kick, air, touch, time, bass, pan: origin, flight };
+      const signals = {
+        ...cue.controls,
+        beat,
+        kick,
+        air,
+        touch,
+        time,
+        bass,
+        pan: origin,
+        flight,
+      };
       if (flight > 0) paint(cue.member, 0, false, true);
       // The physical mesh gives way to its own sampled surface at either end.
-      const clear = Math.max(0, 1 - Math.max(cue.arc * 1.23, flight * 1.76, cue.abstract * 1.18));
+      const clear = Math.max(
+        0,
+        1 - Math.max(cue.arc * 1.23, flight * 1.76, cue.abstract * 1.18)
+      );
       const opacity = clear * clear * (3 - 2 * clear);
       // With neither a solid mesh nor a sprite in flight, every member
       // is drawn additively with depth testing disabled. The depth buffer
@@ -205,7 +232,14 @@ function makeAssembly(gl, program, shaders, engine, model, machine, bytes, stage
       if (opacity > 0) {
         gl.uniform1f(u.opacity, opacity);
         gl.uniform2f(u.mist, cue.abstract, cue.arc * cue.twist);
-        paint(phase < 0.5 ? source : to, 0, false);
+        // The arc hides the solid when no actor has a clear majority. Only
+        // draw the endpoint mesh as it emerges from its own particle cloud.
+        const body = layout.weights
+          ? cast[layout.weights.findIndex((weight) => weight > 0.5)]
+          : phase < 0.5
+            ? source
+            : to;
+        if (body) paint(body, 0, false);
       }
       if (opacity < 1)
         choreography.draw(
@@ -216,8 +250,21 @@ function makeAssembly(gl, program, shaders, engine, model, machine, bytes, stage
           flight > 0 ? portrait.color : empty,
           layerScale,
           posedForm,
-          poseTexture
+          poseRows
         );
+      if (layout.weights) {
+        const ink = [
+          [0, 0, 0],
+          [0, 0, 0],
+        ];
+        function add(form, weight) {
+          if (!weight) return;
+          colour(form).forEach((c, i) => c.forEach((v, j) => (ink[i][j] += v * weight)));
+        }
+        layout.weights.forEach((weight, i) => add(cast[i], weight * (1 - flight)));
+        if (flight) add(cue.member, flight);
+        return ink;
+      }
       const a = colour(source),
         b = colour(to),
         c = cue.member ? colour(cue.member) : a;

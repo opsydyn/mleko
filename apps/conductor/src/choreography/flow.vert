@@ -1,7 +1,10 @@
 #version 300 es
 precision highp float;
 precision highp sampler2D;
-uniform sampler2D pointsA,pointsB,rigA,rigB;
+uniform sampler2D points, joints;
+uniform vec4 layers[8];  // atlas rows, present and preceding beat weights
+uniform int activeCount;
+uniform bool adaptive;
 uniform vec4 clock;   // seconds, beat, aspect, short edge
 uniform vec4 music;   // kick, air, touch, bass
 uniform vec4 travel;  // morph, morph envelope, swarm flight, abstraction
@@ -17,14 +20,39 @@ float rnd(float p){
   p=fract(p*.1031);p*=p+33.33;p*=p+p;
   return fract(p);
 }
-vec3 locate(sampler2D cloud,sampler2D joints,int id,out vec3 dye){
-  vec4 v=texelFetch(cloud,ivec2(id%256,id/256),0);
-  int part=int(v.w);
+vec3 locate(vec2 rows,int id,out vec3 dye){
+  vec4 v=texelFetch(points,ivec2(id%256,id/256+int(rows.x)),0);
+  int part=int(v.w)+int(rows.y);
   vec4 x=texelFetch(joints,ivec2(0,part),0);
   vec4 y=texelFetch(joints,ivec2(1,part),0);
   vec4 z=texelFetch(joints,ivec2(2,part),0);
   dye=texelFetch(joints,ivec2(3,part),0).rgb;
   return mat3(x.xyz,y.xyz,z.xyz)*v.xyz+vec3(x.w,y.w,z.w);
+}
+// Follow a single particle through the moving cast. Every rig uses the
+// same surface address. A zero-weight destination cannot change its path.
+// Ordered, cumulative mixing preserves the original two-rig sine bend.
+vec3 surface(int slot,float lag,float phase,inout float arc,out vec3 dye){
+  vec3 p=vec3(0.);
+  dye=vec3(0.);
+  float sum=0.,squares=0.;
+  for(int i=0;i<8;i++){
+    if(i>=activeCount) break;
+    vec4 layer=layers[i];
+    float weight=mix(layer.z,layer.w,lag);
+    if(pass==3 && !adaptive) weight=i==0 ? 1.-phase : phase;
+    if(weight<=0.) continue;
+    vec3 ink;
+    vec3 point=locate(layer.xy,slot,ink);
+    sum+=weight;
+    squares+=weight*weight;
+    float q=weight/sum;
+    if(pass!=2 && q<1.) q+=.35*q*(1.-q)*sin(p.y*3.+point.x*3.+clock.x);
+    p=mix(p,point,q);
+    dye=mix(dye,ink,q);
+  }
+  if(pass==3 && lag>0.) arc=sqrt(clamp(2.*(1.-squares),0.,1.));
+  return p;
 }
 // Each member retains its address during launch, free flight and return.
 // A rotating spiral with a depth wave gives the flock a near and a far side.
@@ -71,9 +99,12 @@ void main(){
   const int stride=TRAIL_STEPS+1;
   float trail=pass==3?float(gl_VertexID%stride)/float(TRAIL_STEPS):0.;
   float idx=pass==3?mod(float(gl_VertexID/stride)*2357.,total):float(gl_VertexID);
+  float lag=0.;
   if(pass==3){
     float reach=.22*trail*(.51+.65*rnd(idx+22.));
-    if(arc>0.){
+    if(adaptive){
+      lag=trail*(.51+.49*rnd(idx+22.))*arc;
+    }else if(arc>0.){
       phase=clamp(phase-reach*arc,0.,1.);
       arc=2.*sqrt(phase*(1.-phase));
     }
@@ -89,7 +120,7 @@ void main(){
     seed=rnd(id+17.);
     vec3 dye;
     int slot=int((id+.5)*total/count);
-    vec3 base=locate(pointsA,rigA,slot,dye);
+    vec3 base=surface(slot,0.,phase,arc,dye);
     vec3 dest=orbit(id);
     p=mix(base,dest,fly);
     p.xy=rot(.64*swirl)*p.xy;
@@ -115,18 +146,8 @@ void main(){
     intensity*=clamp(shortEdge/640.,.55,1.65);
     light=vec4(c*intensity,.25*intensity);
   }else{
-    vec3 ca;
-    vec3 a=locate(pointsA,rigA,int(idx),ca);
-    vec3 cb=ca;
-    vec3 b=a;
-    // At rest and throughout a scatter, the first actor already supplies
-    // both positions and colours. Read the other rig only during a morph.
-    if(phase>0.) b=locate(pointsB,rigB,int(idx),cb);
-    // Keep particles attached to both moving meshes. Ease the longer
-    // trajectories into arcs instead of collapsing through the centre.
-    float q=phase;
-    if(phase>0. && phase<1.) q+=.35*phase*(1.-phase)*sin(a.y*3.+b.x*3.+t);
-    p=mix(a,b,q);
+    vec3 ink;
+    p=surface(int(idx),lag,phase,arc,ink);
     if(arc>0.){
       float theta=TAU*design.z*arc*(.43+.28*p.z+.15*p.y);
       p.xy=rot(theta)*p.xy;
@@ -152,7 +173,7 @@ void main(){
     p+=(.02+.048*seed)*haze*sin(vec3(13.1,17.4,11.3)*idx+t+base.yzx);
     p.xy+=music.z*.046*vec2(pan,1.)*sin(vec2(5.,6.)*p.yx+t);
     float hue=.51+.18*sin(base.x*2.-t)+base.y*.18+v*.11+.044*t+.09*music.z;
-    vec3 dye=sqrt(max(vec3(.0),mix(ca,cb,q)));
+    vec3 dye=sqrt(max(vec3(.0),ink));
     vec3 c=mix(.81*dye+.19,spectrum(hue),.32+.54*haze);
     float spark=pow(seed,23.);
     float proximity=.57+.43*clamp(p.z+.51,0.,1.);

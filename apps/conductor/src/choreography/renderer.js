@@ -24,10 +24,13 @@ function makeChoreography(gl, program, shaders, engine, model, colour) {
   // Link one program per primitive type. A constant pass lets the driver
   // discard the mesh fetches in the sheet pass, the sprite sampler in the
   // line passes and all unused vertex and fragment work in each variant.
-  const samplers = ['pointsA', 'rigA', 'pointsB', 'rigB', 'members'];
+  const samplers = ['points', 'joints', 'members'];
   const variants = [0, 1, 2, 3].map((pass) => {
     const specialise = (source) =>
-      source.replace('\n', '\n#define FLOW_PASS ' + pass + '\n#define TRAIL_STEPS ' + steps + '\n');
+      source.replace(
+        '\n',
+        '\n#define FLOW_PASS ' + pass + '\n#define TRAIL_STEPS ' + steps + '\n'
+      );
     const u = program(specialise(shaders.flowVertex), specialise(shaders.flow));
     gl.useProgram(u.p);
     samplers.forEach((name, slot) => {
@@ -40,13 +43,12 @@ function makeChoreography(gl, program, shaders, engine, model, colour) {
     height = 192,
     particles = width * height;
   const T = gl.TEXTURE_2D;
-  function floats(w, h, data) {
+  function floats(w, h) {
     const tex = gl.createTexture();
     gl.bindTexture(T, tex);
     gl.texStorage2D(T, 1, gl.RGBA32F, w, h);
     gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
     gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    if (data) gl.texSubImage2D(T, 0, 0, 0, w, h, gl.RGBA, gl.FLOAT, data);
     return tex;
   }
   // Convert the supplied actors' existing animation to the same four-texel
@@ -70,7 +72,8 @@ function makeChoreography(gl, program, shaders, engine, model, colour) {
         d = wing ? 1 : 1.72;
       for (let j = 0; j < rows.length; j += 16) {
         const angle = wing
-          ? (0.4 + 0.55 * Math.sin(2 * Math.PI * form.motion * beat) + 0.14 * kick) * (j / 16 - 1)
+          ? (0.4 + 0.55 * Math.sin(2 * Math.PI * form.motion * beat) + 0.14 * kick) *
+            (j / 16 - 1)
           : beat * form.motion;
         const c = d * Math.cos(angle),
           s = d * Math.sin(angle);
@@ -79,45 +82,79 @@ function makeChoreography(gl, program, shaders, engine, model, colour) {
     }
     return rows;
   }
-  let prepared;
+  // One pair of atlases fits even WebGL 2's minimum 2048px texture limit.
+  // A layer holds point and joint row offsets, current weight and trail weight.
+  const layers = new Float32Array(4 * 8);
+  let prepared, points, joints;
   function prepare(forms, custom) {
     if (forms === prepared) return;
-    for (const entry of sprites.values()) {
-      gl.deleteTexture(entry.points);
-      gl.deleteTexture(entry.rig);
-    }
+    if (points) gl.deleteTexture(points);
+    if (joints) gl.deleteTexture(joints);
+    points = joints = null;
     sprites.clear();
-    for (const f of forms) {
-      const mesh = f.model ? custom.get(f.model).mesh : f.actor === 0 ? model : makeMember(f.actor);
-      const n = f.model ? mesh.parts : [19, 3, 1][f.actor];
-      const entry = { mesh, rows: new Float32Array(16 * n), rig: floats(4, n) };
-      const base = rig(f, entry, { beat: 0, time: 0, kick: 0, air: 0, touch: 0 });
-      entry.points = floats(width, height, sampleSurface(mesh, base, f.actor, particles));
-      sprites.set(f, entry);
-    }
     prepared = forms;
+    if (!forms.length) return;
+    points = floats(width, height * forms.length);
+    let jointRow = 0;
+    for (const [i, f] of forms.entries()) {
+      const mesh = f.model
+        ? custom.get(f.model).mesh
+        : f.actor === 0
+          ? model
+          : makeMember(f.actor);
+      const n = f.model ? mesh.parts : [19, 3, 1][f.actor];
+      const entry = { mesh, rows: new Float32Array(16 * n), pointRow: height * i, jointRow };
+      const base = rig(f, entry, { beat: 0, time: 0, kick: 0, air: 0, touch: 0 });
+      const cloud = sampleSurface(mesh, base, f.actor, particles);
+      gl.texSubImage2D(T, 0, 0, entry.pointRow, width, height, gl.RGBA, gl.FLOAT, cloud);
+      sprites.set(f, entry);
+      jointRow += n;
+    }
+    joints = floats(4, jointRow);
   }
-  function draw(layout, signals, w, h, thumbnail, layerScale, posedForm, poseTexture) {
+  function draw(layout, signals, w, h, thumbnail, layerScale, posedForm, poseRows) {
     const { source, target, cue, phase, flight } = layout;
     const { time, beat, kick, air, touch, bass, pan } = signals;
     const { abstract, arc, count, twist, spread, folds } = cue;
-    const tex = sprites.get(source),
-      other = sprites.get(target);
-    function upload(form, entry) {
-      // A solid custom mesh uses the same pose and colour as its sampled
-      // surface. Reuse that draw's texture only for the exact form it posed.
-      if (form === posedForm) return poseTexture;
-      const rows = rig(form, entry, signals);
-      gl.bindTexture(T, entry.rig);
-      gl.texSubImage2D(T, 0, 0, 0, 4, rows.length / 16, gl.RGBA, gl.FLOAT, rows);
-      return entry.rig;
-    }
     gl.bindVertexArray(null);
     gl.activeTexture(gl.TEXTURE0);
-    const poseA = upload(source, tex);
-    const poseB = tex !== other && phase > 0 ? upload(target, other) : poseA;
-    // All four programs read the same texture units. Bind each once.
-    [tex.points, poseA, other.points, poseB, thumbnail].forEach((texture, slot) => {
+    gl.bindTexture(T, joints);
+    function upload(form, rows) {
+      gl.texSubImage2D(
+        T,
+        0,
+        0,
+        sprites.get(form).jointRow,
+        4,
+        rows.length / 16,
+        gl.RGBA,
+        gl.FLOAT,
+        rows
+      );
+    }
+    // A shared mesh reuses its row buffer. Copy the already posed rig first,
+    // before posing another actor based on the same entity definition.
+    if (posedForm) upload(posedForm, poseRows);
+    let active = 0;
+    function include(form, weight, tail) {
+      if (!weight && !tail) return;
+      const entry = sprites.get(form);
+      if (form !== posedForm) upload(form, rig(form, entry, signals));
+      const at = active++ * 4;
+      layers[at] = entry.pointRow;
+      layers[at + 1] = entry.jointRow;
+      layers[at + 2] = weight;
+      layers[at + 3] = tail;
+    }
+    if (layout.weights) {
+      // Stable cast order even when the new destination precedes both sources.
+      for (let i = 0; i < prepared.length; ++i)
+        include(prepared[i], layout.weights[i], layout.tailWeights[i]);
+    } else {
+      include(source, 1 - phase, 1);
+      include(target, phase, 0);
+    }
+    [points, joints, thumbnail].forEach((texture, slot) => {
       gl.activeTexture(gl.TEXTURE0 + slot);
       gl.bindTexture(T, texture);
     });
@@ -127,6 +164,11 @@ function makeChoreography(gl, program, shaders, engine, model, colour) {
       gl.uniform4f(u.clock, time, beat, w / h, Math.min(w, h));
       gl.uniform4f(u.music, kick, air, touch, bass);
       gl.uniform4f(u.travel, phase, arc, flight, abstract);
+      if (u.layers) {
+        gl.uniform4fv(u.layers, layers);
+        gl.uniform1i(u.activeCount, active);
+      }
+      if (u.adaptive) gl.uniform1i(u.adaptive, layout.weights ? 1 : 0);
       gl.uniform4f(u.design, count, spread, twist, folds);
       if (u.pan) gl.uniform1f(u.pan, pan);
       gl.uniform1f(u.layerScale, layerScale);
@@ -154,7 +196,12 @@ function makeChoreography(gl, program, shaders, engine, model, colour) {
     }
     if (flight > 0.001) {
       gl.enable(gl.DEPTH_TEST);
-      gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.blendFuncSeparate(
+        gl.SRC_ALPHA,
+        gl.ONE_MINUS_SRC_ALPHA,
+        gl.ONE,
+        gl.ONE_MINUS_SRC_ALPHA
+      );
       usePass(2);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
     }

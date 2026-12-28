@@ -91,11 +91,34 @@ Each duration D is a positive decimal up to 256 with unit `beat`, `bar` or `phra
 
 Each lane follows the existing section sequence and signal bindings until its first active key. After that, explicit keys take precedence on that lane and hold their result. The initial reference pose comes from the declared scene start. Use `at 0s show(...)` to take control from the first audio sample. The Stage's manual abstraction slider remains an override. The Milk conductor receives the resulting phase, flight and abstraction.
 
-There are at most 64 motion keys in total, independent of the style key limit. At equal times within 10 ns, the last source statement on the same lane wins. Missing occurrences, leads before the recording and positions over 24 hours stay inactive. Keys past the current recording are retained. The next valid key interrupts the previous one. The two-surface renderer continues a morph to the same target or reverses its direction from the sampled blend. A third distinct target starts from the dominant existing surface.
+There are at most 64 motion keys in total, independent of the style key limit. At equal times within 10 ns, the last source statement on the same lane wins. Missing occurrences, leads before the recording and positions over 24 hours stay inactive. Keys past the current recording are retained. The next valid key interrupts the previous one. The Shape lane carries the complete blend forward.
 
 The [visual timeline](src/motion-editor.mjs) edits [physical source ranges](src/motion-source.mjs) in the entry. Click a block to see the transition in progress. **Go to start** seeks to the exact onset. Drag a block to change the musical coordinate or its section offset. Drag its right edge to change duration, retaining the unit. Arrow keys move the selected key, Shift moves by a bar and Alt bypasses pointer snapping. Drop an actor onto a shape block to retarget it. Use the Key list for coincident or inactive statements. **Source** selects the complete statement. Returning from Code with the caret in a motion statement selects that key. Invalid text leaves the applied project intact.
 
 The Motion viewport shares the native pose evaluator with the Stage. Its camera, shader composition and independent silent playhead are for inspection. With **Audio** enabled, Play seeks the recording to that preview position and follows its clock. A file dropped in Motion is decoded and scanned locally. Its audio and metadata permissions stay out of the exported score.
+
+### Redirecting a moving shape
+
+Overlap ordinary `morph` keys to steer a live blend toward any declared member of the cast. This excerpt from [Continuum](Continuum.mleko) uses four beats per bar and four bars per phrase.
+
+```mleko
+motion(ring) {
+  at 0beat show(halo)
+  at 1bar morph(bloom, over: 5bar, twist: 0.62)
+  at 1phrase morph(iris, over: 2bar, twist: -0.78)
+}
+```
+
+| Beat | halo | bloom | iris | Moment |
+| --- | ---: | ---: | ---: | --- |
+| 4 | 100% | 0% | 0% | First morph begins |
+| 16 | 35.2% | 64.8% | 0% | The new key takes over |
+| 20 | 17.6% | 32.4% | 50% | Halfway to iris |
+| 24 | 0% | 0% | 100% | Iris holds |
+
+[Blood](engine/motion.blood) evaluates the outgoing key at the new onset. Let `w` be the vector of weights there. At fraction `p` through the new duration, `q = p²(3 − 2p)`. Multiply every weight by `1 − q` and add `q` to the new destination. This includes any weight the destination already has. Repeat for further interruptions. The upper limit is the existing eight cast slots. The actors continue animating while their shares change. An explosion carries the current blend into flight. Use `show` for a deliberate cut.
+
+Twist eases from the outgoing twist when a blend is active. The arc is `sqrt(clamp(2 × (1 − sum(w²)), 0, 1))` using the current weights. This recovers the original two-actor envelope. The [particle shader](src/choreography/flow.vert) combines positions and colour at matching surface addresses, applying the organic bend in stable cast order. Trails use a second clock sample up to one beat earlier, bounded by the last cut. A seek reconstructs both samples from the score. The pose is continuous at the change of target. Each new easing curve starts at rest, so its velocity can change. The Milk inputs `morph` and `cuePhase` track the selected destination and current key respectively. They can reset when the key changes.
 
 ### Rehearsing agent events
 
@@ -381,8 +404,8 @@ Clear slots 720–1327 before reuse. A grid for a motion-only scene can use slot
 Allow 1969 f64 slots for scores with motion in either ABI, clearing the scratch record before reuse. Slot 1328 is the count, followed by 10 doubles per key. Each row has anchor kind, coordinate or occurrence, signed offset, action, actor index, duration, duration unit, twist or abstraction, count and spread. Actions 1–5 are show, morph, explode, reassemble and abstract. Units 4–6 are beat, bar and phrase. [Blood](engine/motion.blood) validates all references and resolves lexical entity identities to indices.
 
 * `mleko_motion_resolve(program, clock, output)` takes pointer and length pairs. The program starts at its count. The clock uses the same layout as the style grid. Success returns the key count, with three output doubles per key in original order giving start seconds, signed beat and duration in beats. Negative seconds −1, −2 and −3 indicate missing, early and late.
-* `mleko_motion_at(program, resolved, beat, initialActor, initialAbstract, output)` accepts the two input slices, three scalars and an output slice. It returns 14 on success. The result holds source, target, phase, flight, member, count, spread, twist, arc, shape key index, shape progress, abstraction, abstraction key index and abstraction progress. Missing indices are −1. Both exports return zero on invalid inputs.
-* [The host](src/motion-clock.mjs) caches per checked score and scan. Use `engine.motionTimeline(plan)` for the immutable timeline and `engine.motionAt(seconds, plan, signals)` for a deterministic pose. The applied score is the default. Changing the recording invalidates the resolved tables without changing the source or recompiling the module.
+* `mleko_motion_at(program, resolved, beat, initialActor, initialAbstract, output)` accepts the two input slices, three scalars and an output slice. For a buffer of 14–21 doubles it returns 14. These fields hold source, target, phase, flight, member, count, spread, twist, arc, shape key index, shape progress, abstraction, abstraction key index and abstraction progress. Missing indices are −1. With capacity for at least 22 doubles it returns 22, appending eight actor weights in cast order. Unused slots contain zero. In a morph, phase is the current destination’s share. Source is a single label. Use all eight weights to reconstruct an interrupted pose. Both exports return zero on invalid inputs.
+* [The host](src/motion-clock.mjs) caches per checked score and scan. Use `engine.motionTimeline(plan)` for the immutable timeline and `engine.motionAt(seconds, plan, signals)` for a deterministic pose. Once a shape key is active, the host exposes the cast-sized arrays `weights` and `tailWeights` in `plan.motionActors` order. The applied score is the default. Changing the recording invalidates the resolved tables without changing the source or recompiling the module.
 
 ## WASM ABI v3 for unlinked scores
 

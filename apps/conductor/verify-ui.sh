@@ -3,6 +3,8 @@ set -eu
 cd "$(dirname "$0")"
 mkdir -p evidence
 node tools/check-motion.cjs >evidence/motion-reference.json
+python3 -B tests/continuum.py
+node tools/continuum-report.mjs
 python3 -B tests/motion.py >evidence/motion.json
 python3 -B tests/motion-starter.py >evidence/motion-starter.json
 node tools/motion-report.mjs

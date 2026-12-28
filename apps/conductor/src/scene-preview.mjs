@@ -111,11 +111,22 @@ export function createScenePreview(
       layout = engine.previewCue(plan, program, beat, state);
     }
     const { source, target, cue, flight, phase } = layout;
-    const body = flight > 0.5 ? cue.member : phase < 0.5 ? source : target;
+    const weights =
+      layout.weights &&
+      Object.fromEntries(layout.weights.map((w, i) => [plan.motionActors[i], w]));
+    const body =
+      flight > 0.5
+        ? cue.member
+        : layout.weights
+          ? forms[layout.weights.indexOf(Math.max(...layout.weights))]
+          : phase < 0.5
+            ? source
+            : target;
     return {
       layout,
       state,
       kind: cue.kind,
+      ...(weights ? { weights } : {}),
       phase,
       flight,
       count: cue.count,

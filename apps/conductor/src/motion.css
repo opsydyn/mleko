@@ -43,7 +43,7 @@
 .moChart {
   display: grid;
   grid-template-columns: 94px minmax(0, 1fr);
-  grid-template-rows: 20px 46px 46px 23px;
+  grid-template-rows: 20px var(--shapeHeight, 46px) 46px 23px;
   padding: 10px 24px 9px 17px;
   gap: 4px 12px;
   align-items: center;
@@ -53,7 +53,7 @@
   grid-area: 2/2/5/3;
   position: relative;
   display: grid;
-  grid-template-rows: 46px 46px 23px;
+  grid-template-rows: var(--shapeHeight, 46px) 46px 23px;
   gap: 4px;
 }
 .moLane {
@@ -324,12 +324,12 @@
 }
 @media (max-height: 770px) and (min-width: 736px) {
   .moChart {
-    grid-template-rows: 16px 34px 34px 20px;
+    grid-template-rows: 16px var(--shapeHeight, 34px) 34px 20px;
     gap: 3px 12px;
     padding-block: 5px;
   }
   .moTrack {
-    grid-template-rows: 34px 34px 20px;
+    grid-template-rows: var(--shapeHeight, 34px) 34px 20px;
     gap: 3px;
   }
   #sceneWorkspace .moAbstract .moBlock {
@@ -423,4 +423,43 @@ body:has(#modules.scening[open] .scMotion) #genreBar {
     font-size: 10px;
     padding-inline: 4px;
   }
+}
+
+/* Match the cast colours to the actor's current share of the surface. */
+.scWeight {
+  font:
+    11px Consolas,
+    monospace;
+  color: var(--ink);
+  text-align: right;
+  margin-left: auto;
+}
+.scWeight:empty {
+  display: none;
+}
+.scWeight:not(:empty)::after {
+  content: '';
+  position: absolute;
+  height: 2px;
+  inset: auto 9px 3px;
+  background: linear-gradient(to right, currentColor var(--weight), #ffffff12 var(--weight));
+  border-radius: 2px;
+}
+#sceneCast .scActor:has(.scWeight:not(:empty)) span {
+  margin-left: 0;
+}
+@media (max-width: 1350px) {
+  #sceneCast .scActor:has(.scWeight:not(:empty)) span {
+    display: none;
+  }
+}
+#sceneWorkspace .moOverlap {
+  border-radius: 3px;
+}
+#sceneWorkspace .moOverlap .moName {
+  font-size: 11px;
+}
+#sceneWorkspace .moOverlap .moGem {
+  width: 7px;
+  height: 7px;
 }

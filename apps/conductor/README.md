@@ -1,3 +1,28 @@
+# Orbit · Continuum
+
+[Open the instrument](dist/Continuum.html) · [Watch the redirect](dist/Continuum.mp4) · [See the screenshots](dist/Continuum-Guide.html) · [Read Continuum.mleko](Continuum.mleko) · [Download the project](dist/Continuum.zip) · [Check the maths](COMPILER.md#redirecting-a-moving-shape)
+
+Open **Continuum.html** locally in a WebGL 2 browser. The standalone player includes the Blood/WASM module and demo recording. It starts silently. The stage can flash. **Reduce motion** holds it still.
+
+![Three moving surfaces at beat 20 in the Motion editor](evidence/ContinuumMorph.png)
+
+## Try a redirect
+
+1. On a wide desktop the player opens in **Motion**, paused halfway to `iris`. On smaller screens open **Motion** and choose key 3. **Entities** shows the current share of each moving surface.
+2. Select **Go to start**. At beat 16, `halo` and `bloom` still have 35.2% and 64.8% of the blend. Press Play to see both flow into `iris` over two bars. Enable **Audio** to follow the recording. The same key follows the musical grid when you drop in a local track.
+3. Drag the second morph earlier or stretch the first one. Overlapping blocks are on separate rows. **Source** selects the corresponding statement. Edit the destination or duration in Code and return to **Scene**. **Apply project** commits the draft. **Save project** exports the score and its three imports. Reopen the ZIP with **Open score**.
+4. Choose key 9 to see a second turn mid-morph. After the last drop, `iris` starts moving into `bloom`, turns toward `shards`, then resolves into `halo`. All four rigs are live at the midpoint. With a recording that has no detected drop, those keys stay inactive.
+
+The score uses the same typed motion syntax as Orbit. Overlap controls the change of direction. Up to eight actors can contribute. Each redirect preserves the pose and starts a fresh easing curve. Use `show` for an intentional hard cut.
+
+## Verify Continuum
+
+Run `./build.sh` with Blood 0.0.19 and Node 24. Run `python3 -B tests/continuum.py` with Playwright, Pillow and Chromium, followed by `node tools/continuum-report.mjs` to rebuild the screenshot guide. The browser check uses offline, muted Chromium with SwiftShader. It compares the same canvas at the same clock instant with the new key present and postponed, checks each contributor independently and reopens the project's own export. The guide and screenshots show the supplied demo recording.
+
+To reproduce the silent ten-second clip, run `python3 -B tools/continuum-clip.py` with FFmpeg available. It seeks the actual WebGL preview at 30 samples per second and adds a readout of [the native weights for each frame](evidence/continuum-clip.json). The redirect happens six seconds into the clip. This offline render measures the poses at precise times. It does not measure live playback speed.
+
+[Native code](engine/motion.blood) · [WebGL shader](src/choreography/flow.vert) · [Browser results](evidence/continuum.json) · [Numerical verification](evidence/motion-reference.json) · [Integration tests](tests/continuum.test.mjs)
+
 # Prism · Orbit
 
 [Open Orbit](dist/Orbit.html) · [Compare the screenshots](dist/Orbit-Guide.html) · [Read the score](Orbit.mleko) · [Get the editable project](dist/Orbit.zip) · [Read the motion specification](COMPILER.md#adaptive-3d-motion)
@@ -15,7 +40,7 @@ Orbit is a standalone Phase 2 player and editor. Open **Orbit.html** locally in 
 5. **See the code.** Choose **Source** to select the statement. Change the count, twist, anchor or duration. With the caret in the edited key, select **Scene**. The inspector follows the source. Invalid text leaves the live performance intact. Undo and redo operate on the draft. **Apply project** commits it. Close the editor to see the complete stage with its Milk shader, Taffeta and pearls.
 6. **Save and reopen.** **Save project** downloads Orbit, Ice, Spectrum and Taffeta as editable score files. Open the ZIP with **Open score**. Recordings are not embedded in that project. Reattach one to rebuild the clock.
 
-The preview and Stage use the same Blood pose. The preview has its own camera and isolates the 3D geometry. The Stage adds Milk feedback, linked audio layers and manual controls. Two surfaces can blend at once. If a third shape interrupts a morph, the dominant shape becomes its source. Use successive, non-overlapping morphs to visit three distinct surfaces continuously.
+The preview and Stage use the same Blood pose. The preview has its own camera and isolates the 3D geometry. The Stage adds Milk feedback, linked audio layers and manual controls. This build also supports overlapping morphs in existing Orbit scores. See [Continuum](Continuum.mleko) for an example.
 
 [Full stage at the drop](evidence/OrbitStage.png) · [Mobile inspector](evidence/OrbitPhone.png) · [Native code](engine/motion.blood) · [Build log](evidence/build.log) · [Numerical verification](evidence/motion-reference.json) · [Browser checks](evidence/motion.json) · [Standalone scene test](evidence/motion-starter.json)
 

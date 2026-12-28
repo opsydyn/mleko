@@ -179,10 +179,10 @@ fn insert_motion(resolved: [f64], mut order: [u64], used: u64, row: u64) -> u64 
     used+1
 }
 
-@derive(Copy)
 struct MotionPose {
     source: f64
     target: f64
+    weights: [f64; 8] = [0.0; 8]
     phase: f64 = 0.0
     flight: f64 = 0.0
     member: f64 = -1.0
@@ -192,6 +192,8 @@ struct MotionPose {
 }
 
 fn MotionPose.land(mut s: MotionPose, actor: f64) {
+    for i in 0..8u64 { s.weights[i] = 0.0 }
+    s.weights[actor.to_u64()] = 1.0
     s.source = actor
     s.target = actor
     s.phase = 0.0
@@ -199,20 +201,24 @@ fn MotionPose.land(mut s: MotionPose, actor: f64) {
 }
 
 fn MotionPose.transition(mut s: MotionPose, actor: f64, twist: f64, q: f64) {
-    // Two surfaces are available to the renderer. Continue or reverse a
-    // partial blend with its sampled amount. A third, unrelated target
-    // takes the dominant existing surface as its new source.
-    let start = 0.0
-    if s.phase > 0.0 && s.phase < 1.0 && (s.target == actor || s.source == actor) {
-        if actor == s.target { start = s.phase }
-        else { start = 1.0-s.phase; s.source = s.target }
-        s.twist += (twist-s.twist)*q
-    } else {
-        if s.phase >= 0.5 { s.source = s.target }
-        s.twist = twist
+    // Sample all contributing actors at the interruption. Ease that entire
+    // pose toward the new actor, including any weight it already has.
+    // Source/target remain labels for the two-actor ABI. Only the weights
+    // specify the full surface when three or more actors overlap.
+    let active = 0u64
+    s.source = actor
+    for i in 0..8u64 {
+        if s.weights[i] > 0.0 {
+            active += 1
+            if i.to_f64() != actor && s.source == actor { s.source = i.to_f64() }
+        }
+        s.weights[i] *= 1.0-q
     }
+    s.weights[actor.to_u64()] += q
+    if active > 1 { s.twist += (twist-s.twist)*q }
+    else { s.twist = twist }
     s.target = actor
-    s.phase = if s.source == actor { 0.0 } else { start + (1.0-start)*q }
+    s.phase = s.weights[actor.to_u64()]
 }
 
 fn MotionPose.apply(mut s: MotionPose, program: [f64], j: u64, progress: f64) {
@@ -255,6 +261,8 @@ fn motion_progress(resolved: [f64], order: [u64], i: u64, at: f64) -> f64 {
     std.num.clamp((end-resolved[j+1])/resolved[j+2], 0.0, 1.0)
 }
 
+// A 14-slot buffer requests the original frame. With 22 or more slots,
+// append one weight for each actor in cast order, including silent actors.
 @export("mleko_motion_at")
 pub fn motion_at(program: [f64], resolved: [f64], beat: f64, initial_actor: u32,
                  initial_abstract: f64, mut dst: [f64]) -> u32 {
@@ -279,6 +287,7 @@ pub fn motion_at(program: [f64], resolved: [f64], beat: f64, initial_actor: u32,
         else { n = insert_motion(resolved, mut geometry, n, i) }
     }
     let pose = MotionPose { source: initial_actor.to_f64(), target: initial_actor.to_f64() }
+    pose.weights[initial_actor.to_u64()] = 1.0
     let progress = 0.0
     for i in 0..n {
         progress = motion_progress(resolved, geometry[0..n], i, beat)
@@ -298,12 +307,20 @@ pub fn motion_at(program: [f64], resolved: [f64], beat: f64, initial_actor: u32,
     dst[5] = pose.count
     dst[6] = pose.spread
     dst[7] = pose.twist
-    dst[8] = 2.0*std.f64.sqrt(pose.phase*(1.0-pose.phase))
+    // For two actors this is exactly the original 2*sqrt(p*(1-p)).
+    // On redirection the envelope depends only on the carried pose.
+    let squares = 0.0
+    for i in 0..8u64 { squares += pose.weights[i]*pose.weights[i] }
+    dst[8] = std.f64.sqrt(std.num.clamp(2.0*(1.0-squares), 0.0, 1.0))
     dst[9] = if n > 0 { geometry[n-1].to_f64() } else { -1.0 }
     dst[10] = progress
     dst[11] = level
     dst[12] = if m > 0 { levels[m-1].to_f64() } else { -1.0 }
     dst[13] = fade
+    if dst.len() >= 22 {
+        for i in 0..8u64 { dst[14+i] = pose.weights[i] }
+        return 22
+    }
     14
 }
 
@@ -433,6 +450,81 @@ test "motion sorts per lane, skips shadowed keys and preserves interrupted blend
     assert out[3] == 0.4375 && out[4] == 2.0
     assert motion_at(program, r, 12.0, 5, 0.0, mut out) == 14
     assert out[3] == 0.0 && out[4] == -1.0
+}
+
+test "a third actor inherits the exact surface, arc and twist through interruptions and seeks" {
+    let program: [f64; 61] = [
+        6.0,
+        4.0,0.0,0.0, 2.0,1.0,4.0,4.0,1.0,0.0,0.0,
+        4.0,3.0,0.0, 2.0,2.0,4.0,4.0,-0.5,0.0,0.0,
+        4.0,5.0,0.0, 2.0,0.0,4.0,4.0,0.75,0.0,0.0,
+        4.0,7.0,0.0, 3.0,5.0,2.0,4.0,0.0,64.0,1.1,
+        4.0,8.0,0.0, 4.0,7.0,2.0,4.0,0.0,0.0,0.0,
+        4.0,11.0,0.0, 1.0,3.0,0.0,4.0,0.0,0.0,0.0
+    ]
+    let clock: [f64; 4] = [0.0,4.0,4.0,120.0]
+    let r: [f64; 18] = [0.0; 18]
+    let out: [f64; 22] = [0.0; 22]
+    let before: [f64; 22] = [0.0; 22]
+    assert motion_resolve(program, clock, mut r) == 6
+    assert motion_at(program, r, 3.0, 0, 0.0, mut out) == 22
+    // Compare the same beat with and without the interrupting key.
+    program[0] = 1.0
+    assert motion_at(program[0..11], r[0..3], 3.0, 0, 0.0, mut before) == 22
+    program[0] = 6.0
+    for i in 14..22u64 { assert out[i] == before[i] }
+    assert out[7] == before[7] && out[8] == before[8]
+    assert out[14] == 0.15625 && out[15] == 0.84375 && out[16] == 0.0
+    assert out[1] == 2.0 && out[2] == 0.0 && out[7] == 1.0
+    assert motion_at(program, r, 5.0, 0, 0.0, mut out) == 22
+    assert out[14] == 0.078125 && out[15] == 0.421875 && out[16] == 0.5
+    assert out[1] == 0.0 && out[2] == out[14] && out[7] == 0.25
+    assert motion_at(program, r, 8.0, 0, 0.0, mut out) == 22
+    assert out[14] == 0.5390625 && out[15] == 0.2109375 && out[16] == 0.25
+    assert out[3] == 0.875 && out[4] == 5.0 && out[7] == 0.5
+    assert motion_at(program, r, 9.0, 0, 0.0, mut out) == 22
+    assert out[14] == 0.26953125 && out[15] == 0.10546875 && out[16] == 0.125
+    assert out[3] == 0.4375 && out[21] == 0.5
+    assert motion_at(program, r, 10.0, 0, 0.0, mut out) == 22
+    assert out[21] == 1.0 && out[8] == 0.0
+    assert motion_at(program, r, 11.0, 0, 0.0, mut out) == 22
+    assert out[17] == 1.0 && out[21] == 0.0 && out[8] == 0.0
+    assert motion_at(program, r, 3.0, 0, 0.0, mut out) == 22
+    for i in 14..22u64 { assert out[i] == before[i] }
+    assert motion_at(program, r, -1.0, 7, 0.0, mut out) == 22
+    assert out[21] == 1.0 && out[14] == 0.0
+}
+
+test "all eight cast members can contribute and land on one target" {
+    let program: [f64; 71] = [0.0; 71]
+    program[0] = 7.0
+    for i in 0..7u64 {
+        let j = 1+10*i
+        program[j] = 4.0
+        program[j+1] = i.to_f64()
+        program[j+3] = 2.0
+        program[j+4] = (i+1).to_f64()
+        program[j+5] = 2.0
+        program[j+6] = 4.0
+    }
+    let clock: [f64; 4] = [0.0,4.0,4.0,120.0]
+    let r: [f64; 21] = [0.0; 21]
+    let out: [f64; 22] = [0.0; 22]
+    assert motion_resolve(program, clock, mut r) == 7
+    assert motion_at(program, r, 7.0, 0, 0.0, mut out) == 22
+    let sum = 0.0
+    for i in 14..22u64 {
+        assert out[i] > 0.0
+        sum += out[i]
+    }
+    assert sum == 1.0 && out[14] == 1.0/128.0 && out[21] == 0.5 && out[8] == 1.0
+    assert motion_at(program, r, 8.0, 0, 0.0, mut out) == 22
+    for i in 14..21u64 { assert out[i] == 0.0 }
+    assert out[21] == 1.0 && out[8] == 0.0 && out[2] == 1.0
+    // No partial tail is written when the caller can only use legacy data.
+    assert motion_at(program, r, 7.0, 0, 0.0, mut out[0..21]) == 14
+    for i in 14..21u64 { assert out[i] == 0.0 }
+    assert out[2] == 0.5 && out[8] == 1.0
 }
 
 test "all 64 motion keys can be reversed with bounded memory" {
