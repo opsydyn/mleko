@@ -113,20 +113,54 @@ The optional projection extension begins at 1096 in a 1119-element Float64 Carbo
 
 [Take.mleko](Take.mleko) runs through the same typed Carbon compiler as Cue. The session container and the performance WAV are separate from the score. The player starts with a fresh, unrecorded session. Loading a score cannot arm the recorder, replace a stored session, change headphone routing or access a local audio path.
 
-### Version 1 session
+### Linked recording in Duplex
 
-A `.mleko-session` contains a fixed 20-byte prefix, UTF-8 JSON metadata and contiguous binary attachments. Numeric prefix fields are unsigned 32-bit little-endian values.
+[Duplex.mleko](Duplex.mleko) uses the existing [typed gesture lanes](#carbon-trace). With **Link** enabled, **REC** records the protected stereo master and starts a gesture pass. **STOP** saves the recording and commits the pass to the applied score. The recorder can start while the decks are paused or already running. Paused time is part of the recording.
+
+Two views of the performance serve different editing and playback needs.
+
+- **Gestures → Replay** runs the current score from the decks. Each `gesture(...)` belongs to a master beat. The latest point at a repeated destination and beat wins, and the chosen snap grid applies.
+- **Recorder → Play** streams the recorded stereo and drives the visual gesture lanes from the take’s own clock. Each pass through a loop can have a different performance. Later edits to the applied score leave the take’s source and captured movements intact. Audio already includes the live mix. Deck analysis and the recorded master beat feed the visual reconstruction, so the session does not store video frames or promise pixel-identical rendering.
+
+The [recorder](src/carbon-recorder.mjs) receives signed 24-bit interleaved stereo from an AudioWorklet at the context rate. One frame contains six bytes, left then right. [Blood](engine/carbon_sync.blood) checks cumulative packet counts and produces the WAV header. A 44-byte RIFF header covers payloads for which `36 + 6 × frames` fits an unsigned 32-bit integer. Larger recordings use an 80-byte RF64 header with 64-bit RIFF size, data size and frame count in `ds64`. Both files use the `.wav` extension. Choose an RF64-capable editor for large exports.
+
+The [clock adapter](src/carbon-sync.mjs) uses `mleko_sync_offset` to round each absolute audio timestamp once. The first delivered worklet frame defines frame zero. When the transport replans a seek or loop, the host replaces future clock anchors. On stop, the [take map](src/carbon-duplex.mjs) clips the scheduled clock to the actual recording and accounts for any changes in the device clock origin. Each correction starts a new stretch of delivered samples. A move inside a skipped clock interval lands on the preceding delivered sample. The native lookup uses pages of 512 anchors with a lookahead endpoint, including during backward seeks.
+
+Playback reads PCM in half-second windows with about two seconds of lookahead. Both the audible clock and the Stage cursor use the same launch time and recorded sample rate. The reader evaluates the recorded score at the mapped beat, then applies the most recent performed value on each touched lane. This preserves sample positions across tempo changes, repeated beats and transport jumps. Display refresh and the controller’s timestamp resolution still bound what can be seen and measured.
+
+### Session format
+
+A `.mleko-session` contains a 20-byte prefix, UTF-8 JSON metadata and contiguous binary attachments. The numeric prefix fields are unsigned 32-bit little-endian values.
 
 | Offset | Field |
 | --- | --- |
 | 0–7 | ASCII `MLEKOSES` |
-| 8–11 | Version 1 or 2 |
+| 8–11 | Version 1, 2 or 3 |
 | 12–15 | Metadata length in bytes, up to 128 KiB |
 | 16–19 | CRC32 of the metadata |
 
-Version 1 includes the applied score in JSON. The writer uses version 2 above 16,385 UTF-16 code units. Version 2 places a `{size,crc}` reference in the metadata and the exact UTF-8 score bytes immediately after it, before the audio. The reader validates the 64 MiB bound, UTF-8, checksum and compiled score before installation. Both versions include the ordered decks. A null file selects the bundled recording for that deck. Each non-null file and the optional completed take carry their byte length, MIME type, name where applicable and CRC32. Attachments follow in A, B, take order, skipping null entries. CRC32 detects accidental damage. It does not authenticate the sender or encrypt the contents. The reader rejects unknown versions, truncation, extra data, unsupported values, invalid takes and invalid scores before publication.
+The [session codec](src/carbon-session.mjs) reads all three versions. For an unlinked session it writes version 1 with the score inline through 16,385 UTF-16 code units, or version 2 with the exact UTF-8 score bytes following the metadata. For a linked take it writes version 3. Each attached score or table has a `{size,crc}` descriptor. Sizes are byte counts. The binary bodies appear in the following order.
 
-The container limit is 1 GiB including all headers. Each original is limited to 512 MiB. The stereo WAV is limited to 256 MiB and 900 seconds. Its 44-byte RIFF header describes signed 24-bit stereo PCM. Limits apply to stored bytes. Decoder and separator memory can be substantially larger, especially while staging new decks alongside the current ones.
+| Body | Meaning |
+| --- | --- |
+| `source` | Applied score, including edits made since the recording. Attached in versions 2 and 3. |
+| `sync.source` | Score at the start of linked recording. A null descriptor reuses the applied score. On restore the field always contains the recorded text for a linked take. |
+| `sync.anchors` | Master beat map for the recorded sample frames. Required in version 3. |
+| `sync.moves` | Optional chronological controller movements in version 3. |
+| Deck A file, deck B file, completed take | Audio attachments in all versions. Null deck files select the bundled examples. Null entries consume no bytes. A linked session requires the take. |
+
+Version 3 binds `sync.frames` and `sync.sampleRate` to the actual WAV header. Both tables use consecutive triples of little-endian binary64 values, 24 bytes per row.
+
+- An anchor is `[frame, beat, jump]`. Frame zero comes first. Frames are strictly increasing integers through the optional endpoint at `frames`. Beats range from 0 to 1,000,000. A jump of 0 interpolates the preceding interval. A jump of 1 holds the previous beat until the discontinuity.
+- A movement is `[frame, targetIndex, value]`. Integer frames are nondecreasing from zero through `frames - 1`. The lane index follows `core.gestureTargets(plan)` in the range 0–20. Values are finite and normalized to 0–1. Equal-frame events retain input order. For playback the last event on that lane at that frame takes effect. The beat editor’s snap grid does not quantize this table.
+
+On restore, the codec checks the sizes, UTF-8, score compilation, checksums, WAV layout and table values before installation. CRC32 detects accidental damage. It provides no sender authentication or encryption.
+
+### Storage and duration
+
+Duplex supersedes Take’s 900-second and 256 MiB recording cutoffs and its 1 GiB session ceiling. At 48 kHz, stereo PCM requires 1,036,800,000 bytes per hour, plus the header. Each original deck file still has a 512 MiB session limit, and each individual score has a 64 MiB UTF-8 limit. Available storage, browser quotas, safe integer offsets, and memory for the clock, gesture tables and source analysis determine practical duration.
+
+**Disk** indicates a temporary file in the browser’s origin-private file system. **Buffer** indicates a fallback of browser-managed Blob chunks. The worklet recycles a bounded pool of live buffers only after successful writes. A full queue or failed write stops the attempted recording with an error. The previous completed take remains available. The optional local session slot copies the session in bounded slices before replacing the saved record, so it remains readable after temporary audio files are released. Use **Export session** for a portable copy of the full performance. The WAV and score downloads each contain only their respective part.
 
 ### Clock and recall
 

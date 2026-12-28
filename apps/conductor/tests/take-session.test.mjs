@@ -59,7 +59,7 @@ test('Session round trip preserves both source files, exact WAV bytes and a hand
   assert.equal(out.decks[0].file.type,'audio/flac');
   assert.equal(out.manual,input.manual);
   assert.equal(out.previous,input.previous);
-  assert.deepEqual(out.takeInfo,{sampleRate:44100,frames:2000,seconds:2000/44100});
+  assert.deepEqual(out.takeInfo,{sampleRate:44100,frames:2000,seconds:2000/44100,format:'RIFF'});
   for(const i of [0,1])assert.deepEqual(await bytes(out.decks[i].file),await bytes(input.decks[i].file));
   assert.deepEqual(await bytes(out.take),await bytes(input.take));
   assert.deepEqual(await bytes(await session.pack(out)),await bytes(blob));

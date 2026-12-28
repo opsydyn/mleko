@@ -8,6 +8,7 @@ type Action = "record"|"stop"|"play"|"wav"|"save"|"restore"|"forget"|"export"|"o
 export interface TakePort {
   read():{
     status:"idle"|"starting"|"recording"|"stopping"|"ready"|"error";
+    paired?:boolean; linked?:boolean; format?:string;
     seconds:number; sampleRate:number; hasTake:boolean; playing:boolean;
     busy:boolean; slot:{size:number;saved:number}|null; storage:boolean;
     files:number; message:string; error:string|null;
@@ -19,7 +20,7 @@ const red="#ff7671",mint="#87efd4",blue="#99e5ff";
 const clock=(seconds:number)=>{
   const two=(value:number)=>String(value).padStart(2,"0");
   const n=Math.max(0,Math.floor(seconds||0));
-  return two(Math.floor(n/60))+":"+two(n%60);
+  return (n>=3600?two(Math.floor(n/3600))+":":"")+two(Math.floor(n/60)%60)+":"+two(n%60);
 };
 const display=Html.component({
   name:"TakeCounter",message:Schema.Never,model:Schema.Null,
@@ -127,7 +128,7 @@ export function mountTake(port:TakePort){
       if(!session.open)return;
       const contents=["the score","mixer settings","deck positions"];
       if(state.files)contents.push(state.files===1?"1 local audio file":state.files+" local audio files");
-      if(state.hasTake)contents.push("the recorded WAV");
+      if(state.hasTake)contents.push(state.paired?"the stereo take with its recorded score and clock":"the recorded WAV");
       const last=contents.pop();
       text(byId("takeContents"),"Includes "+contents.join(", ")+" and "+last+". Sessions reopen paused.");
       const slot=state.slot;
@@ -217,13 +218,13 @@ export function mountTake(port:TakePort){
         switch(id){
           case "record":return {...common,label:"Record stereo main",legend:narrow?"":"REC",icon:"record" as const,
             ring:red,ink:red,lit:capturing(),on:capturing(),disabled:busy()||state.playing,
-            hint:"Record the main mix before headphone routing · Up to 15 min or 256 MiB"};
+            hint:"Record 24-bit stereo before headphone routing · Duration depends on available storage"};
           case "stop":return {...common,label:"Stop recording or replay",legend:narrow?"":"STOP",
             icon:"stop" as const,disabled:state.status!=="recording"&&!state.playing};
           case "play":return {...common,label:state.playing?"Stop replay":"Play recorded take",legend:narrow?"":"PLAY",
             icon:"play" as const,lit:state.playing,on:state.playing,disabled:busy()||!state.hasTake};
           case "wav":return {...common,label:"Download recorded WAV",legend:"WAV",ring:blue,lit:state.hasTake,
-            disabled:busy()||!state.hasTake,hint:"Download the recorded stereo main mix as a 24-bit WAV"};
+            disabled:busy()||!state.hasTake,hint:"Download the 24-bit stereo recording · WAV or RF64"};
           case "session":return {...common,label:"Session",legend:"SESSION",ring:"#ffbf70",lit:session.open||!!state.slot,
             discloses:{panel:"takeSession",open:session.open},hint:"Save or open a session"};
         }

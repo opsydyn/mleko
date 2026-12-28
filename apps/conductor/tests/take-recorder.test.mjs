@@ -6,14 +6,15 @@ import { createCarbonRecorder } from '../src/carbon-recorder.mjs';
 
 // Exercise the exact inlined processor and host, including transferred
 // buffers. The test clock can deliver audio faster than the main port.
-function rig(t,{rate=48000,limit,arm=true,ack=true,drop=false}={}){
+function rig(t,{rate=48000,origin=0,arm=true,ack=true,drop=false,options={}}={}){
   const routes=new Set(['main','phones','meter']),automatic=[];
-  let Processor,tap,port,registrations=0;
+  let Processor,tap,port,registrations=0,frame=origin;
   const context={sampleRate:rate,state:'running',audioWorklet:{
     async addModule(url){
       registrations++;
       const source=await resolveObjectURL(url).text();
       runInNewContext(source,{
+        get currentFrame(){return frame;},
         registerProcessor(name,Type){assert.equal(name,'carbon-stereo-recorder');Processor=Type;},
         AudioWorkletProcessor:class{constructor(){this.port=port;}}
       });
@@ -40,26 +41,25 @@ function rig(t,{rate=48000,limit,arm=true,ack=true,drop=false}={}){
       this.port={postMessage(data,transfer){
         if(ack||typeof data==='string')message(p,data,transfer);
       },close(){}};
-      if(limit)processorOptions.limit=limit;
       this.processor=new Processor({processorOptions});
-      if(arm)queueMicrotask(()=>this.processor.process([[new Float32Array(128)]]));
+      if(arm)queueMicrotask(()=>tick(new Float32Array(128)));
     }
     disconnect(){}
   }
   const factory=Function('AudioWorkletNode','return '+createCarbonRecorder.toString())(MockNode);
-  const recorder=factory(context,source,take=>{if(take)automatic.push(take);});
+  const recorder=factory(context,source,take=>{if(take)automatic.push(take);},options);
   t.after(()=>{
     recorder.dispose();recorder.dispose();
     assert.deepEqual([...routes],['main','phones','meter']);
   });
-  const tick=(l,r=l)=>tap.processor.process([[l,r]]);
-  return {recorder,tick,automatic,routes,registrations:()=>registrations};
+  const tick=(l,r=l)=>{const running=tap.processor.process([[l,r]]);frame+=l.length;return running;};
+  return {recorder,tick,automatic,routes,skip:n=>frame+=n,registrations:()=>registrations};
 }
 const wait=()=>new Promise(resolve=>setImmediate(resolve));
 
 test('Take encodes little-endian 24-bit stereo, signed full scale, nonfinite input and an incomplete last packet',async t=>{
   const {recorder:r,tick}=rig(t,{rate:44100});
-  assert.equal(r.state.limitSeconds,900);
+  assert.equal(r.state.limitSeconds,null);
   await r.start();
   const left=Float32Array.of(0,1,-1,2,0.5,-0.5,NaN,1/8388608);
   tick(left,left.map(x=>-x));
@@ -80,17 +80,20 @@ test('Take encodes little-endian 24-bit stereo, signed full scale, nonfinite inp
   assert.ok(r.clear());assert.equal(await r.stop(),null);
 });
 
-test('Take settles once on automatic limit, preserving the precise partial packet',async t=>{
-  const {recorder:r,tick,automatic}=rig(t,{limit:6501});
-  await r.start();
+test('A partial final slab preserves exact frame origin, length and exclusive end without an automatic stop',async t=>{
+  const origin=4294967296+827;
+  const {recorder:r,tick,automatic}=rig(t,{origin});
+  const started=await r.start();
+  assert.equal(started.startFrame,origin);
   tick(new Float32Array(8000).fill(.125));
-  await wait();
-  assert.equal(automatic.length,1);
-  assert.equal(r.state.status,'ready');assert.ok(r.state.autoStopped);
-  assert.equal(automatic[0].frames,6501);
-  assert.equal(automatic[0].blob.size,44+6501*6);
-  assert.equal(await r.stop(),automatic[0]);
-  assert.equal(automatic.length,1);
+  const take=await r.stop();
+  assert.equal(automatic.length,0);
+  assert.equal(r.state.status,'ready');assert.equal(r.state.autoStopped,false);
+  assert.equal(take.frames,8128);
+  assert.equal(take.startFrame,origin);assert.equal(take.endFrame,origin+8128);
+  assert.equal(take.blob.size,44+8128*6);
+  assert.equal(take.format,'RIFF');
+  assert.equal(await r.stop(),take);
 });
 
 test('Take rejects a missing packet and fails explicitly under prolonged recorder backpressure',async t=>{
@@ -108,7 +111,7 @@ test('Take rejects a missing packet and fails explicitly under prolonged recorde
 
 test('Take isolates consecutive starts, cancellation, concurrent stops and disposal',async t=>{
   const {recorder:r,tick,registrations,routes}=rig(t,{rate:96000});
-  assert.ok(r.state.limitSeconds>460&&r.state.limitSeconds<470);
+  assert.equal(r.state.limitSeconds,null);
   const cancelled=r.start();assert.equal(await r.stop(),null);assert.equal(await cancelled,null);
   for(let j=0;j<3;j++){
     await r.start();
@@ -131,4 +134,80 @@ test('Take cannot be revived by a late processor start after cancellation',async
   await r.stop();
   assert.equal(await pending,null);
   assert.equal(routes.size,3);assert.equal(r.state.status,'idle');
+});
+
+test('A hardware time jump updates the mapping while retaining every delivered frame',async t=>{
+  const {recorder:r,tick,skip}=rig(t);
+  await r.start();
+  skip(128);tick(new Float32Array(128));
+  await wait();
+  const take=await r.stop();
+  assert.equal(take.frames,256);
+  assert.deepEqual(take.corrections,[{at:take.startFrame+256,offset:128}]);
+});
+
+test('OPFS quota failure releases only the failed writer and keeps the previous take pinned across clear',async t=>{
+  const files=new Map(),storage={
+    full:false,
+    async getDirectory(){return this;},
+    async getDirectoryHandle(){return this;},
+    async getFileHandle(name){
+      const recorded=[];files.set(name,recorded);
+      const writer={async abort(){},async close(){},async write(view){
+        if(storage.full)throw new DOMException('Full','QuotaExceededError');
+        recorded.push(new Blob([view]));
+      }};
+      return {
+        async createWritable(){return {getWriter:()=>writer};},
+        async getFile(){return new Blob(recorded);}
+      };
+    },
+    async removeEntry(name){assert(files.delete(name));}
+  };
+  const {recorder:r,tick}=rig(t,{options:{storage}});
+  await r.start();tick(new Float32Array(128));
+  const take=await r.stop(),unpin=take.pin();
+  assert.equal(take.storage,'opfs');
+  assert.equal(files.size,1);
+  storage.full=true;
+  await r.start();tick(new Float32Array(8000));
+  await wait();
+  await assert.rejects(r.stop(),/Insufficient recording space/);
+  assert.equal(files.size,1);
+  assert.equal(r.state.frames,take.frames);
+  r.clear();
+  assert.equal(files.size,1);
+  unpin();unpin();
+  await wait();
+  assert.equal(files.size,0);
+});
+
+test('Accepted packets must pass native validation and a failed clock check cannot publish a take',async t=>{
+  let called=0;
+  const {recorder:r,tick}=rig(t,{options:{clock:{
+    packet(previous,used,total){
+      called++;assert.equal(previous,0);assert.equal(total,used);return false;
+    },
+    wavHeader(){assert.fail('No header on failure');}
+  }}});
+  await r.start();tick(new Float32Array(6016));
+  await wait();
+  assert.equal(called,1);
+  await assert.rejects(r.stop(),/Discontinuous audio data/);
+});
+
+test('RIFF to RF64 switches at the exact 32-bit file-size boundary for optional non-native callers',()=>{
+  const r=createCarbonRecorder({sampleRate:48000},{});
+  const count=Math.floor((0xffffffff-36)/6);
+  assert.equal(r.wavHeader(count).length,44);
+  const bytes=r.wavHeader(count+1),view=new DataView(bytes.buffer);
+  assert.equal(bytes.length,80);
+  assert.equal(Buffer.from(bytes.slice(0,4)).toString(),'RF64');
+  assert.equal(Buffer.from(bytes.slice(12,16)).toString(),'ds64');
+  assert.equal(view.getUint32(4,true),0xffffffff);
+  assert.equal(view.getBigUint64(20,true),BigInt(72+(count+1)*6));
+  assert.equal(view.getBigUint64(28,true),BigInt((count+1)*6));
+  assert.equal(view.getBigUint64(36,true),BigInt(count+1));
+  assert.equal(view.getUint32(76,true),0xffffffff);
+  assert.throws(()=>r.wavHeader(1.5),/Invalid/);
 });

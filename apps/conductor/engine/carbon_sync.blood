@@ -1,0 +1,151 @@
+namespace mleko
+
+// The JS boundary passes exact nonnegative integers as doubles. Keep all
+// positions, totals and sizes wide, even when a take crosses 2^32 frames.
+// The largest accepted 24-bit stereo payload plus RF64 header fits in the
+// host's exact integer range (2^53-1 bytes).
+fn sync_frames(value: f64) -> bool {
+    carbon_valid(value,1501199875790151.0)
+}
+
+fn sync_rate(value: f64) -> bool {
+    value >= 8000.0 && carbon_valid(value,384000.0)
+}
+
+// Round the absolute timestamp once. Rounding each packet duration before
+// summation would drift over a long recording at a nonintegral tick rate.
+@export("mleko_sync_offset")
+pub fn sync_offset(start: f64, rate: f64, seconds: f64) -> f64 {
+    let frame = seconds*rate
+    if !carbon_valid(start,9007199254740991.0) || !sync_rate(rate) ||
+        !(frame >= 0.0 && frame <= 9007199254740991.0) { return -1e20 }
+    frame.round()-start
+}
+
+@export("mleko_sync_packet")
+pub fn sync_packet(previous: f64, count: f64, total: f64) -> u32 {
+    if sync_frames(previous) && sync_frames(count) && count > 0.0 &&
+        sync_frames(total) && total-previous == count { return 1 }
+    0
+}
+
+fn sync_number(mut bytes: [u8], at: u64, size: u64, value: u64) {
+    let word = value
+    for i in 0..size {
+        bytes[at+i] = (word%256).to_u8()
+        word /= 256
+    }
+}
+
+fn sync_tag(mut bytes: [u8], at: u64, text: str) {
+    for i in 0..4u64 { bytes[at+i] = text.byte(i) }
+}
+
+// EBU Tech 3306: ds64 contains 64-bit RIFF length, data length, frame
+// count and an empty auxiliary table. The signed PCM payload is identical.
+@export("mleko_sync_wav")
+pub fn sync_wav(frames: f64, rate: f64, mut out: [u8]) -> u32 {
+    if !sync_frames(frames) || !sync_rate(rate) { return 0 }
+    let bytes = frames.to_u64()*6
+    let large = bytes+36 > 4294967295u64
+    let at = if large { 48u64 } else { 12u64 }
+    if out.len() < at+32 { return 0 }
+    sync_tag(mut out,8,"WAVE")
+    if large {
+        sync_tag(mut out,0,"RF64")
+        sync_number(mut out,4,4,4294967295u64)
+        sync_tag(mut out,12,"ds64")
+        sync_number(mut out,16,4,28)
+        sync_number(mut out,20,8,bytes+72)
+        sync_number(mut out,28,8,bytes)
+        sync_number(mut out,36,8,frames.to_u64())
+        sync_number(mut out,44,4,0)
+    } else {
+        sync_tag(mut out,0,"RIFF")
+        sync_number(mut out,4,4,bytes+36)
+    }
+    sync_tag(mut out,at,"fmt ")
+    sync_number(mut out,at+4,4,16)
+    sync_number(mut out,at+8,2,1)
+    sync_number(mut out,at+10,2,2)
+    sync_number(mut out,at+12,4,rate.to_u64())
+    sync_number(mut out,at+16,4,rate.to_u64()*6)
+    sync_number(mut out,at+20,2,6)
+    sync_number(mut out,at+22,2,24)
+    sync_tag(mut out,at+24,"data")
+    sync_number(mut out,at+28,4,if large { 4294967295u64 } else { bytes })
+    (at+32).to_u32()
+}
+
+// A clock row is an integer frame offset, master beat, and a flag indicating
+// a discontinuity on arrival. Only the frame column must be increasing.
+// Repeated beats, reverse movements and pauses are all meaningful.
+fn sync_anchor(rows: [f64], i: u64, total: f64) -> bool {
+    carbon_valid(rows[i],total) && rows[i+1] >= 0.0 && rows[i+1] <= 1000000.0 &&
+        carbon_valid(rows[i+2],1.0)
+}
+
+@export("mleko_sync_validate")
+pub fn sync_validate(rows: [f64], total: f64) -> u32 {
+    if rows.len() == 0 || rows.len()%3 != 0 || !sync_frames(total) || total == 0.0 { return 0 }
+    for i in 0..rows.len()/3 {
+        let k = 3*i
+        if !sync_anchor(rows,k,total) || (i > 0 && rows[k] <= rows[k-3]) { return 0 }
+    }
+    1
+}
+
+// Each resident page ends with the first row of the next page, so an
+// interpolation is always self-contained. No scan from playback start.
+@export("mleko_sync_beat")
+pub fn sync_beat(rows: [f64], frame: f64) -> f64 {
+    if rows.len() == 0 || rows.len()%3 != 0 || !std.f64.is_finite(frame) { return -1.0 }
+    let lo = 0u64
+    let hi = rows.len()/3
+    while lo < hi {
+        let mid = lo+(hi-lo)/2
+        if rows[mid*3] <= frame { lo = mid+1 } else { hi = mid }
+    }
+    if lo == 0 { return -1.0 }
+    let k = 3*(lo-1)
+    if !sync_anchor(rows,k,1501199875790151.0) { return -1.0 }
+    let start = rows[k]
+    let beat = rows[k+1]
+    if start > frame { return -1.0 }
+    if k+3 == rows.len() || frame == start { return beat }
+    if !sync_anchor(rows,k+3,1501199875790151.0) || rows[k+3] <= frame { return -1.0 }
+    if rows[k+5] == 1.0 { return beat }
+    beat+(rows[k+4]-beat)*((frame-start)/(rows[k+3]-start))
+}
+
+test "Duplex preserves packet and clock precision above 32-bit sample offsets" {
+    let frame = 4294967296.0
+    assert sync_offset(frame,48000.0,(frame+3.0)/48000.0) == 3.0
+    assert sync_offset(frame,48000.0,0.0) == -frame
+    assert sync_packet(frame,128.0,frame+128.0) == 1
+    assert sync_packet(frame,128.0,frame+127.0) == 0
+    assert sync_packet(frame,0.0,frame) == 0
+    assert sync_packet(frame,1.5,frame+1.5) == 0
+}
+
+test "Duplex chooses RF64 only when the RIFF size field would overflow" {
+    let h: [u8;80] = [77;80]
+    assert sync_wav(715827877.0,48000.0,mut h[0..44]) == 0 && h[0] == 77
+    assert sync_wav(715827876.0,48000.0,mut h) == 44
+    assert h[0] == 'R' && h[1] == 'I' && h[4] == 252 && h[7] == 255
+    assert sync_wav(715827877.0,48000.0,mut h) == 80
+    assert h[0] == 'R' && h[1] == 'F' && h[12] == 'd' && h[24] == 1 && h[76] == 255
+    assert sync_wav(4294967297.0,44100.0,mut h) == 80
+    assert h[28] == 6 && h[32] == 6 && h[36] == 1 && h[40] == 1
+}
+
+test "Duplex clock interpolation holds the previous beat until a discontinuity" {
+    let rows: [f64;9] = [0.0,3.0,0.0,4294967296.0,11.0,0.0,4294967300.0,0.0,1.0]
+    assert sync_validate(rows,4294967310.0) == 1
+    assert sync_beat(rows,2147483648.0) == 7.0
+    assert sync_beat(rows,4294967299.99) == 11.0
+    assert sync_beat(rows,4294967300.0) == 0.0
+    assert sync_beat(rows,4294967309.0) == 0.0
+    rows[6] = 4294967296.0
+    assert sync_validate(rows,4294967310.0) == 0
+}

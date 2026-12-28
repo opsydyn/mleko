@@ -726,7 +726,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase,monitor,
   const pad=x=>String(x).padStart(2,'0');
   const round=x=>Math.round(x*1000)/1000;
   const label=(key)=>key[0].toUpperCase()+key.slice(1);
-  const filename=()=>draft?.title==='Longplay'?'Carbon-Longplay.mleko':draft?.gestures||draft?.title==='Trace'?'Carbon-Trace.mleko':
+  const filename=()=>draft?.title==='Duplex'?'Carbon-Duplex.mleko':draft?.title==='Longplay'?'Carbon-Longplay.mleko':draft?.gestures||draft?.title==='Trace'?'Carbon-Trace.mleko':
     draft?.controls||draft?.title==='Port'?'Carbon-Port.mleko':draft?.projections||draft?.title==='Stage'?'Carbon-Stage.mleko':draft?.performance&&draft?.title==='Take'?'Carbon-Take.mleko':draft?.performance?'Carbon-Cue.mleko':draft?.relay?'Carbon-Relay.mleko':draft?.conduct?'Carbon-Conductor.mleko':draft?.counterpoint?'Carbon-Counterpoint.mleko':((draft?.title??'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64)||'Carbon')+
     (draft?.stems?'-Stems':draft?.timbre?'-Timbre':draft?.transition?'-Handoff':draft?.harmony?'-Harmony':draft?.phrase?'-Phrase':draft?.lock?'-Lock':'')+'.mleko';
   // Keep marker references in source order. The playback plan can sort the

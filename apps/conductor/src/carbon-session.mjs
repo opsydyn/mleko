@@ -1,12 +1,14 @@
-// Both versions begin with magic, version, JSON byte length and CRC32
+// Sessions begin with magic, version, JSON byte length and CRC32
 // (20 bytes, little endian), then UTF-8 JSON. v1 keeps the score inline.
 // v2 stores {size,crc} in source and follows the header with raw UTF-8
-// .mleko bytes. Any original A, B and take bytes come last in both versions.
+// .mleko bytes. v3 adds the recorded score (only if different), sample
+// clock and optional chronological controller stream. The original deck
+// files A, B and stereo take come last in every version.
 // CRC32 catches accidental damage. Audio decoding and grid checks belong to
 // the player's staging step, before either live deck is replaced.
 export function createCarbonSession(check, db, name='mleko.conductor.session'){
   const magic='MLEKOSES', prefix=20, maxHeader=128*1024;
-  const MiB=1024*1024, maxFile=512*MiB, maxTake=256*MiB, maxTotal=1024*MiB;
+  const MiB=1024*1024, maxFile=512*MiB, maxTotal=Number.MAX_SAFE_INTEGER;
   const maxInline=16385, maxScore=64*MiB;
   const encoder=new TextEncoder(), decoder=new TextDecoder('utf-8',{fatal:true});
   const known=new WeakSet();
@@ -19,6 +21,13 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
   const mediaType=s=>typeof s==='string' && s.length<=128 &&
     /^(?:(?:audio|video)\/[a-z0-9.+_-]+|application\/(?:octet-stream|ogg))?$/.test(s);
 
+  function checkSource(source){
+    requireValue(typeof source==='string','Invalid session score');
+    requireValue(source.length<=maxScore,'Session score exceeds 64 MiB');
+    // Blob would silently replace an unpaired surrogate with U+FFFD.
+    requireValue(source.isWellFormed?source.isWellFormed():!/[\ud800-\udfff]/u.test(source),
+      'Invalid Unicode in session score');
+  }
   function validateScore(source){
     const plan=check(source);
     requireValue(plan.ok && plan.kind==='carbon',plan.message || 'Expected a Carbon score');
@@ -30,11 +39,7 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
   function snapshot(input){
     requireValue(object(input),'Invalid session');
     const {source,decks,volume,manual,reduced,take,previous=.72,phase=null,handoff=null}=input;
-    requireValue(typeof source==='string','Invalid session score');
-    requireValue(source.length<=maxScore,'Session score exceeds 64 MiB');
-    // Blob would silently replace an unpaired surrogate with U+FFFD.
-    requireValue(source.isWellFormed?source.isWellFormed():!/[\ud800-\udfff]/u.test(source),
-      'Invalid Unicode in session score');
+    checkSource(source);
     requireValue(valid(volume,0,1) && valid(previous,0,1) && (manual===-1 || valid(manual,0,1)) &&
       typeof reduced==='boolean','Invalid session mixer settings');
     requireValue(phase===null || phase==='strike','Invalid manual clock');
@@ -68,10 +73,43 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
     for(let j=0;j<bytes.length;j++)v=table[(v^bytes[j])&255]^(v>>>8);
     return (v^-1)>>>0;
   }
+  // Node 24 supports composite Blobs beyond 4 GiB but aborts on any
+  // slice argument larger than uint32. The browser has 64-bit Blob.slice.
+  const node=typeof process!=='undefined' && !!process.versions?.node;
+  async function* chunks(blob,start=0,end=blob.size){
+    if(node && end>0xffffffff){
+      let at=0;
+      for await(const part of blob.stream()){
+        const next=at+part.byteLength;
+        for(let i=Math.max(start,at);i<Math.min(end,next);i+=MiB){
+          const n=Math.min(MiB,end-i,next-i);
+          yield part.subarray(i-at,i-at+n);
+        }
+        at=next;
+        if(at>=end)return;
+      }
+      requireValue(false,'Incomplete session attachment');
+    }else{
+      for(let i=start;i<end;i+=MiB){
+        const size=Math.min(MiB,end-i);
+        const bytes=new Uint8Array(await blob.slice(i,i+size).arrayBuffer());
+        requireValue(bytes.length===size,'Incomplete session attachment');
+        yield bytes;
+      }
+    }
+  }
+  async function segment(blob,from,to,type){
+    if(!node || to<=0xffffffff)return blob.slice(from,to,type);
+    const parts=[];
+    if(from<0xffffffff)parts.push(blob.slice(from,0xffffffff));
+    for await(const part of chunks(blob,Math.max(from,0xffffffff),to))parts.push(new Blob([part]));
+    const out=new Blob(parts,{type});
+    requireValue(out.size===to-from,'Incomplete session attachment');
+    return out;
+  }
   async function checksum(blob,visit){
     let value=0;
-    for(let i=0;i<blob.size;i+=MiB){
-      const bytes=new Uint8Array(await blob.slice(i,i+MiB).arrayBuffer());
+    for await(const bytes of chunks(blob)){
       value=crc(bytes,value);
       visit?.(bytes);
     }
@@ -91,38 +129,122 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
     requireValue(actual===expected,'Damaged session score');
     return parts.join('');
   }
+  // Only the two canonical recorder headers are accepted. Check every
+  // size against the Blob before converting any 64-bit counters to Number.
   async function wavInfo(blob){
-    requireValue(blob.size>44 && blob.size<=maxTake,'Invalid session take size');
-    const view=new DataView(await blob.slice(0,44).arrayBuffer());
+    requireValue(blob instanceof Blob && integer(blob.size,50,maxTotal),'Invalid session take size');
+    const view=new DataView(await blob.slice(0,80).arrayBuffer());
     const u32=i=>view.getUint32(i,true),u16=i=>view.getUint16(i,true);
     const tag=(i,s)=>[...s].every((c,j)=>view.getUint8(i+j)===c.charCodeAt(0));
-    const frames=(blob.size-44)/6,sampleRate=u32(24);
-    requireValue(tag(0,'RIFF') && u32(4)===blob.size-8 && tag(8,'WAVEfmt ') && u32(16)===16 &&
-      u16(20)===1 && u16(22)===2 && integer(sampleRate,8000,192000) && u32(28)===6*sampleRate &&
-      u16(32)===6 && u16(34)===24 && tag(36,'data') && u32(40)===blob.size-44 &&
-      integer(frames,1,sampleRate*900),'Expected a stereo 24-bit PCM take');
-    return {frames,sampleRate,seconds:frames/sampleRate};
+    const rf=tag(0,'RF64'),fmt=rf?48:12,length=fmt+32,bytes=blob.size-length;
+    const frames=bytes/6;
+    const invalid='Expected a stereo 24-bit PCM take';
+    requireValue(view.byteLength>=length && tag(8,'WAVE') && integer(frames,1,maxTotal),invalid);
+    if(rf){
+      const u64=i=>view.getBigUint64(i,true);
+      requireValue(36+bytes>0xffffffff && u32(4)===0xffffffff && tag(12,'ds64') && u32(16)===28 &&
+        u64(20)===BigInt(blob.size-8) && u64(28)===BigInt(bytes) && u64(36)===BigInt(frames) &&
+        u32(44)===0 && u32(76)===0xffffffff,invalid);
+    }else{
+      requireValue(tag(0,'RIFF') && u32(4)===blob.size-8 && u32(40)===bytes,invalid);
+    }
+    const rate=u32(fmt+12);
+    requireValue(tag(fmt,'fmt ') && u32(fmt+4)===16 && u16(fmt+8)===1 && u16(fmt+10)===2 &&
+      integer(rate,8000,384000) && u32(fmt+16)===6*rate && u16(fmt+20)===6 && u16(fmt+22)===24 &&
+      tag(fmt+24,'data'),invalid);
+    return {frames,sampleRate:rate,seconds:frames/rate,format:rf?'RF64':'RIFF'};
+  }
+
+  // The take has its own clock, independent of the current draft. Anchors
+  // are (frame, beat, jump). Moves are (frame, lane, value) in input order.
+  // Never sort simultaneous gestures, including a release and new touch.
+  function validateTable(rows,frames,moves){
+    const why=moves?'Invalid recorded movements':'Invalid recorded clock';
+    requireValue(rows instanceof Float64Array && rows.length%3===0 && (moves||rows[0]===0),why);
+    let last=-1;
+    for(let i=0;i<rows.length;i+=3){
+      const frame=rows[i],item=rows[i+1],value=rows[i+2];
+      if(moves)requireValue(integer(frame,0,frames-1) && frame>=last &&
+        integer(item,0,20) && valid(value,0,1),why);
+      else requireValue(integer(frame,0,frames) && frame>last &&
+        valid(item,0,1000000) && (value===0||value===1),why);
+      last=frame;
+    }
+  }
+  // Serialize binary64 triples explicitly in little-endian order. The
+  // temporary buffer is reused after each Blob constructor snapshots it.
+  function writeTable(rows,frames,moves){
+    validateTable(rows,frames,moves);
+    const chunks=[],buffer=new ArrayBuffer(Math.min(rows.byteLength,MiB));
+    const view=new DataView(buffer);
+    let sum=0;
+    for(let offset=0;offset<rows.byteLength;offset+=MiB){
+      const n=Math.min(rows.byteLength-offset,MiB);
+      for(let j=0;j<n;j+=8)view.setFloat64(j,rows[(offset+j)/8],true);
+      const bytes=new Uint8Array(buffer,0,n);
+      sum=crc(bytes,sum);
+      chunks.push(new Blob([bytes]));
+    }
+    return {blob:new Blob(chunks),desc:{size:rows.byteLength,crc:sum}};
+  }
+  async function readTable(body,expected,frames,moves){
+    const why=moves?'Damaged recorded movements':'Damaged recorded clock';
+    requireValue(body.size%24===0 && (moves||body.size/24<=frames+1),why);
+    const rows=new Float64Array(body.size/8);
+    const raw=new Uint8Array(rows.buffer);
+    let offset=0;
+    const sum=await checksum(body,bytes=>{raw.set(bytes,offset);offset+=bytes.length;});
+    if(new Uint8Array(new Uint16Array([1]).buffer)[0]!==1){
+      const view=new DataView(rows.buffer);
+      for(let i=0;i<rows.length;i++)rows[i]=view.getFloat64(i*8,true);
+    }
+    requireValue(sum===expected,why);
+    validateTable(rows,frames,moves);
+    return rows;
   }
   async function pack(input){
     const data=snapshot(input),parts=[];
-    const score=data.source.length>maxInline?new Blob([data.source]):null;
-    let size=score?.size??0;
-    requireValue(size<=maxScore,'Session score exceeds 64 MiB');
+    const sync=input.sync;
+    const linked=sync!==undefined && sync!==null;
+    const version=linked?3:data.source.length>maxInline?2:1;
+    let size=0;
+    function put(blob){
+      size+=blob.size;
+      requireValue(Number.isSafeInteger(size) && size+prefix<maxTotal,'Session too large');
+      parts.push(blob);
+    }
+    async function score(text){
+      const body=new Blob([text]);
+      requireValue(body.size<=maxScore,'Session score exceeds 64 MiB');
+      put(body);
+      return {size:body.size,crc:await checksum(body)};
+    }
     validateScore(data.source);
-    if(score){
-      parts.push(score);
-      data.source={size,crc:await checksum(score)};
+    const info=data.take===null?null:await wavInfo(data.take);
+    if(version>=2)data.source=await score(data.source);
+    if(linked){
+      requireValue(object(sync) && info,'Expected a recorded take with a clock');
+      checkSource(sync.source);
+      const same=sync.source===input.source;
+      if(!same)validateScore(sync.source);
+      const {frames,sampleRate}=info;
+      const attached=same?null:await score(sync.source);
+      const clock=writeTable(sync.anchors,frames,false);
+      put(clock.blob);
+      data.sync={frames,sampleRate,source:attached,anchors:clock.desc};
+      if(sync.moves!==undefined){
+        const moves=writeTable(sync.moves,frames,true);
+        put(moves.blob);
+        data.sync.moves=moves.desc;
+      }
     }
     async function attachment(blob,take=false){
       if(blob===null)return null;
-      requireValue(blob instanceof Blob && integer(blob.size,1,take?maxTake:maxFile),
-        take?'Expected a take up to 256 MiB':'Expected an audio file up to 512 MiB');
+      requireValue(blob instanceof Blob && integer(blob.size,1,take?maxTotal:maxFile),
+        take?'Invalid session take size':'Expected an audio file up to 512 MiB');
       const name=take?null:blob.name??null;
       requireValue(name===null || safeName(name),'Invalid session file name');
-      size+=blob.size;
-      requireValue(size+prefix<maxTotal,'Session exceeds 1 GiB');
-      if(take)await wavInfo(blob);
-      parts.push(blob);
+      put(blob);
       const type=take?'audio/wav':mediaType(blob.type)?blob.type:'';
       return {name,size:blob.size,type,crc:await checksum(blob)};
     }
@@ -132,10 +254,11 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
     requireValue(header.length<=maxHeader && size+prefix+header.length<=maxTotal,'Session too large');
     const bytes=new Uint8Array(prefix),view=new DataView(bytes.buffer);
     bytes.set(encoder.encode(magic));
-    view.setUint32(8,score?2:1,true);
+    view.setUint32(8,version,true);
     view.setUint32(12,header.length,true);
     view.setUint32(16,crc(header),true);
     const result=new Blob([bytes,header,...parts],{type:'application/x-mleko-session'});
+    requireValue(result.size===prefix+header.length+size,'Incomplete session');
     known.add(result);
     return result;
   }
@@ -144,7 +267,7 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
     const view=new DataView(await blob.slice(0,prefix).arrayBuffer());
     requireValue([...magic].every((c,i)=>view.getUint8(i)===c.charCodeAt(0)),'Choose a .mleko-session file');
     const version=view.getUint32(8,true);
-    requireValue(version===1 || version===2,'Unsupported session version');
+    requireValue(integer(version,1,3),'Unsupported session version');
     const count=view.getUint32(12,true);
     requireValue(count>0 && count<=maxHeader && count+prefix<=blob.size,'Invalid session header size');
     const bytes=new Uint8Array(await blob.slice(prefix,prefix+count).arrayBuffer());
@@ -154,31 +277,53 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
     catch{throw new Error('Invalid session header');}
     let cursor=prefix+count;
     requireValue(object(parsed),'Invalid session');
-    if(version===2){
-      const desc=parsed.source;
-      requireValue(object(desc) && integer(desc.size,1,maxScore) && integer(desc.crc,0,0xffffffff) &&
-        cursor+desc.size<=blob.size,'Invalid session score attachment');
-      parsed.source=await readScore(blob.slice(cursor,cursor+desc.size),desc.crc);
+    requireValue(version===3?object(parsed.sync):parsed.sync==null,'Invalid session version for recorded clock');
+    function next(desc,lo,hi,why,type=''){
+      requireValue(object(desc) && integer(desc.size,lo,hi) && integer(desc.crc,0,0xffffffff) &&
+        desc.size<=blob.size-cursor,why);
+      const at=cursor;
       cursor+=desc.size;
-    }else{
-      requireValue(typeof parsed.source==='string' && parsed.source.length<=maxInline,'Invalid session score');
+      return segment(blob,at,cursor,type);
     }
+    async function score(desc){
+      const body=await next(desc,1,maxScore,'Invalid session score attachment');
+      return readScore(body,desc.crc);
+    }
+    if(version>=2)parsed.source=await score(parsed.source);
+    else requireValue(typeof parsed.source==='string' && parsed.source.length<=maxInline,'Invalid session score');
     const data=snapshot(parsed),plan=validateScore(data.source);
+    let syncPlan;
+    if(version===3){
+      const {frames,sampleRate,source,anchors,moves}=parsed.sync;
+      requireValue(object(data.take) && integer(frames,1,maxTotal) && integer(sampleRate,8000,384000) &&
+        integer(data.take.size,50,blob.size) && frames<=(data.take.size-44)/6,'Invalid recorded take timing');
+      const text=source===null?data.source:await score(source);
+      syncPlan=text===data.source?plan:validateScore(text);
+      const clock=await next(anchors,24,maxTotal,'Invalid recorded clock');
+      data.sync={source:text,anchors:await readTable(clock,anchors.crc,frames,false)};
+      if(moves!==undefined){
+        const events=await next(moves,0,maxTotal,'Invalid recorded movements');
+        data.sync.moves=await readTable(events,moves.crc,frames,true);
+      }
+    }
     async function attachment(desc,take=false){
       if(desc===null)return null;
-      requireValue(object(desc) && integer(desc.size,1,take?maxTake:maxFile) && integer(desc.crc,0,0xffffffff) &&
-        cursor+desc.size<=blob.size && mediaType(desc.type) && (desc.name===null || safeName(desc.name)) &&
+      requireValue(object(desc) && mediaType(desc.type) && (desc.name===null || safeName(desc.name)) &&
         (!take || (desc.type==='audio/wav' && desc.name===null)),'Invalid session attachment');
-      const body=blob.slice(cursor,cursor+desc.size,desc.type);
-      cursor+=desc.size;
+      const body=await next(desc,1,take?maxTotal:maxFile,'Invalid session attachment',desc.type);
+      if(take){
+        data.takeInfo=await wavInfo(body);
+        if(data.sync)requireValue(parsed.sync.frames===data.takeInfo.frames &&
+          parsed.sync.sampleRate===data.takeInfo.sampleRate,'Invalid recorded take timing');
+      }
       requireValue(await checksum(body)===desc.crc,'Damaged session audio');
       return desc.name===null?body:new File([body],desc.name,{type:desc.type,lastModified:0});
     }
     for(const d of data.decks)d.file=await attachment(d.file);
     data.take=await attachment(data.take,true);
     requireValue(cursor===blob.size,'Unexpected bytes after session');
-    data.takeInfo=data.take?await wavInfo(data.take):null;
-    return {data,plan};
+    data.takeInfo??=null;
+    return {data,plan,syncPlan};
   }
   async function unpack(blob){return (await stage(blob)).data;}
 
@@ -226,17 +371,30 @@ export function createCarbonSession(check, db, name='mleko.conductor.session'){
       };
     });
   }
+  // Some browsers persist references to temporary OPFS files inside
+  // composite Blobs. A successful transaction must still load after the
+  // recorder removes its spool. Detach in slices before replacing the slot.
+  async function independent(blob){
+    const parts=[];
+    for await(const bytes of chunks(blob))parts.push(new Blob([bytes]));
+    const copy=new Blob(parts,{type:blob.type});
+    requireValue(copy.size===blob.size,'Incomplete session');
+    return copy;
+  }
   // Serialize operations even if a large import is being checked. An
   // immediately requested clear must not be undone by a slower prior save.
   let pending=Promise.resolve();
   function run(action,blob){
     const task=pending.then(async()=>{
-      if(action==='save' && !known.has(blob))await unpack(blob);
+      if(action==='save'){
+        if(!known.has(blob))await unpack(blob);
+        blob=await independent(blob);
+      }
       return slot(action,blob);
     });
     pending=task.catch(()=>{});
     return task;
   }
-  return Object.freeze({pack,unpack,stage,save:blob=>run('save',blob),load:()=>run('load'),
+  return Object.freeze({pack,unpack,stage,wavInfo,save:blob=>run('save',blob),load:()=>run('load'),
     clear:()=>run('clear'),info:()=>run('info')});
 }

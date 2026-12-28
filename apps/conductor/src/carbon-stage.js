@@ -80,7 +80,7 @@ function installCarbonStage(visual){
     // side is still the leader in the two-deck arrangement.
     const leader=sample.a.playing!==sample.b.playing?Number(sample.b.playing):
       (audition?sample.leader:master);
-    const score=draft??monitor?.activePlan??plan;
+    const score=draft??monitor?.activePlan??sample.takePlan??plan;
     const grid=audition?monitor.grids?.[leader]:decks[leader]?.grid;
     const now=performance.now();
     const visible=expanded()||panel||audition||!studio.open;
@@ -94,10 +94,10 @@ function installCarbonStage(visual){
       const {values,params}=signals.read(score,sample,now);
       const automation=draft&&!audition?engine.carbon.gestureFrame(score,frame.gestures?.beat??0):sample.gestures?.values;
       if(automation)for(const name of engine.carbon.projectionTargets)if(name in automation)params[name]=automation[name];
-      if(!draft&&!audition)portControls?.project(params);
+      if(!draft&&!audition&&!sample.takePlan)portControls?.project(params);
       visual.draw(sample,params,reduced,{grid,leader});
       draws++;
-      last={values,params,gestureBeat:sample.gestures?.beat,visual:visual.last,preview:!!draft,audition:!!audition};
+      last={values,params,takeFrame:sample.takeFrame,gestureBeat:sample.gestures?.beat,visual:visual.last,preview:!!draft,audition:!!audition};
       const count=plan.projections?.length??0;
       put(patch,count+(count===1?' PATCH':' PATCHES'));
     }catch(error){

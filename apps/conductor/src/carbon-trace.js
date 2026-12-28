@@ -31,7 +31,7 @@ function installTrace(){
     return lo;
   }
   let target='ring.morph',choice=4,reading=true,pass,heads={},drag,selected,track=[],span=16;
-  let recovery;
+  let recovery,paired,sealed=false,linked=!!$('duplexRail');
   let previousSource=source,previous=plan,committing=false,lastRead=0,paintId=0;
   let lastBeat=0,windowWidth=0,live={},origins={},userMessage='';
   const undo=[],redo=[];
@@ -77,10 +77,12 @@ function installTrace(){
       const count=pass.targets.length;
       put($('trIndex'),count?count+(count===1?' lane':' lanes'):'Ready');
     }
+    if(cells.has('link'))face('link','Link','Record gesture lanes with the stereo master',mint,linked,
+      writing||takeControls?.capturing||takeControls?.playing);
     face('read','Read','Play score gestures',mint,reading,writing);
-    face('write',recovery?'Parts':writing?'Keep':'Write',recovery?'Download next score part':writing?'Write this pass to the score':'Arm gesture recording',rose,writing);
+    face('write',recovery?'Parts':writing?'Keep':'Write',recovery?'Download next score part':writing?'Write this pass to the score':'Arm gesture recording',rose,writing,!!paired);
     face('replay',writing?(playingPair()?'Pause':'Play'):'Replay',writing?'Play or pause both decks':'Release overrides and restart both decks with gestures',ice);
-    face('return',writing?'Cancel':'Return',writing?'Discard this pass':'Return all live overrides to the score',gold);
+    face('return',writing?'Cancel':'Return',writing?'Discard this pass':'Return all live overrides to the score',gold,undefined,!!paired);
     face('undo','Undo','Undo gesture edit',mint,undefined,writing||!undo.length);
     face('redo','Redo','Redo gesture edit',mint,undefined,writing||!redo.length);
     face('fold',$('trSurface').hidden?'Show':'Fold','Toggle envelope editor',violet);
@@ -207,6 +209,7 @@ function installTrace(){
     if(part.last)recovery.files=gestureParts(source,recovery.list,carbonSyntax);
   }
   function keep(){
+    if(paired){message('Press STOP on the recorder to keep linked audio and gestures.',true);return false;}
     if(!pass)return true;
     if(recovery){message('Save all Parts before closing this pass.',true);return false;}
     let list;
@@ -233,7 +236,12 @@ function installTrace(){
     if(heads[id]?.disabled||takeControls?.restoring||$('studio').open)return;
     if(previousSource!==source)onScore();
     try{
+      if(id==='link'){
+        linked=!linked;keys();takeControls?.rail();
+        message(linked?'REC captures stereo and score gestures. STOP keeps both.':'REC captures stereo only. Write captures gestures separately.');
+      }
       if(id==='write'){
+        if(!pass)takeControls?.stopPreview();
         if(recovery)return savePart();
         if(pass)return keep();
         if(busy.some(Boolean)||!decks.every(Boolean))throw Error('Wait for the decks to finish loading.');
@@ -287,9 +295,32 @@ function installTrace(){
       save(list,'Updated '+target+' at beat '+point.beat);
     }catch(e){message(e.message,true);choice=selected.beat;updateLane();}
   }
+  function beginLinked(map){
+    if(pass||paired)throw Error('Finish the current pass before recording.');
+    portControls.flush();
+    // Punching in should leave live levels and the Read switch untouched.
+    // These are initial conditions on the tape, not new score edits.
+    const held={...live};
+    portControls.project(held);
+    if(manual>=0)held['mix.position']=manual;
+    for(const [name,value] of Object.entries(held)){
+      const id=idFor(name);
+      if(id>=0)map.initial(id,value);
+    }
+    paired=map;sealed=false;
+    pass=createGesturePass();rebuild();
+    message('Linked to REC · Move a control, then press STOP to keep audio and gestures.');
+  }
+  function endLinked(keepPass){
+    paired=null;sealed=false;
+    if(keepPass&&pass?.size)return keep();
+    if(pass&&!pass.size)pass=null;
+    message(pass?'Audio stopped. Keep or cancel the gesture pass.':'Recording stopped.');
+    rebuild();return true;
+  }
   function capture(name,value,bus,stamp){
-    if(!pass||recovery||!targets().includes(name))return;
-    const beat=transport.gesturePosition(stamp);
+    if(!pass||sealed||recovery||!targets().includes(name))return;
+    const beat=transport.gesturePosition(stamp,paired?at=>paired.move(at,idFor(name),value):undefined);
     if(!pass.push(name,beat,value,Number(snap.value))){
       message('Beat outside the supported score range.',true);
       return;
@@ -312,7 +343,7 @@ function installTrace(){
     if(target!==name&&pass){target=name;lane.value=name;choice=lastBeat;updateLane();}
     if(pass)invalidate();
     if(!visual)transport.refreshGestures(name);
-    if(bus==='dial'&&visual)portControls.clearVisuals(name);
+    if((paired||bus==='dial')&&visual)portControls.clearVisuals(name);
     keys();refresh();
     return true;
   }
@@ -336,7 +367,7 @@ function installTrace(){
   function frame(sample){
     const {beat,values}=sample.gestures;
     lastBeat=beat;
-    put($('trClock'),letters[plan.master]+' '+beat.toFixed(2).padStart(6,'0'));
+    put($('trClock'),letters[sample.takePlan?.master??plan.master]+' '+beat.toFixed(2).padStart(6,'0'));
     if(!$('trSurface').hidden){
       if(follow&&Number(zoom.value)&&(beat<from||beat>=from+span))view(Math.floor(beat/span)*span);
       position();
@@ -519,8 +550,8 @@ function installTrace(){
   transport.setGestureOverride(overlay);
   const observer=new ResizeObserver(invalidate);
   observer.observe(graph);reset();
-  return Object.freeze({capture,touch,touchStem,panelChanged,level,disconnect,onScore,reset,keep,frame,
-    read:()=>({target,beat:lastBeat,reading,from,span,follow,writing:!!pass,count:pass?.size??0,selected,
+  return Object.freeze({beginLinked,endLinked,sealLinked(){sealed=true;},get linked(){return linked;},capture,touch,touchStem,panelChanged,level,disconnect,onScore,reset,keep,frame,
+    read:()=>({linked,recovery:!!recovery,target,beat:lastBeat,reading,from,span,follow,writing:!!pass,count:pass?.size??0,selected,
       overrides:{...live},message:userMessage}),
     dispose(){observer.disconnect();cancelAnimationFrame(paintId);transport.setGestureOverride(undefined);}});
 }

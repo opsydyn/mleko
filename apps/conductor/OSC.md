@@ -2,6 +2,16 @@
 
 The optional Node bridge lets a controller, DAW or show-control tool on this computer send OSC over UDP. The player runs in a browser. The bridge handles small control messages and never receives the audio tracks or recording.
 
+## Duplex
+
+Run `node tools/port-osc.mjs --duplex` from the extracted kit. Put the player flag before any port options. Open the printed local address, enable OSC under **I/O**, and leave **Link** lit on the Gestures panel. The [Duplex score](Duplex.mleko) uses the assignments below.
+
+1. Press **REC** on the stereo recorder. Start the decks or continue an existing mix.
+2. Send changes to `/port/morph` and `/port/b/drums`. Try different values on consecutive laps of a beat loop. The stereo take captures the live main output. The session keeps accepted movements in chronological order, including repeated beats.
+3. Press **STOP** to keep both. Use **Play** on the recorder to hear the take with the recorded gestures. Use **Replay** on Gestures to run the editable score. Export the **Session** to carry the audio and synchronized performance together.
+
+OSC timing starts at browser receipt. The recorded movement uses the audio sample clock. **Snap** affects the score edit only. The bridge cannot restore lost packets or compensate for sender jitter. Transport messages control the decks live. They do not arm or stop the recorder. Turn **Link** off before recording for stereo alone.
+
 ## Longplay
 
 Run `node tools/port-osc.mjs --longplay` from the kit. Put the player flag before the port numbers. Enable OSC under **I/O**, select **Free** on the Gestures panel and press **Write**, then **Play**. **Keep** saves all accepted movements at distinct beats into the applied score. The timestamp is the browser’s receipt time. UDP loss, bridge rate limits and controller precision still apply. The [Longplay score](Longplay.mleko) uses Port’s default mappings.
@@ -46,7 +56,7 @@ Turn OSC off to disconnect the tab. When the last client disconnects, the bridge
 | Address | Control |
 | --- | --- |
 | `/port/mix` | Crossfader from Deck A to Deck B |
-| `/port/main` | Master volume |
+| `/port/main` | Master volume in Port. During a gesture pass this controls the performance trim before the master. |
 | `/port/play` | Play or pause both decks |
 | `/port/a/play`, `/port/b/play` | Play or pause one deck |
 | `/port/a/bass`, `/port/b/drums` | Deck A bass stem and Deck B drum stem gains |

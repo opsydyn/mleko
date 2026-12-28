@@ -424,6 +424,19 @@ function drawPhase(frame,row){
   c.fillStyle='#fff2df';
   c.fillRect(191,0,2,48);
 }
+// Only the visual compositor and its gesture readbacks follow a take.
+// Never feed the frozen score back into the live mixer or deck transports.
+function takeFrame({plan:score,beat,values,frame}){
+  const pair=decks.map((d,i)=>{
+    const at=max(0,min(d.buffer.duration,d.grid.secondsAt(beat)));
+    return {...input(i,at,true,1),beat};
+  });
+  const [a,b]=pair;
+  const mixed=engine.carbon.frame({a,b,mix:values['mix.position']??-1},score);
+  const levels=decks.flatMap(d=>Array.from(d.split?.at(max(0,min(d.buffer.duration,d.grid.secondsAt(beat))))??[0,0,0,0]));
+  const stems=score.stems?{levels,...engine.carbon.stemFrame(levels,score,beat,true,undefined,values)}:undefined;
+  return {...mixed,a,b,stems,gestures:{beat,values},takePlan:score,takeFrame:frame};
+}
 function draw(){
   renderId=0;
   const row=matched&&transport.rowAt();
@@ -451,7 +464,13 @@ function draw(){
   const keys=frame.harmony;
   if(keys?.outputA!==lastKeys?.outputA||keys?.outputB!==lastKeys?.outputB)dirty=true;
   lastKeys=keys;
-  if(stageControls){stageControls.draw(frame,master);traceControls?.frame(frame);}
+  if(stageControls){
+    const recorded=takeControls?.playback();
+    if(recorded){
+      const tapeFrame=takeFrame(recorded);
+      stageControls.draw(tapeFrame,recorded.plan.master);traceControls?.frame(tapeFrame);
+    }else{stageControls.draw(frame,master);traceControls?.frame(frame);}
+  }
   else if(dirty||(!reduced&&!$('studio').open&&!$('alignment').open&&!$('tonality').open)){
     const pose=reduced?{...frame,stems:undefined,...(keys?{mix:.5}:{}),merge:0,flash:0,scatter:.1,pull:.5,a:{...frame.a,beat:0,bass:0,energy:0,hit:0,air:0},b:{...frame.b,beat:0,bass:0,energy:0,hit:0,air:0}}:frame;
     art.draw(pose,plan.decks.map(d=>d.ink),plan.stems,stemInk);
@@ -493,7 +512,7 @@ function draw(){
     drawStrip(i,transport.state(i));
     if(plan.stems && !v.rack.hidden)drawStemRack(i,frame);
   }
-  if((frame.a.playing||frame.b.playing||stageControls?.active)&&!renderId)renderId=requestAnimationFrame(draw);
+  if((frame.a.playing||frame.b.playing||stageControls?.active||takeControls?.playing)&&!renderId)renderId=requestAnimationFrame(draw);
 }
 function resize(){
   art.resize();

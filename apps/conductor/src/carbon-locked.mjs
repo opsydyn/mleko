@@ -197,19 +197,38 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
   const decide=createConductorReader(engine.carbon,decks);
   // Sample the original score clock, including through a handoff, loop or
   // seek. Looking ahead at a queued row must never move a recording head.
-  let gestureOverride;
+  let gestureOverride,takeMap;
+  const writeTime=(at,row,jump=false)=>takeMap?.point(at,gestureBeat(row.timeA,row.timeB),jump);
+  function observeTake(map){
+    takeMap=map;
+    if(!map)return;
+    const now=current();
+    writeTime(now,rowAt(now));
+    if(run)for(let i=0;i<run.rows.length;i++){
+      const at=run.start+(run.base+i)/fps;
+      if(at>now)writeRow(at,run.rows[i-1],run.rows[i]);
+    }
+  }
+  function writeRow(at,prior,row){
+    if(!takeMap)return;
+    const name=plan.master?'timeB':'timeA';
+    const delta=prior?row[name]-prior[name]:0;
+    const jump=!prior||delta<0||delta>.025||prior.reason!==row.reason;
+    writeTime(at,row,jump);
+  }
   function gestureBeat(ta,tb){
     return Math.max(0,decks[plan.master].grid?.beatAt(plan.master?tb:ta)??0);
   }
   // MIDI timestamps are relative to performance.timeOrigin. Anchor them to
   // this run once, so samples delivered in one audio quantum stay distinct.
-  function gesturePosition(stamp){
+  function gesturePosition(stamp,onTime){
     let at=current();
     if(run){
       const now=performance.now(),offset=at-now/1000;
       if(run.timeOffset===undefined||Math.abs(offset-run.timeOffset)>.025)run.timeOffset=offset;
       at=run.timeOffset+(Number.isFinite(stamp)&&stamp>=0&&stamp<=now?stamp:now)/1000;
     }
+    onTime?.(at);
     const step=run?(at-run.start)*fps-run.base:0;
     let row;
     if(step<0&&run.past.length){
@@ -475,6 +494,7 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
       const at=start+j/fps,prior=run.rows.at(-1);
       turns(at-1/fps,prior,at,rows[j],'mix');
       turns(at-1/fps,prior,at,rows[j],'parts');
+      writeRow(at,prior,rows[j]);
       run.rows.push(rows[j]);
       automation(at,rows[j],run.next===0 && j===0);
     }
@@ -510,6 +530,12 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     timer=null;
     if(!replacing)spare.length=0;
     if(!run)return;
+    // Cancel projected future anchors at exactly the same boundary as PCM.
+    // On replacement the next launch owns the new boundary sample.
+    if(takeMap){
+      const last=at-(replacing?1/context.sampleRate:0);
+      writeTime(last,rowAt(last));
+    }
     for(const v of run.voices)if(v){
       v.retired=true;
       v.untilRetired=at+fade+.080;
@@ -592,7 +618,12 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     }
   }
   function launch(start,prior){
-    if(!decks.some(d=>d.playing)){retire(current());return;}
+    if(!decks.some(d=>d.playing)){
+      const now=current();
+      retire(now);
+      if(takeMap)writeTime(now,rowAt(now),true);
+      return;
+    }
     // The old graph continues playing throughout construction and the
     // first projection. Do not decide when to fade it until both are ready.
     const voices=decks.map(d=>d.playing?makeVoice(start,d):null);
@@ -905,7 +936,7 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     const copies=decks.map((d,i)=>({...d,grid:grids[i],meter:undefined,playing:false,ticket:0}));
     return createLockedTransport(context,frame,()=>{},engine,{decks:copies,output,phones,plan:score});
   }
-  return {gesturesAt,gesturePosition,setGestureOverride,refreshGestures,takeIO,enablePerformance,play,pause,dispose,fire,seek,nudge,editReserve,audition,restartPair,cuePair,cueHandoff,load,setParts,stemSignals,configure,setLoop,setRate,setTune,performanceKeys,trimDeck,refresh,state,rowAt,preview,forecast,pump,enableMeters,levels,
+  return {gesturesAt,gesturePosition,observeTake,setGestureOverride,refreshGestures,takeIO,enablePerformance,play,pause,dispose,fire,seek,nudge,editReserve,audition,restartPair,cuePair,cueHandoff,load,setParts,stemSignals,configure,setLoop,setRate,setTune,performanceKeys,trimDeck,refresh,state,rowAt,preview,forecast,pump,enableMeters,levels,
     get manualClock(){return run?run.clock.manual:(looping()?'Loop':null);},
     get stats(){
       return {misses,rendered,launches,queued:run?.rows.length||0,peakQueue,

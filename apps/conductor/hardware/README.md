@@ -108,3 +108,11 @@ The build runs strict TypeScript checking and [esbuild](bundle.mjs) with the pro
 ## Trace performance automation
 
 The [Trace rack](../src/carbon-trace.html) reuses the [Port key mount](port.ts) for illuminated transport, editing and read/write commands. The [console](controls.ts) mounts another existing Effect Knobs dial for performing the selected destination. A readback updates the knob without emitting a new input event. Gesture capture, the envelope canvas, number fields and the score compiler remain in the application. No changes were made to the vendored package.
+
+## Duplex linked recording
+
+The [recorder transport](take.ts) owns the existing Effect Knobs LCD and **REC**, **STOP**, **Play**, **WAV** and **Session** buttons. The [Duplex strip](../src/carbon-duplex.html) reuses the [Port key mount](port.ts) for **Link**. The frame-position slider and time readouts belong to the standalone player. No additional shared hardware components are required.
+
+**Link** starts enabled. **REC** arms the protected stereo main and the gesture pass together. Use the deck transport to start playback if needed. **STOP** keeps both. With Link off, **REC** captures stereo and **Write** manages the gesture pass independently.
+
+The strip shows elapsed hours, minutes and seconds, storage mode and PCM size while recording. **Disk** is a private temporary file, and **Buffer** uses browser-managed chunks. A completed take shows its length and RIFF or RF64 format. Drag the cursor to cue a sample position or seek during playback. Recorder **Play** pauses both decks and streams the captured main through the monitor path. Gestures **Replay** starts the current score on the decks. Use [the session export](../COMPILER.md#session-format) to preserve both versions of the performance.

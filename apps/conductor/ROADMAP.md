@@ -9,7 +9,7 @@ Conductor is an independent prototype. These milestones describe the standalone 
 | 3 | Harden real-time audio scheduling and memory management. | Implemented in the standalone browser player |
 | 4 | Implement adaptive stem-aware handoff. | Implemented in Stem Relay |
 | 5 | Add hot cues, beat loops, monitoring and professional metering. | Implemented in Cue |
-| 6 | Introduce session persistence and performance recording. | Implemented in Take |
+| 6 | Introduce session persistence and performance recording. | Take introduced recording. Duplex adds synchronized long-form capture. |
 | 7 | Unify Conductor with the visual instrument and patching engine. | Implemented in Stage |
 | 8 | Add MIDI, OSC and desktop audio integration. | Implemented in Port |
 | 9 | Run endurance tests on physical GPU and audio hardware. | Deferred |
@@ -26,7 +26,7 @@ Conductor is an independent prototype. These milestones describe the standalone 
 
 The hardware selector is adopted. Both decks now stage live changes before fading, refill a bounded queue and reuse ended buffers. Draft-only stems are released on close. Each deck limits import work and stores three stem estimates plus the original recording.
 
-The [comparison report](evidence/ConductorRealtime.html) covers browser playback, offline audio checks and memory. The [test script](verify-realtime.sh) include the repeatable interruption and cancellation tests. Physical hardware testing remains deferred to phase 9.
+The [comparison report](evidence/ConductorRealtime.html) covers browser playback, offline audio checks and memory. The [test script](verify-realtime.sh) includes the repeatable interruption and cancellation tests. Physical hardware testing remains deferred to phase 9.
 
 ## Phase 4 verification
 
@@ -56,3 +56,9 @@ The [comparison report](evidence/ConductorRealtime.html) covers browser playback
 ## Long-form performance automation
 
 [Longplay](Longplay.mleko) extends Trace with timestamped capture, indexed Blood/WASM replay, zoom and playhead follow, precise source edits, recovery in parts and v2 session storage. [Automated checks](verify-longplay.sh) cover a two-hour simulated performance, a 100,000-point draft, a controller burst, session recall, rendered stereo audio and visual replay. The remaining hardware work includes real-time long sets on a Mac, physical MIDI timing, audio routing, listening and GPU endurance.
+
+## Synchronized stereo and automation
+
+[Duplex](Duplex.mleko) links the 24-bit stereo recorder to Longplay’s gesture lanes. A version 3 session retains the applied score, recording-time score, sample-to-beat map, chronological movements and stereo take. The recorder plays back the captured performance through seeks and repeated loops. The gesture rack replays the edited beat-based score. Duplex supersedes the earlier Take duration, WAV size and session size cutoffs. The [format reference](COMPILER.md#linked-recording-in-duplex) covers RF64, storage requirements and compatibility.
+
+The [player checks](tests/conductor-duplex-player.py) exercise linked recording and session recall. The [offline endurance check](tests/conductor-duplex-endurance.py) crosses the former 15-minute and 256 MiB limits with deterministic stereo input. The [RF64 session check](tests/duplex-session-rf64.mjs) verifies export and recall beyond 4 GiB using repeated immutable test blocks. Physical Mac recording, controller latency, listening and GPU endurance remain open under phase 9.

@@ -1,3 +1,54 @@
+# Conductor · Duplex
+
+[Open the player](dist/Carbon-Duplex.html) · [Starting score](Duplex.mleko) · [Recorded gestures](evidence/ConductorDuplexRecorded.mleko) · [Replay](evidence/ConductorDuplexReplay.png) · [Phone](evidence/ConductorDuplexPhone.png)
+
+**Duplex records the stereo master and the gestures that shape the sound and picture together.** It extends Longplay in a separate offline player. There is no 15-minute timer or 256 MiB recording cutoff. The main Mleko app is unchanged.
+
+## Record a performance
+
+1. Open **Carbon-Duplex.html** in a browser with AudioWorklet. If the browser restricts local files, run `python3 -m http.server 8088 --bind 127.0.0.1 --directory dist` in the extracted kit and visit `http://127.0.0.1:8088/Carbon-Duplex.html`. Use the demo decks or drop in your files and wait for analysis.
+2. Keep **Link** lit on the Gestures panel. Press **REC** on the top strip. Play the decks or punch into a running mix. REC leaves the decks where they are, so a pause records silence and preserves moves made while the beat stands still.
+3. Move the fader, change a stem or choose **ring.morph** and turn **Perform**. For a controller use **I/O** and enable MIDI or the [local OSC bridge](OSC.md). Press **STOP** on the recorder. This keeps the audio and writes the pass into the current score. The decks can keep playing.
+4. Choose **Session → Export session** to take everything with you. **WAV** exports stereo only. **Edit score → Save .mleko** exports editable choreography only. Export before replacing the take or closing the page.
+
+![Duplex recording stereo and controller gestures](evidence/ConductorDuplexRecord.png)
+
+| To do this | Use |
+| --- | --- |
+| Hear the captured mix with its original gesture timing | **PLAY** on the recorder. Drag the sample position slider to seek. |
+| Edit a lane and hear the new arrangement | **Replay** on Gestures. This runs the current score on both decks. |
+| Record a stereo take independently | Turn **Link** off before **REC**. **Write** remains available for a separate gesture pass. |
+| Save locally or move between machines | Use the Duplex browser slot or export a portable `.mleko-session`. Drop a session back onto the player to restore it. |
+
+## How timing works
+
+The recorder captures the protected stereo output after the gain and peak guard. The private headphone cue stays out of the recording. Blood/WASM validates frame counts and converts between the audio clock and the score. The master clock follows tempo changes, pauses, loops and jumps. The player decodes a few short windows at a time for playback, even when seeking through a multi-hour take.
+
+A linked session keeps both the editable score and a snapshot of the score at REC. Captured controller values are attached to the delivered audio frames. A repeated beat can have a different gesture on every lap. The beat-based score uses the last move at a given beat on each lane and respects the Snap setting. The recording keeps the original event sequence. Editing the score later leaves the recorded performance intact.
+
+The picture is rendered again from recorded gestures, the master beat and deck analysis. The session does not store video or every transport and analysis state of the second deck. Other reactive details can vary. Controller timestamp quality and audio and display latency still depend on the device. See [the clock and session specification](COMPILER.md#linked-recording-in-duplex).
+
+## Plan storage for a long set
+
+- At 48 kHz, stereo 24-bit PCM needs about **1.04 GB per hour**. At 96 kHz, allow 2.07 GB per hour. Leave room for the original deck files, score, clock, and a second copy for saving or exporting.
+- The player uses private browser disk storage where available and browser-managed chunks otherwise. When ordinary WAV runs out of space near 4 GiB, the recorder writes **RF64** automatically with the same sample rate and precision. Open large `.wav` exports in an RF64-compatible editor.
+- Available disk space, browser quotas and memory for decks and automation determine practical duration. A storage failure or recording backlog cancels the new take with an error. The previous completed take stays available. Temporary recording storage has no crash recovery.
+- A session can embed up to 512 MiB per original deck file. A single score still supports up to 64 MiB of UTF-8 and beats through 1,000,000. For an oversized pass, export the linked session for playback and use **Parts** for the editable scores before cancelling the held pass.
+
+## Verify Duplex
+
+Run `sha256sum --quiet -c CHECKSUMS.sha256` before rebuilding. Use Blood 0.0.19 and Node 24 for `BLOOD_NO_VERDICT_CACHE=1 ./build.sh`. With Playwright for Python and Chromium installed, run [verify-duplex.sh](verify-duplex.sh). These tests overwrite the local test evidence. The browser runs muted and offline with the packaged HTML served from a test origin. This environment blocks direct file navigation.
+
+- [Browser recording](evidence/conductor-duplex-player.json) checks virtual MIDI, paused and repeated beats, a jump, mute, visual replay, seeking, score edits, local save, portable import, replacement, stereo-only mode and twelve screen widths.
+- [Continuous live recording](evidence/conductor-duplex-local.json) captured 60.35 seconds in Chromium with 216 control moves, mid-performance seeks and 39 device clock adjustments. The check sought into the last three seconds and played through the end.
+- [Offline render](evidence/conductor-duplex-endurance.json) crosses both old limits in Chromium. It compares all 92,352,034 individual channel samples from a 16-minute 2-second calibration signal through session recall. All 2,013 gesture transitions were on the expected frame and audio edges were within one sample.
+- [Recorder stream](evidence/conductor-duplex-stream.json) tests 16 minutes each at 44.1, 48 and 96 kHz with a simulated storage sink. It also runs the worklet for 4 hours 10 minutes of accelerated stereo input at 48 kHz. The sink compared all 1,440,000,082 channel samples. The clock kept 75,001 movements in place, including 435 beyond 4 GiB. A separate [RF64 session test](evidence/conductor-duplex-rf64.json) checks a 4-hour 10-minute session using repeated immutable test blocks and a distinct final stereo frame.
+- [Build log](evidence/conductor-duplex-build.log) covers native and JavaScript tests, lint, compilation, and parity for the original instruments. Long tests run in accelerated time. Physical controller, Mac audio routing, listening and multi-hour real-time performance remain unverified.
+
+The following sections document earlier releases. Their screenshots and test results refer to the original builds. The included players share the rebuilt recorder. Duplex adds the linked recording controls.
+
+---
+
 # Conductor · Longplay
 
 [Open Longplay](dist/Carbon-Longplay.html) · [Starting score](Longplay.mleko) · [Recorded performance](evidence/ConductorLongplayRecorded.mleko) · [Phone layout](evidence/ConductorLongplayPhone.png) · [Gesture reference](COMPILER.md#carbon-trace)
@@ -48,7 +99,7 @@ These three lines from [Longplay.mleko](Longplay.mleko) live inside `carbon(...)
 - Each standalone score can hold up to 64 MiB of UTF-8 text and beat positions from 0 to 1,000,000. The achievable duration depends on movement density and available memory. For scale, the two-hour automated test produced 53,155,671 bytes at 100 movements per second across 21 lanes. At 64 MiB, **Keep** holds an oversized pass for export. Press **Parts** repeatedly to download separate scores and check the files before **Cancel**. Each includes the deck setup and keeps its absolute beats. These parts do not chain automatically.
 - The editor uses plain text with local completion and diagnostics for scores above 65,536 characters. A draft larger than tab storage stays in memory unless you opt into **Keep on device**. Save the score or a session before closing the page. Longplay has a separate local session slot and reads earlier small Trace sessions.
 - Physical controller resolution, device timestamps, audio sample rate and display refresh still matter. The live monitor can combine rapid updates. Recording captures admitted events before that step. The transport retains two seconds of recent clock history for delayed input in the same run. Very late messages, OSC network delivery and device jitter cannot be reconstructed exactly.
-- The two-hour test exercises automation in accelerated musical time. The demo tracks and recorded example are short. Full audio tracks still require enough memory for decoding and stem separation. The independent stereo WAV recorder retains its 900-second and 256 MiB limits.
+- The two-hour test exercises automation in accelerated musical time. The demo tracks and recorded example are short. Full audio tracks still require enough memory for decoding and stem separation. Duplex removes the original WAV cutoffs.
 - This is the standalone browser player. It includes a dedicated session slot, the original visual modules and the same Effect Knobs package as Port. The main app remains separate.
 
 ## Verify Longplay
@@ -162,7 +213,7 @@ During a relay, drums change the fold, harmony twists the membrane, vocals open 
 
 - **Save .mleko** exports editable music and visual rules. The visual modules are bundled with the player. A Stage score can be loaded on another copy of Stage.
 - **Session** saves the applied score, setup and latest take. Stage has a separate local slot. Portable sessions include any local source recordings. You can import previous Take sessions. Earlier players cannot compile new projection statements.
-- **REC** captures the protected stereo master as a 24-bit WAV, excluding the private cue. The take contains audio only. It does not record video or a timeline of individual live gestures. The existing limit is 15 minutes or 256 MiB.
+- **REC** captures the protected stereo master as a 24-bit WAV, excluding the private cue. The take contains audio only. It does not record video or a timeline of individual live gestures. The original recording limits have been removed.
 
 ## Rendering and verification
 
@@ -201,7 +252,7 @@ Phase 6 adds a stereo recorder and session recall to the standalone two-deck ins
 
 The recorder listens after the master gain, compressor and peak guard, before any headphone output selection. PFL and phones blend changes stay private. It captures whatever reaches the master, including an intentional score audition during recording. No microphone access is needed. The take is an audio performance, so replay does not move the original controls or regenerate visuals.
 
-New recordings require AudioWorklet. Use a browser that permits local processors for an offline file, localhost or HTTPS. If recording is unavailable, the rest of the player and existing WAV playback are still available. Recording ends automatically at **15 minutes or 256 MiB**, whichever comes first. At 96 kHz that is about 7 minutes 46 seconds. A small pool of reusable buffers tolerates short interface stalls. If the recorder cannot keep up, it reports an error and drops the incomplete take.
+New recordings require AudioWorklet. Use a browser that permits local processors for an offline file, localhost or HTTPS. If recording is unavailable, the rest of the player and existing WAV playback are still available. The current recorder runs until stopped or storage fails. A small pool of reusable buffers tolerates short interface stalls. If the recorder cannot keep up, it reports an error and drops the incomplete take.
 
 ## Keep a session
 
@@ -226,7 +277,7 @@ Recall validates the archive and checks its score in Blood. It decodes, analyses
 - [Hardware and browser reload](evidence/conductor-take-player.json) exercises the packed player's controls, recording, replay, downloads, local recall, import into a fresh browser profile, corrupted audio rejection and thirteen screen widths.
 - [Two local recordings](evidence/conductor-take-files.json) puts a diagnostic signal only in the selected headphones. The main recording contains zero samples from that channel, preserves master mute, and travels with both original files. A second file with valid checksums but invalid audio leaves the prior setup and take intact.
 - [Stem Relay recall](evidence/conductor-take-relay.json) saves and restarts a selected pair before transfer, mid-fade and after landing in both directions. [Device slot checks](evidence/conductor-take-storage.json) include an interrupted write and deletion across page loads.
-- [PCM checks](evidence/conductor-take-recorder.json) compare the active recorder against an independent reference at 44.1, 48 and 96 kHz and exercise two 480 ms interface stalls. [Accelerated offline renders](evidence/conductor-take-limits.json) verify both automatic limits and every encoded sample. These are accelerated tests, so they do not measure 15 minutes of real-time device performance.
+- [PCM checks](evidence/conductor-take-recorder.json) compare the active recorder against an independent reference at 44.1, 48 and 96 kHz and exercise two 480 ms interface stalls. [Accelerated offline renders](evidence/conductor-take-limits.json) verified the original automatic cutoffs and every encoded sample. These are accelerated tests, so they do not measure 15 minutes of real-time device performance.
 - [Stereo comparison](evidence/conductor-take-mix.json) checks fixed and adaptive arrangements against Cue. [Clean build](evidence/conductor-take-build.log) covers the compiler, lint, native and JavaScript suites and instrument parity.
 
 Chromium ran muted with the network disabled. Playwright served the exact packaged HTML from a local secure fixture because this environment blocks direct file navigation. Listening quality, physical audio devices, OS latency, GPU performance and browser-specific file storage policies remain unverified.

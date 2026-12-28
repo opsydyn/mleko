@@ -1,3 +1,4 @@
+import {createCarbonSync} from './carbon-sync.mjs';
 // Fixed Wasm workspace. Views are refreshed if the compiler grows memory.
 // The visual front end adds typed geometry. Blood owns the audio and clock.
 import { createCarbonHandoff } from './carbon-handoff.mjs';
@@ -1375,6 +1376,7 @@ export async function makeEngine(binary, data, defaults = {}) {
     modulate,
     wasm,
     compile,
+    sync:typeof createCarbonSync==='function'?createCarbonSync(wasm,reserve,refreshViews):undefined,
     isCarbon,
     imports: modules.imports,
     link(source, options = {}) {
