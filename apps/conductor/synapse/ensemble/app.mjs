@@ -13,7 +13,7 @@ const save=(name,text)=>{
 };
 let data,compile,plan,trace,selected,online=false,busy=false,pending,dirty=true;
 let memory;
-const product=MEMORY?'Memory':AUTONOMY?'Autonomy':'Ensemble';
+const product=COGNITION?'Cognition':MEMORY?'Memory':AUTONOMY?'Autonomy':'Ensemble';
 let score=ENSEMBLE,base=0,generation=0,still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ready=()=>data.state==='Ready';
 const agent=i=>data.agents[i-1];
@@ -137,7 +137,7 @@ function action(action){
       plan.tasks.map(t=>t.name+' · '+routes(t)+' · inputs '+(t.deps.join(', ')||'none')).join('\n')+'\n\n'+providers.join('\n'));
   }else{
     set('question',action==='clear'?'Discard all results?':'Cancel remaining work?');
-    set('details',action==='clear'?'Save outputs and activity first.':'Running calls will be aborted locally. Providers may still charge for them.');
+    set('details',action==='clear'?'Save outputs and activity first. Unreviewed proposals will be discarded.':'Running calls will be aborted locally. Providers may still charge for them.');
   }
   if(MEMORY&&action==='start'){
     const notes=memory.selection();
@@ -149,10 +149,10 @@ function action(action){
 async function boot(){
   if(!/^[a-f0-9]{64}$/.test(token))throw Error('Use the private link printed by the server.');
   const bytes=Uint8Array.from(atob(WASM),c=>c.charCodeAt(0));
-  compile=await compiler(bytes,AUTONOMY,MEMORY);
+  compile=await compiler(bytes,AUTONOMY,MEMORY,COGNITION);
   const engine=await makeSynapse(bytes),palette=engine.compile(SCORE);
   if(MEMORY)memory=library({engine,palette,request,sync,context:()=>({
-    policy:ready()?plan?.memory:data.memory,task:current(),score,ready:ready(),revision:data.revision,attached:data.attached,still
+    policy:ready()?plan?.memory:data.memory,task:current(),score,ready:ready(),revision:data.revision,attached:data.attached,still,state:data.state,proposals:data.proposals
   })});
   const draw=stage($('space'),engine,name=>{
     const t=tasks().find(t=>t.name===name);

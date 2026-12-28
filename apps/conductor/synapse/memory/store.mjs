@@ -35,7 +35,7 @@ export class Library {
     if(typeof id!=='string'||!this.db.prepare('DELETE FROM notes WHERE id=?').run(id).changes)
       throw Error('Unknown memory');
   }
-  save({title,body,share},origin,policy){
+  save({title,body,share},origin,policy,review){
     if(typeof title!=='string'||!title.trim()||title.length>64||typeof body!=='string'||
        !body.trim()||body.length>2000||typeof share!=='boolean'||share&&!policy.approved)
       throw Error('Invalid discovery');
@@ -44,6 +44,7 @@ export class Library {
     try{
       this.purge();
       if(this.db.prepare('SELECT count(*) AS n FROM notes').get().n>=policy.capacity)throw Error('Library full');
+      this.validateSave?.({title,body,origin},policy,review);
       this.db.prepare('INSERT INTO notes VALUES (?,?,?,?,?,?,?)')
         .run(id,title.trim(),body.trim(),origin,created,created+policy.days*day,Number(share));
       this.db.exec('COMMIT');

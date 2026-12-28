@@ -101,3 +101,7 @@ The scheduler runs on the browser thread in cooperative batches, so background t
 ## Synapse Memory
 
 [Memory](memory/README.md) adds an opt-in local discovery library to Autonomy. Build Synapse first, then run `npm run synapse:memory`.
+
+## Synapse Cognition
+
+[Run the separate Cognition console](cognition/README.md) to search local discoveries, compare conflicting guidance and review agent proposals under a typed score.

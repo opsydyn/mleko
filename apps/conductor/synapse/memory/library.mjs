@@ -1,3 +1,5 @@
+import {indexNotes,assess} from '../cognition/intelligence.mjs';
+import {explain,inbox} from '../cognition/review.mjs';
 import {stage} from '../stage.mjs';
 
 const $=id=>document.getElementById(id);
@@ -7,10 +9,14 @@ const terms=s=>new Set((s.toLowerCase().match(/[\p{L}\p{N}]+/gu)??[])
 const overlap=(a,b)=>[...a].filter(t=>b.has(t)).length;
 export function library({engine,palette,request,sync,context}){
   const selected=new Map();
+  let index,check;
+  const review=COGNITION?inbox({context,request,sync,loadNotes:()=>request('/memories')}):null;
+  const related=(a,b)=>index?index.related(a,b):overlap(a.words,b.words);
   let records=[],focus,source,shown=[],dirty=true,frame,active=false,requestId=0;
   const draw=stage($('atlas'),engine,id=>{if(id)inspect(id)});
   const feedback=s=>text('feedback',s);
   function update(){
+    review?.();
     const {ready,policy,task,attached}=context();
     $('browse').disabled=!policy;
     $('related').disabled=!ready||!$('brief').value.trim();
@@ -20,17 +26,19 @@ export function library({engine,palette,request,sync,context}){
   function reset(){selected.clear();update()}
   function map(){
     const q=terms($('search').value);
-    const ranked=records.map(n=>[n,overlap(q,n.words)]).filter(([,v])=>!q.size||v)
+    const query=$('search').value.trim();
+    const similarity=index&&query?index.query(query):null;
+    const ranked=records.map(n=>[n,similarity?similarity(n):overlap(q,n.words)]).filter(([,v])=>!(similarity||q.size)||v)
       .sort((a,b)=>b[1]-a[1]).map(([n])=>n);
     $('matches').replaceChildren(...ranked.map(n=>{
       const b=document.createElement('button');
-      b.textContent=(selected.has(n.id)?'✓ ':'')+n.title;
+      b.textContent=(selected.has(n.id)?'✓ ':'')+n.title+(similarity?' · '+similarity(n)+'%':'');
       b.setAttribute('aria-pressed',String(n===focus));b.onclick=()=>inspect(n.id);
       return b;
     }));
     const center=focus??ranked[0];
     shown=center?[center,...ranked.filter(n=>n!==center).sort((a,b)=>
-      overlap(center.words,b.words)-overlap(center.words,a.words)).slice(0,5)]:[];
+      related(center,b)-related(center,a)).slice(0,5)]:[];
     text('mapLabel',records.length?ranked.length+' MATCHES · '+shown.length+' ON MAP':'YOUR LIBRARY IS EMPTY');
     dirty=true;
   }
@@ -46,8 +54,8 @@ export function library({engine,palette,request,sync,context}){
     const still=context().still;
     if(dirty||!still&&now-frame>45){
       const nodes=shown.map((n,index)=>({
-        index,agent:n.id,caption:n.title,type:selected.has(n.id)?'result':n.share?'think':'context',
-        age:5000,load:0,parent:index&&overlap(shown[0].words,n.words)?shown[0].id:null
+        index,agent:n.id,caption:n.title,type:check?.conflicts.some(c=>c.id===n.id)?'error':selected.has(n.id)?'result':n.share?'think':'context',
+        age:5000,load:0,parent:index&&related(shown[0],n)?shown[0].id:null
       }));
       draw(nodes,palette,now,.7,focus?.id,still);frame=now;dirty=false;
     }
@@ -63,13 +71,37 @@ export function library({engine,palette,request,sync,context}){
     text('sourceNote',focus.origin+' · '+(focus.share?'Shareable':'Local only'));
     text('expires','Expires '+new Date(focus.expires).toLocaleString());
     const attached=selected.has(id);
+    if(COGNITION){
+      check=assess(focus,records);
+      explain($('assessment'),check,policy.cognition);
+    }
     text('attach',attached?'Detach from next run':'Attach to next run');
     $('attach').disabled=!ready||!policy.approved||!focus.share||!attached&&
       (selected.size>=policy.recall||focus.created+policy.days*86400000<=Date.now());
-    if(!policy.approved)feedback('Local access. Edit the score to allow approved sharing.');
+    if(COGNITION&&!attached&&(check.confidence<policy.cognition.confidence||policy.cognition.block&&check.conflicts.length)){
+      $('attach').disabled=true;feedback('The score prevents recall of this note.');
+    }else if(!policy.approved)feedback('Local access. Edit the score to allow approved sharing.');
     else if(!focus.share)feedback('Saved as local only. This record cannot be attached.');
     else if(!ready)feedback('Attach discoveries before starting a run.');
     else if($('attach').disabled)feedback('Check the recall limit and retention window.');
+  }
+  let preview;
+  if(COGNITION){
+    preview=document.createElement('div');
+    preview.id='previewCheck';
+    $('retention').before(preview);
+    $('bodyNote').oninput=previewDraft;
+  }
+  function previewDraft(){
+    const {policy}=context(),body=$('bodyNote').value.trim();
+    const result=assess({body,origin:'Manual'},records);
+    const blocked=policy.cognition.block&&result.conflicts.length>0;
+    $('storeNote').disabled=blocked||records.length>=policy.capacity;
+    preview.replaceChildren();
+    if(body&&result.conflicts.length){
+      explain(preview,result,policy.cognition);
+      if(blocked)preview.append('The score blocks saving conflicting records.');
+    }
   }
   function create(task){
     source=task?.id;
@@ -81,6 +113,7 @@ export function library({engine,palette,request,sync,context}){
     $('storeNote').disabled=records.length>=policy.capacity;
     text('retention','Saved locally for '+policy.days+' days. '+records.length+' / '+policy.capacity+' records.');
     feedback($('storeNote').disabled?'Library full. Forget a record first.':task?.output.length>2000?'Only the first 2,000 characters are shown. Review before saving.':'');
+    if(COGNITION)previewDraft();
     $('heading').focus();
   }
   async function load(){
@@ -88,6 +121,7 @@ export function library({engine,palette,request,sync,context}){
     const rows=await request('/memories');
     if(id!==requestId)return;
     records=rows.map(n=>({...n,words:terms(n.title+' '+n.body)}));
+    if(COGNITION)index=indexNotes(records,context().policy.cognition);
     for(const key of selected.keys())if(!records.some(n=>n.id===key))selected.delete(key);
     update();
   }
@@ -117,7 +151,7 @@ export function library({engine,palette,request,sync,context}){
   $('remember').onclick=()=>open(context().task);
   $('leave').onclick=()=>$('library').close();
   $('library').onclose=()=>{
-    records=[];shown=[];focus=null;$('matches').replaceChildren();$('newDiscovery').reset();
+    records=[];shown=[];focus=null;index=null;check=null;if(COGNITION){preview.replaceChildren();text('assessment','')}$('matches').replaceChildren();$('newDiscovery').reset();
     for(const id of ['contents','noteTitle','sourceNote','expires'])text(id,'');
   };
   $('newNote').onclick=()=>create();
@@ -129,7 +163,7 @@ export function library({engine,palette,request,sync,context}){
   $('related').onclick=()=>{
     $('search').value=$('brief').value;
     $('search').oninput();
-    feedback('Ranked locally by words shared with the objective. Nothing attached automatically.');
+    feedback('Ranked locally against the objective. Nothing attached automatically.');
   };
   $('attach').onclick=()=>{
     if(selected.has(focus.id))selected.delete(focus.id);else selected.set(focus.id,focus);

@@ -1,0 +1,15 @@
+#inbox{width:min(920px,94vw);max-height:94dvh;overflow:auto}
+#inbox .reviewGrid{display:grid;grid-template-columns:26% minmax(0,1fr);gap:25px;margin-top:20px}
+#inbox #pendingList{display:flex;flex-direction:column;gap:8px}
+#pendingList button{justify-content:start;text-align:left;overflow-wrap:anywhere}
+#inbox blockquote,#conflictList{background:#091225;padding:14px;border-left:2px solid #7de6d5;margin:10px 0 18px;line-height:1.5;overflow-wrap:anywhere}
+#inbox p,#claimTitle,#judgement,#assessment{overflow-wrap:anywhere;white-space:pre-wrap}
+#decision label{display:block;margin:16px 0;color:#c6d9e8}
+#inbox #approve{color:#081424;background:#85efd7}
+#inbox #approve:disabled{opacity:.45}
+#previewCheck,#assessment,#judgement{line-height:1.5;color:#a4b4cb;font-size:12px}
+#previewCheck strong,#assessment strong,#judgement strong{display:block;color:#7de6d5;font:14px var(--mono);margin:14px 0 6px}
+#risk,#reviewStatus,.flag{color:#ffaf99!important}
+.flag{padding:10px;border-left:2px solid #ff907d;background:#36232e;white-space:pre-wrap;max-height:120px;overflow:auto;margin:8px 0}
+#console #review{color:#ffcf87;border-color:#8b6c41}
+@media(max-width:690px){#inbox .reviewGrid{display:block}#pendingList{max-height:135px;overflow:auto}#inbox{padding:16px}}
