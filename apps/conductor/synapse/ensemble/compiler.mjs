@@ -1,21 +1,23 @@
-export async function compiler(binary){
+export async function compiler(binary,autonomous=false){
   const {instance:{exports:w}}=await WebAssembly.instantiate(binary,{});
   w.__wasm_call_ctors?.();
   const alloc=n=>w.blood_alloc(n,16)>>>0;
   const src=alloc(16384),plan=alloc(106*4),msg=alloc(256);
   const decoder=new TextDecoder();
+  const parse=autonomous?w.mleko_autonomy_compile:w.mleko_ensemble_compile;
   return (source,slots)=>{
     if(typeof source!=='string')throw Error('Missing score');
     const bytes=new TextEncoder().encode(source);
     if(bytes.length>16384)throw Error('Score exceeds 16 KiB');
     new Uint8Array(w.memory.buffer,src,bytes.length).set(bytes);
-    const rc=w.mleko_ensemble_compile(src,bytes.length,plan,106,msg,256);
+    const rc=parse(src,bytes.length,plan,106,msg,256);
     if(rc){
       const error=new Uint8Array(w.memory.buffer,msg,256);
       const line=decoder.decode(bytes.slice(0,rc-1)).split('\n').length;
       throw Error('Line '+line+' · '+decoder.decode(error.subarray(0,error.indexOf(0))));
     }
     const data=new Uint32Array(w.memory.buffer,plan,106),tasks=[];
+    if(autonomous)return decodePolicy(data,slots);
     for(let i=0;i<data[0];i++){
       const [kind,primary,fallback,a,b,...flags]=data.slice(2+13*i,15+13*i);
       const role=['Draft','Review','Final'][kind];
@@ -43,4 +45,20 @@ export async function compiler(binary){
     if(tasks.slice(0,-1).some(t=>!t.impact))throw Error('All work must lead to Final');
     return {tasks,seconds:data[1],budget:tasks.reduce((n,t)=>n+t.routes.length,0)};
   };
+}
+
+function decodePolicy(data,slots){
+  const [credits,budget,iterations,seconds,team]=data;
+  const roles=['','Plan','Draft','Review','Final'];
+  const tasks=[];
+  for(let i=0;i<6;i++){
+    const role=roles[data[5+2*i]],cost=data[6+2*i];
+    if(!role)continue;
+    if(i>=slots)throw Error('Missing configured agent for slot '+(i+1));
+    tasks.push({id:tasks.length+1,role,cost,routes:[i+1],deps:[],instruction:role+' permission · '+cost+' credits per attempt'});
+  }
+  const by=role=>tasks.filter(t=>t.role===role);
+  const minimum=by('Plan')[0].cost+Math.min(...by('Draft').map(t=>t.cost))+by('Review')[0].cost+by('Final')[0].cost;
+  if(credits<minimum)throw Error('Need at least '+minimum+' credits for one full round');
+  return {credits,budget,iterations,seconds,team:!!team,tasks};
 }

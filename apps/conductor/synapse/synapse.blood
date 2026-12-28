@@ -217,3 +217,62 @@ pub fn ensemble_compile(source: [u8], mut plan: [u32], mut text: [u8]) -> u32 {
     }
     0
 }
+
+// Autonomy policy ABI: budget, calls, rounds, timeout, sharing, then
+// (role, fixed charge) for each configured slot. Zero means no permission.
+fn autonomy_parse(source: [u8], mut policy: [u32]) fails { Problem } {
+    let code = std.text.from_utf8_slice(source) catch {
+        std.Malformed { at } => { fail Problem { at, message: "Invalid UTF-8" } }
+    }
+    let p = Parser { code }
+    p.next()?
+    p.expect("autonomy")?
+    p.expect("{")?
+    p.expect("budget")?
+    policy[0] = p.number(1.0,1000000.0,true)?.to_u32()
+    p.expect("credits")?
+    p.expect("calls")?
+    policy[1] = p.number(4.0,9.0,true)?.to_u32()
+    p.expect("iterations")?
+    policy[2] = p.number(1.0,3.0,true)?.to_u32()
+    p.expect("timeout")?
+    policy[3] = p.number(1.0,300.0,true)?.to_u32()
+    p.expect("s")?
+    p.expect("sharing")?
+    if p.take("team")? { policy[4] = 1 }
+    else { p.expect("isolated")? }
+    let seen: [bool; 5] = [false; 5]
+    while p.take("allow")? {
+        let i = 5+(p.number(1.0,6.0,true)?.to_u64()-1)*2
+        if policy[i] != 0 { fail Problem { at: p.at, message: "Each slot has one permission" } }
+        p.expect(":")?
+        if p.take("Plan")? { policy[i] = 1 }
+        else if p.take("Draft")? { policy[i] = 2 }
+        else if p.take("Review")? { policy[i] = 3 }
+        else { p.expect("Final")?; policy[i] = 4 }
+        let role = policy[i].to_u64()
+        if seen[role] && role > 2 { fail Problem { at: p.at, message: "Review and Final require one slot each" } }
+        seen[role] = true
+        p.expect("cost")?
+        policy[i+1] = p.number(1.0,1000000.0,true)?.to_u32()
+        p.expect("credits")?
+    }
+    p.expect("}")?
+    if p.at != p.code.len() { fail Problem { at: p.at, message: "Unexpected trailing token" } }
+    for i in 1u64..5 {
+        if !seen[i] { fail Problem { at: p.at, message: "Require Plan, Draft, Review and Final slots" } }
+    }
+}
+
+@export("mleko_autonomy_compile")
+pub fn autonomy_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
+    if policy.len() < 17 || text.len() < 100 { return 1 }
+    for i in 0u64..17 { policy[i] = 0 }
+    autonomy_parse(source, mut policy) catch {
+        Problem { at, message } => {
+            copy_text(message, mut text)
+            return at.to_u32()+1
+        }
+    }
+    0
+}

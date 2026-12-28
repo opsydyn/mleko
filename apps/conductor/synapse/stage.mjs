@@ -131,7 +131,9 @@ export function stage(canvas,engine,choose){
       dot(x,y,i%17?.55:1,'#93c4e6',.16+.13*sin(i+t*.48));
     }
     points=nodes.map(n=>{
-      const [a,b]=point(n.index);
+      // Adaptive graphs grow around the first planner without moving earlier nodes.
+      const angle=(n.index-1)*Math.PI/4;
+      const [a,b]=n.radial&&n.index?[.5+.37*cos(angle),.5+.33*sin(angle)]:point(n.index);
       const route=n.waiting?plan.wait:n.type==='wait'?plan.handoff:plan[n.type];
       const pose=engine.pose(route,still||(!n.waiting&&n.type==='wait')?route.ms:n.waiting?n.waitMs:n.age,n.load);
       const r=unit*(n.index===0?102:37+6*sin(13*n.index))*pose.scale*(nodes.length>9?.72:1);

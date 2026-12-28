@@ -93,3 +93,7 @@ The scheduler runs on the browser thread in cooperative batches, so background t
 ## Synapse Ensemble
 
 [Ensemble](ensemble/README.md) delegates a shared objective through a typed task graph with independent review and explicit fallback agents. Build Synapse first, then run `npm run synapse:ensemble`.
+
+## Synapse Autonomy
+
+[Autonomy](autonomy/README.md) lets planner agents propose and revise a task graph inside a typed policy. Build Synapse first, then run `npm run synapse:autonomy`.

@@ -30,12 +30,17 @@ const page=text('relay/index.html').replace('WORDMARK',()=>text('../assets/wordm
   .replace('/*JS*/',()=>relay.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'));
 write('../dist/Synapse-Relay.html',page);
 console.log('Built Synapse-Relay.html',page.length);
+for(const product of ['Ensemble','Autonomy']){
+const autonomous=product==='Autonomy';
 const ensemble=await build({
   absWorkingDir:process.cwd(),entryPoints:['ensemble/app.mjs'],bundle:true,format:'iife',platform:'browser',target:'es2022',
   minify:true,write:false,define:{WASM:JSON.stringify(read('synapse.wasm').toString('base64')),SCORE:JSON.stringify(text('Synapse.mleko')),
-    ENSEMBLE:JSON.stringify(text('ensemble/Ensemble.mleko'))}
+    AUTONOMY:JSON.stringify(autonomous),ENSEMBLE:JSON.stringify(text(product.toLowerCase()+'/'+product+'.mleko'))}
 });
-const consoleHtml=text('ensemble/index.html').replace('WORDMARK',()=>text('../assets/wordmark.svg'))
+let template=text('ensemble/index.html');
+if(autonomous)template=template.replaceAll('Ensemble','Autonomy').replace('ENSEMBLE','AUTONOMY').replace('Delegate','Propose').replace('Review','Adapt').replace('Synthesise','Review &amp; deliver');
+const consoleHtml=template.replace('WORDMARK',()=>text('../assets/wordmark.svg'))
   .replace('/*STYLE*/',()=>text('style.css')+text('relay/style.css')+'#details,#slots{white-space:pre-wrap}#start{width:100%;background:#83ecd9;color:#0b1528;font-weight:600}')
   .replace('/*JS*/',()=>ensemble.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'));
-write('../dist/Synapse-Ensemble.html',consoleHtml);
+write('../dist/Synapse-'+product+'.html',consoleHtml);
+}
