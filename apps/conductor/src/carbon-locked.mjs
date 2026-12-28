@@ -1,4 +1,5 @@
 import {createCarbonOutput} from './carbon-transport.mjs';
+import { createConductorReader } from './carbon-conductor.mjs';
 import {createCarbonClock} from './carbon-clock.mjs';
 
 // Web Audio always receives fixed-rate PCM. Blood stretches both recordings
@@ -48,6 +49,7 @@ export function createLockedTransport(context,evaluate,onChange,engine){
   }
   // Changing a DelayNode's delayTime on an audible signal bends the pitch.
   // Feed two fixed taps in parallel. Move only the silent one, then fade.
+  const comparing=()=>!!(plan.timbre && plan.lock?.enabled && plan.harmony?.enabled);
   function makeVoice(start,d){
     const v=output.voice(start,fade);
     if(engine.carbon.handoff?.ready(plan)&&plan.transition.bass==='exchange'){
@@ -59,7 +61,7 @@ export function createLockedTransport(context,evaluate,onChange,engine){
     }
     // Queue aligned correction and reference stems for immediate A/B.
     // They meet before bass exchange, ducking and the echo sends.
-    const compare=!!(plan.timbre && plan.lock?.enabled && plan.harmony?.enabled);
+    const compare=comparing();
     if (compare || (plan.stems && d.split)) {
       v.sum=context.createGain();
       if (v.low) v.sum.connect(v.low);
@@ -106,18 +108,21 @@ export function createLockedTransport(context,evaluate,onChange,engine){
     }
     v.seconds=seconds;
   }
-  function stemSignals(ta,tb,pa,pb){
+  const decide=createConductorReader(engine.carbon,decks);
+  function stemSignals(ta,tb,pa,pb,row){
     if(!plan.stems)return;
     const levels=[...(pa && decks[0].split?.at(ta)||[0,0,0,0]),
                   ...(pb && decks[1].split?.at(tb)||[0,0,0,0])];
     // Use the leader's actual source position. This keeps the arrangement
     // on the same grid as the visuals through seeks, loops and tempo drift.
     const beat=plan.counterpoint?.enabled ? decks[plan.master].grid?.beatAt(plan.master?tb:ta)??0 : 0;
-    return {levels,...engine.carbon.stemFrame(levels,plan,beat,!!(pa&&pb))};
+    const conductor=pa&&pb?decide(plan,ta,tb,beat,row):undefined;
+    return {levels,...engine.carbon.stemFrame(levels,plan,beat,!!(pa&&pb),conductor),
+      ...(conductor?{conductor}:{})};
   }
   function scheduleParts(at,row,prime=false){
     if(!plan.stems)return;
-    const {gains}=stemSignals(row.timeA,row.timeB,row.playA,row.playB);
+    const {gains}=stemSignals(row.timeA,row.timeB,row.playA,row.playB,row);
     run.voices.forEach((v,i)=>v?.parts?.forEach(({bus},k)=>{
       bus.gain[prime?'setValueAtTime':'linearRampToValueAtTime'](gains[i*4+k],at);
     }));
@@ -165,22 +170,25 @@ export function createLockedTransport(context,evaluate,onChange,engine){
       if(t>at+1e-8)automation(t,run.rows[j],false,true);
     }
   }
-  function submit(i,rows,at){
-    const v=run.voices[i];
+  function renderTile(i,rows){
+    const d=decks[i],compare=comparing();
     // A stem score opened over an old recording needs one initial split.
     // Never leak the unsplit mix through a solo or mute while it is pending.
-    if(!v||!(i?rows[0].playB:rows[0].playA) || (plan.stems&&!v.parts))return;
-    const d=decks[i],positions=[],shifts=[];
+    if(!(i?rows[0].playB:rows[0].playA) || (plan.stems&&!d.split))return;
+    const positions=[],shifts=[];
     for(let j=0;j<rows.length;j+=2){
       const row=rows[j];
       positions.push(i?row.timeB:row.timeA);
       shifts.push((i?row.harmony?.shiftB:row.harmony?.shiftA)??0);
     }
     const pcm=d.stretch.render(positions,!!plan.phrase?.enabled && !!plan.lock?.enabled,
-      shifts.some(n=>n!==0)?shifts:undefined,!!rows[0].handoff,v.compare?plan.timbre:undefined,v.compare,
-      v.parts?d.split.parts:undefined);
-    const skip=Math.max(0,current()-at);
-    const streams=pcm.parts??[pcm];
+      shifts.some(n=>n!==0)?shifts:undefined,!!rows[0].handoff,compare?plan.timbre:undefined,compare,
+      plan.stems?d.split.parts:undefined);
+    return pcm.parts??[pcm];
+  }
+  function submit(i,streams,at,skip){
+    const v=run.voices[i];
+    if(!v||!streams)return;
     streams.forEach(([l,r,dl,dr],k)=>{
       const part=v.parts?.[k];
       schedule(v,l,r,at,skip,part?.bus??v.sum);
@@ -211,15 +219,21 @@ export function createLockedTransport(context,evaluate,onChange,engine){
     if(skip<chunk.duration)node.start(at+skip,skip);
     else {v.sources.delete(node);node.disconnect();}
   }
-  function extend(){
+  function prepare(clock){
+    const rows=Array.from({length:tile},()=>clock.next(1/fps));
+    return {rows,a:renderTile(0,rows),b:renderTile(1,rows)};
+  }
+  function extend(block=prepare(run.clock)){
     const start=run.start+run.next/fps;
-    const rows=[];
+    const {rows,a,b}=block;
     for(let j=0;j<tile;j++){
-      const row=run.clock.next(1/fps);
-      rows.push(row);run.rows.push(row);
-      automation(start+j/fps,row,run.next===0 && j===0);
+      run.rows.push(rows[j]);
+      automation(start+j/fps,rows[j],run.next===0 && j===0);
     }
-    submit(0,rows,start);submit(1,rows,start);
+    // Both deck projections are complete. Use one launch instant and
+    // one recovery offset, even if the second render took longer.
+    const skip=Math.max(0,current()-start);
+    submit(0,a,start,skip);submit(1,b,start,skip);
     run.next+=tile;rendered+=tile;
     if(!active(rows.at(-1)))run.ended=true;
   }
@@ -272,26 +286,28 @@ export function createLockedTransport(context,evaluate,onChange,engine){
       onChange();
     }
   }
-  function launch(start){
+  function launch(start,idle=true){
     if(!decks.some(d=>d.playing))return;
     const clock=createCarbonClock(engine.carbon,plan,decks,resume);
-    const voices=decks.map(d=>{
-      if(!d.playing)return null;
-      d.stretch.reset();
-      return makeVoice(start,d);
-    });
+    for(const d of decks)if(d.playing)d.stretch.reset();
+    // Cold stem projection can outlast the normal lead on a busy host.
+    // Prepare both decks before committing the first automation timestamp.
+    // Live replacements still meet the outgoing graph at its fixed fade.
+    const first=idle && plan.stems?prepare(clock):undefined;
+    if(first)start=Math.max(start,current()+.070);
+    const voices=decks.map(d=>d.playing?makeVoice(start,d):null);
     run={clock,voices,start,base:0,next:0,rows:[],ended:false};
-    extend();pump();
+    extend(first);pump();
     if(run && timer===null)timer=setInterval(pump,65);
   }
   function replace(edit){
     // Schedule old and replacement buses to cross at the same instant.
-    const now=current(),at=now+lead();
+    const now=current(),at=now+lead(),idle=!run;
     if(run)capture(at);
     edit();
     const playing=decks.some(d=>d.playing);
     retire(playing?at:now);
-    launch(at);
+    launch(at,idle);
     onChange();
   }
   function load(i,buffer,grid,split){
@@ -314,8 +330,8 @@ export function createLockedTransport(context,evaluate,onChange,engine){
   }
   function configure(next,grids){
     if(plan.stems && next.stems &&
-        JSON.stringify({...plan,stems:undefined,counterpoint:undefined})===
-        JSON.stringify({...next,stems:undefined,counterpoint:undefined})){
+        JSON.stringify({...plan,stems:undefined,counterpoint:undefined,conduct:undefined})===
+        JSON.stringify({...next,stems:undefined,counterpoint:undefined,conduct:undefined})){
       // Only the stem gains need re-queuing for scene edits. Entering or
       // leaving Counterpoint also switches the deck fader's automation.
       const balance=!!plan.counterpoint?.enabled!==!!next.counterpoint?.enabled;

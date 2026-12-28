@@ -17,6 +17,7 @@
         <button data-view="timbre" aria-pressed="false" hidden>Timbre</button>
         <button data-view="stems" aria-pressed="false" hidden>Stems</button>
         <button data-view="scenes" aria-pressed="false" hidden>Scenes</button>
+        <button data-view="conduct" aria-pressed="false" hidden>Conductor</button>
         <button data-view="source" aria-pressed="false">Source</button>
       </div>
       <fieldset id="ce-timeline">
@@ -77,6 +78,37 @@
             <label>Fade · beats<input id="ce-scene-fade" type="number" min="0" step="0.25"></label>
           </div>
           <p class="ce-help" id="ce-scene-hint"></p>
+        </div>
+      </fieldset>
+      <fieldset id="ce-conduct" hidden>
+        <div class="ce-lock-bar">
+          <strong>Conductor</strong>
+          <button type="button" id="ce-conduct-enabled" aria-label="Conductor" aria-pressed="false">Off</button>
+        </div>
+        <div class="ce-clock-note" id="ce-conduct-status"></div>
+        <div id="ce-conduct-settings" hidden>
+          <div class="ce-fields">
+            <label>Every · beats<input id="ce-conduct-every" type="number" min="1" max="16" step="1"></label>
+            <label>Fade · beats<input id="ce-conduct-fade" type="number" min="0" step="0.25"></label>
+            <label>Confidence<input id="ce-conduct-confidence" type="number" min="0" max="1" step="0.01"></label>
+          </div>
+          <div id="ce-conduct-grid">
+            <div class="ce-arrange-line ce-scene-head">
+              <span>Section</span><span>Vocals</span><span>Drums</span><span>Bass</span><span>Harmony</span>
+            </div>
+            <div id="ce-conduct-rows"></div>
+          </div>
+          <div class="ce-pair">
+            <label for="ce-conduct-priority" id="ce-conduct-label">Priority</label>
+            <input type="range" id="ce-conduct-priority-range" aria-labelledby="ce-conduct-label" min="0" max="1" step="0.01">
+            <input type="number" id="ce-conduct-priority" min="0" max="1" step="0.01">
+          </div>
+          <p id="ce-conduct-hint" class="ce-help"></p>
+          <div class="ce-conduct-key ce-help">
+            <div><b>Auto</b> weighs the available parts on both decks.</div>
+            <div><b>Focus</b> follows the deck that wins this section. <b>Other</b> takes its partner.</div>
+            <div><b>Scene</b> uses the source in the current scene.</div>
+          </div>
         </div>
       </fieldset>
       <fieldset id="ce-stems" hidden>

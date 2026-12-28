@@ -21,14 +21,22 @@ function buildScenes(){
   $('auto').lastChild.nodeValue=on?'Auto balance':'Auto mix';
   $('auto').title=on?'Centre both deck levels (M)':'Follow the crossfader curve in the score';
   $('mix').setAttribute('aria-label',on?'Balance decks A and B':'Crossfader from A to B');
-  sceneView=undefined;
+  sceneView=conductView=undefined;
+  rack.classList.remove('conducting');
   rack.replaceChildren();
   for(const v of views)for(const {row} of v.parts)row.classList.remove('unrouted');
-  lock.setAttribute('aria-pressed',on);
+  const assisted=present && on && plan.conduct;
+  put($('sceneLabel'),assisted?'Adaptive':'Scenes');
+  lock.title=assisted?'Switch between adaptive and written scenes (C)':'Toggle Counterpoint scenes (C)';
+  lock.setAttribute('aria-pressed',assisted?assisted.enabled:on);
   lock.onclick=cp?()=>liveEdit(carbonSyntax(source).setCounterpoint(!plan.counterpoint.enabled)):null;
   if(!present)return;
   $('handoffLock').hidden=$('phraseBar').hidden=true;
   rack.classList.toggle('bypassed',!on);
+  if(assisted){
+    lock.onclick=()=>liveEdit(carbonSyntax(source).setConduct({enabled:!plan.conduct.enabled}));
+    if(assisted.enabled)return buildConduct(rack);
+  }
   rack.innerHTML='<div class="cpTools"><strong id="sceneState"></strong>'+
     '<button id="editScenes" aria-haspopup="dialog">Edit scenes <svg><use href="#i-next"/></svg></button>'+
     '<button id="sceneMap" aria-haspopup="dialog">Phrases <svg><use href="#i-next"/></svg></button></div>'+
@@ -79,6 +87,7 @@ function buildScenes(){
 }
 
 function drawScenes(frame,row){
+  if(conductView)return drawConduct(frame,row);
   if(!sceneView)return;
   const {columns}=sceneView;
   const cp=plan.counterpoint;

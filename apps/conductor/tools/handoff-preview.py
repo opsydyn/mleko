@@ -12,10 +12,11 @@ import sys
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1]
-variant = 'Counterpoint' if '--counterpoint' in sys.argv else 'Stems' if '--stems' in sys.argv else 'Handoff'
+variant = next((name for name in ('Conductor','Counterpoint','Stems')
+                if '--'+name.lower() in sys.argv),'Handoff')
 video = root / ('evidence/'+variant+'.mp4')
 video.parent.mkdir(exist_ok=True)
-fps, count = 24, 240
+fps, count = 24, 336 if variant=='Conductor' else 240
 html = (root / ('dist/Carbon-'+variant+'.html')).read_text()
 row_at = 'function rowAt(at=current()){'
 loaded = 'await Promise.all([load(0),load(1)]);'
@@ -26,8 +27,8 @@ html = html.replace(loaded, loaded + """
   const tracks=decks.map((d,i)=>({...transport.state(i),grid:d.grid,playing:true}));
   const clock=createCarbonClock(engine.carbon,plan,tracks);
   const rows=Array.from({length:2001},()=>clock.next());
-  const start=plan.counterpoint ? .55 : rows.findIndex(r=>r.handoff.phase==='mixing')/100;
-  const end=plan.counterpoint ? start+10 : rows.findIndex(r=>r.handoff.phase==='landed')/100;
+  const start=plan.conduct ? 2.3 : plan.counterpoint ? .55 : rows.findIndex(r=>r.handoff.phase==='mixing')/100;
+  const end=plan.conduct ? start+14 : plan.counterpoint ? start+10 : rows.findIndex(r=>r.handoff.phase==='landed')/100;
   window.clipRange={start,end};
   window.renderAt=seconds=>{
     const step=100*seconds,index=Math.floor(step);
@@ -41,6 +42,8 @@ html = html.replace(loaded, loaded + """
     const f=snapshot(r);
     if(plan.counterpoint){
       const {scene,lights}=f.stems;
+      const c=f.stems.conductor;
+      if(c)return [c.section,c.focus,c.at,c.confidence,...c.sources,scene.progress,...lights];
       return [scene.index,scene.beat,scene.progress,...lights];
     }
     return [r.handoff.phase,r.handoff.leader,f.mix,f.merge||0,r.handoff.tempo,...(f.stems?.lights??[])];
@@ -57,7 +60,7 @@ with sync_playwright() as pw, pw.chromium.launch(
     p.set_content(html)
     p.wait_for_function('()=>!!window.renderAt',timeout=30000)
     interval = p.evaluate('clipRange')
-    begin = interval['start'] if variant=='Counterpoint' else interval['end'] - 8.5
+    begin = interval['start'] if variant in ('Conductor','Counterpoint') else interval['end'] - 8.5
     assert 0 <= begin <= interval['start'] < interval['end'] < 18
     print('Source clock',interval,'preview starts at', begin,flush=True)
     writer = subprocess.Popen([
@@ -77,7 +80,16 @@ with sync_playwright() as pw, pw.chromium.launch(
         status=writer.wait()
     assert status == 0
 assert not errors,errors
-if variant=='Counterpoint':
+if variant=='Conductor':
+    changes=[r[:3] for i,r in enumerate(rows) if i==0 or r[0]!=rows[i-1][0]]
+    assert [s[0] for s in changes]==['flow','buildup','drop','breakdown','drop'],changes
+    assert {r[1] for r in rows}=={0,1} and len(set(tuple(r[4:8]) for r in rows))>=4
+    assert any(0<r[8]<1 for r in rows)
+    (root/'evidence/conductor-preview.json').write_text(json.dumps(dict(
+        begin=begin,end=begin+count/fps,fps=fps,changes=changes,
+        fields=['section','focus','anchor','confidence','vocals','drums','bass','harmony','progress',
+                'aVocals','aDrums','aBass','aHarmony','bVocals','bDrums','bBass','bHarmony'],rows=rows),indent=2)+'\n')
+elif variant=='Counterpoint':
     changes=[r[0] for i,r in enumerate(rows) if i==0 or rows[i-1][0]!=r[0]]
     assert changes[:5]==[0,1,2,3,0],changes
     assert all(max(row[j] for row in rows)>.01 and min(row[j] for row in rows)==0 for j in range(3,11))

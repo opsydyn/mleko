@@ -30,7 +30,7 @@ function snapshot(row){
     const h=r.handoff??bridgePreview;
     return {...evaluate(r.timeA,r.timeB,r.playA,r.playB,r.rateA,r.rateB,h?{handoff:h}:r),
       harmony:r.harmony??keyPreview,handoff:h,
-      stems:transport.stemSignals(r.timeA,r.timeB,r.playA,r.playB)};
+      stems:transport.stemSignals(r.timeA,r.timeB,r.playA,r.playB,r)};
   }
   const a=transport.state(0),b=transport.state(1);
   return evaluate(a.time,b.time,a.playing,b.playing,a.rate,b.rate);
@@ -52,8 +52,9 @@ function refresh(){
   if(!renderId)renderId=requestAnimationFrame(draw);
 }
 function change(){
-  const preview=matched && (plan.phrase?.enabled||plan.harmony) && !transport.state(0).playing && !transport.state(1).playing
+  const preview=matched && (plan.phrase?.enabled||plan.harmony||plan.conduct) && !transport.state(0).playing && !transport.state(1).playing
     ? transport.preview():undefined;
+  if(conductView)conductView.preview=preview && transport.stemSignals(preview.timeA,preview.timeB,true,true,preview)?.conductor;
   forecast=preview?.phrase;
   keyPreview=preview?.harmony;
   bridgePreview=preview?.handoff;
@@ -152,8 +153,8 @@ function apply(text,draft,live=false){
   const next=engine.compile(text);
   if(!next.ok)throw Error(next.message);
   const justStems=plan.stems && next.stems &&
-    JSON.stringify({...plan,stems:undefined,counterpoint:undefined})===
-    JSON.stringify({...next,stems:undefined,counterpoint:undefined});
+    JSON.stringify({...plan,stems:undefined,counterpoint:undefined,conduct:undefined})===
+    JSON.stringify({...next,stems:undefined,counterpoint:undefined,conduct:undefined});
   source=text;plan=next;
   clocks.forEach((grid,i)=>{
     if(grid){decks[i].grid=grid;if(!matched)transport.setGrid(i,grid);}
@@ -163,7 +164,7 @@ function apply(text,draft,live=false){
   else transport.refresh();
   setPlan();
   if(plan.stems)decks.forEach((d,i)=>{if(d && !d.split && !busy[i])prepareStems(i,d);});
-  if(!live && plan.counterpoint?.enabled)notify('Scenes applied · Following deck '+letters[plan.master]);
+  if(!live && plan.counterpoint?.enabled)notify((plan.conduct?.enabled?'Rules':'Scenes')+' applied · Following deck '+letters[plan.master]);
   else if(!live && justStems)notify('Stem settings applied');
   else if(!live)notify('Score applied · Auto mix is following deck '+letters[plan.master]);
 }

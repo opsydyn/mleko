@@ -1,3 +1,5 @@
+import { createConductorHistory } from './carbon-conductor.mjs';
+
 // Source-time planner shared by the sound, mix automation and display. A row
 // describes one instant on the output clock. The follower is solved against
 // the inverse musical grid on every step. No accumulation of rounded BPMs.
@@ -8,6 +10,8 @@ export function createCarbonClock(core,plan,tracks,resume) {
   const leader=plan.master, follower=1-leader;
   const [a,b]=tracks.map(d=>({...d}));
   const decks=[a,b], m=decks[leader], f=decks[follower];
+  // A live Stems score can acquire Counterpoint without replacing its queue.
+  const capture=plan.stems?createConductorHistory(leader,decks):null;
   const enabled=!!plan.lock?.enabled;
   const reliable=decks.every(d=>d.grid && d.grid.reliable!==false);
   const limit=x=>Math.min(2,Math.max(.5,x));
@@ -86,6 +90,7 @@ export function createCarbonClock(core,plan,tracks,resume) {
     if(reason!=='locked'){shift=null;route=null;phrase=undefined;}
     const row={timeA:a.time,timeB:b.time,rateA:a.rate,rateB:b.rate,
       playA:a.playing,playB:b.playing,reason,pace:base,shift,phrase};
+    if(capture)capture(row);
     if(plan.harmony)row.harmony=core.harmonic.at(plan,decks,reason);
     // Integrate the score's pace curve near the centre of this output
     // interval. The other clock follows its beat phase even across a
@@ -122,6 +127,12 @@ export function createCarbonClock(core,plan,tracks,resume) {
       }else return p; // Hold the last matched pair over a loop seam.
       if(p.phrase?.next)s.phrase={...p.phrase,remaining:Math.max(0,p.phrase.next.leader-m.grid.beatAt(x))};
     }
+    // Interpolation can cross the decision boundary just before the
+    // next 100 Hz sample. Use the same captured position as that sample,
+    // including a follower correction on this beat.
+    if(q.stemBeats && p.stemBeats!==q.stemBeats &&
+       Math.floor(Math.max(0,m.grid.beatAt(leader?s.timeB:s.timeA))+1e-8)===q.stemBeats[0].beat)
+      s.stemBeats=q.stemBeats;
     return s;
   }
   return {next,interpolate};

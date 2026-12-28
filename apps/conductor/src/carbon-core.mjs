@@ -3,8 +3,9 @@
 export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmonic, handoff) {
   const source = reserve(Uint8Array, 16384);
   const text = reserve(Uint8Array, 512);
-  const wire = reserve(Float64Array, 1033);
+  const wire = reserve(Float64Array, 1062);
   const state = reserve(Float64Array, 19);
+  const evidence = reserve(Float64Array, 20);
   const output = reserve(Float64Array, 28);
   const encoder = new TextEncoder(), decoder = new TextDecoder();
   const sections = ['flow','buildup','breakdown','drop'];
@@ -33,7 +34,7 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
     if (error) return fail(label,decoder.decode(bytes.subarray(0,error-1)).length);
     // Successful compiles clear the extension tags of shorter records.
     // Keep a private copy of just the occupied part of the wire.
-    const length=wire.view[934]?937+6*wire.view[936]:wire.view[869]?934:wire.view[864]?869:wire.view[852]?864:wire.view[654]?660+3*wire.view[659]:
+    const length=wire.view[1033]?1062:wire.view[934]?937+6*wire.view[936]:wire.view[869]?934:wire.view[864]?869:wire.view[852]?864:wire.view[654]?660+3*wire.view[659]:
       wire.view[62]?462+3*wire.view[63]:328+2*wire.view[60];
     const data = wire.view.slice(0,length);
     if (data[0]!==1) throw Error('Unsupported Carbon record');
@@ -101,11 +102,18 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
         return Object.freeze({beat:data[k],fade:data[k+1],sources:Object.freeze(Array.from(data.subarray(k+2,k+6)))});
       }))
     }):undefined;
+    const conductor=data[1033]?Object.freeze({
+      enabled:data[1034]===1,every:data[1035],fade:data[1036],confidence:data[1037],
+      rules:Object.freeze(sections.map((section,i)=>{
+        const k=1038+6*i;
+        return Object.freeze({section,priority:data[k+1],sources:Object.freeze(Array.from(data.subarray(k+2,k+6)))});
+      }))
+    }):undefined;
     for(const rows of [decks,keys,routes,reactions,pace]) {
       rows.forEach(Object.freeze);
       Object.freeze(rows);
     }
-    const plan = Object.freeze({ok:true,kind:'carbon',title:label,decks,master,cycle,keys,routes,reactions,lock,pace,phrase,harmony,transition,timbre,stems,counterpoint});
+    const plan = Object.freeze({ok:true,kind:'carbon',title:label,decks,master,cycle,keys,routes,reactions,lock,pace,phrase,harmony,transition,timbre,stems,counterpoint,conduct:conductor});
     records.set(plan,data);
     installed=data;
     return plan;
@@ -146,7 +154,31 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
     if(!(target>-1e25))throw RangeError('Expected a Carbon lock and two valid beat positions');
     return target;
   }
-  function stemFrame(levels,plan=current,beat=0,paired=true) {
+  // The transport captures un-routed source measurements on a musical
+  // boundary. Only Blood selects the section, deck and combination.
+  function conduct(plan,beat,readings) {
+    const length=install(plan);
+    if(!Number.isFinite(beat)||readings?.length!==2)
+      throw RangeError('Expected a clock beat and two decks of evidence');
+    for(let i=0;i<2;i++){
+      const e=readings[i],offset=10*i;
+      if(!Number.isFinite(e?.confidence)||e.levels?.length!==4||e.peaks?.length!==4)
+        throw RangeError('Expected section confidence and four stem means and peaks');
+      evidence.view[offset]=sections.indexOf(e.section);
+      evidence.view[offset+1]=e.confidence;
+      for(let j=0;j<4;j++){
+        if(!Number.isFinite(e.levels[j])||!Number.isFinite(e.peaks[j]))
+          throw RangeError('Expected numeric stem means and peaks');
+        evidence.view[offset+j+2]=e.levels[j];
+        evidence.view[offset+j+6]=e.peaks[j];
+      }
+    }
+    const n=wasm.mleko_carbon_conduct(wire.ptr,length,beat,evidence.ptr,20,output.ptr,output.size);
+    if(n!==8)throw RangeError('Expected enabled Conductor and valid section evidence');
+    const v=output.view;
+    return {section:sections[v[0]],focus:v[1],confidence:v[2],index:v[3],sources:Array.from(v.subarray(4,8))};
+  }
+  function stemFrame(levels,plan=current,beat=0,paired=true,decision) {
     if(!Number.isFinite(beat)||Math.abs(beat)>1e12||typeof paired!=='boolean')
       throw RangeError('Expected a valid clock beat and a boolean paired flag');
     const length=install(plan);
@@ -155,7 +187,23 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
       if(!Number.isFinite(levels[i]))throw RangeError('Expected numeric Carbon stem levels');
       state.view[i]=levels[i];
     }
-    const written=wasm.mleko_carbon_arrange(wire.ptr,length,state.ptr,8,beat,Number(paired),output.ptr,output.size);
+    let written;
+    if(decision!=null && paired && plan.counterpoint?.enabled && plan.conduct?.enabled){
+      const {from,to,elapsed}=decision;
+      if(from?.length!==4||to?.length!==4||!Number.isFinite(elapsed))
+        throw RangeError('Expected previous and current sources and elapsed beats');
+      for(let i=0;i<4;i++){
+        if(!Number.isInteger(from[i])||!Number.isInteger(to[i]))
+          throw RangeError('Expected numeric stem sources');
+        evidence.view[i]=from[i];
+        evidence.view[i+4]=to[i];
+      }
+      evidence.view[8]=elapsed;
+      written=wasm.mleko_carbon_conduct_frame(wire.ptr,length,state.ptr,8,beat,evidence.ptr,9,output.ptr,output.size);
+      if(written!==28)throw RangeError('Invalid Conductor choice or fade position');
+    }else{
+      written=wasm.mleko_carbon_arrange(wire.ptr,length,state.ptr,8,beat,Number(paired),output.ptr,output.size);
+    }
     if(written!==16&&written!==28)throw RangeError('Expected Carbon stem levels between zero and one');
     const v=output.view;
     const result={gains:Array.from(v.subarray(0,8)),lights:Array.from(v.subarray(8,16))};
@@ -195,5 +243,5 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
     }
     return frame;
   }
-  return Object.freeze({check,compile,frame,stemFrame,pace,align,arrangement,harmonic,handoff,get current(){return current;}});
+  return Object.freeze({check,compile,frame,conduct,stemFrame,pace,align,arrangement,harmonic,handoff,get current(){return current;}});
 }

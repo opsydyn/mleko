@@ -16,7 +16,7 @@ namespace mleko
 // enabled at 864–868. Stems adds a tag at 869, then eight rows of
 // (declared, gain, motion, depth, mute, solo, sender+1, duck) in
 // deck-major order. Counterpoint starts at 934 (see carbon_counterpoint).
-// Earlier record sizes stay unchanged.
+// Conductor starts at 1033 (see carbon_conductor). Earlier record sizes stay unchanged.
 fn Parser.carbon_source(mut p: Parser, mut row: [f64]) fails { Problem } {
     p.expect("source")?
     let start = p.at
@@ -473,6 +473,8 @@ fn parse_carbon(source: [u8], mut plan: [f64]) -> str fails { Problem } {
     let timbre_at = 0u64
     let stem_at = 0u64
     let counterpoint_at = 0u64
+    let conduct_at = 0u64
+    let arrange_at = 0u64
     let scene_at = 0u64
     let fade_at = 0u64
     let sidechain_at: [u64;8] = [0;8]
@@ -525,6 +527,14 @@ fn parse_carbon(source: [u8], mut plan: [f64]) -> str fails { Problem } {
             counterpoint_at = start
             p.carbon_counterpoint(mut plan)?
         }
+        else if p.take("conduct")? {
+            conduct_at = start
+            p.carbon_conduct_rule(mut plan)?
+        }
+        else if p.take("arrange")? {
+            if arrange_at == 0 { arrange_at = start }
+            p.carbon_arrange_rule(mut plan)?
+        }
         else if p.take("scene")? {
             if scene_at == 0 { scene_at = start }
             fade_at = p.carbon_scene(mut plan,fade_at)?
@@ -557,11 +567,23 @@ fn parse_carbon(source: [u8], mut plan: [f64]) -> str fails { Problem } {
                 if transition_cue_at == 0 { transition_cue_at = start }
             } else { p.carbon_reaction(mut plan)? }
         }
-        else { fail Problem { at: p.at, message: "Expected lock, pace, harmony, timbre, stem, sidechain, counterpoint, scene, key, phrase, pair, cue, transition, at, duck, echo or on" } }
+        else { fail Problem { at: p.at, message: "Expected a Carbon rule such as at, scene, conduct or arrange" } }
     }
     if keys == 0 { fail Problem { at: p.at, message: "Write at least one key at 0beat" } }
     if scene_at > 0 && counterpoint_at == 0 {
         fail Problem { at: scene_at, message: "Scenes require a counterpoint rule" }
+    }
+    if conduct_at > 0 {
+        if counterpoint_at == 0 {
+            fail Problem { at: conduct_at, message: "Conduct requires a counterpoint rule" }
+        }
+        for i in 0..4u64 {
+            if plan[1038+6*i] == 0.0 {
+                fail Problem { at: conduct_at, message: "Arrange each of flow, buildup, breakdown and drop" }
+            }
+        }
+    } else if arrange_at > 0 {
+        fail Problem { at: arrange_at, message: "Arrange requires a conduct rule" }
     }
     if counterpoint_at > 0 {
         if scene_at == 0 { fail Problem { at: counterpoint_at, message: "Write at least one scene at 0beat" } }
@@ -626,14 +648,15 @@ pub fn carbon_compile(source: [u8], mut plan: [f64], mut text: [u8]) -> u32 {
         copy_text("Carbon score buffers too small", mut text)
         return 1
     }
-    let next: [f64; 1033] = [0.0; 1033]
+    let next: [f64; 1062] = [0.0; 1062]
     let title = parse_carbon(source,mut next) catch {
         Problem { at, message } => {
             copy_text(message,mut text)
             return at.to_u32()+1
         }
     }
-    let size = if next[934] > 0.0 { 937+6*next[936].to_u64() }
+    let size = if next[1033] > 0.0 { 1062u64 }
+        else if next[934] > 0.0 { 937+6*next[936].to_u64() }
         else if next[869] > 0.0 { 934u64 }
         else if next[864] > 0.0 { 869u64 }
         else if next[852] > 0.0 { 864u64 }
@@ -651,6 +674,7 @@ pub fn carbon_compile(source: [u8], mut plan: [f64], mut text: [u8]) -> u32 {
     if plan.len() > 864 && size <= 864 { plan[864] = 0.0 }
     if plan.len() > 869 && size <= 869 { plan[869] = 0.0 }
     if plan.len() > 934 && size <= 934 { plan[934] = 0.0 }
+    if plan.len() > 1033 && size <= 1033 { plan[1033] = 0.0 }
     for i in 0..size { plan[i] = next[i] }
     copy_text(title,mut text)
     0
@@ -680,6 +704,26 @@ pub fn carbon_stem_frame(plan: [f64], levels: [f64], mut out: [f64]) -> u32 {
 // Counterpoint is off. Otherwise append scene state and eight weights.
 @export("mleko_carbon_arrange")
 pub fn carbon_arrange(plan: [f64], levels: [f64], beat: f64, paired: u32, mut out: [f64]) -> u32 {
+    carbon_mix_parts(plan,levels,beat,paired,levels[0..0],mut out)
+}
+
+fn carbon_stems_valid(plan: [f64], mut solo: [bool]) -> bool {
+    for i in 0..8u64 {
+        let k = 870+8*i
+        if !(carbon_valid(plan[k],1.0) && plan[k+1] >= 0.0 && plan[k+1] <= 1.0 &&
+             carbon_valid(plan[k+2],4.0) && plan[k+3] >= 0.0 && plan[k+3] <= 1.0 &&
+             carbon_valid(plan[k+4],1.0) && carbon_valid(plan[k+5],1.0) &&
+             carbon_valid(plan[k+6],8.0) && plan[k+7] >= 0.0 && plan[k+7] <= 1.0) { return false }
+        if plan[k+6] > 0.0 {
+            let sender = plan[k+6].to_u64()-1
+            if sender == i || plan[k] == 0.0 || plan[870+8*sender] != 1.0 { return false }
+        }
+        if plan[k+5] == 1.0 { solo[i/4] = true }
+    }
+    true
+}
+
+fn carbon_mix_parts(plan: [f64], levels: [f64], beat: f64, paired: u32, decision: [f64], mut out: [f64]) -> u32 {
     if plan.len() < 328 || plan[0] != 1.0 || levels.len() != 8 || out.len() < 16 ||
        !(beat >= -1e12 && beat <= 1e12) || paired > 1 || !carbon_counterpoint_valid(plan) { return 0 }
     let arranged = paired == 1 && carbon_counterpoint_enabled(plan)
@@ -693,20 +737,12 @@ pub fn carbon_arrange(plan: [f64], levels: [f64], beat: f64, paired: u32, mut ou
     }
     if plan.len() < 934 || plan[869] != 1.0 || !carbon_lock_valid(plan) { return 0 }
     let solo: [bool;2] = [false;2]
+    if !carbon_stems_valid(plan,mut solo) { return 0 }
     let base: [f64;8] = [0.0;8]
-    for i in 0..8u64 {
-        let k = 870+8*i
-        if !(carbon_valid(plan[k],1.0) && plan[k+1] >= 0.0 && plan[k+1] <= 1.0 &&
-             carbon_valid(plan[k+2],4.0) && plan[k+3] >= 0.0 && plan[k+3] <= 1.0 &&
-             carbon_valid(plan[k+4],1.0) && carbon_valid(plan[k+5],1.0) &&
-             carbon_valid(plan[k+6],8.0) && plan[k+7] >= 0.0 && plan[k+7] <= 1.0) { return 0 }
-        if plan[k+6] > 0.0 {
-            let sender = plan[k+6].to_u64()-1
-            if sender == i || plan[k] == 0.0 || plan[870+8*sender] != 1.0 { return 0 }
-        }
-        if plan[k+5] == 1.0 { solo[i/4] = true }
+    if arranged {
+        carbon_scene_frame(plan,beat,mut out)
+        if decision.len() > 0 { carbon_conduct_fade(plan,decision,mut out) }
     }
-    if arranged { carbon_scene_frame(plan,beat,mut out) }
     for i in 0..8u64 {
         let k = 870+8*i
         if plan[k+4] == 0.0 && (!solo[i/4] || plan[k+5] == 1.0) {

@@ -43,6 +43,11 @@ export function createCarbonDeck(wasm,reserve,refreshViews,createStyleClock,refi
         if(plan.lock?.enabled && plan.phrase.enabled && resolved.reliable)
           resolved.performance=resolved.markers;
       }
+      // Retain weak detections for scores that explicitly lower the
+      // conductor threshold. Phrase lock keeps its own existing floor.
+      if(plan?.stems)resolved.candidates=plan.phrase && arrangement
+        ? arrangement.markers({...resolved,sections:map.events},duration,plan,index)
+        : map.events;
       return Object.freeze(resolved);
     }
     function signals(grid,time,playing,rate=1){

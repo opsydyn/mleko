@@ -1,5 +1,67 @@
 # Mleko compiler and signal routing
 
+## Carbon Conductor
+
+[Conductor.mleko](Conductor.mleko) adds adaptive choices to a Counterpoint score. A single rule sets the decision interval, incoming fade, confidence threshold and bypass. Four more rules define the arrangement for each kind of section. They all live inside the same `carbon` block as the two decks' stem assignments and scenes.
+
+```mleko
+conduct(every: 2beat, fade: 0.5beat, confidence: 0.65, enabled: true)
+arrange(flow, priority: 0, vocals: auto, drums: auto, bass: auto, harmony: auto)
+arrange(buildup, priority: 0.8, vocals: auto, drums: focus, bass: rest, harmony: other)
+arrange(breakdown, priority: 0.9, vocals: auto, drums: rest, bass: rest, harmony: auto)
+arrange(drop, priority: 1, vocals: other, drums: focus, bass: focus, harmony: auto)
+```
+
+### Field types and timing
+
+| Field | Meaning and bounds |
+| --- | --- |
+| `every` | Integer from 1 to 16 beats. Decisions anchor to nonnegative multiples on the lead deck's continuous grid. |
+| `fade` | Incoming duration in beats from zero through `every`. Fractional durations are allowed. |
+| `confidence` | Number from 0 through 1. Only detections meeting the threshold can take over. |
+| `enabled` | Boolean. When false, written Counterpoint scenes resume at the current position. |
+| First argument of `arrange` | Exactly one rule for each of `flow`, `buildup`, `breakdown`, `drop`. Rule order is free. |
+| `priority` | Number from 0 through 1. Higher priority wins. Flow sets the minimum priority needed for an event to take over. |
+| `vocals`, `drums`, `bass`, `harmony` | A source selector for each role, all four required in this order. |
+
+The conductor requires a complete Counterpoint score. Both must be enabled for automatic routing. A single playing deck keeps its normal audition mix. The first decision also covers pickup audio. There is no preceding decision at beat zero, so the opening blend starts at the selected gains. Section changes wait until the next decision boundary. A brief event entirely between boundaries can be missed. Use a smaller interval for tighter response. The regular scene cycle stays available as a reference. An interval of three beats in a 16-beat cycle keeps advancing every three beats across cycle boundaries.
+
+### Source selectors
+
+| Selector | Behaviour |
+| --- | --- |
+| `auto` | Choose the most promising deck as part of a four-role combination. Rest the part if neither deck has enough signal. |
+| `focus` | Follow the deck with the winning section, or the more active deck during flow. |
+| `other` | Follow the opposite deck. |
+| `scene` | Take this role's source from the written scene at the decision beat. |
+| `both` | Use both sources at equal power. |
+| `rest` | Close the role's dry gain. Echo tails and sound leaking into other parts can remain audible. |
+| A declared deck name | Always take the matching role from that deck. `dawn` and `dusk` are the example's names. |
+
+Selectors other than `auto` are instructions, even if the chosen stem is silent. Muting or soloing a part still applies. The six selector keywords are reserved as deck names in a Conductor score. Changing the leader changes the clock, independently of which recording has focus.
+
+### How the choice is made
+
+1. The audio pipeline estimates four stereo parts per recording. [The deck analyser](src/carbon-deck.mjs) supplies section markers from the file, with any score cues mapped to their source grid. No track tags, genre or network service enter the selection.
+2. [The host](src/carbon-conductor.mjs) reads the two source positions at a decision boundary. It samples pre-routing envelopes over the upcoming interval, up to 192 readings per deck. Each deck contributes its section, confidence, four means and four peaks. This lookahead is possible because the local files have already been analysed. Pre-routing measurements let a previously silent role return.
+3. [Blood](engine/carbon_conductor.blood) filters sections by confidence and priority. Ties use confidence, then measured activity, then the lead deck. In flow, greater activity wins. The activity comparison gives drums and bass 25% extra weight. The displayed confidence describes section detection, never a probability of a good mix.
+4. The evaluator estimates the strength of each role after trim, gain, mute and solo. Drums use 65% peak and 35% mean. The other roles use 20% peak and 80% mean. If the stronger of the two estimates is below 0.008, an automatic role rests.
+5. Blood scores up to 16 A/B combinations. Each automatic part scores its strength relative to the stronger candidate. Small bonuses favour a common drum and bass source, a vocal and accompaniment from different decks, use of both recordings, focus for rhythm and agreement with the underlying scene. Ties resolve deterministically. Fixed choices remain intact.
+6. The native fade uses Counterpoint's equal-power curve and eased progress. It applies the choice before stem sidechains, metering and light intensity. Dry stem changes, including Timbre corrections, run on the same 100 Hz schedule as the musical clock. A zero fade switches at automation resolution. The original deck-wide effects and motion cues continue to follow both recordings.
+
+On a fresh start, the mixer renders the first 160 ms of stem audio for both decks before it sets the shared playback timestamp. If projection takes longer than the usual 110 ms lead allows, it reserves 70 ms after rendering for the audio graph and automation. This can increase the time between pressing Play and hearing the first sound on a busy machine. A replacement during playback still targets the outgoing graph's scheduled fade.
+
+The [clock](src/carbon-clock.mjs) retains up to 33 aligned beat positions. This covers two intervals at the maximum setting, including a follower that jumped during a phrase correction. A new seek projects any missing earlier positions from the current alignment. [The transport](src/carbon-locked.mjs) reuses the audio queue for changes to the selection rules, interval, fades or bypass. Live edits ramp over 14 ms before resuming scheduled automation. Changing the transport itself, loading a recording or switching the lead deck can restart the queue.
+
+### Host interface
+
+The 1,062-number native plan extends the earlier record at offset 1033. Five slots hold presence, enabled, interval, fade and confidence. Four rows follow in flow, buildup, breakdown and drop order. Each contains presence, priority and four selectors encoded as 0–7 for A, B, both, rest, auto, focus, other and scene. Earlier scores retain their original lengths.
+
+`mleko_carbon_conduct` accepts a plan, anchor beat and 20 numbers of evidence. It returns section, focus deck, confidence, scene index and four source IDs. `mleko_carbon_conduct_frame` accepts the original eight stem levels and a decision containing four outgoing IDs, four incoming IDs and elapsed beats. It produces the same gain, light and weight layout as Counterpoint. [The adapter](src/carbon-core.mjs) exposes `conduct(plan, beat, evidence)` and the optional fifth argument of `stemFrame`. The player exposes live decisions at `mleko.snapshot().stems.conductor`.
+
+[Edit rules](src/carbon-editor.mjs) changes only the affected source tokens. The editor works with drafts until Apply. [The live cards](src/carbon-conduct-ui.js) commit the selected section's role immediately. Bypassing Adaptive returns to the written scenes. Turning it back on restores the same authored rules.
+
+
 ## Carbon Counterpoint
 
 [Counterpoint.mleko](Counterpoint.mleko) combines parts from two local recordings. A scene assigns a source to each of four roles. All offsets and fade lengths use the musical grid of the current lead deck. In the example, the first scene combines A's voice and bass with B's percussion and accompaniment. Four beats later, the drums overlap, the bass changes hands and the accompaniment fades out.

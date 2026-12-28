@@ -314,3 +314,60 @@
   #studio #ce-scene-grid{max-height:190px;margin-block:10px 6px}
   #studio #ce-scenes .ce-row{padding-block:7px}
 }
+
+/* Conductor. Keep all four policies visible when the selected row changes. */
+#studio .ce-tabs:has([data-view=conduct]:not([hidden])){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-inline:8px}
+#studio .ce-tabs:has([data-view=conduct]:not([hidden])) button{min-height:32px}
+#studio .ce-tabs [data-view=conduct][aria-pressed=true]{border-color:#ffb2d9}
+#studio:is([data-panel=conduct],[data-panel=source]) .ce-arrange-rule.is-selected{background:#ffb2d91c;box-shadow:0 0 0 3px #ffb2d91c;border-radius:2px}
+#studio[data-panel=conduct] .ce-conduct-rule{border-bottom:1px solid #ffb2d966}
+#studio #ce-conduct .ce-lock-bar{margin:0 0 4px;padding:0;border:0}
+#studio #ce-conduct-enabled{min-width:60px;min-height:30px;border-color:#465878}
+#studio #ce-conduct-enabled[aria-pressed=true]{background:#ffb2d9;border-color:#ffb2d9;color:#101827}
+#studio #ce-conduct .ce-fields{margin:14px 0}
+#studio #ce-conduct-grid{margin-inline:-4px;container-type:inline-size}
+#studio .ce-arrange-line{display:grid;align-items:center;gap:5px;grid-template-columns:1.32fr repeat(4,minmax(0,1fr));padding:4px;border-radius:8px}
+#studio .ce-arrange-line.ce-scene-head{position:static}
+#studio .ce-arrange-line.is-selected{background:#ffb2d911}
+#studio .ce-arrange-line button{position:relative;font-size:12px;min-height:33px;padding:0 3px;color:var(--ce-dim);border-radius:6px;border-color:#34425b;overflow:hidden}
+#studio .ce-arrange-line button:after{content:"";position:absolute;bottom:0;left:0;width:var(--priority);height:2px;background:#ffb2d9}
+#studio .ce-arrange-line button[aria-pressed=true]{border-color:#ffb2d9;background:#ffb2d91a;color:#ffb2d9}
+#studio .ce-arrange-line select{cursor:pointer;font:600 13px var(--ce-ui);text-align:center;padding-inline:2px;border-color:color-mix(in srgb,var(--cell) 38%,transparent);background:color-mix(in srgb,var(--cell) 12%,#0a101d);color:var(--cell)}
+#studio .ce-arrange-line select:hover{border-color:var(--cell)}
+#studio .ce-arrange-line [data-source="3"]{background:#0a101d;border-style:dashed}
+#studio .ce-arrange-line option{background:#101827;color:var(--ce-ink)}
+#studio #ce-conduct .ce-pair{--tone:#ffb2d9;grid-template-columns:max-content minmax(0,1fr) 65px;margin-top:13px}
+#studio #ce-conduct-hint{margin:7px 0 0}
+#studio .ce-conduct-key{margin-top:13px;border-top:1px solid var(--ce-line);padding-top:12px;display:grid;gap:4px}
+#studio .ce-conduct-key b{color:#8be6c5}
+#studio .ce-conduct-key div:nth-child(2) b{color:#ffb2d9}
+#studio .ce-conduct-key div:nth-child(2) b+b{color:#ffdb93}
+#studio .ce-conduct-key div:nth-child(3) b{color:#bbceff}
+@media(min-width:836px){
+  #studio .ce-tabs [data-view=conduct]{grid-column:span 2}
+}
+@media(min-width:836px) and (max-width:1010px){
+  #studio .ce-tabs:has([data-view=conduct]:not([hidden])){grid-template-columns:repeat(3,minmax(0,1fr))}
+  #studio .ce-tabs [data-view=conduct]{grid-column:auto}
+}
+@media(max-width:405px){
+  #studio .ce-tabs:has([data-view=conduct]:not([hidden])){grid-template-columns:repeat(4,minmax(0,1fr));padding-inline:5px}
+  #studio .ce-tabs [data-view=conduct],#studio .ce-tabs:has([data-view=conduct]:not([hidden])) [data-view=source]{grid-column:span 2!important}
+}
+@media(max-width:405px),(min-width:836px) and (max-width:1010px){
+  #studio #ce-conduct .ce-fields label{font-size:12px}
+}
+@container (max-width:390px){
+  #studio .ce-arrange-line{grid-template-columns:1.48fr repeat(3,minmax(0,1fr)) minmax(0,1.11fr);gap:3px;font-size:11px}
+  #studio .ce-arrange-line button{font-size:11px;padding:0 2px}
+  #studio .ce-arrange-line select{font-size:12px;appearance:none;padding:0}
+}
+@media(max-height:820px),(max-width:420px){
+  #studio #ce-conduct{padding-block:11px}
+  #studio #ce-conduct .ce-fields{margin:9px 0}
+  #studio .ce-arrange-line{padding-block:3px}
+  #studio .ce-arrange-line :is(button,select){height:31px;min-height:31px}
+  #studio #ce-conduct .ce-pair{margin-top:9px}
+  #studio #ce-conduct .ce-help{font-size:12px}
+  #studio .ce-conduct-key{padding-top:8px;margin-top:8px;gap:2px}
+}
