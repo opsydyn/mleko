@@ -67,7 +67,7 @@ export function createBank(analysis, discovery) {
   function place(source, plan, index, value) {
     const { placementStart: begin, placementEnd: end } = plan;
     const block = source.slice(begin, end);
-    if (plan.positions[index] === null) {
+    if (plan.positions[index] === null || plan.inheritedPins?.includes(index + 1)) {
       return (
         source.slice(0, begin) +
         'place(' +
@@ -90,6 +90,10 @@ export function createBank(analysis, discovery) {
     throw Error('Could not locate the placement in this score.');
   }
   function unplace(source, plan, index) {
+    if (plan.inheritedPins?.includes(index + 1))
+      throw Error(
+        'This pin belongs to the imported score. Move it here or unpin it in the source file.'
+      );
     const { placementStart: start, placementEnd: end } = plan;
     const block = source.slice(start, end);
     const clean = block.replace(/#[^\r\n]*/g, (s) => ' '.repeat(s.length));
@@ -112,7 +116,7 @@ export function createBank(analysis, discovery) {
   }
   function configure(source, plan, weights) {
     const { discoveryStart: start, discoveryEnd: end } = plan;
-    if (!plan.discovery) {
+    if (!plan.discovery || plan.inheritedDiscovery) {
       const directive =
         'discover(' +
         plan.memory +

@@ -6,6 +6,7 @@ const read = (file) => readFileSync(file, 'utf8');
 const report = (name) => JSON.parse(read('evidence/' + name + '.json'));
 const browser = report('browser'),
   composition = report('composition'),
+  imports = report('imports'),
   renders = Object.values(report('audio').renders);
 const log = read('evidence/build.log');
 const native = log.match(/passed=(\d+) failed=0/)[1];
@@ -35,6 +36,25 @@ const threadCode = ('let stereo : ' + thread)
 
 // Extract the actual links from the shipped score so the examples stay in
 // step with changes to the instruments and their coefficients.
+assert.ok(
+  imports.moduleIdentity &&
+    imports.editorRoundTrip &&
+    imports.sessionEdits &&
+    imports.dependencyOverride &&
+    imports.downloadExact
+);
+assert.ok(!imports.network.length && !imports.errors.length);
+const entry = read('Moire.mleko').trimEnd().split(/\r?\n/);
+const uses = entry.map((line) => line.trim()).filter((line) => line.startsWith('import '));
+assert.equal(uses.length, 3);
+const esc = (line) => line.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+const prelude = uses
+  .map((line) =>
+    esc(line)
+      .replace(/\b(import|from|with)\b/g, '<b>$1</b>')
+      .replace(/"([^"]+)"/g, '<i>"$1"</i>')
+  )
+  .join('\n');
 const links = read('Moire.mleko')
   .split(/\r?\n/)
   .map((line) => line.trim())
@@ -42,13 +62,14 @@ const links = read('Moire.mleko')
 assert.equal(links.filter((line) => line.startsWith('bind ')).length, targets);
 const code = links
   .map((line) => {
-    const clean = line.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+    const clean = esc(line);
     return clean
       .replace(/\b(let|bind|Signal)\b/g, '<b>$1</b>')
       .replace(/\b(pearls|field|ring|backdrop)\b/g, '<i>$1</i>');
   })
   .join('\n');
 const moire = [
+  ['Imports', 'Moiré / Score files', '3 imports · ' + entry.length + ' lines'],
   ['Moire', 'Moiré / Stage', '64 grooves · 9 pearls'],
   ['Moire-Scatter', 'Pearl 1 / Transient', 'Prisms scatter'],
   ['Moire-Widen', 'Pearl 2 / Stereo width', 'Petals open'],
@@ -78,7 +99,7 @@ const error = Math.max(...renders.map((r) => r.maxError)).toExponential(3);
 const logo = read('assets/wordmark.svg');
 writeFileSync(
   'dist/Verification.html',
-  `<!doctype html><html lang="en"><meta charset="utf-8"><title>Mleko · Moiré · Phase 2 verification</title><meta name="viewport" content="width=device-width,initial-scale=1">
+  `<!doctype html><html lang="en"><meta charset="utf-8"><title>Mleko · Moiré · Score imports</title><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 *{box-sizing:border-box}body{background:#080b15;color:#fff0d9;font:16px/1.5 Arial,sans-serif;max-width:1450px;padding:0 4vw;margin:auto}
 header,span,strong{display:flex;align-items:center}header,span{justify-content:space-between}header{padding:24px 0;border-bottom:1px solid #fff3}svg{width:106px}
@@ -91,11 +112,15 @@ details{border-block:1px solid #fff3;padding:16px 0}summary{cursor:pointer;color
 footer{padding:10px 0 40px;border-top:1px solid #fff3}dialog{border:none;background:none;max-width:99vw;padding:0}dialog::backdrop{background:#030510ef}dialog button{cursor:zoom-out;display:block;margin:auto}dialog img{max-height:91vh;max-width:96vw;object-fit:contain}
 @media(max-width:850px){section{grid-template-columns:1fr}small{font-size:10px}svg{width:76px}}
 </style>
-<header>${logo}<small>Blood / WASM &nbsp; · &nbsp; Phase 2</small></header>
+<header>${logo}<small>Blood / WASM &nbsp; · &nbsp; Score imports</small></header>
 <h1>Moiré</h1>
-<p>One score connects Taffeta’s stereo analysis and nine pearls to Ice’s grooves and Phantom Midway’s choreography. Compare the first two pearls to see how a sharp attack and a widening stereo image change the same stage.</p>
+<p>Three scores play together. Ice draws the grooves, Taffeta finds nine passages and Phantom Midway stages the show. Moiré keeps its own Spindle sculpture and eight bindings in ${entry.length} lines.</p>
+<pre style="font-size:clamp(12px,1.1vw,16px);white-space:pre-wrap;overflow-wrap:anywhere"><code>${prelude}</code></pre>
 <em>Select a frame to enlarge it. Use the arrow keys to compare captures.</em>
-<section aria-label="Moiré performance">${gallery(moire, 0)}</section>
+<section aria-label="Moiré performance">${gallery(moire.slice(0, 4), 0)}</section>
+<section aria-label="Weave analysis">${gallery(moire.slice(4), 4)}<div style="align-self:center"><h2>One recording, two views</h2>
+<p>When the first pearl detects an attack, the grooves ripple and prisms scatter. Stereo widening at the second pearl opens the petals. Choose Weave to pin a passage. Stage reads the new position directly from Moiré.</p>
+<p>The browser test changed Ice’s echo count and reopened Moiré. The new echo count reached the same running engine. Selecting a local Taffeta with 88 threads changed the weave in both editors.</p></div></section>
 <details><summary>Inspect the signal bindings in Moire.mleko</summary><pre><code>${code}</code></pre></details>
 <h2>Thread</h2>
 <p>Eight lines add stereo deformation and nine playable pearls to Ice. Open <strong style="display:inline">examples/Thread.mleko</strong> in the player to try it.</p>
@@ -104,6 +129,7 @@ footer{padding:10px 0 40px;border-top:1px solid #fff3}dialog{border:none;backgro
 <p>Ice, Lacquer, Phantom Midway and Taffeta matched the sampled outputs of their original engines. Duet switches between Stage and Weave using a single compiled score.</p>
 <section aria-label="Original instruments and Duet">${gallery(originals, moire.length + 1)}</section>
 <footer><h2>Verification</h2>
+<p>The import checks covered nested folders, reordered files, a renamed dependency, exact source downloads and edits from both views. All ${imports.rejected.length} invalid file selections left the active performance intact.</p>
 <p>The Moiré test found ${points} pearls and verified manual triggers, playback and reduced motion. A pin moved by one sample in Weave appeared at the same time in Stage. Blood compiled ${operations} signal operations for ${targets} targets, including the membrane, actor transitions and Milk lighting.</p>
 <p>${native} Blood tests and ${node} Node tests passed. The offline browser kept the same WASM instance across all four original instruments and both Duet views. We checked successful edits, rejected drafts, local recording handoff and playback controls.</p>
 <p>A separate test evaluated 108,000 control snapshots across simulated loops without growing the WASM heap. The Web Audio comparison covered ${frames} stereo frames. The largest absolute sample error across loops, one-shot playback, track playback and monitor changes was ${error}.</p>

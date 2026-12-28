@@ -101,6 +101,15 @@ function describe() {
   showImages();
   if (editor.value !== scoreText || activeImages !== draftImages)
     report('Draft · Apply to run this score');
+  else if (patch.imports?.length)
+    report(
+      patch.imports.length +
+        ' imports · ' +
+        patch.rows +
+        ' grooves' +
+        (patch.routes ? ' · ' + patch.routes.targets.length + ' bindings' : '') +
+        ' · Blood / WASM'
+    );
   else if (patch.milkRuntime)
     report(
       samplerWarnings(patch.milkRuntime) ||
@@ -133,10 +142,13 @@ function applyScore() {
   const next = window.parent.mleko.apply(editor.value, { images: draftImages });
   if (!next.ok) {
     showScoreEditor();
-    report('Line ' + next.line + ', column ' + next.column + ' · ' + next.message, true);
-    editor.focus();
-    editor.setSelectionRange(next.offset, min(next.offset + 1, editor.value.length));
-    editor.scrollTop = max(0, (next.line - 4) * parseFloat(getComputedStyle(editor).lineHeight));
+    scoreLocation(next.rootOffset ?? next.offset);
+    report(
+      next.rootOffset != null
+        ? next.message
+        : 'Line ' + next.line + ', column ' + next.column + ' · ' + next.message,
+      true
+    );
   }
 }
 
@@ -211,6 +223,9 @@ function downloadScore(filename, data) {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 by('save').onclick = () => {
+  if (editor.value === scoreText && patch.imports?.length) {
+    return downloadScore(window.parent.mleko.filename.split('/').pop(), editor.value);
+  }
   let name = editor.value === scoreText ? patch.title : 'Draft';
   try {
     const { preset } = milkCore.readScore(editor.value);

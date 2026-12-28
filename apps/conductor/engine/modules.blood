@@ -1,0 +1,128 @@
+namespace mleko
+
+// An import selects one capability from a complete, independently valid score.
+// The host resolves quoted paths. Blood validates roles and typed overrides,
+// and gives the linker exact ranges rather than letting it search declarations.
+@derive(Copy)
+struct Import {
+    role: u32
+    start: u64
+    path: u64
+    end: u64
+    key: u64 = 0
+    value: u64 = 0
+    stop: u64 = 0
+}
+
+fn read_imports(source: [u8]) -> Vec<Import> fails { Problem } {
+    let code = std.text.from_utf8_slice(source) catch {
+        std.Malformed { at } => { fail Problem { at, message: "Invalid UTF-8" } }
+    }
+    let p = Parser { code }
+    let imports: Vec<Import> = []
+    p.next()?
+    p.expect("score")?
+    if !p.word().starts_with("\"") { fail Problem { at: p.at, message: "Give the score a quoted title" } }
+    p.next()?
+    p.expect("{")?
+    while p.word() == "import" {
+        let start = p.at
+        p.next()?
+        let role = if p.take("stage")? { 1u32 }
+            else if p.take("weave")? { 2u32 }
+            else if p.take("scene")? { 3u32 }
+            else { fail Problem { at: p.at, message: "Choose an import role of stage, weave or scene" } }
+        for item in imports {
+            if item.role == role { fail Problem { at: start, message: "Duplicate import role" } }
+        }
+        p.expect("from")?
+        if !p.word().starts_with("\"") || !p.word().ends_with(".mleko\"") {
+            fail Problem { at: p.at, message: "Expected a quoted relative .mleko filename" }
+        }
+        let edge = Import { role, start, path: p.at+1, end: p.end-1, stop: p.end }
+        p.next()?
+        if p.take("with")? {
+            p.expect("(")?
+            edge.key = p.at
+            if role == 3 {
+                if !p.take("buildup")? && !p.take("breakdown")? && !p.take("drop")? {
+                    fail Problem { at: p.at, message: "Override the first morph in buildup, breakdown or drop" }
+                }
+                p.expect(":")?
+                edge.value = p.at
+                let _ = p.identifier()?
+            } else {
+                if role == 1 { p.argument("lines")? } else { p.argument("threads")? }
+                edge.value = p.at
+                let _ = p.number(24.0, 144.0, true)?
+            }
+            edge.stop = p.end
+            p.expect(")")?
+        }
+        imports.push(edge)
+    }
+    imports
+}
+
+// Up to three rows. All offsets are UTF-8 bytes in the original file.
+// Each row holds role, import start, path bounds, option key and value,
+// and the end of the directive. A failed parse leaves the rows untouched.
+@export("mleko_imports")
+pub fn import_table(source: [u8], mut rows: [u32], mut text: [u8]) -> u32 {
+    if source.len() > 16384 || rows.len() < 22 || text.len() < 81 {
+        copy_text("Invalid import buffers", mut text)
+        return 1
+    }
+    let edges = read_imports(source) catch {
+        Problem { at, message } => {
+            copy_text(message, mut text)
+            return at.to_u32()+1
+        }
+    }
+    rows[0] = edges.len().to_u32()
+    for i in 0..edges.len() {
+        let e = edges[i]
+        let k = 1+7*i
+        rows[k] = e.role
+        rows[k+1] = e.start.to_u32()
+        rows[k+2] = e.path.to_u32()
+        rows[k+3] = e.end.to_u32()
+        rows[k+4] = e.key.to_u32()
+        rows[k+5] = e.value.to_u32()
+        rows[k+6] = e.stop.to_u32()
+    }
+    0
+}
+
+// Partition by type, not spelling. Handlers are classified using the bank
+// selected by overload resolution. A parent supplies its own signal wiring.
+@derive(Copy)
+struct Part { at: u64, group: u32 }
+
+fn declaration_group(kind: Kind) -> u32 {
+    match kind {
+        .Track => 4
+        .Surface => 5
+        .StereoField => 6
+        .Fabric => 7
+        .PassageBank => 8
+        .Entity => 3
+        .Composite => 3
+        .Signal => 0
+        _ => 1
+    }
+}
+
+test "import syntax records typed overrides and ignores commented directives" {
+    let edges = read_imports(b"score \"x\" { # import scene from junk\n import stage from \"./First.mleko\" with (lines: 72) import weave from \"lib/W.mleko\" }")?
+    assert edges.len() == 2
+    assert edges[0].role == 1 && edges[0].value != 0
+    assert edges[1].role == 2 && edges[1].value == 0
+}
+
+test "invalid import options and duplicate roles are rejected" {
+    let low = try read_imports(b"score \"x\" { import stage from \"a.mleko\" with (lines: 0) }")
+    let repeat = try read_imports(b"score \"x\" { import scene from \"a.mleko\" import scene from \"b.mleko\" }")
+    let role = try read_imports(b"score \"x\" { import weave from \"a.mleko\" with (lines: 52) }")
+    assert low.is_err() && repeat.is_err() && role.is_err()
+}

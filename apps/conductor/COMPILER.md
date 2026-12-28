@@ -1,6 +1,57 @@
 # Mleko compiler and signal routing
 
-## Use the same entry point as the player
+## Score imports
+
+A complete score may select one **stage**, one **weave** and one **scene**, in any order. Write the import declarations directly after the opening brace, before other statements. The filenames use relative POSIX paths and the `.mleko` extension. Existing scores need no export declarations. They must compile independently, including the parts the parent does not select.
+
+```mleko
+score "Two views" {
+  import stage from "./Ice.mleko"
+  import weave from "./Taffeta.mleko" with (threads: 104)
+
+  bind ring.bend <- field.sideEnergy * 2
+  bind ring.ripple <- pearls.pulse
+}
+```
+
+| Role | Contribution | Optional override |
+| --- | --- | --- |
+| `stage` | Track, stem, note and hit streams, surface, pitch bank, listener, performance handlers, dance and show | `with (lines: 64)` sets 24–144 whole grooves |
+| `weave` | Stereo field, fabric, fabric bindings, passage bank, discovery, pins and monitor actions | `with (threads: 104)` sets 24–144 whole threads |
+| `scene` | Milk preset, entity templates, actors, composites, swarm or choreography and conductor | `with (buildup: spindle)` redirects the first morph in the named section. The section must be buildup, breakdown or drop and contain a morph. Its target must be an available Entity or solo. |
+
+The stage owns the shared Track. Without an explicit stage, a scene supplies its own stage. A standalone weave uses its own Track. The linker connects track and surface inputs by type even when their local names differ. Other selected bindings keep their declared names in one scope. Duplicate names are errors. There is one shared performance plan. The entry authors its own Signal declarations, envelope and Stage or Milk bindings. An imported score's signal wiring stays local to that score.
+
+The entry can supply `discover` and contiguous `place` directives directly after the imports, before its other declarations. Changing a profile or moving a pin in Weave writes these local overrides. A local pin shadows an inherited pin on the same key. Removing the local pin restores the inherited one. To remove an inherited pin permanently, edit its source file. Each discovery profile replaces the three weights together.
+
+### Load from disk or memory
+
+Run `node tools/check.mjs Moire.mleko` from the kit. The CLI reads only reachable local files, resolving each path against its own importer. A missing dependency fails even if the player contains a bundled score with the same name. The entry directory is the project root. Nested references may use `..` within that root. URLs, absolute imports and paths that escape it are rejected. The loader also checks resolved filesystem paths. Each project permits 32 files including the entry, up to 512 KiB per UTF-8 source and 2 MiB in total. The assembled score must also fit one score, with 16 KiB available after removing Milk data. Import directives use the Blood token limit of 80 UTF-8 bytes including quotes per quoted path.
+
+```js
+import { readFileSync as read } from 'node:fs';
+import { makeEngine } from './src/engine.mjs';
+import { loadProject } from './tools/project.mjs';
+
+const engine = await makeEngine(read('dist/mleko.wasm'), JSON.parse(read('assets/track.json')));
+const project = loadProject(engine, 'Moire.mleko');
+const plan = engine.compile(project.source, project);
+if (!plan.ok) throw Error(plan.message);
+console.log(plan.imports, plan.rows, plan.weave.threads, plan.routes.targets);
+```
+
+For an in-memory project pass `{ filename, files }` as the second argument to `engine.check` or `engine.compile`, or as defaults to `makeEngine` in the third argument. The map or object `files` holds normalized project-relative filenames and UTF-8 text decoded to strings. `engine.imports(source, filename)` lists direct imports for loaders. A successful plan exposes an immutable list of the project's import edges. `engine.link(source, settings)` checks the project and returns assembled source for inspection without installing it. Recompile the entry with fresh files to pick up changes.
+
+### Compiler boundary
+
+1. [Blood's import parser](engine/modules.blood) reads the import prelude, validates roles and options, and returns quoted path spans through `mleko_imports`. [The host](src/modules.mjs) resolves a bounded local dependency graph, reports cycles and checks each dependency once in a transaction.
+2. [Blood's score parser](engine/score.blood) assigns each top-level statement to a role as it checks declarations and handlers. The two pluck overloads belong to different banks. `mleko_inspect` returns the typed statement index alongside the ordinary plan. The host maps byte offsets through entity and Milk lowering back to the original files.
+3. The host assembles selected spans, reconnects the shared track and surface, applies explicit overrides and keeps physical source ranges. A final `mleko_compile` checks the combined scope and resolves the signal program and actor targets. Only the accepted entry replaces the live plan. There is no file I/O or dependency resolution in the render loop.
+4. Diagnostics in imported files include `file`, one-based `line` and `column`, and the UTF-16 `offset` in that file. `rootOffset` identifies the entry's import to highlight. Editors keep the small source file for saving. The imported Milk program retains its original bytes. Typed register inputs are applied both before and after the frame equations, so the active shader and shape batches see the routed value.
+
+`mleko_imports` takes three pointer/count pairs for UTF-8 header bytes, 22 u32 values and diagnostic bytes. The table starts with the edge count. Each seven-word row gives role (1 stage, 2 weave, 3 scene), directive start, path start, path end, option key start, option value start and directive end. `mleko_inspect` extends the six arguments of `mleko_compile` with a u32 table pointer and count. The table starts with a row count followed by pairs of byte offset and group tag, ending at the score's closing brace. Both exports return zero on success or a one-based error position. The player supplies 512 diagnostic bytes and room for 512 statement rows. The final plan keeps the original ABI v3 or v4.
+
+## Compile a self-contained score
 
 ```js
 import { readFileSync as read } from 'node:fs';
@@ -15,14 +66,14 @@ if (candidate.ok) {
 }
 ```
 
-The example prints `hybrid 52 92`. Each check or compile calls the same WASM export. Checking validates the host programs as well as native types, without installing a runtime. Compiling commits after all stages succeed. A failure returns `{ok:false, message, offset, line, column}`. The offset is a zero-based UTF-16 index into the submitted editor string. Lines and Unicode code-point columns are one-based.
+The example prints `hybrid 52 92`. Each self-contained score goes through the same WASM export. Checking validates the host programs as well as native types, without installing a runtime. Compiling commits after all stages succeed. A failure returns `{ok:false, message, offset, line, column}`. The offset is a zero-based UTF-16 index into the submitted editor string. Lines and Unicode code-point columns are one-based.
 
 The single engine instance owns its live plan, the native kernels and independent allocation regions. The host refreshes borrowed views after memory growth. Treat native output views as temporary. Copy values for longer storage. A Weave-only commit clears the active stage slots. Stage plucks then return an empty list and stage rendering requires another Stage-capable score.
 
 ## Language boundaries
 
 1. [Milk core](src/milk/core.mjs) handles the typed Milk catalogue, lossless archives, property values and program text. [Entity lowering](src/entity/score.mjs) resolves template bodies, parameter expressions, geometry, section cues, solo expansion and conduct expressions. The resulting program preserves source order, names and mapping to the original document. Internal `@preset`, `@template`, `@actor`, `@timeline` and `@conduct` records carry references through lowering. User-authored source cannot inject these records.
-2. [Blood](engine/score.blood) parses the lowered program once. One [Kind enum](engine/types.blood) distinguishes the concrete generic instantiations and lexical bindings. A name enters scope after its initializer. Handler-local aliases, clips and return streams leave scope on block exit. A Track can be shared. There can be one of each bank type. Units distinguish beats, time in seconds or milliseconds, and whole sample positions.
+2. [Blood](engine/score.blood) parses each lowered unit in its own lexical scope. One [Kind enum](engine/types.blood) distinguishes the concrete generic instantiations and lexical bindings. A name enters scope after its initializer. Handler-local aliases, clips and return streams leave scope on block exit. A Track can be shared. There can be one of each bank type. Units distinguish beats, time in seconds or milliseconds, and whole sample positions.
 3. [The compiler export](engine/lib.blood) writes a complete versioned record. Both sets of requirements must be satisfied when a program requests both capabilities. The host links scene data and validates any Milk shaders and equation programs. The Blood VMs execute equations and shader operations on the native path. Existing WebGL and SIMD rendering paths remain available.
 4. [The player](src/unified.js) applies the record to the selected view and suspends the other view. The isolated frames share a compiler and main WASM memory through their parent. A view change inside Duet reuses the plan. Audio decoding, file access, Web Audio scheduling and presentation stay in the browser.
 

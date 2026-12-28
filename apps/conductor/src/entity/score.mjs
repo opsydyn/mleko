@@ -787,11 +787,11 @@ export function readEntityScore(source, milk = null, catalogue = [], presetAt) {
       cursor = entry.end;
     }
     code += source.slice(cursor);
-    function address(offset) {
+    function address(offset, statement = false) {
       let delta = 0;
       for (const e of edits) {
         if (offset < e.out) break;
-        if (offset < e.out + e.str.length) return e.origin;
+        if (offset < e.out + e.str.length) return statement ? e.start : e.origin;
         delta = e.end - e.out - e.str.length;
       }
       return offset + delta;

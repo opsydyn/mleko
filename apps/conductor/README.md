@@ -1,6 +1,28 @@
-# Mleko · Moiré and linked instruments
+# Mleko · Moiré and score imports
 
 Open [dist/Mleko.html](dist/Mleko.html) in a current desktop browser. The single HTML includes the Blood engine, the original project recording, the instruments and the score editors. Everything runs locally. No server, npm install or checkout of the main app is needed.
+
+## Compose three instruments
+
+[Moire.mleko](Moire.mleko) is the entry score. It has 42 lines and three imports. Each file also plays independently.
+
+```mleko
+import stage from "./Ice.mleko" with (lines: 64)
+import weave from "./Taffeta.mleko"
+import scene from "./Midway.mleko" with (buildup: spindle)
+```
+
+[Ice](Ice.mleko) supplies the grooves, note memories and echo. [Taffeta](Taffeta.mleko) supplies stereo measurements, nine passages and their monitor controls. [Phantom Midway](Midway.mleko) supplies the original Milk preset, lighting, actors and cues. Moiré changes the surface to 64 grooves and redirects the buildup morph to its local Spindle. The entry retains the release and the eight signal bindings.
+
+**Hear an edit propagate.** Select Ice, choose **Edit score**, change `repeats: 5` to `repeats: 3` and apply. Return to Moiré and choose **Dots**. The pitch echoes now follow your edit. Choose **3 imports** to inspect the exact files used, including the entry. **Save file** downloads the selected source. The inspector is read-only. Edit an original in its own tab or use a text editor.
+
+**Open a local project.** Choose **Open score** in the top bar and select `Moire.mleko`, `Ice.mleko`, `Taffeta.mleko` and `Midway.mleko` together in any order. For subfolders, use the adjacent folder icon in browsers with directory selection. Choose a folder with just one connected project. The full development kit contains other independent examples. Select the four files directly if working from the kit.
+
+The HTML embeds one copy of each bundled score. Files you select take precedence over matching bundled paths. For reproducible work, include all dependencies. The browser reads the selected files when opened. Reopen them after changing files on disk. Accepted example edits last until you close the page. A failed import keeps the previous performance running. Save the entry and any modified dependencies under their original relative paths.
+
+This version inherits Ice's own five repeats, 0.74 decay and reverse panning. Moiré previously copied Midway's four repeats, 0.54 decay and alternating pan. Each instrument's own file is unchanged. The typed sparkle control takes precedence during Moiré playback, leaving the underlying Milk program intact.
+
+[Read the import contract](COMPILER.md#score-imports) · [Inspect the browser checks](evidence/imports.json)
 
 ## Play Moiré
 
@@ -32,12 +54,12 @@ The player starts with the same Night Current excerpt for all four instruments. 
 
 The stage can include rapid motion and flashing light. Use **Reduce motion** before starting playback if needed.
 
-## How phase 2 works
+## How the performance works
 
 * Blood compiles typed [signal expressions](engine/signals.blood) alongside the existing declarations. The [signal VM](engine/modulation.blood) evaluates the stereo inputs and nine pearl envelopes. The [Stage](src/signals.js) uses the same snapshot for Ice, the actor poses and Milk.
 * Moiré links eight destinations with 58 operations. The routing lives in the score and can change while the player is running. The original scores keep their version 3 records. Linked scores use version 4.
 * One [Blood parser](engine/score.blood) and [type checker](engine/types.blood) handle the declarations, scopes, events and units. [Duet](Duet.mleko) is a working example of the two memory types side by side.
-* The freestanding [WASM module](dist/mleko.wasm) exports a single `mleko_compile`. An accepted score returns one record identifying Stage, Weave or both. The title and filename have no role in compilation or choosing the renderer.
+* The freestanding [WASM module](dist/mleko.wasm) exports `mleko_imports`, `mleko_inspect` and `mleko_compile` for project compilation. An accepted score returns one record identifying Stage, Weave or both. The filename resolves relative paths. The selected capabilities determine which views are available.
 * The [shared host](src/engine.mjs) maps source locations and builds the runtime. Draft previews and rejected edits preserve the running plan. The two performance views use the same main WASM instance. Render workers can use separate heaps with the same compiled module.
 * The existing JavaScript front ends for Milk archives, equations, shaders, entity bodies and choreography remain in use. They lower those constructs for Blood and the browser renderer. The [compiler notes](COMPILER.md) detail the boundary. The original standalone projects and main app are independent of this kit.
 
@@ -50,6 +72,8 @@ node tools/check.mjs Moire.mleko examples/Thread.mleko Ice.mleko Lacquer.mleko M
 ./test.sh
 node tools/pack.mjs
 ```
+
+The packer follows imports from the bundled example scores and includes each referenced file once. You can move an imported file into a subfolder and update the relative import without editing the packer.
 
 To change Blood code, install [Blood 0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19), Clang and wasm-ld on PATH. The verification build used Blood revision 5e13f0cd and LLVM 19. Run `./build.sh` from the kit. Blood generates a local store in `engine/.blood`.
 

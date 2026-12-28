@@ -242,7 +242,7 @@ export async function playTaffeta({
   }
   function commitEdits(updated) {
     // Validate and prepare before committing. Keep the whole hybrid score intact.
-    const next = requireWeave(engine.check(updated));
+    const next = requireWeave(host.check(updated));
     const items = bank.prepare(song, next, song.items);
     const compiled = host.revision(updated);
     plan = requireWeave(compiled);
@@ -338,7 +338,12 @@ export async function playTaffeta({
     $('profiles').querySelector('[aria-pressed=true]')?.focus({ preventScroll: true });
   };
   $('report').onclick = () => download(bank.csv(song), 'text/csv', song.name + ' - Pearls.csv');
-  $('storeScore').onclick = () => download(source, 'text/plain', plan.title + '.mleko');
+  $('storeScore').onclick = () =>
+    download(
+      source,
+      'text/plain',
+      host.imports.length ? host.filename.split('/').pop() : plan.title + '.mleko'
+    );
   $('finder').onkeydown = (e) => {
     if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
     if (/^[1-9]$/.test(e.key)) {
@@ -480,15 +485,18 @@ export async function playTaffeta({
   }
   function validate(select = false, commit = false) {
     const code = $('code');
-    const result = commit ? host.apply(code.value) : engine.check(code.value);
+    const result = commit ? host.apply(code.value) : host.check(code.value);
     if (!result.ok) {
       diagnostic(
-        'Line ' + result.line + ', column ' + result.column + ' · ' + result.message,
+        result.rootOffset != null
+          ? result.message
+          : 'Line ' + result.line + ', column ' + result.column + ' · ' + result.message,
         true
       );
       if (select) {
         code.focus();
-        code.setSelectionRange(result.offset, result.offset + 1);
+        const at = result.rootOffset ?? result.offset;
+        code.setSelectionRange(at, at + 1);
       }
     } else if (result.weave) {
       const next = result.weave;
@@ -825,7 +833,12 @@ export async function playTaffeta({
   };
   $('save').onclick = () => {
     const next = validate(true);
-    if (next.ok) download($('code').value, 'text/plain', next.title + '.mleko');
+    if (next.ok)
+      download(
+        $('code').value,
+        'text/plain',
+        next.imports?.length ? host.filename.split('/').pop() : next.title + '.mleko'
+      );
   };
   $('code').onkeydown = (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {

@@ -29,6 +29,8 @@ import { createMilkCore, milkCore } from '../src/milk/core.mjs';
 import { createMilkRuntime } from '../src/milk/runtime.mjs';
 import { createMilkEquations } from '../src/milk/equations.mjs';
 import { createMilkShaders } from '../src/milk/shaders.mjs';
+import { createScoreLinker } from '../src/modules.mjs';
+import { loadProject } from './project.mjs';
 import { makeEngine } from '../src/engine.mjs';
 process.chdir(fileURLToPath(new URL('../', import.meta.url)));
 const text = (path) => readFileSync(path, 'utf8');
@@ -36,7 +38,9 @@ const encoded = (path) => readFileSync(path).toString('base64');
 const track = JSON.parse(text('assets/track.json'));
 const wasm = readFileSync('dist/mleko.wasm');
 const engine = await makeEngine(wasm, track);
-const scores = {};
+// These are the example entry points. Follow their imports through the
+// same loader as the CLI. Keep the unexpanded text once per relative path.
+const scores = Object.create(null);
 for (const name of [
   'Lacquer',
   'Ice',
@@ -53,10 +57,16 @@ for (const name of [
   'Duet',
   'Moire',
 ]) {
-  const score = text(name + '.mleko');
-  const result = engine.compile(score);
+  const project = loadProject(engine, name + '.mleko');
+  const result = engine.compile(project.source, project);
   if (!result.ok) throw Error(name + ' line ' + result.line + ' · ' + result.message);
-  scores[name] = score;
+  scores[name] = project.source;
+  for (const [path, code] of Object.entries(project.files)) {
+    const key = path.slice(0, -'.mleko'.length);
+    if (Object.hasOwn(scores, key) && scores[key] !== code)
+      throw Error('Conflicting versions of ' + path + ' while packing');
+    scores[key] = code;
+  }
 }
 const inline = (object) => JSON.stringify(object).replaceAll('<', '\\u003c');
 const replacements = {
@@ -93,6 +103,7 @@ const replacements = {
     createMilkNoise,
     createMilkShaders,
     createMilkRuntime,
+    createScoreLinker,
     makeEngine,
   ].join('\n'),
   ENGINE:

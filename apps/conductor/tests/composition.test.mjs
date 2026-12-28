@@ -6,7 +6,14 @@ import { milkCore } from '../src/milk/core.mjs';
 import { readEntityScore } from '../src/entity/score.mjs';
 
 const read = (file) => readFileSync(new URL('../' + file, import.meta.url));
-const build = () => makeEngine(read('dist/mleko.wasm'), JSON.parse(read('assets/track.json')));
+const files = Object.fromEntries(
+  ['Ice', 'Taffeta', 'Midway'].map((n) => [n + '.mleko', read(n + '.mleko').toString()])
+);
+const build = () =>
+  makeEngine(read('dist/mleko.wasm'), JSON.parse(read('assets/track.json')), {
+    filename: 'Moire.mleko',
+    files,
+  });
 const [ice, moire, duet] = ['Ice', 'Moire', 'Duet'].map((n) => read(n + '.mleko').toString());
 const add = (code) => ice.replace('on kick as k', code + '\n  on kick as k');
 const stereo = 'let stereo : StereoField = analyse(song)\n';
@@ -123,8 +130,9 @@ test('bank-only sensors support deterministic releases, indexed pulses and manua
 
 test('cue bindings follow actor identity and resolve regardless of score and variable names', async () => {
   const e = await build();
-  const code = moire
-    .replaceAll('Moiré', 'New')
+  const code = e
+    .link(moire)
+    .source.replaceAll('Moiré', 'New')
     .replaceAll('pearls', 'seeds')
     .replaceAll('shards', 'dust')
     .replaceAll('bloom', 'petals')
@@ -135,7 +143,7 @@ test('cue bindings follow actor identity and resolve regardless of score and var
   assert.equal(plan.weave.memory, 'seeds');
   near(e.modulate(2, field, attack).scatter, 0.85);
   const duplicate = code
-    .replace('  let petals', '  let copy : Entity = Corona(ink: rose)\n  let petals')
+    .replace('let petals', 'let copy : Entity = Corona(ink: rose)\n  let petals')
     .replace('ring.morph(petals)', 'ring.morph(copy)');
   assert.match(e.compile(duplicate).message, /morph target in choreograph/);
 });
@@ -168,7 +176,12 @@ test('preview, failed hot edits, heap growth and unlinked scores cannot corrupt 
     const bad = e.compile(source);
     assert.equal(bad.ok, false, to);
     assert.match(bad.message, reason);
-    assert.equal(bad.line, source.slice(0, bad.offset).split('\n').length);
+    const origin = bad.file === 'Midway.mleko' ? files[bad.file] : source;
+    if (to === 'backdrop.q25') {
+      assert.equal(bad.file, 'Midway.mleko');
+      assert.equal(bad.rootOffset, source.indexOf('import scene'));
+    } else assert.equal(bad.file, 'Moire.mleko');
+    assert.equal(bad.line, origin.slice(0, bad.offset).split('\n').length);
     assert.equal(e.current, plan);
     assert.deepEqual(sample(), prev);
   }
@@ -205,8 +218,9 @@ test('unroutable and oversized programs fail in Blood before installation', asyn
 });
 
 test('raw ABI v4 writes a bounded program and refuses malformed data without partial outputs', async () => {
-  const { wasm: w } = await build();
-  const doc = milkCore.readScore(moire);
+  const engine = await build();
+  const { wasm: w } = engine;
+  const doc = milkCore.readScore(engine.link(moire).source);
   const code = readEntityScore(doc.code, doc.preset, milkCore.catalogue, doc.start).code;
   const bytes = new TextEncoder().encode(code);
   const alloc = (n) => w.blood_alloc(n, 16);

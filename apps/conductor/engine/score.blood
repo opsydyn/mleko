@@ -4,6 +4,7 @@ namespace mleko
 // The browser receives a fixed-size plan only after the whole score type-checks.
 struct Patch {
     title: str
+    parts: Vec<Part> = []
     routes: Routing = Routing {}
     stage: bool = false
     fabric: bool = false
@@ -372,15 +373,22 @@ fn parse(source: [u8]) -> Patch fails { Problem } {
     for i in 0..9 { patch.weave.positions.push(-1.0) }
     p.next()?
     p.expect("{")?
-    while !p.take("}")? {
+    while p.word() != "}" {
         let start = p.at
+        let group = 1u32
         if p.take("@")? {
+            group = if p.word() == "preset" { 13u32 }
+                else if p.word() == "timeline" { 12u32 }
+                else if p.word() == "conduct" { 14u32 }
+                else { 3u32 }
             p.extension(mut patch)?
         } else if p.take("bind")? {
             let receiver = p.lookup()?
+            group = if receiver == .Fabric { 2u32 } else { 0u32 }
             if receiver == .Surface || receiver == .MilkPreset { p.route(mut patch.routes)? }
             else { p.motion(mut patch.weave)? }
         } else if p.take("envelope")? {
+            group = 0
             if patch.routes.release > 0.0 { fail Problem { at: start, message: "Duplicate envelope" } }
             p.expect("(")?
             p.ref_name(.PassageBank)?
@@ -389,12 +397,17 @@ fn parse(source: [u8]) -> Patch fails { Problem } {
             patch.routes.release = p.duration(50.0, 5000.0)? / 1000.0
             p.expect(")")?
         } else if p.word() == "discover" {
+            group = 9
             p.discovery(mut patch.weave)?
         } else if p.word() == "place" {
+            group = 10
             patch.weave.insertion(start)
             p.placements(mut patch.weave)?
         } else if p.take("on")? {
+            let mode = patch.weave.mode
+            let hold = patch.weave.hold
             p.handler(mut patch, start)?
+            if mode != patch.weave.mode || hold != patch.weave.hold { group = 11 }
         } else if p.take("listen")? {
             if patch.listens { fail Problem { at: p.at, message: "Duplicate listen" } }
             p.expect("(")?
@@ -409,6 +422,7 @@ fn parse(source: [u8]) -> Patch fails { Problem } {
             patch.listens = true
             patch.stage = true
         } else if p.take("swarm")? {
+            group = 15
             p.swarm(mut patch)?
         } else if p.take("dance")? {
             if patch.danced { fail Problem { at: p.at, message: "Duplicate dance" } }
@@ -445,10 +459,14 @@ fn parse(source: [u8]) -> Patch fails { Problem } {
             patch.shown = true
         } else if p.word() == "source" || p.word() == "let" {
             p.declaration(mut patch)?
+            group = declaration_group(p.names[p.names.len()-1].kind)
         } else {
             fail Problem { at: p.at, message: "Expected source, let, listen, bind, discover, place, on, dance, swarm, show or closing brace" }
         }
+        patch.parts.push(Part { at: start, group })
     }
+    patch.parts.push(Part { at: p.at, group: 16 })
+    p.expect("}")?
     if p.at != p.code.len() { fail Problem { at: p.at, message: "Unexpected text after score" } }
     patch.routes.resolve(patch.forms, p.at)?
     // A linked Stage can use a field or a passage bank as a sensor without

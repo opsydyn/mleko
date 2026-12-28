@@ -34,10 +34,13 @@ with sync_playwright() as pw, pw.chromium.launch(
         p.screenshot(path=evidence / (name + '.png'))
     def seek(k):
         t = 0 if k == 0 else points[k-1]['time'] + 0.13
+        # The previous frame may already show this key after switching views.
+        # Require a fresh render before reading the release envelope.
         s('#seek').evaluate("""(e,n) => {
+            parent.previousFrame = parent.mleko.modulation;
             e.value=n; e.dispatchEvent(new Event('input',{bubbles:true}));
         }""", round(t*1000/seconds))
-        p.wait_for_function("k=>mleko.modulation?.key===k", arg=k)
+        p.wait_for_function("k=>mleko.modulation!==previousFrame && mleko.modulation?.key===k", arg=k)
         frame = p.evaluate("mleko.modulation")
         assert s('#membrane').evaluate("""e => {
             const d=e.getContext('2d').getImageData(0,0,e.width,e.height).data;
@@ -119,7 +122,8 @@ with sync_playwright() as pw, pw.chromium.launch(
     points = p.evaluate('mleko.points')
     pin = points[position]
     assert pin['kind']=='manual' and pin['time']==1/48000, pin
-    assert seek(1)['scatter'] > .75
+    pinnedFrame = seek(1)
+    assert pinnedFrame['scatter'] > .75, (pinnedFrame,points)
     # Change just one binding, with the same recording and pin.
     changed = p.evaluate("""() => {
         const code = mleko.source.replace('strike * 0.85','strike * 0.23');
@@ -128,7 +132,8 @@ with sync_playwright() as pw, pw.chromium.launch(
     assert changed
     p.wait_for_function(loaded)
     softer = seek(1)
-    assert .20<softer['scatter']<.23
+    assert .20<softer['scatter']<.23, softer
+    assert abs(softer['scatter'] / pinnedFrame['scatter'] - .23 / .85) < 1e-8
     expect(s('#milkGPU')).to_have_attribute('data-flight', str(softer['scatter']))
     # A linked score can use the analysis without a Fabric or conductor.
     p.locator('#file').set_input_files(root/'examples/Thread.mleko')
@@ -146,5 +151,5 @@ with sync_playwright() as pw, pw.chromium.launch(
     assert p.evaluate("mleko.engine.wasm===original")
     assert not errors and not requests, (errors, requests)
     print(json.dumps(dict(browser=browser.version, points=len(points), operations=routes['operations'],
-        targets=len(routes['targets']), manual=True, pin=pin, thread=True, playback=True, reducedMotion=True, editedScatter=softer['scatter'], muted=True, network=requests, errors=errors,
+        targets=len(routes['targets']), manual=True, pin=pin, thread=True, playback=True, reducedMotion=True, pinnedScatter=pinnedFrame['scatter'], editedScatter=softer['scatter'], muted=True, network=requests, errors=errors,
         start=first, transient=attack, widen=wide, narrow=narrow, beat=beat), indent=2))

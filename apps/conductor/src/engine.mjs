@@ -1,10 +1,11 @@
 // Fixed Wasm workspace. Views are refreshed if the compiler grows memory.
 // The visual front end adds typed geometry. Blood owns the audio and clock.
+import { createScoreLinker } from './modules.mjs';
 import { readEntityScore } from './entity/score.mjs';
 import { detectStructure, arrangeSections } from './choreography/structure.mjs';
 import { milkCore } from './milk/core.mjs';
 import { createMilkRuntime } from './milk/runtime.mjs';
-export async function makeEngine(binary, data) {
+export async function makeEngine(binary, data, defaults = {}) {
   const { instance, module } = await WebAssembly.instantiate(binary, {});
   const wasm = instance.exports;
   wasm.__wasm_call_ctors?.();
@@ -26,6 +27,7 @@ export async function makeEngine(binary, data) {
   const input = reserve(Uint8Array, maxBytes);
   const output = reserve(Uint8Array, 512);
   // Compile into a transaction buffer, never the active render slots.
+  const partIndex = reserve(Uint32Array, 1025);
   const wire = reserve(Float64Array, 720);
   const routes = reserve(Float64Array, 624);
   const audioSignals = reserve(Float64Array, 24);
@@ -119,7 +121,11 @@ export async function makeEngine(binary, data) {
       discoveryEnd: offset(values[28]),
     };
   }
-  function compile(source, { archiveOnly = false, images, preview = false } = {}) {
+  const modules = createScoreLinker(wasm, reserve, refreshViews, compileUnit);
+  function compile(source, options = {}) {
+    return modules.compile(source, { ...defaults, ...options });
+  }
+  function compileUnit(source, { archiveOnly, images, preview, inspect, project } = {}) {
     const skip = typeof source === 'string' && source.startsWith('\ufeff') ? 1 : 0;
     const diagnostic = (message, at = 0) => {
       const offset = skip + at;
@@ -153,13 +159,14 @@ export async function makeEngine(binary, data) {
       doc.address(visual.address(decoder.decode(bytes.subarray(0, at)).length));
     refreshViews();
     input.view.set(bytes);
-    const error = wasm.mleko_compile(
+    const error = (inspect ? wasm.mleko_inspect : wasm.mleko_compile)(
       input.ptr,
       bytes.length,
       wire.ptr,
       wire.size,
       output.ptr,
-      output.size
+      output.size,
+      ...(inspect ? [partIndex.ptr, partIndex.size] : [])
     );
     refreshViews();
     const text = decoder.decode(output.view.subarray(0, output.view.indexOf(0)));
@@ -171,12 +178,24 @@ export async function makeEngine(binary, data) {
       return diagnostic(message, address(error - 1));
     }
 
+    if (inspect) {
+      // The scene front end synthesizes extra bindings at the final brace.
+      // Use statement starts, excluding these temporary implementation details.
+      const rows = partIndex.view;
+      for (let i = 0; i < rows[0]; i++) {
+        const pos = decoder.decode(bytes.subarray(0, rows[1 + 2 * i])).length;
+        const group = rows[2 + 2 * i];
+        const at = skip + (group === 13 ? doc.start : doc.address(visual.address(pos, true)));
+        inspect.push({ at, group });
+      }
+    }
     const [abi, flags, start, split] = wire.view;
     const linked = abi === 4 && (flags === 5 || flags === 7);
     if ((!linked && !(abi === 3 && [1, 2, 3].includes(flags))) || start !== 4 || split !== 67)
       throw Error('Unsupported Blood score ABI');
     const kind = ['', 'stage', 'weave', 'hybrid'][flags & 3];
     const record = { ok: true, kind, title: text };
+    if (project) record.imports = project.imports;
     if (linked) {
       const ext = wire.view.subarray(96);
       if (ext[0] !== 1) throw Error('Unsupported signal program');
@@ -198,6 +217,7 @@ export async function makeEngine(binary, data) {
     }
     if (flags & 2 || record.routes?.pearls) {
       const weave = readWeave(wire.view.subarray(split), text, (at) => skip + address(at), source);
+      if (project) project.mapWeave(weave);
       Object.freeze(weave.positions);
       if (weave.discovery) Object.freeze(weave.discovery);
       if (flags & 2) record.weave = Object.freeze(weave);
@@ -765,6 +785,10 @@ export async function makeEngine(binary, data) {
     modulate,
     wasm,
     compile,
+    imports: modules.imports,
+    link(source, options = {}) {
+      return modules.compile(source, { ...defaults, ...options, preview: true }, true);
+    },
     check(source, options) {
       return compile(source, { ...options, preview: true });
     },

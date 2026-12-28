@@ -26,6 +26,15 @@ function scoreLocation(offset, length = 1) {
 }
 
 function showMilkEditor() {
+  if (
+    editor.value === scoreText &&
+    patch.imports?.some((item) => item.role === 'scene') &&
+    patch.milk &&
+    !milkCore.readScore(scoreText).preset
+  ) {
+    report('This preset is imported. Open its scene score to edit Milk properties.');
+    return;
+  }
   try {
     milkDoc = milkCore.readScore(editor.value);
   } catch (error) {
