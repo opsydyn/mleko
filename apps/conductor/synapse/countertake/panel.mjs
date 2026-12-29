@@ -9,12 +9,19 @@ const perPage=3;
 export function counterPanel(options){
   const {context,project,store,compile,save,task,cursor,audition}=options;
   let plan,undo,first;
+  const review=options.competition?.({...options,current:()=>plan,
+    use(next){
+      snapshot();plan=next;first=0;draw();
+      message('Judgement lanes loaded · check the joins, then save a new master take.');
+    }
+  });
   const pool=sourcePool(options,{
-    draw,current:()=>plan,update:next=>{plan=next;undo=null;first=0},
+    draw,current:()=>plan,update:next=>{plan=next;undo=null;first=0;review?.reset()},
     arrange:(p,ids,hold,saved)=>arrange(p,store,compile,context().policy,ids,hold,saved)
   });
   const {labels}=pool;
   function snapshot(){
+    review?.reset();
     undo={first,plan:{...plan,segments:structuredClone(plan.segments)}};
     $('Undo').disabled=false;
   }
@@ -123,7 +130,7 @@ export function counterPanel(options){
     if(target)go([...$('Tape').children].indexOf(target));
   };
   $('Undo').onclick=()=>{
-    ({plan,first}=undo);undo=null;draw();
+    ({plan,first}=undo);undo=null;review?.reset();draw();
   };
   $('Reset').onclick=()=>{snapshot();plan.segments=picks(plan);draw()};
   $('Split').onclick=()=>{
@@ -145,5 +152,5 @@ export function counterPanel(options){
       if(project()===p)message('Master saved · sources protected · edit the score below or revise the lanes.');
     }catch(e){if(project()===p)message('Unable to save · '+e.message)}
   });
-  return pool;
+  return {...pool,review,lock(locked){pool.lock(locked);review?.lock(locked)}};
 }

@@ -22,7 +22,7 @@ export function reference({studio,session,binary,envelope,curve,engine,palette,c
   }):null;
   let stages=[],performanceStage;
   const bus=()=>master?.update(performanceStage?[...stages,performanceStage]:stages);
-  const deck=session?.({stop,context,approve:item=>{performanceStage=item;bus()}});
+  const deck=session?.({stop,context,request,sync:async()=>{await sync();status()},approve:item=>{performanceStage=item;bus()}});
   const review=$('correctionRack')?rack({open,listen,stop,changed:items=>{stages=items;bus()},
     adaptive:envelope&&{studio,stop,curve,policy:()=>context().policy,compile:envelope,pair:()=>pair,limits:()=>context().policy.automation,seek:row=>select(row,true,true)}
   }):null;
@@ -111,6 +111,7 @@ export function reference({studio,session,binary,envelope,curve,engine,palette,c
     status();
   }
   function listen(index){
+    deck?.stopReview?.();
     const programme=review?.patch?null:master?.song;
     if(index===2&&!review?.patch&&!programme)index=0;
     master?.playing(programme?index:-1);
@@ -187,6 +188,7 @@ export function reference({studio,session,binary,envelope,curve,engine,palette,c
       await request('/command',{action:'compare',score,revision,sizes:files.map(f=>f.size),confirm:true});
       text('pairStatus','Decoding locally…');
       pair=await compare(files,binary,policy,x=>text('pairStatus','Comparing · '+Math.round(x*100)+'%'));
+      pair.analysisPolicy=[policy.reference,policy.instruments,policy.phrases];
       display();
     }catch(e){text('pairStatus',e.message)}
     finally{
@@ -227,6 +229,7 @@ export function reference({studio,session,binary,envelope,curve,engine,palette,c
       const rows=pair?.rows.filter(f=>output?.includes('['+f.id+']'))??[];
       const limits=review&&policy?.approved&&policy.reference.permit&&policy.instruments.taffeta&&policy.reasoning.experiments?
         policy.correction:null;
+      deck?.updateReview?.();
       const scope=JSON.stringify([limits,policy?.mastering,policy?.automation,policy?.precision,curve&&policy?.correction]);
       if(review&&scope!==reviewPolicy){
         if(review.patch)stop();

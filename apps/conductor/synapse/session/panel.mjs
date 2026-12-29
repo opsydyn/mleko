@@ -20,14 +20,17 @@ function isolate(){
 export async function prepare(bytes,token){
   const parse=await sessionCompiler(bytes),store=vault(token);
   const comp=COUNTERTAKE?(await import('../countertake/panel.mjs')).counterPanel:COMP?(await import('../comp/panel.mjs')).compPanel:null;
-  return options=>panel({...options,parse,store,comp});
+  const competition=JUDGEMENT?await (await import('../judgement/panel.mjs')).prepareJudgement(bytes):null;
+  return options=>panel({...options,parse,store,comp,competition});
 }
-function panel({parse,store,stop,context,approve,comp}){
+function panel({parse,store,stop,context,approve,comp,competition,request,sync}){
   const code=$('Code'),list=$('Takes'),ideas=$('Ideas');
   let project,pass,busy=false,approved=false,dirty=false,heard=false;
   let take,original,origin,undo,cursor=0;
   const desk=surface(turn,seek);
   const arranger=comp?.({store,context,task,compile,save:saveMaster,project:()=>project,
+    competition,request,sync,stop,
+    tryTake(t,id){undo=take;origin=id;original=t;show(t,'Judgement · unsaved performance · play and review before approval')},
     cursor:()=>cursor,audition:preview=>start(false,false,preview)});
   function compile(text){
     const t=parse(text,context().policy.correction),{song}=project;
@@ -293,7 +296,8 @@ function panel({parse,store,stop,context,approve,comp}){
     take=original=undo=origin=null;code.value='';list.replaceChildren();ideas.replaceChildren();
     arranger?.clear();desk.clear();$('Panel').hidden=true;$('Durable').textContent='';
   }
-  return {clear,stop:()=>finish('Interrupted · reload the saved prefix'),
+  return {clear,stop(){arranger?.review?.stop();return finish('Interrupted · reload the saved prefix')},
+    stopReview:()=>arranger?.review?.stop(),updateReview:()=>arranger?.review?.update(),
     time:()=>pass?pass.project.audio.frame()/pass.project.song.rate:null,
     async load(pair,files){
       const policy=context().policy,song=pair.songs[0];

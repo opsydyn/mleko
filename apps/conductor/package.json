@@ -14,6 +14,8 @@
     "synapse": "node synapse/bridge.mjs",
     "synapse:relay:test": "node --test --test-isolation=none tests/relay.test.mjs && python3 -B tests/relay.py",
     "synapse:relay": "node synapse/relay/server.mjs",
+    "synapse:judgement": "node synapse/judgement/server.mjs synapse/correction/rules.mjs",
+    "synapse:judgement:test": "node --test --test-isolation=none tests/synapse-judgement*.test.mjs && python3 -B tests/synapse-judgement.py",
     "synapse:countertake": "node synapse/countertake/server.mjs",
     "synapse:countertake:test": "node --test --test-isolation=none tests/synapse-countertake*.test.mjs tests/synapse-session-archive.test.mjs && python3 -B tests/synapse-countertake.py",
     "synapse:comp": "node synapse/comp/server.mjs",

@@ -145,3 +145,5 @@ The scheduler runs on the browser thread in cooperative batches, so background t
 [Synapse Comp](comp/README.md) compares archived performances, previews editable passage joins and saves a new Session master with its source map.
 
 [Synapse Countertake](countertake/README.md) combines five independently sourced control lanes per passage, with paired scoring, processor auditions and a recoverable master.
+
+[Synapse Judgement](judgement/README.md) renders competing performances, scores their measured stereo output against the reference and lets you audition each result before approving a master.

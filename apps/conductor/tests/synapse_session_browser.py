@@ -52,6 +52,29 @@ def open_pair(browser, url, files, errors):
     return page
 
 
+def performance(number):
+    lines = [
+        'session {',
+        '  rate 48000 frames 576000',
+        '  base { hz 1000 gain 0 threshold -18 ratio 1 spread 100 }',
+    ]
+    for phrase in range(3):
+        for step in range(49):
+            frame = phrase * 192000 + 24000 + step * 3000
+            rise = math.sin(math.pi * step / 48)
+            if number == 1:
+                lines.append(f'  at {frame} gain {2.5 * rise:.2f}')
+                lines.append(f'  at {frame} hz {1000 - 760 * rise:.2f}')
+                if phrase == 1:
+                    lines.append(f'  at {frame} spread {100 - 12 * rise:.2f}')
+            elif number == 2:
+                lines.append(f'  at {frame} threshold {-18 - 6 * rise:.2f}')
+                lines.append(f'  at {frame} ratio {1 + .5 * rise:.2f}')
+            elif phrase != 1:
+                lines.append(f'  at {frame} spread {100 - 20 * rise:.2f}')
+    return '\n'.join(lines + ['}'])
+
+
 def save_source(page, number, score):
     page.locator('#sessionImport:enabled').wait_for()
     page.set_input_files('#sessionFile', dict(
