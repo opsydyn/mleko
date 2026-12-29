@@ -9,9 +9,11 @@ export function serve(adapters,port=8767){
   const relay=new Relay(adapters);
   return consoleServer(relay,port,'Relay',()=>{for(const w of relay.workers.values())relay.clear(w)});
 }
-export function consoleServer(relay,port,name,close){
+export function consoleServer(relay,port,name,close,takes){
   const html=readFileSync(new URL('../../dist/Synapse-'+name+'.html',import.meta.url));
   const token=randomBytes(32).toString('hex');
+  const worklet=takes?'session-worklet.js':name==='Touch'?'touch-worklet.js':null;
+  const script=worklet&&readFileSync(new URL('../../dist/'+worklet,import.meta.url));
   const server=createServer(async(req,res)=>{
     const origin='http://127.0.0.1:'+server.address().port;
     function send(code,data){
@@ -22,17 +24,20 @@ export function consoleServer(relay,port,name,close){
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('Referrer-Policy','no-referrer');
     res.setHeader('Cross-Origin-Resource-Policy','same-origin');
-    res.setHeader('Content-Security-Policy',"default-src 'none'; script-src "+(name==='Touch'?"'self' ":"")+"'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+    res.setHeader('Content-Security-Policy',"default-src 'none'; script-src "+(worklet?"'self' ":"")+"'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
     if(req.headers.host!==origin.slice(7)||req.headers.origin&&req.headers.origin!==origin||
       req.headers['sec-fetch-site']==='cross-site')return send(403);
-    if(name==='Touch'&&req.method==='GET'&&req.url==='/touch-worklet.js'){
+    if(worklet&&req.method==='GET'&&req.url==='/'+worklet){
       res.writeHead(200,{'Content-Type':'text/javascript'});
-      res.end(readFileSync(new URL('../../dist/touch-worklet.js',import.meta.url)));return;
+      res.end(script);return;
     }
     if(req.method==='GET'&&req.url==='/'){
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(html);return;
     }
     if(req.headers.authorization!=='Bearer '+token)return send(401);
+    if(takes&&req.url.startsWith('/takes')){
+      try{if(await takes(req,res))return}catch{return send(500,{error:'Take archive unavailable'})}
+    }
     if(relay.library&&req.method==='GET'&&req.url==='/memories'){
       try{return send(200,relay.library.list())}catch{return send(503)}
     }

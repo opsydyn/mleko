@@ -95,7 +95,7 @@ export function recorder(refresh){
     try{
       ctx??=new AudioContext();
       await ctx.resume();
-      module??=ctx.audioWorklet.addModule('/touch-worklet.js');
+      module??=ctx.audioWorklet.addModule($('sessionPanel')?'/session-worklet.js':'/touch-worklet.js');
       await module;
       if(pass!==p)return;
       const {clip,patch,pair}=state;

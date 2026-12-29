@@ -14,7 +14,7 @@ const save=(name,text)=>{
 };
 let data,compile,plan,trace,selected,online=false,busy=false,pending,dirty=true;
 let memory,comparison,studio;
-const product=STUDIO?'Studio':PRECISION?'Precision':ADAPTIVE?'Adaptive':MASTERING?'Mastering':CORRECTION?'Correction':TRANSLATION?'Translation':ALIGNMENT?'Alignment':REFERENCE?'Reference':INSTRUMENTS?'Instruments':LABORATORY?'Laboratory':REASONING?'Reasoning':COGNITION?'Cognition':MEMORY?'Memory':AUTONOMY?'Autonomy':'Ensemble';
+const product=SESSION?'Session':TOUCH?'Touch':STUDIO?'Studio':PRECISION?'Precision':ADAPTIVE?'Adaptive':MASTERING?'Mastering':CORRECTION?'Correction':TRANSLATION?'Translation':ALIGNMENT?'Alignment':REFERENCE?'Reference':INSTRUMENTS?'Instruments':LABORATORY?'Laboratory':REASONING?'Reasoning':COGNITION?'Cognition':MEMORY?'Memory':AUTONOMY?'Autonomy':'Ensemble';
 let score=ENSEMBLE,base=0,generation=0,still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ready=()=>data.state==='Ready';
 const agent=i=>data.agents[i-1];
@@ -165,7 +165,8 @@ async function boot(){
     if(t){selected=t.id;render()}
   };
   if(STUDIO)studio=(await import('../studio/workstation.mjs')).workstation(engine,choose);
-  if(REFERENCE)comparison=reference({studio,binary:bytes,envelope:compile.envelope,curve:compile.curve,engine,palette,request,sync,context:()=>({
+  const session=SESSION?await (await import('../session/panel.mjs')).prepare(bytes,token):null;
+  if(REFERENCE)comparison=reference({studio,session,binary:bytes,envelope:compile.envelope,curve:compile.curve,engine,palette,request,sync,context:()=>({
     policy:ready()?plan?.memory:data.memory,score,revision:data.revision,still,state:data.state,lab:data.lab
   })});
   const draw=stage($('space'),engine,choose);

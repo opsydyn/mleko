@@ -1,3 +1,4 @@
+import {sessionReader} from '../session/timeline.mjs';
 import {reader} from '../precision/curves.mjs';
 import {envelope} from '../adaptive/envelope.mjs';
 import {weighting} from '../reference/compare.mjs';
@@ -37,7 +38,7 @@ function automatedBell(rate){
 }
 export async function processCue(buffer,p,cancelled=()=>false,offset=0){
   const {sampleRate:rate,length:n}=buffer;
-  const curves=p.precision?reader(p.precision,rate,offset):null;
+  const curves=p.session?sessionReader(p.session):p.precision?reader(p.precision,rate,offset):null;
   const wet=p.automation?envelope(p.automation,rate,offset):null;
   const process=stereoProcessor(rate,p);
   const L=buffer.getChannelData(0),R=buffer.getChannelData(1);
@@ -68,7 +69,7 @@ export async function processCue(buffer,p,cancelled=()=>false,offset=0){
 }
 
 export function stereoProcessor(rate,p,live=false){
-  const eq=live||p.precision?.clips.some(c=>c.direct?.gain||c.direct?.hz)?automatedBell(rate):null;
+  const eq=live||p.session||p.precision?.clips.some(c=>c.direct?.gain||c.direct?.hz)?automatedBell(rate):null;
   const l=eq?.left??bell(rate,p.hz,p.gain),r=eq?.right??bell(rate,p.hz,p.gain);
   const attack=Math.exp(-1/(.01*rate)),release=Math.exp(-1/(.12*rate));
   const threshold=10**(p.threshold/20),slope=1/p.ratio-1;

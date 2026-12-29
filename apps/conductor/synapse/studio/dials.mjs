@@ -60,7 +60,7 @@ export function dials(){
       const v=read(k),range=caps[k];
       set({key:k,label:labels[i],text:+v.toFixed(2)+units[i],value:norm(k,v,range),
         rest:norm(k,[1000,0,-18,1,100][i],range),disabled:disabled||range[0]===range[1]});
-      const b=document.querySelector('[data-parameter="'+k+'"]');
+      const b=$('studioDials').querySelector('[data-parameter="'+k+'"]');
       b?.setAttribute('aria-pressed',String(selected===k));
     });
     const points=line(selected),range=caps[selected];

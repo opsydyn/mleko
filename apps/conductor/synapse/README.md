@@ -139,3 +139,5 @@ The scheduler runs on the browser thread in cooperative batches, so background t
 [Synapse Studio](studio/README.md) combines the agent network, linked waveforms, spectral comparison and Effect Knobs with phrase parameter automation.
 
 [Synapse Touch](touch/README.md) adds live phrase recording, raw event replay and reversible local agent edits.
+
+[Synapse Session](session/README.md) records full-track gestures, recovers interrupted takes and lets you audition local agent edits before adding a master stage.

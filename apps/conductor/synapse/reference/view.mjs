@@ -9,18 +9,21 @@ const $=id=>document.getElementById(id);
 const text=(id,value)=>$(id).textContent=value;
 const el=(tag,value)=>{const n=document.createElement(tag);n.textContent=value;return n};
 const signed=v=>(v>0?'+':'')+v.toFixed(1);
-export function reference({studio,binary,envelope,curve,engine,palette,context,request,sync}){
+export function reference({studio,session,binary,envelope,curve,engine,palette,context,request,sync}){
   const translation=$('monitorRack');
   const dialog=$('reference'),files=[null,null],audio=player(translation?binary:null,studio);
   let settings,reviewPolicy,playTicket=0,prepared=false;
   const master=$('masterDesk')?desk({
-    scope:()=>({songs:pair?.songs,policy:context().policy?.mastering}),stop,
+    scope:()=>({songs:pair?.songs,policy:context().policy?.mastering}),stop:stopCues,
     audition(index){
       if(review.patch){stop();review.reset()}
       listen(index);
     }
   }):null;
-  const review=$('correctionRack')?rack({open,listen,stop,changed:master?.update,
+  let stages=[],performanceStage;
+  const bus=()=>master?.update(performanceStage?[...stages,performanceStage]:stages);
+  const deck=session?.({stop,context,approve:item=>{performanceStage=item;bus()}});
+  const review=$('correctionRack')?rack({open,listen,stop,changed:items=>{stages=items;bus()},
     adaptive:envelope&&{studio,stop,curve,policy:()=>context().policy,compile:envelope,pair:()=>pair,limits:()=>context().policy.automation,seek:row=>select(row,true,true)}
   }):null;
   function monitor(){
@@ -58,7 +61,7 @@ export function reference({studio,binary,envelope,curve,engine,palette,context,r
   });
   function paint(now){
     if(!dialog.open||!pair)return;
-    studio?.tick(audio.time());
+    studio?.tick(deck?.time()??audio.time());
     const shift=pair.rows.find(f=>f.slot===6);
     const nodes=[{agent:'pair',type:'think',caption:shift?'Energy shift':'A / B'},...pair.rows.filter(f=>f.slot!==6).map(f=>({
       agent:f.id,caption:f.name+' '+clock(f.mix.boundary??f.mix.at).slice(0,5),parent:'pair',type:f.delta>0?'result':'context'
@@ -83,6 +86,10 @@ export function reference({studio,binary,envelope,curve,engine,palette,context,r
       (mapping??((p.reference.relative?'Relative position':'Elapsed time')+' · ~'+p.reference.window+' s windows'))+' · '+p.instruments.megabytes+' MB / '+p.instruments.seconds+' s per file · '+lab.used+' of '+p.laboratory.runs+' runs used. One approval uses one run.');
   }
   function stop(){
+    deck?.stop();stopCues();
+  }
+  // Invalidating a previous master must not interrupt a new Session pass.
+  function stopCues(){
     studio?.dials.cancel?.();
     playTicket++;audio.stop();side=-1;prepared=false;review?.playing(-1,false);master?.playing(-1);
     for(const id of ['listenA','listenB'])$(id).setAttribute('aria-pressed','false');
@@ -90,7 +97,7 @@ export function reference({studio,binary,envelope,curve,engine,palette,context,r
   }
   function unload(){
     if($('phraseMap'))$('phraseMap').replaceChildren();highlight=null;
-    stop();review?.clear();cancelAnimationFrame(frame);pair=focus=null;studio?.load(null);saved=false;review?.advise();
+    stop();deck?.clear();review?.clear();cancelAnimationFrame(frame);pair=focus=null;studio?.load(null);saved=false;review?.advise();
     $('pairResults').hidden=true;$('attachPair').checked=false;
     $('citations').replaceChildren();previous='';
     for(const id of ['findingList','profileA','profileB','pairReport','cueTitle','pairTimes'])$(id).replaceChildren();
@@ -162,6 +169,7 @@ export function reference({studio,binary,envelope,curve,engine,palette,context,r
     });
     if($('phraseMap'))highlight=phraseMap($('phraseMap'),pair,clock,select);
     select(pair.rows[0],false);
+    deck?.load(pair,files.slice());
     frame=requestAnimationFrame(paint);
   }
   for(const [i,id] of ['mixFile','refFile'].entries()){
@@ -223,6 +231,7 @@ export function reference({studio,binary,envelope,curve,engine,palette,context,r
       if(review&&scope!==reviewPolicy){
         if(review.patch)stop();
         review.clear();reviewPolicy=scope;
+        if(pair&&deck){deck.clear();if(policy?.reference.permit)deck.load(pair,files.slice())}
       }
       const key=review?JSON.stringify([author,output,scope,rows.map(f=>f.id)]):rows.map(f=>f.id).join(',');
       if(key===previous)return;

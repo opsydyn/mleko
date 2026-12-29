@@ -49,7 +49,7 @@ export function studioDials(root: HTMLElement, turn:(key:string,value:number)=>v
         label:name,value,min:0,max:1,rest,valueText,taper:"Linear" as const
       });
       const dial=yield* BrowserHost.mountEffect(Knob,props(key,0,0,""),face,{
-        head:false,key:"studio-"+key,onEmit:e=>{if(!face.inert)turn(key,e.value)}
+        head:false,key:root.id+"-"+key,onEmit:e=>{if(!face.inert)turn(key,e.value)}
       });
       sync.set(key,s=>{
         label.textContent=s.label;readout.textContent=s.text;

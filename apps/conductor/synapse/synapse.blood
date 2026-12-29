@@ -638,6 +638,25 @@ pub fn precision_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32
 }
 
 
+fn studio_value(mut p: Parser, key: u32, negative: bool) -> u32 fails { Problem } {
+    let at = p.at
+    let v = p.number(0.0,16000.0,false)?
+    if negative { v = 0.0-v }
+    if (key == 0 && (v < 40.0 || v > 16000.0)) ||
+       (key == 1 && (v < -6.0 || v > 6.0)) ||
+       (key == 2 && (v < -48.0 || v > -6.0)) ||
+       (key == 3 && (v < 1.0 || v > 4.0)) ||
+       (key == 4 && (v < 50.0 || v > 150.0)) {
+        fail Problem { at, message: "Parameter outside studio range" }
+    }
+    let packed = ((v+100.0)*100.0+0.5).to_u32()
+    let error = packed.to_f64()-(v+100.0)*100.0
+    if error > 0.000001 || error < -0.000001 {
+        fail Problem { at, message: "Use up to two decimal places" }
+    }
+    packed
+}
+
 fn precision_lane(mut p: Parser, mut out: [u32], base: u64) fails { Problem } {
     p.expect("{")?
     let count = 0u64
@@ -655,21 +674,7 @@ fn precision_lane(mut p: Parser, mut out: [u32], base: u64) fails { Problem } {
         } else {
             p.expect("value")?
             let negative = p.take("-")?
-            let v = p.number(0.0,16000.0,false)?
-            if negative { v = 0.0-v }
-            if (base == 100 && (v < 40.0 || v > 16000.0)) ||
-               (base == 133 && (v < -6.0 || v > 6.0)) ||
-               (base == 166 && (v < -48.0 || v > -6.0)) ||
-               (base == 199 && (v < 1.0 || v > 4.0)) ||
-               (base == 232 && (v < 50.0 || v > 150.0)) {
-                fail Problem { at: p.at, message: "Parameter outside studio range" }
-            }
-            let packed = ((v+100.0)*100.0+0.5).to_u32()
-            let error = packed.to_f64()-(v+100.0)*100.0
-            if error > 0.000001 || error < -0.000001 {
-                fail Problem { at: p.at, message: "Use up to two decimal places" }
-            }
-            out[base+2+2*count] = packed
+            out[base+2+2*count] = studio_value(mut p, ((base-100)/33).to_u32(), negative)?
         }
         count += 1
     }
@@ -721,6 +726,83 @@ pub fn curve_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
 pub fn studio_curve_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
     if policy.len() < 265 || text.len() < 100 { return 1 }
     syn_curve_parse(source, mut policy, true) catch {
+        Problem { at, message } => {
+            copy_text(message, mut text)
+            return at.to_u32()+1
+        }
+    }
+    0
+}
+
+// Session accepts sample-clock changes in source order, including ties.
+// Words 0..10 persist across UTF-8 pages: grammar state, rate, duration,
+// five targets, last frame, key and sign. Each call emits a fresh count
+// followed by triples of (frame, key, fixed-point value) at word 12.
+fn session_key(mut p: Parser) -> u32 fails { Problem } {
+    if p.take("hz")? { return 0 }
+    if p.take("gain")? { return 1 }
+    if p.take("threshold")? { return 2 }
+    if p.take("ratio")? { return 3 }
+    if p.take("spread")? { return 4 }
+    fail Problem { at: p.at, message: "Expected hz, gain, threshold, ratio or spread" }
+}
+
+fn session_page(source: [u8], mut out: [u32], last: bool) fails { Problem } {
+    let code = std.text.from_utf8_slice(source) catch {
+        std.Malformed { at } => { fail Problem { at, message: "Invalid UTF-8" } }
+    }
+    let p = Parser { code }
+    p.next()?
+    let cursor = 12u64
+    while p.at < p.code.len() {
+        let state = out[0]
+        if state == 0 { p.expect("session")? }
+        else if state == 1 || state == 7 { p.expect("{")? }
+        else if state == 2 { p.expect("rate")? }
+        else if state == 3 { out[1] = p.number(8000.0,192000.0,true)?.to_u32() }
+        else if state == 4 { p.expect("frames")? }
+        else if state == 5 { out[2] = p.number(1.0,out[1].to_f64()*3600.0,true)?.to_u32() }
+        else if state == 6 { p.expect("base")? }
+        else if state < 18 && state%2 == 0 {
+            let at = p.at
+            out[9] = session_key(mut p)?
+            if out[9] != (state-8)/2 {
+                fail Problem { at, message: "Base order is hz, gain, threshold, ratio, spread" }
+            }
+        } else if state == 18 { p.expect("}")? }
+        else if state == 19 {
+            if p.take("}")? { out[0] = 23; continue }
+            p.expect("at")?
+        } else if state == 20 {
+            out[8] = p.number(out[8].to_f64(),out[2].to_f64()-1.0,true)?.to_u32()
+        } else if state == 21 { out[9] = session_key(mut p)? }
+        else if state >= 23 { fail Problem { at: p.at, message: "Unexpected trailing token" } }
+        else {
+            if out[10] == 0 && p.take("-")? { out[10] = 1; continue }
+            let value = studio_value(mut p, out[9], out[10] != 0)?
+            out[10] = 0
+            if state == 22 {
+                if cursor+3 > out.len() { fail Problem { at: p.at, message: "Session page too small" } }
+                out[cursor] = out[8]
+                out[cursor+1] = out[9]
+                out[cursor+2] = value
+                cursor += 3
+                out[0] = 19
+                continue
+            }
+            if out[9] > 4 { fail Problem { at: p.at, message: "Invalid base target" } }
+            out[3+out[9].to_u64()] = value
+        }
+        out[0] = state+1
+    }
+    if last && out[0] != 23 { fail Problem { at: p.at, message: "Incomplete session" } }
+    out[11] = ((cursor-12)/3).to_u32()
+}
+
+@export("mleko_session_compile")
+pub fn session_compile(source: [u8], mut out: [u32], mut text: [u8], last: u32) -> u32 {
+    if out.len() < 12 || text.len() < 100 { return 1 }
+    session_page(source, mut out, last != 0) catch {
         Problem { at, message } => {
             copy_text(message, mut text)
             return at.to_u32()+1
