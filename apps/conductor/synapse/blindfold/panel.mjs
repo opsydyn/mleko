@@ -14,21 +14,24 @@ export async function prepareBlindfold(bytes){
 }
 function setup({taste,context,pair,results,master,request,stop,sync,pending},kernel){
   const room=listeningRoom(kernel,hint,taste);
+  let cues=[];
   let bank,loaded,judged,bounce,pin,scope,lastHint='';
   function clear(){
     room.close();
+    cues=[];taste?.cue?.(null);
     bank=loaded=judged=bounce=pin=scope=null;
     for(const key of ['One','Two','Cue'])$(key).replaceChildren();
     $('Setup').hidden=true;lastHint='';
   }
   function cueOptions(){
     const a=$('One').value,b=$('Two').value,selected=$('Cue').value;
-    const cues=bank.common(a,b);
+    cues=bank.common(a,b);
     $('Cue').replaceChildren(...cues.map(c=>new Option(
       stamp(c.start/bank.rate)+' – '+stamp((c.start+c.frames)/bank.rate),bank.key(c))));
     const preferred=cues.find(c=>c.focus)??cues[0];
     $('Cue').value=cues.some(c=>bank.key(c)===selected)?selected:preferred?bank.key(preferred):'';
     $('Cue').disabled=!cues.length;
+    taste?.cue?.(cues[$('Cue').selectedIndex]);
     for(const option of $('Two').options)option.disabled=option.value===a;
   }
   function rebuild(){
@@ -49,7 +52,7 @@ function setup({taste,context,pair,results,master,request,stop,sync,pending},ker
     const {policy:p,state,lab}=context(),rules=p?.blindfold;
     if(!pair()||!rules){if(loaded)clear();return}
     if(loaded!==pair())clear();
-    const key=JSON.stringify([rules,p.taste,p.mastering,p.automation,p.correction,p.judgement,p.reference,p.phrases,p.instruments]);
+    const key=JSON.stringify([rules,p.taste,p.context,p.mastering,p.automation,p.correction,p.judgement,p.reference,p.phrases,p.instruments]);
     if(key!==scope||bounce!==master()||judged!==results()||!bank){
       if(room.open)room.close();
       if(scope&&key!==scope)pin=null;
@@ -80,7 +83,7 @@ function setup({taste,context,pair,results,master,request,stop,sync,pending},ker
     cueOptions();lastHint='';update();
   }
   $('One').onchange=$('Two').onchange=choice;
-  $('Cue').onchange=()=>{lastHint='';update()};
+  $('Cue').onchange=()=>{lastHint='';update();taste?.cue?.(cues[$('Cue').selectedIndex],true)};
   const selected=()=>bank.select($('One').value,$('Two').value,$('Cue').value);
   $('Pin').onclick=()=>{
     update();if(!bounce||$('Pin').disabled)return;
@@ -91,11 +94,18 @@ function setup({taste,context,pair,results,master,request,stop,sync,pending},ker
   $('Start').onclick=()=>{
     update();if($('Start').disabled)return;
     const {policy,score,revision}=context();
+    taste?.cue?.(cues[$('Cue').selectedIndex],true);
     stop();hint(lastHint);
     room.start(selected(),policy.blindfold,async()=>{
       await request('/command',{action:'blindfold',revision,score,trials:policy.blindfold.trials,confirm:true});
       await sync();
     });
   };
-  return {clear,update,close:room.close};
+  function choosePassage({start,end}){
+    const index=cues.findIndex(c=>c.start>=start&&c.start+c.frames<=end);
+    if(index<0)return;
+    $('Cue').selectedIndex=index;
+    $('Cue').onchange();
+  }
+  return {clear,update,close:room.close,choosePassage};
 }

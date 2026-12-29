@@ -103,7 +103,7 @@ export function analyseGrid(song,w,f,events,config){
   });
   return {ticks,windows,beats,markers,repeats,bpm:grid.bpm,confidence:grid.confidence,span};
 }
-function describe(track,grid){
+export function describe(track,grid){
   const levels=track.map(x=>x.level).filter(x=>x> -70).sort((a,b)=>a-b);
   const top=levels[Math.floor(levels.length*.85)]??-70;
   return track.map((p,i)=>{

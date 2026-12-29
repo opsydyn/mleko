@@ -51,7 +51,7 @@ export async function passageId(mix,{rate,start,frames}){
 
 // Each qualifying passage contributes at most one sign per attribute.
 // A stricter confidence setting can withhold old tests immediately.
-export function profile(kernel,rules,blind,rows,now=Date.now()){
+export function profile(kernel,rules,blind,rows,now=Date.now(),accept=()=>true){
   const votes=Object.fromEntries(axes.map(k=>[k,[0,0]]));
   const used=new Set(),history=[];
   for(const row of rows){
@@ -59,8 +59,9 @@ export function profile(kernel,rules,blind,rows,now=Date.now()){
     used.add(row.id);
     const policy={trials:row.trials,confidence:Math.max(blind.confidence,row.confidence)};
     const {direction}=kernel.qualify(rules,policy,row.correct,row.left,row.right);
-    history.push({row,direction});
-    if(!direction)continue;
+    const active=accept(row);
+    history.push({row,direction,active});
+    if(!direction||!active)continue;
     for(const key of axes){
       const sign=direction*row[key];
       if(sign)votes[key][sign>0?1:0]++;

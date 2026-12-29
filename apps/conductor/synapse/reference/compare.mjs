@@ -1,3 +1,4 @@
+import {inferContexts} from '../context/infer.mjs';
 import {analyseGrid,align} from '../alignment/phrases.mjs';
 import {decodeAudio} from '../../weave/src/decode.mjs';
 import {createAnalysis} from '../../weave/src/analysis.mjs';
@@ -28,13 +29,16 @@ export const clock=t=>{
   const ms=Math.round(t*1000);
   return String(Math.floor(ms/60000)).padStart(2,'0')+':'+((ms%60000)/1000).toFixed(3).padStart(6,'0');
 };
-async function prepare(song,w,progress){
+async function prepare(song,w,progress,infer){
   const {rate,frames,left,right}=song;
   const analysis=createAnalysis(w);
   const features=await createFeatures(w).scan(song,x=>progress(x*.45));
-  const {events}=await createDiscovery(w,{scan:async()=>features}).scan(song,x=>progress(.45+x*.35));
+  // Leave the optional Prism classifier unavailable for reference audio,
+  // manual genres and private listening. Discovery still finds all beats.
+  const discovery=infer?w:{memory:w.memory,blood_alloc:w.blood_alloc,mleko_moments:w.mleko_moments};
+  const {events,styles}=await createDiscovery(discovery,{scan:async()=>features}).scan(song,x=>progress(.45+x*.35));
   const hits=events.filter(e=>e.kind==='transient').sort((a,b)=>a.event-b.event);
-  return {features,events,hits,analysis};
+  return {features,events,hits,analysis,styles};
 }
 async function profile(song,prepared,windows,progress){
   const {rate,frames,left,right}=song;
@@ -137,13 +141,14 @@ export async function compare(files,binary,policy,progress=()=>{}){
   if(span<.25)throw Error('Both tracks must be at least 250 ms long.');
   // Avoid a tiny final segment whose attack rate would dominate the comparison.
   const count=Math.max(1,Math.round(span/window));
+  const modes=policy.taste?.consent==='explicit'?policy.context:null;
   const prepared=[],grids=[];
   let matcher;
   for(let i=0;i<2;i++){
     const {instance:{exports:w}}=await WebAssembly.instantiate(binary,{});
     w.__wasm_call_ctors?.();
     matcher=w;
-    const scan=await prepare(songs[i],w,p=>progress((i+p)/2.5));
+    const scan=await prepare(songs[i],w,p=>progress((i+p)/2.5),i===0&&modes?.genre==='audio');
     prepared.push(scan);
     if(policy.phrases)grids.push(analyseGrid(songs[i],w,scan.features,scan.events,policy.phrases));
   }
@@ -183,5 +188,8 @@ export async function compare(files,binary,policy,progress=()=>{}){
     'Durations A '+clock(lengths[0])+' / B '+clock(lengths[1])+' · loudness in LUFS · pp = percentage points · energy shift compares adjacent windows',
     ...rows.map(f=>'['+f.id+'] '+f.name+' A '+clock(f.mix.at)+' '+f.x.toFixed(2)+' / B '+clock(f.ref.at)+' '+f.y.toFixed(2)+' '+(f.slot===1?'LUFS':f.unit)+
       ' · A−B '+f.delta.toFixed(2)+(f.phrase?' · phrase '+f.phrase:'')+(f.role?' · section '+f.role:'')+(f.match?' · estimated '+f.match:'')+(f.slot===6?' · change at '+clock(f.mix.boundary)+' / '+clock(f.ref.boundary):'')+(f.slot===3?' · mono change '+f.mix.fold.toFixed(2)+' / '+f.ref.fold.toFixed(2)+' dB':''))].join('\n');
-  return {songs,profiles,rows,report,lengths,relative,alignment,mode,fallback};
+  const pair={songs,profiles,rows,report,lengths,relative,alignment,mode,fallback};
+  if(modes?.genre==='audio'||modes?.section==='audio')
+    pair.contexts=inferContexts(modes,profiles[0],prepared[0].styles,grids[0],alignment);
+  return pair;
 }

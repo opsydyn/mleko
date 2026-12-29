@@ -151,3 +151,5 @@ The scheduler runs on the browser thread in cooperative batches, so background t
 [Synapse Blindfold](blindfold/README.md) runs randomised, loudness-matched A/B/X tests between the original mix, agent proposals and rendered masters. It reports identification and preference separately.
 
 [Synapse Taste](taste/README.md) learns from explicitly saved blind tests and offers local, confidence-limited render recommendations and editable Session suggestions.
+
+[Synapse Context](context/README.md) learns preferences for exact genre and section pairs, with local consent, confidence thresholds and reversible edits confined to matching passages.

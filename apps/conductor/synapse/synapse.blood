@@ -218,9 +218,45 @@ pub fn ensemble_compile(source: [u8], mut plan: [u32], mut text: [u8]) -> u32 {
     0
 }
 
+// The first two tags are selector modes only. Evidence and destinations
+// must have resolved labels, in separate genre and section domains.
+fn context_label(mut p: Parser, genre: bool) -> u32 fails { Problem } {
+    let at = p.at
+    let token = p.identifier()?
+    if token == "audio" { return 0 }
+    if token == "manual" { return 1 }
+    if genre {
+        if token == "trance" { return 2 }
+        if token == "techno" { return 3 }
+        if token == "metal" { return 4 }
+        if token == "house" { return 5 }
+        if token == "ambient" { return 6 }
+        if token == "acoustic" { return 7 }
+        if token == "jazz" { return 8 }
+        if token == "rock" { return 9 }
+        if token == "pop" { return 10 }
+        if token == "classical" { return 11 }
+        if token == "hiphop" { return 12 }
+        if token == "drumandbass" { return 13 }
+        if token == "electronic" { return 14 }
+        if token == "other" { return 15 }
+        fail Problem { at, message: "Expected audio, manual or a Context genre" }
+    }
+    if token == "intro" { return 2 }
+    if token == "buildup" { return 3 }
+    if token == "drop" { return 4 }
+    if token == "breakdown" { return 5 }
+    if token == "verse" { return 6 }
+    if token == "chorus" { return 7 }
+    if token == "bridge" { return 8 }
+    if token == "outro" { return 9 }
+    if token == "cue" { return 10 }
+    fail Problem { at, message: "Expected audio, manual or a Context section" }
+}
+
 // Autonomy policy ABI: budget, calls, rounds, timeout, sharing, then
 // (role, fixed charge) for each configured slot. Zero means no permission.
-fn autonomy_parse(source: [u8], mut policy: [u32], memory: bool, cognition: bool, reasoning: bool, laboratory: bool, instruments: bool, reference: bool, alignment: bool, translation: bool, correction: bool, mastering: bool, adaptive: bool, precision: bool, judgement: bool, blindfold: bool, taste: bool) fails { Problem } {
+fn autonomy_parse(source: [u8], mut policy: [u32], memory: bool, cognition: bool, reasoning: bool, laboratory: bool, instruments: bool, reference: bool, alignment: bool, translation: bool, correction: bool, mastering: bool, adaptive: bool, precision: bool, judgement: bool, blindfold: bool, taste: bool, contextual: bool) fails { Problem } {
     let code = std.text.from_utf8_slice(source) catch {
         std.Malformed { at } => { fail Problem { at, message: "Invalid UTF-8" } }
     }
@@ -468,6 +504,21 @@ fn autonomy_parse(source: [u8], mut policy: [u32], memory: bool, cognition: bool
         p.expect("human")?
         p.expect("}")?
     }
+    if contextual {
+        p.expect("context")?
+        p.expect("{")?
+        p.expect("genre")?
+        policy[78] = context_label(mut p,true)?
+        p.expect("section")?
+        policy[79] = context_label(mut p,false)?
+        p.expect("certainty")?
+        policy[80] = p.number(50.0,100.0,true)?.to_u32()
+        p.expect("scope")?
+        p.expect("exact")?
+        p.expect("metadata")?
+        p.expect("off")?
+        p.expect("}")?
+    }
     let seen: [bool; 5] = [false; 5]
     while p.take("allow")? {
         let i = 5+(p.number(1.0,6.0,true)?.to_u64()-1)*2
@@ -495,7 +546,7 @@ fn autonomy_parse(source: [u8], mut policy: [u32], memory: bool, cognition: bool
 pub fn autonomy_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
     if policy.len() < 17 || text.len() < 100 { return 1 }
     for i in 0u64..17 { policy[i] = 0 }
-    autonomy_parse(source, mut policy, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false) catch {
+    autonomy_parse(source, mut policy, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false) catch {
         Problem { at, message } => {
             copy_text(message, mut text)
             return at.to_u32()+1
@@ -508,7 +559,7 @@ pub fn autonomy_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 
 pub fn memory_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
     if policy.len() < 21 || text.len() < 100 { return 1 }
     for i in 0u64..21 { policy[i] = 0 }
-    autonomy_parse(source, mut policy, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false) catch {
+    autonomy_parse(source, mut policy, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false) catch {
         Problem { at, message } => {
             copy_text(message, mut text)
             return at.to_u32()+1
@@ -521,7 +572,7 @@ pub fn memory_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
 pub fn cognition_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
     if policy.len() < 26 || text.len() < 100 { return 1 }
     for i in 0u64..26 { policy[i] = 0 }
-    autonomy_parse(source, mut policy, true, true, false, false, false, false, false, false, false, false, false, false, false, false, false) catch {
+    autonomy_parse(source, mut policy, true, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false) catch {
         Problem { at, message } => {
             copy_text(message, mut text)
             return at.to_u32()+1
@@ -534,7 +585,7 @@ pub fn cognition_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32
 pub fn reasoning_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
     if policy.len() < 31 || text.len() < 100 { return 1 }
     for i in 0u64..31 { policy[i] = 0 }
-    autonomy_parse(source, mut policy, true, true, true, false, false, false, false, false, false, false, false, false, false, false, false) catch {
+    autonomy_parse(source, mut policy, true, true, true, false, false, false, false, false, false, false, false, false, false, false, false, false) catch {
         Problem { at, message } => {
             copy_text(message, mut text)
             return at.to_u32()+1
@@ -547,7 +598,7 @@ pub fn reasoning_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32
 pub fn laboratory_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
     if policy.len() < 34 || text.len() < 100 { return 1 }
     for i in 0u64..34 { policy[i] = 0 }
-    autonomy_parse(source, mut policy, true, true, true, true, false, false, false, false, false, false, false, false, false, false, false) catch {
+    autonomy_parse(source, mut policy, true, true, true, true, false, false, false, false, false, false, false, false, false, false, false, false) catch {
         Problem { at, message } => {
             copy_text(message, mut text)
             return at.to_u32()+1
@@ -560,7 +611,7 @@ pub fn laboratory_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u3
 pub fn instruments_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
     if policy.len() < 37 || text.len() < 100 { return 1 }
     for i in 0u64..37 { policy[i] = 0 }
-    autonomy_parse(source, mut policy, true, true, true, true, true, false, false, false, false, false, false, false, false, false, false) catch {
+    autonomy_parse(source, mut policy, true, true, true, true, true, false, false, false, false, false, false, false, false, false, false, false) catch {
         Problem { at, message } => {
             copy_text(message, mut text)
             return at.to_u32()+1
@@ -573,7 +624,7 @@ pub fn instruments_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u
 pub fn reference_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
     if policy.len() < 41 || text.len() < 100 { return 1 }
     for i in 0u64..41 { policy[i] = 0 }
-    autonomy_parse(source, mut policy, true, true, true, true, true, true, false, false, false, false, false, false, false, false, false) catch {
+    autonomy_parse(source, mut policy, true, true, true, true, true, true, false, false, false, false, false, false, false, false, false, false) catch {
         Problem { at, message } => {
             copy_text(message, mut text)
             return at.to_u32()+1
@@ -586,7 +637,7 @@ pub fn reference_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32
 pub fn alignment_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
     if policy.len() < 44 || text.len() < 100 { return 1 }
     for i in 0u64..44 { policy[i] = 0 }
-    autonomy_parse(source, mut policy, true, true, true, true, true, true, true, false, false, false, false, false, false, false, false) catch {
+    autonomy_parse(source, mut policy, true, true, true, true, true, true, true, false, false, false, false, false, false, false, false, false) catch {
         Problem { at, message } => {
             copy_text(message, mut text)
             return at.to_u32()+1
@@ -599,7 +650,7 @@ pub fn alignment_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32
 pub fn translation_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
     if policy.len() < 47 || text.len() < 100 { return 1 }
     for i in 0u64..47 { policy[i] = 0 }
-    autonomy_parse(source, mut policy, true, true, true, true, true, true, true, true, false, false, false, false, false, false, false) catch {
+    autonomy_parse(source, mut policy, true, true, true, true, true, true, true, true, false, false, false, false, false, false, false, false) catch {
         Problem { at, message } => {
             copy_text(message, mut text)
             return at.to_u32()+1
@@ -612,7 +663,7 @@ pub fn translation_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u
 pub fn correction_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
     if policy.len() < 50 || text.len() < 100 { return 1 }
     for i in 0u64..50 { policy[i] = 0 }
-    autonomy_parse(source, mut policy, true, true, true, true, true, true, true, true, true, false, false, false, false, false, false) catch {
+    autonomy_parse(source, mut policy, true, true, true, true, true, true, true, true, true, false, false, false, false, false, false, false) catch {
         Problem { at, message } => {
             copy_text(message, mut text)
             return at.to_u32()+1
@@ -625,7 +676,7 @@ pub fn correction_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u3
 pub fn mastering_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
     if policy.len() < 53 || text.len() < 100 { return 1 }
     for i in 0u64..53 { policy[i] = 0 }
-    autonomy_parse(source, mut policy, true, true, true, true, true, true, true, true, true, true, false, false, false, false, false) catch {
+    autonomy_parse(source, mut policy, true, true, true, true, true, true, true, true, true, true, false, false, false, false, false, false) catch {
         Problem { at, message } => {
             copy_text(message, mut text)
             return at.to_u32()+1
@@ -638,7 +689,7 @@ pub fn mastering_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32
 pub fn adaptive_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
     if policy.len() < 61 || text.len() < 100 { return 1 }
     for i in 0u64..61 { policy[i] = 0 }
-    autonomy_parse(source, mut policy, true, true, true, true, true, true, true, true, true, true, true, false, false, false, false) catch {
+    autonomy_parse(source, mut policy, true, true, true, true, true, true, true, true, true, true, true, false, false, false, false, false) catch {
         Problem { at, message } => {
             copy_text(message, mut text)
             return at.to_u32()+1
@@ -696,7 +747,7 @@ pub fn envelope_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 
 pub fn precision_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
     if policy.len() < 62 || text.len() < 100 { return 1 }
     for i in 0u64..62 { policy[i] = 0 }
-    autonomy_parse(source, mut policy, true, true, true, true, true, true, true, true, true, true, true, true, false, false, false) catch {
+    autonomy_parse(source, mut policy, true, true, true, true, true, true, true, true, true, true, true, true, false, false, false, false) catch {
         Problem { at, message } => {
             copy_text(message, mut text)
             return at.to_u32()+1
@@ -709,7 +760,7 @@ pub fn precision_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32
 pub fn judgement_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
     if policy.len() < 68 || text.len() < 100 { return 1 }
     for i in 0u64..68 { policy[i] = 0 }
-    autonomy_parse(source, mut policy, true, true, true, true, true, true, true, true, true, true, true, true, true, false, false) catch {
+    autonomy_parse(source, mut policy, true, true, true, true, true, true, true, true, true, true, true, true, true, false, false, false) catch {
         Problem { at, message } => {
             copy_text(message, mut text)
             return at.to_u32()+1
@@ -739,7 +790,7 @@ pub fn judgement_score(weights: [u32], losses: [f64]) -> u32 {
 pub fn blindfold_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
     if policy.len() < 72 || text.len() < 100 { return 1 }
     for i in 0u64..72 { policy[i] = 0 }
-    autonomy_parse(source, mut policy, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false) catch {
+    autonomy_parse(source, mut policy, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, false) catch {
         Problem { at, message } => {
             copy_text(message, mut text)
             return at.to_u32()+1
@@ -752,12 +803,47 @@ pub fn blindfold_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32
 pub fn taste_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
     if policy.len() < 78 || text.len() < 100 { return 1 }
     for i in 0u64..78 { policy[i] = 0 }
-    autonomy_parse(source, mut policy, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true) catch {
+    autonomy_parse(source, mut policy, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false) catch {
         Problem { at, message } => {
             copy_text(message, mut text)
             return at.to_u32()+1
         }
     }
+    0
+}
+
+@export("mleko_context_compile")
+pub fn context_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
+    if policy.len() < 81 || text.len() < 100 { return 1 }
+    for i in 0u64..81 { policy[i] = 0 }
+    autonomy_parse(source, mut policy, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true) catch {
+        Problem { at, message } => {
+            copy_text(message, mut text)
+            return at.to_u32()+1
+        }
+    }
+    0
+}
+
+// Only explicitly chosen labels carry a score of 100 in manual or fixed
+// mode. Audio mode also accepts corrections. Recheck the original certainty
+// of each saved test without assuming the current mode was used to label it.
+fn context_axis(mode: u32, label: u32, score: u32) -> bool {
+    mode == 0 || (score == 100 && (mode == 1 || mode == label))
+}
+
+// Rules are the three compiled words at offset 78. Both tag and target
+// contain a genre, a section, then their two certainty percentages.
+@export("mleko_context_eligible")
+pub fn context_eligible(rules: [u32], tag: [u32], target: [u32]) -> u32 {
+    if rules.len() != 3 || tag.len() != 4 || target.len() != 4 { return 0 }
+    let minimum = rules[2]
+    if minimum < 50 || minimum > 100 || tag[0] < 2 || tag[0] > 15 ||
+       tag[1] < 2 || tag[1] > 10 || tag[0] != target[0] || tag[1] != target[1] { return 0 }
+    for i in 2u64..4 {
+        if tag[i] < minimum || tag[i] > 100 || target[i] < minimum || target[i] > 100 { return 0 }
+    }
+    if context_axis(rules[0],target[0],target[2]) && context_axis(rules[1],target[1],target[3]) { return 1 }
     0
 }
 

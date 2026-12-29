@@ -1,10 +1,12 @@
-export async function compiler(binary,autonomous=false,memory=false,cognition=false,reasoning=false,laboratory=false,instruments=false,reference=false,alignment=false,translation=false,correction=false,mastering=false,adaptive=false,precision=false,studio=false,judgement=false,blindfold=false,taste=false){
+import {decodeContext} from '../context/kernel.mjs';
+
+export async function compiler(binary,autonomous=false,memory=false,cognition=false,reasoning=false,laboratory=false,instruments=false,reference=false,alignment=false,translation=false,correction=false,mastering=false,adaptive=false,precision=false,studio=false,judgement=false,blindfold=false,taste=false,context=false){
   const {instance:{exports:w}}=await WebAssembly.instantiate(binary,{});
   w.__wasm_call_ctors?.();
   const alloc=n=>w.blood_alloc(n,16)>>>0;
   const src=alloc(16384),plan=alloc(265*4),msg=alloc(256);
   const decoder=new TextDecoder();
-  const parse=taste?w.mleko_taste_compile:blindfold?w.mleko_blindfold_compile:judgement?w.mleko_judgement_compile:precision?w.mleko_precision_compile:adaptive?w.mleko_adaptive_compile:mastering?w.mleko_mastering_compile:correction?w.mleko_correction_compile:translation?w.mleko_translation_compile:alignment?w.mleko_alignment_compile:reference?w.mleko_reference_compile:instruments?w.mleko_instruments_compile:laboratory?w.mleko_laboratory_compile:reasoning?w.mleko_reasoning_compile:cognition?w.mleko_cognition_compile:memory?w.mleko_memory_compile:autonomous?w.mleko_autonomy_compile:w.mleko_ensemble_compile;
+  const parse=context?w.mleko_context_compile:taste?w.mleko_taste_compile:blindfold?w.mleko_blindfold_compile:judgement?w.mleko_judgement_compile:precision?w.mleko_precision_compile:adaptive?w.mleko_adaptive_compile:mastering?w.mleko_mastering_compile:correction?w.mleko_correction_compile:translation?w.mleko_translation_compile:alignment?w.mleko_alignment_compile:reference?w.mleko_reference_compile:instruments?w.mleko_instruments_compile:laboratory?w.mleko_laboratory_compile:reasoning?w.mleko_reasoning_compile:cognition?w.mleko_cognition_compile:memory?w.mleko_memory_compile:autonomous?w.mleko_autonomy_compile:w.mleko_ensemble_compile;
   const run=(source,slots,parser=parse)=>{
     if(typeof source!=='string')throw Error('Missing score');
     const bytes=new TextEncoder().encode(source);
@@ -46,6 +48,7 @@ export async function compiler(binary,autonomous=false,memory=false,cognition=fa
         stereo:data[65],loudness:data[66],transitions:data[67]};
       if(blindfold)plan.memory.blindfold={trials:data[68],listen:data[69],fade:data[70],confidence:data[71]};
       if(taste)plan.memory.taste={consent:data[77]===1?'explicit':'off',retain:data[72],minimum:data[73],confidence:data[74],agreement:data[75],influence:data[76]};
+      if(context)plan.memory.context=decodeContext(data);
       return plan;
     }
     for(let i=0;i<data[0];i++){

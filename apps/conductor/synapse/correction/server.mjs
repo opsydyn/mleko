@@ -17,8 +17,8 @@ export async function serve(mastering,adaptive=false,precision=false,studio=fals
   const config=process.argv[2]??new URL('../autonomy/local.json',import.meta.url);
   const agents=String(config).endsWith('.mjs')?(await import(pathToFileURL(config))).default:
     JSON.parse(readFileSync(config,'utf8')).map(provider);
-  const taste=productInfo[0]==='Taste',blindfold=taste||productInfo[0]==='Blindfold';
-  const compile=await compiler(readFileSync(new URL('../synapse.wasm',import.meta.url)),true,true,true,true,true,true,true,true,true,true,mastering,adaptive,precision,studio,blindfold||productInfo[0]==='Judgement',blindfold,taste);
+  const context=productInfo[0]==='Context',taste=context||productInfo[0]==='Taste',blindfold=taste||productInfo[0]==='Blindfold';
+  const compile=await compiler(readFileSync(new URL('../synapse.wasm',import.meta.url)),true,true,true,true,true,true,true,true,true,true,mastering,adaptive,precision,studio,blindfold||productInfo[0]==='Judgement',blindfold,taste,context);
   const [product,port]=openArchive?productInfo:touch?['Touch',8783]:studio?['Studio',8782]:precision?['Precision',8781]:adaptive?['Adaptive',8780]:mastering?['Mastering',8779]:['Correction',8778];
   const directory=process.env['SYNAPSE_'+product.toUpperCase()+'_DIR']||join(homedir(),'.mleko','synapse-'+product.toLowerCase());
   const library=new Knowledge(directory);

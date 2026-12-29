@@ -2,7 +2,7 @@
 // cross the storage boundary. Never persist a report, ballot or audio buffer.
 const day=86400000,limit=256,table='evidence';
 const fields=['id','trials','confidence','correct','left','right','tone','dynamics','width'];
-const stored=[...fields,'saved','expires'];
+const baseSchema={name:'mleko.synapse.taste',fields,check:()=>true};
 const integer=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
 const passage=id=>typeof id==='string'&&/^[a-f0-9]{64}$/.test(id);
 
@@ -22,7 +22,8 @@ function valid(row,keys){
 
 // Scan and write within a single readwrite transaction. Other tabs cannot
 // race the duplicate or capacity check. Keep the earliest expiry ever set.
-function edit(store,action,duration,input,clock,state){
+function edit(store,action,duration,input,clock,state,schema){
+  const stored=[...schema.fields,'saved','expires'];
   if(action==='clear'){store.clear();return}
   const rows=state.rows;
   const request=store.openCursor();
@@ -37,7 +38,7 @@ function edit(store,action,duration,input,clock,state){
     const cursor=request.result;
     if(cursor){
       const row=cursor.value;
-      if(!valid(row,stored)||!integer(row.saved,0,now)||!integer(row.expires,row.saved+1,row.saved+90*day)||
+      if(!valid(row,stored)||!schema.check(row)||!integer(row.saved,0,now)||!integer(row.expires,row.saved+1,row.saved+90*day)||
          Math.min(row.expires,row.saved+duration)<=now||(action==='remove'&&row.id===input)){
         cursor.delete();
       }else{
@@ -65,12 +66,12 @@ function edit(store,action,duration,input,clock,state){
   };
 }
 
-function access(db,action,duration,input,clock){
+function access(db,action,duration,input,clock,schema){
   return new Promise((resolve,reject)=>{
     let request,blocked=false,missing=false;
     const state={rows:action==='clear'?undefined:[],error:null};
     const denied=()=>reject(Error('Local Taste storage is unavailable. Check browser permissions and free space.'));
-    try{request=(db===undefined?globalThis.indexedDB:db).open('mleko.synapse.taste',1)}
+    try{request=(db===undefined?globalThis.indexedDB:db).open(schema.name,1)}
     catch{denied();return}
     request.onblocked=()=>{blocked=true;denied()};
     request.onupgradeneeded=()=>{
@@ -91,25 +92,26 @@ function access(db,action,duration,input,clock){
         const tx=connection.transaction(table,'readwrite');
         tx.onabort=denied;
         tx.oncomplete=()=>state.error?reject(Error(state.error)):resolve(state.rows);
-        edit(tx.objectStore(table),action,duration,input,clock,state);
+        edit(tx.objectStore(table),action,duration,input,clock,state,schema);
       }catch{denied()}
       finally{connection.close()}
     };
   });
 }
 
-export function tasteStore(db,clock=Date.now){
+export function tasteStore(db,clock=Date.now,extension){
+  const schema=extension?{...extension,fields:[...fields,...extension.fields]}:baseSchema;
   // Snapshot arguments and serialise intent, including an immediate Clear
   // while an earlier save is still waiting for its database connection.
   let pending=Promise.resolve();
   async function run(action,rules,input){
     const duration=action==='clear'?0:retention(rules);
     if(action==='add'){
-      if(!valid(input,fields))throw Error('Invalid Taste evidence.');
-      input=Object.fromEntries(fields.map(k=>[k,input[k]]));
+      if(!valid(input,schema.fields)||!schema.check(input))throw Error('Invalid Taste evidence.');
+      input=Object.fromEntries(schema.fields.map(k=>[k,input[k]]));
     }
     if(action==='remove'&&!passage(input))throw Error('Invalid Taste passage.');
-    const result=pending.then(()=>access(db,action,duration,input,clock));
+    const result=pending.then(()=>access(db,action,duration,input,clock,schema));
     pending=result.catch(()=>{});
     return result;
   }

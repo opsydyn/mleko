@@ -5,25 +5,27 @@ import {recommend} from './analysis.mjs';
 import {refinement} from './agent.mjs';
 import {$,show,display,pick} from './display.mjs';
 
-export async function prepareTaste(bytes){
+export async function prepareTaste(bytes,extension){
   const kernel=await tasteKernel(bytes);
-  return options=>panel(options,kernel,tasteStore());
+  return options=>panel(options,kernel,tasteStore(undefined,Date.now,extension?.schema),extension);
 }
 
-const scope=p=>JSON.stringify([p?.taste,p?.blindfold,p?.reference,p?.instruments,p?.reasoning,p?.correction]);
+const scope=p=>JSON.stringify([p?.context,p?.taste,p?.blindfold,p?.reference,p?.instruments,p?.reasoning,p?.correction,p?.phrases,p?.automation]);
 const allowed=p=>p?.taste?.consent==='explicit'&&p.reference.permit&&p.instruments.taffeta&&p.reasoning.experiments;
 const canUse=model=>Object.values(model.weights).some(Boolean);
 const probability=p=>Number(p.toPrecision(4));
 
 // The listener's browser owns the entire feedback loop. Server commands,
 // reports and agent prompts never receive a profile or a trial result.
-function panel({context,pair,results,select},kernel,store){
+function panel({context,pair,results,select,choosePassage,onAccess},kernel,store,extension){
   let rules,blind,key,model,previous,advice,pending,alarm,unavailable=false;
   let access=false,revision=0,request=0,opened=false;
   const policy=()=>context().policy;
-  const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('mleko.synapse.taste'):null;
+  const product=extension?'Context':'Taste';
+  const local=extension?.mount({choosePassage,changed:()=>update(true)});
+  const channel=typeof BroadcastChannel==='function'?new BroadcastChannel(extension?.schema.name??'mleko.synapse.taste'):null;
   function disarm(){
-    access=false;revision++;
+    access=false;revision++;onAccess?.();
     pick(advice=null);
     document.querySelector('[data-taste="suggestion"]')?.remove();
     $('Enable').setAttribute('aria-pressed','false');
@@ -33,36 +35,37 @@ function panel({context,pair,results,select},kernel,store){
     if(rules.consent==='off'){
       $('Enable').disabled=true;
       show('Count','Off in the score');
-      show('Status','Listening only. Taste will not read or save any evidence.');
+      show('Status','Listening only. '+product+' will not read or save any evidence.');
       show('Policy','Private listening · you can still erase all stored evidence.');
       return;
     }
-    const permit=allowed(policy());
+    const permit=allowed(policy())&&(!local||!!local.target);
     $('Enable').disabled=unavailable||!permit||!canUse(model);
     $('Enable').setAttribute('aria-pressed',String(access));
-    show('Enable',access?'Stop using Taste':'Use with local agents');
+    show('Enable',access?'Stop using '+product:'Use with local agents');
     show('Status',unavailable?'Local storage unavailable. Personalised advice is off.':
+      local&&!local.target?'No eligible context selected. Review saved tests or choose a labelled passage.':
       !permit?'The active score does not permit listening experiments.':
       !rules.influence?'Agent influence is disabled by the score.':
-      !model.history.length?'Complete a blind test and choose whether to save it. Local agent access is off.':
+      !model.history.some(h=>h.active)?'Complete a blind test and choose whether to save it. Local agent access is off.':
       !canUse(model)?'Waiting for consistent preferences across different passages. Agent access is off.':
       !access?'Agent access is off. Enable it for this tab to guide render picks and Session suggestions.':
-      'Local agents enabled in this tab. Use Ask agents for an editable take. '+
+      'Local agents enabled'+(local?' for '+local.target:' in this tab')+'. Use Ask agents for an editable take. '+
         (!results()?'Render proposals to compare them.':!advice?'No distinct render preference for these cues.':'Reference scores are unchanged.'));
   }
   function advise(){
     previous=results();
-    advice=access&&previous&&pair()?recommend(previous,model.weights,pair().songs[0]):null;
-    pick(advice,previous);notice();
+    advice=access&&previous&&pair()?(local?.recommend??recommend)(previous,model.weights,pair().songs[0]):null;
+    pick(advice,previous,product);notice();
   }
   function apply(rows,failed=false){
     clearTimeout(alarm);
-    const next=profile(kernel,rules,blind,rows);
+    const next=profile(kernel,rules,blind,rows,Date.now(),local?.accept);
     if(unavailable!==failed||JSON.stringify(next.history)!==JSON.stringify(model?.history)){
       disarm();
       unavailable=failed;
       model=next;
-      display(model,rules,id=>edit(id));
+      display(model,rules,id=>edit(id),local);
     }
     if(model.history.length){
       const expires=Math.min(...model.history.map(({row})=>row.expires));
@@ -91,17 +94,18 @@ function panel({context,pair,results,select},kernel,store){
       channel?.postMessage('changed');
       if(token===request){
         apply(rows);
-        if(rules.consent==='off')show('Status','All stored evidence erased. Taste is off.');
+        if(rules.consent==='off')show('Status','All stored evidence erased. '+product+' is off.');
       }
     }catch{
       if(token===request){apply([],true);show('Status','Could not erase local evidence. Check browser storage and retry.')}
     }
   }
-  function update(){
+  function update(changed=false){
     const p=policy(),next=scope(p);
     const firstOpen=!opened&&document.getElementById('reference').open;
     if(firstOpen)opened=true;
-    if(key!==next){
+    const remapped=local?.sync(p,pair());
+    if(key!==next||changed||remapped){
       disarm();dismiss();clearTimeout(alarm);request++;
       rules=p?.taste;blind=p?.blindfold;key=next;
       $('Rack').hidden=!rules;model=null;
@@ -141,10 +145,16 @@ function panel({context,pair,results,select},kernel,store){
         show('Outcome','No clear change in tone, crest factor or stereo width. Nothing to save.');return;
       }
       const {entry,direction}=result;
+      const tag=local?.resolve(report.passage);
+      if(local&&!tag){
+        show('Outcome','No single reliable genre and section for this passage. Nothing to save.');
+        return;
+      }
       show('Outcome','Preferred source '+(direction>0?'2':'1')+' · '+describe(entry,direction));
-      show('Notice','Keep totals, change directions and a passage fingerprint in this browser for up to '+
+      show('Notice',(local?'Save under '+local.describe(tag)+'. Keep both labels, their scores, ':'Keep ')+
+        'totals, change directions and a passage fingerprint in this browser for up to '+
         rules.retain+' days. No audio or individual answers. Agent access stays off until enabled separately.');
-      pending={entry,mix:pair().songs[0],passage:report.passage};
+      pending={entry:{...entry,...tag},mix:pair().songs[0],passage:report.passage};
       $('Save').disabled=false;$('Choice').hidden=false;
     }catch(e){show('Outcome',e.message)}
   }
@@ -171,13 +181,13 @@ function panel({context,pair,results,select},kernel,store){
   $('Enable').onclick=async()=>{
     if(access){disarm();notice();return}
     if(await refresh()&&allowed(policy())&&canUse(model)){
-      access=true;revision++;advise();
+      access=true;revision++;onAccess?.();advise();
     }
   };
   $('Inspect').onclick=async()=>{
     const snapshot=advice;
     if(!snapshot||!await refresh()||!access||snapshot!==advice)return;
-    if(!select(advice.index))show('Status','Finish the active take or edit before reviewing the pick.');
+    if(!select(advice.index,local?.reviewCue(previous)))show('Status','Finish the active take or edit before reviewing the pick.');
   };
   $('Manage').onclick=()=>{
     const open=$('Archive').hidden;
@@ -193,10 +203,11 @@ function panel({context,pair,results,select},kernel,store){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&rules)refresh()});
   window.addEventListener('pagehide',()=>{request++;disarm();dismiss();clearTimeout(alarm)});
   window.addEventListener('pageshow',e=>{if(e.persisted&&rules)refresh()});
-  return {update,offer,dismiss,get enabled(){return access},
+  return {update,offer,dismiss,cue:local?.cue,get enabled(){return access},
     async suggest(take){
       if(!access||!await refresh()||!access)return null;
-      const idea=refinement(take,model.weights,policy().correction);
+      const idea=(local?.refine??refinement)(take,model.weights,policy().correction);
+      if(idea&&local)idea.reason=local.target+' · '+idea.reason;
       return idea&&{...idea,revision};
     },
     async valid(idea){

@@ -22,7 +22,8 @@ export function reference({studio,session,blindfold,preferences,binary,envelope,
   }):null;
   let stages=[],performanceStage;
   const bus=()=>master?.update(performanceStage?[...stages,performanceStage]:stages);
-  const taste=preferences?.({context,pair:()=>pair,results:()=>deck.judgement(),select:index=>deck.inspect(index)});
+  const taste=preferences?.({context,pair:()=>pair,results:()=>deck.judgement(),select:(index,cue)=>deck.inspect(index,cue),
+    onAccess:()=>deck?.updateAsk(),choosePassage:window=>booth?.choosePassage(window)});
   const deck=session?.({stop,context,taste,request,sync:async()=>{await sync();status()},approve:item=>{performanceStage=item;bus()}});
   const review=$('correctionRack')?rack({open,listen,stop,changed:items=>{stages=items;bus()},
     adaptive:envelope&&{studio,stop,curve,policy:()=>context().policy,compile:envelope,pair:()=>pair,limits:()=>context().policy.automation,seek:row=>select(row,true,true)}
@@ -104,6 +105,7 @@ export function reference({studio,session,blindfold,preferences,binary,envelope,
     if($('phraseMap'))$('phraseMap').replaceChildren();highlight=null;
     stop();deck?.clear();review?.clear();cancelAnimationFrame(frame);pair=focus=null;studio?.load(null);saved=false;review?.advise();
     $('pairResults').hidden=true;$('attachPair').checked=false;
+    taste?.update();
     $('citations').replaceChildren();previous='';
     for(const id of ['findingList','profileA','profileB','pairReport','cueTitle','pairTimes'])$(id).replaceChildren();
     $('pairGraph').width=$('pairGraph').width;

@@ -45,6 +45,11 @@ function panel({parse,store,stop,context,taste,approve,comp,competition,request,
     const values=sessionReader({take,sections:[]})(cursor).direct;
     desk.knobs(values,busy||dirty||approved||!!pass&&!pass.record);
   }
+  function updateAsk(){
+    const held=take&&taste?.enabled&&context().policy?.context&&
+      (take.base.gain||take.base.ratio!==1||take.base.spread!==100);
+    $('Ask').disabled=busy||!!pass||approved||dirty||(!take?.events.length&&!held);
+  }
   function controls(){
     const waiting=busy||!!pass,locked=waiting||dirty||approved,empty=!list.value;
     arranger?.lock(locked);
@@ -55,7 +60,7 @@ function panel({parse,store,stop,context,taste,approve,comp,competition,request,
     for(const id of ['Import','Restore','Ask','Resume','Undo','Save'])$(id).disabled=locked;
     $('Undo').disabled||=!undo;
     $('Restore').disabled||=!original;
-    $('Ask').disabled||=!take?.events.length;
+    updateAsk();
     $('Play').disabled=$('Download').disabled=waiting||dirty;
     $('Record').disabled=waiting||dirty||!project?.key;
     $('Save').disabled||=!project?.key;
@@ -306,8 +311,8 @@ function panel({parse,store,stop,context,taste,approve,comp,competition,request,
     take=original=undo=origin=null;code.value='';list.replaceChildren();ideas.replaceChildren();
     arranger?.clear();desk.clear();$('Panel').hidden=true;$('Durable').textContent='';
   }
-  return {clear,stop(){arranger?.review?.stop();return finish('Interrupted · reload the saved prefix')},
-    judgement:()=>arranger?.review?.results(),inspect:index=>arranger?.review?.inspect(index),pending:()=>busy||!!pass||dirty,
+  return {clear,updateAsk,stop(){arranger?.review?.stop();return finish('Interrupted · reload the saved prefix')},
+    judgement:()=>arranger?.review?.results(),inspect:(index,cue)=>arranger?.review?.inspect(index,cue),pending:()=>busy||!!pass||dirty,
     stopReview:()=>arranger?.review?.stop(),updateReview:()=>arranger?.review?.update(),
     time:()=>pass?pass.project.audio.frame()/pass.project.song.rate:null,
     async load(pair,files){

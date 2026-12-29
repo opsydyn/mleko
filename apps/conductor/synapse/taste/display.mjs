@@ -24,29 +24,35 @@ function meter(key,[negative,positive],weight,rules){
   return card;
 }
 
-export function display({history,weights,votes},rules,forget){
+export function display({history,weights,votes},rules,forget,local){
   const n=history.length;
-  show('Count',n+' saved · '+rules.confidence+'% confidence · local only');
+  show('Count',(local?history.filter(h=>h.active).length+' matching / ':'')+n+' saved · '+rules.confidence+'% confidence · local only');
   show('Policy',rules.minimum+' passages per attribute · '+rules.agreement+'% agreement · '+
     rules.influence+'% maximum influence · up to '+rules.retain+' days');
   $('Meters').replaceChildren(...axes.map(key=>meter(key,votes[key],weights[key],rules)));
-  $('Rows').replaceChildren(...history.map(({row,direction},i)=>{
+  $('Rows').replaceChildren(...history.map(({row,direction,active},i)=>{
     const item=el('div'),remove=el('button','Forget');
     remove.setAttribute('aria-label','Forget test '+(n-i));
     remove.onclick=()=>forget(row.id);
     item.append(el('span','#'+(n-i)+' · '+date(row.saved)),el('b',direction?describe(row,direction):'Held by confidence rule'),
       el('span',row.correct+'/'+row.trials+' correct · '+Math.max(row.left,row.right)+' of '+(row.left+row.right)+' votes'),
       el('span','Expires '+date(row.expires)),remove);
+    if(local){
+      const tag=el('span',local.label(row));
+      tag.className='cxTag';tag.title=local.describe(row);
+      item.dataset.context=active?'active':'other';
+      item.firstElementChild.append(tag);
+    }
     return item;
   }));
   if(!n)$('Rows').append(el('p','No saved tests. You decide after each qualifying test whether to keep the evidence.'));
 }
 
-export function pick(advice,results){
+export function pick(advice,results,product='Taste'){
   $('Advice').hidden=!advice;
   if(!advice){show('Pick','');return}
   const winner=results.rows.find(r=>r.index===advice.index);
   const signed=advice.adjustment<0?' − ':' + ';
   show('Pick',winner.agent+' · '+winner.name+'　/　'+fmt(advice.fit)+' fit'+signed+
-    fmt(Math.abs(advice.adjustment))+' Taste = '+fmt(advice.score)+' points');
+    fmt(Math.abs(advice.adjustment))+' '+product+' = '+fmt(advice.score)+' points');
 }

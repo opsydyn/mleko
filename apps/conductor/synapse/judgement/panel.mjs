@@ -196,10 +196,12 @@ function panel({current,context,task,compile,request,sync,project,use,tryTake,st
   };
   $('Download').onclick=()=>download('Judgement-'+(chosen.index+1)+'.mleko',sessionScore(chosen.take)+'\n');
   $('Report').onclick=()=>download('Judgement.json',JSON.stringify(report(results),null,2)+'\n');
-  return {results:()=>results,inspect(index){
+  return {results:()=>results,inspect(index,cue){
     const row=results?.rows.find(item=>item.index===index);
     if(locked||!row)return false;
-    select(row);host.scrollIntoView({block:'center'});
+    select(row);
+    if(Number.isInteger(cue)&&results.cues[cue])$('Cue').selectedIndex=cue;
+    host.scrollIntoView({block:'center'});
     $('Rows').querySelector('[data-index="'+index+'"] button').focus({preventScroll:true});
     return true;
   },reset,update,stop:halt,lock(value){locked=value;if(value)stopLoop();controls()}};
