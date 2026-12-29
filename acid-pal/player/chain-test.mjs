@@ -271,6 +271,40 @@ test('in-memory loop and ZIP contain the same 24-bit values at fractional bar bo
   assert.equal(result.trace.at(-1).bar, 3)
 })
 
+test('first favourite renders its backing score on the recorded clock at 44.1, 48 and 96 kHz', () => {
+  for (const rate of [44100, 48000, 96000]) {
+    const h = host()
+    h.edit('0', { op: 'setup', bpm: 137, swing: 56, wave: 'saw' })
+    const score = h.score()
+    h.start(rate, true)
+    // Stop part way through bar three, leaving the second bar complete.
+    for (let i = 0; i < rate * 4; i += 1024) h.render(1024)
+    h.stop()
+    h.render(1024)
+    const take = h.take()
+    h.input(take, 1)
+    const { starts } = h.info()
+    const scoreClock = { rate, starts }
+    const request = { module, range: [2, 2], moment: true, preview: true, pair: true }
+    const render = side => {
+      let result
+      pack({ ...request, ...side }, message => { if (message.pcm) result = message })
+      return result
+    }
+    const a = render({ bytes: score, take: false, scoreClock })
+    const b = render({ bytes: take, take: true })
+    assert.equal(a.rate, rate)
+    assert.equal(b.rate, rate)
+    assert.equal(a.pcm.length, starts[2] - starts[1])
+    assert.equal(a.trace[0].bar, 2)
+    assert.ok(a.pcm.some(value => value !== 0))
+    // With no gestures, matching the original clock and warmup gives
+    // identical audio down to the first and last tapered samples.
+    assert.deepEqual(a.pcm, b.pcm)
+    assert.throws(() => render({ bytes: take, take: true, scoreClock }), /backing score/)
+  }
+})
+
 test('take export keeps actual cue order, earlier gestures and rejects an unfinished last bar', () => {
   const h = host()
   h.start(48000, true)

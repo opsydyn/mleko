@@ -44,6 +44,7 @@ export type Start = {
   kind: 'launch'
   mode: 'play' | 'record' | 'replay' | 'punch'
   frames: 256 | 512
+  jamKeys?: true
   punch?: Selection & { lane: number }
 }
 export type ChainCommand =
@@ -172,6 +173,8 @@ export function chainPress(m: ChainState, id: string): ChainCommand | undefined 
       return journal
         ? { kind: 'promote', first, last, pin: { head: journal.head, tip: journal.tip } }
         : undefined
+    case 'jamKeys':
+      return { kind: 'launch', mode: 'record', frames: m.small ? 256 : 512, jamKeys: true }
     case 'play':
     case 'record':
     case 'replay':

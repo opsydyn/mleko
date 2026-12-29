@@ -1,3 +1,5 @@
+import { bridge } from './chain-native.ts'
+import { nativeFiles } from './chain-files.ts'
 import { chooseProject, connect } from './live-link.ts'
 import { canRoute, inputOff, midiInput } from './midi-input.ts'
 import { canStage, joins, ready, selectScene, startMerge, type Merge } from './scene-merge.ts'
@@ -80,7 +82,7 @@ type Snapshot = {
 type Document = Score & { swing: number }
 type Recording = { doc: Document; data: Uint8Array; info: Info; unsaved: boolean }
 
-function save(name: string, content: Uint8Array | Blob) {
+function download(name: string, content: Uint8Array | Blob) {
   const url = URL.createObjectURL(
     content instanceof Blob ? content : new Blob([new Uint8Array(content)], { type: 'application/json' }),
   )
@@ -92,6 +94,8 @@ function save(name: string, content: Uint8Array | Blob) {
 }
 
 function controller(module: WebAssembly.Module, show: (s: State) => void) {
+  const files = nativeFiles()
+  let transferring = false, warned = false
   const editor = engine(module)
   const opening = __CHAIN_LIVE_DEMO__ || __CHAIN_EVOLUTION__
   editor.input(opening ? utf8.encode(opening) : demo, 0)
@@ -251,7 +255,8 @@ function controller(module: WebAssembly.Module, show: (s: State) => void) {
             loading: false, time: r.time, peak: r.peak, values: r.values, mix: r.mix, misses: r.misses,
             message: 'Favourite ' + (session.sideB ? 'B' : 'A') + ' · Bars ' + first + '–' + last,
           }, !state.loading)
-        }, leaveMoments, b.bytes, undefined, false, undefined, false, b)
+        }, leaveMoments, b.bytes, undefined, false, undefined, false,
+        { ...b, clock: { rate: session.b.info.rate, starts: session.b.info.starts } })
     } catch (e) {
       leaveMoments(nameOf(e))
     }
@@ -273,7 +278,7 @@ function controller(module: WebAssembly.Module, show: (s: State) => void) {
         borrowed = undefined
         preferences.disarm()
         say('Released the borrowed motif. Your own picks are unchanged.')
-      } else pickFile.click()
+      } else chooseMemory()
     } else if (id === 'momentSet' && state.moments.canSet) {
       fullSet = !fullSet
       say(fullSet ? 'Use Memory to let the motifs trade calls and answers.' : 'Use Memory to recall only the lead.')
@@ -330,6 +335,8 @@ function controller(module: WebAssembly.Module, show: (s: State) => void) {
     ...patternView(pattern, step),
   })
   let state: State = {
+    nativeAudio: !!bridge('acidJam'),
+    rate: 0,
     input: inputOff,
     moments: { visible: false, canMark: false, canSave: false, queued: 0, count: 0, a: '', b: '',
       slots: [], fullSet: true, canSet: false, memoryLabel: '', borrowed: false, choice: '', canPrefer: false, canUnpick: false, canRecall: false, recall: false,
@@ -407,8 +414,18 @@ function controller(module: WebAssembly.Module, show: (s: State) => void) {
     cursor = next
   }
   const update = (patch: Partial<State>, telemetry = false) => {
+    if (files && patch.message?.startsWith('Downloaded '))
+      patch = { ...patch, message: 'Saved ' + patch.message.slice(11) }
     const next = { ...state, ...patch }
     state = { ...next, moments: momentView(next) }
+    if (files) {
+      const dirty = !!(state.dirty || state.journal?.unsaved || state.unsaved || state.alternateUnsaved ||
+        state.mode || state.exporting || transferring)
+      if (dirty !== warned) {
+        warned = dirty
+        void files.dirty(dirty).catch(() => { warned = !dirty })
+      }
+    }
     if (!telemetry) {
       if (paint) cancelAnimationFrame(paint)
       paint = 0
@@ -436,6 +453,30 @@ function controller(module: WebAssembly.Module, show: (s: State) => void) {
   let visibleBar = 0
   const say = (message = '', warning = false) => update({ message, warning })
   const failure = (e: unknown) => say(nameOf(e), true)
+  function save(name: string, content: Uint8Array | Blob, done: () => void) {
+    if (!files) {
+      download(name, content)
+      done()
+      return
+    }
+    transferring = true
+    update({ loading: true })
+    void files.save(name, content).then(saved => {
+      if (saved) done()
+      else say('Save cancelled.')
+    }).catch(failure).finally(() => {
+      transferring = false
+      update({ loading: false })
+    })
+  }
+  function timingReport() {
+    const format = state.nativeAudio ? 'acid-pal/chain-timing/1' : 'acid-pal/browser-timing/1'
+    return JSON.stringify({ format, passes }, null, 2) + '\n'
+  }
+  if (files) window.addEventListener('acid-copy-timing', () => {
+    if (!passes.length) return say('Finish a pass before copying timing.')
+    void files.copy(timingReport()).then(() => say('Copied timing report.'), failure)
+  })
   const snap = (): Snapshot => ({
     version: book.state.head,
     data,
@@ -924,8 +965,24 @@ function controller(module: WebAssembly.Module, show: (s: State) => void) {
   file.oncancel = () => {
     reviewOnly = false
   }
-  file.onchange = async () => {
-    const f = file.files?.[0]
+  function picker(input: HTMLInputElement, load: (file: File) => Promise<void>) {
+    input.onchange = () => {
+      const file = input.files?.[0]
+      if (file) void load(file)
+    }
+    return () => {
+      if (!files) return input.click()
+      transferring = true
+      void files.open().then(file => {
+        if (file) return load(file)
+        input.dispatchEvent(new Event('cancel'))
+      }).catch(failure).finally(() => {
+        transferring = false
+        update({})
+      })
+    }
+  }
+  const chooseFile = picker(file, async f => {
     if (!f || live || cancel || endLoop) return
     update({ loading: true })
     try {
@@ -941,12 +998,11 @@ function controller(module: WebAssembly.Module, show: (s: State) => void) {
       file.value = ''
       update({ loading: false })
     }
-  }
+  })
   const pickFile = document.createElement('input')
   pickFile.type = 'file'
   pickFile.accept = '.json,application/json'
-  pickFile.onchange = async () => {
-    const f = pickFile.files?.[0]
+  const chooseMemory = picker(pickFile, async f => {
     if (!f || state.mode || state.loading || state.exporting || state.review || state.locked) return
     update({ loading: true })
     try {
@@ -964,7 +1020,7 @@ function controller(module: WebAssembly.Module, show: (s: State) => void) {
       pickFile.value = ''
       update({ loading: false })
     }
-  }
+  })
   let answers: Answer[] = []
   const answerRolls = new WeakMap<Answer['bars'][number], ReturnType<typeof rolls>>()
   const midi = midiInput({
@@ -989,6 +1045,7 @@ function controller(module: WebAssembly.Module, show: (s: State) => void) {
   const idleDeck = () => !state.replies?.next && !state.replies?.answer && !state.pending && !state.latched
   function disconnect() {
     generation++
+    if (state.replies?.linked) void files?.unlink().catch(failure)
     if (state.replies?.linked) update({ replies: { ...state.replies, linked: false } })
   }
   function cut() {
@@ -1012,23 +1069,25 @@ function controller(module: WebAssembly.Module, show: (s: State) => void) {
     const input = document.createElement('input')
     input.type = 'file'
     input.accept = '.json'
-    input.onchange = async () => {
+    picker(input, async f => {
       try {
-        const f = input.files?.[0]
         if (!f || !f.size || f.size > bundleLimit) throw Error('Choose a portable history up to 64 MiB.')
         const bytes = new Uint8Array(await f.arrayBuffer())
         if (generation === token && idleDeck()) receive(bytes)
       } catch (e) {
         if (token === generation) failure(e)
       }
-    }
-    input.click()
+    })()
   }
   async function link() {
     const token = ++generation
     try {
-      const poll = await connect(await chooseProject())
-      if (token !== generation || !state.replies || !idleDeck()) return
+      const poll = files ? await files.link() : await connect(await chooseProject())
+      if (!poll) return
+      if (token !== generation || !state.replies || !idleDeck()) {
+        if (!state.replies?.linked) await files?.unlink()
+        return
+      }
       update({
         replies: { ...state.replies, linked: true },
         message: 'Watching for new jam submissions. Cut Queue disconnects.',
@@ -1049,7 +1108,10 @@ function controller(module: WebAssembly.Module, show: (s: State) => void) {
       }
     }
   }
-  function launch({ mode, frames, punch }: Start) {
+  function launch({ mode, frames, punch, jamKeys }: Start) {
+    // A shortcut for the regular user actions. The audio engine must confirm
+    // the route before keyboard monitoring can start. Never open a MIDI port.
+    let shortcut = jamKeys ? 'cue' : ''
     if (
       live ||
       endLoop ||
@@ -1061,7 +1123,7 @@ function controller(module: WebAssembly.Module, show: (s: State) => void) {
       return
     if (punch) {
       if (state.locked || alternate) return say('Keep one unlocked take before punching again.', true)
-      if (state.takeRate !== 48000) return say('Punch requires a 48 kHz take.', true)
+      if (!state.nativeAudio && state.takeRate !== 48000) return say('Punch requires a 48 kHz take.', true)
       if (punch.last > state.completeBars) return say('Choose complete recorded bars for the punch.', true)
     }
     marks.clear()
@@ -1074,7 +1136,7 @@ function controller(module: WebAssembly.Module, show: (s: State) => void) {
     const idle = () => {
       preferences.disarm()
       midi.close()
-      generation++
+      disconnect()
       return {
         replies: emptyDeck(),
         mode: '' as const,
@@ -1157,7 +1219,8 @@ function controller(module: WebAssembly.Module, show: (s: State) => void) {
             chainPage: page(r.bar),
             size: r.size,
             misses: r.misses,
-            time: r.frame / 48000,
+            rate: r.rate ?? 48000,
+            time: r.frame / (r.rate ?? 48000),
           }
           cancelStart = undefined
           if (r.done) {
@@ -1245,9 +1308,23 @@ function controller(module: WebAssembly.Module, show: (s: State) => void) {
               },
               !state.loading && state.pending === r.pending && state.latched === r.latched,
             )
+            if (shortcut && state.mode !== 'record') shortcut = ''
+            if (shortcut === 'cue') {
+              shortcut = 'arm'
+              key('liveEvolve')
+            } else if (shortcut === 'arm' && r.evolution?.from) {
+              shortcut = ''
+              if (state.input.mode !== 'off') return
+              key('midiDirect')
+              if (!state.input.space) key('midiSpace')
+              if (!state.input.memory) key('midiMemory')
+              if (!state.input.develop) key('midiDevelop')
+              key('midiKeys')
+            }
           }
         },
         (pending, ok, bar, answer) => {
+          if (!ok) shortcut = ''
           if (answer) {
             if (!ok)
               say('Reply declined. Check slides, remaining bars, queue and free recording slots.', true)
@@ -1460,6 +1537,7 @@ function controller(module: WebAssembly.Module, show: (s: State) => void) {
         (n) => say('Rendering ' + n + '%   /   Esc cancels.'),
         (blob) => {
           cancel = undefined
+          update({ exporting: false })
           save(
             title() +
               (livePack
@@ -1473,17 +1551,16 @@ function controller(module: WebAssembly.Module, show: (s: State) => void) {
                       : '-Chain') +
               '.zip',
             blob,
+            () => update({
+                message: livePack
+                  ? 'Live ZIP ready. See Live.txt for tempo, stem placement and clip lengths.'
+                  : stems
+                    ? 'Exported the master and aligned stems. Start all parts at bar one and mute the master.'
+                    : loop
+                      ? 'Exported the loop WAV, MIDI, markers and source.'
+                      : 'Exported WAV, MIDI, bar markers and score' + (take ? ' with the recorded take.' : '.'),
+              }),
           )
-          update({
-            exporting: false,
-            message: livePack
-              ? 'Live ZIP ready. See Live.txt for tempo, stem placement and clip lengths.'
-              : stems
-                ? 'Exported the master and aligned stems. Start all parts at bar one and mute the master.'
-                : loop
-                  ? 'Exported the loop WAV, MIDI, markers and source.'
-                  : 'Exported WAV, MIDI, bar markers and score' + (take ? ' with the recorded take.' : '.'),
-          })
         },
         error,
         loop ? [state.first, state.last] : undefined,
@@ -1633,7 +1710,7 @@ function controller(module: WebAssembly.Module, show: (s: State) => void) {
     if (id === 'importPlan') {
       reviewOnly = true
       phraseOnly = false
-      return file.click()
+      return chooseFile()
     }
     if (id === 'comparePlan') {
       openPlan(target)
@@ -1659,18 +1736,19 @@ function controller(module: WebAssembly.Module, show: (s: State) => void) {
         update({ journal: historyView(book, true, false) })
         checkpoint()
       }
-      save(title() + '.history.json', book.bundle())
-      book.markSaved()
-      saved = data
-      if (take) take.unsaved = false
-      if (alternate) alternate.unsaved = false
-      update({
-        journal: { ...state.journal!, unsaved: false },
-        dirty: false,
-        unsaved: false,
-        alternateUnsaved: false,
-        message: 'Downloaded the complete history with checkpoints and review decisions.',
-        warning: false,
+      return save(title() + '.history.json', book.bundle(), () => {
+        book.markSaved()
+        saved = data
+        if (take) take.unsaved = false
+        if (alternate) alternate.unsaved = false
+        update({
+          journal: { ...state.journal!, unsaved: false },
+          dirty: false,
+          unsaved: false,
+          alternateUnsaved: false,
+          message: 'Downloaded the complete history with checkpoints and review decisions.',
+          warning: false,
+        })
       })
     }
   }
@@ -1859,16 +1937,17 @@ function controller(module: WebAssembly.Module, show: (s: State) => void) {
     }
     if (live) return
     if (id === 'project') {
-      save(title() + '.project.json', snapshot())
-      saved = data
-      if (take) take.unsaved = false
-      if (alternate) alternate.unsaved = false
-      return update({
-        dirty: false,
-        unsaved: false,
-        alternateUnsaved: false,
-        message: 'Downloaded the project with its score, takes and clipboard.',
-        warning: false,
+      return save(title() + '.project.json', snapshot(), () => {
+        saved = data
+        if (take) take.unsaved = false
+        if (alternate) alternate.unsaved = false
+        update({
+          dirty: false,
+          unsaved: false,
+          alternateUnsaved: false,
+          message: 'Downloaded the project with its score, takes and clipboard.',
+          warning: false,
+        })
       })
     }
     if (id === 'recover') {
@@ -1877,7 +1956,7 @@ function controller(module: WebAssembly.Module, show: (s: State) => void) {
     if (id === 'loadReview' && !take && !state.locked) {
       reviewOnly = true
       phraseOnly = false
-      return file.click()
+      return chooseFile()
     }
     if (id === 'agent') {
       load(sectionsDemo, 'Pressure Sections')
@@ -1905,13 +1984,14 @@ function controller(module: WebAssembly.Module, show: (s: State) => void) {
       })
     if (id === 'capture' || id === 'captureAll') return capture(id === 'captureAll')
     if (id === 'savePhrase' && phrase) {
-      save(title() + '-Motion.phrase.json', phrase)
-      return say('Saved the phrase. Load it in any arrangement.')
+      return save(title() + '-Motion.phrase.json', phrase, () => {
+        say('Saved the phrase. Load it in any arrangement.')
+      })
     }
     if (id === 'loadPhrase') {
       reviewOnly = false
       phraseOnly = true
-      return file.click()
+      return chooseFile()
     }
     if (id === 'buffer') return audition(true)
     if (id === 'listen') return audition()
@@ -1931,15 +2011,16 @@ function controller(module: WebAssembly.Module, show: (s: State) => void) {
       const h = engine(module)
       h.input(take.data, 1)
       const score = h.takeScore(state.first, state.last)
-      save(title() + '-Points-' + two(state.first) + '-' + two(state.last) + '.json', score)
-      return say(
-        'Downloaded an editable score with all five downbeat lanes. Open it to edit. The take keeps the exact gestures.',
-      )
+      return save(title() + '-Points-' + two(state.first) + '-' + two(state.last) + '.json', score, () => {
+        say(
+          'Downloaded an editable score with all five downbeat lanes. Open it to edit. The take keeps the exact gestures.',
+        )
+      })
     }
     if (id === 'timing' && passes.length) {
-      const report = { format: 'acid-pal/browser-timing/1', passes }
-      save('ACID-PAL-Timing.json', utf8.encode(JSON.stringify(report, null, 2) + '\n'))
-      return say('Downloaded timing for ' + passes.length + (passes.length === 1 ? ' pass.' : ' passes.'))
+      return save('ACID-PAL-Timing.json', utf8.encode(timingReport()), () => {
+        say('Downloaded timing for ' + passes.length + (passes.length === 1 ? ' pass.' : ' passes.'))
+      })
     }
     if (id === 'jam') {
       const session = songHistory(module, harmonica)
@@ -1958,7 +2039,7 @@ function controller(module: WebAssembly.Module, show: (s: State) => void) {
       if (id === 'open') {
         reviewOnly = false
         phraseOnly = false
-        return file.click()
+        return chooseFile()
       }
       if (id === 'harmonica') {
         load(harmonica, 'The Harmonica')
@@ -1971,17 +2052,19 @@ function controller(module: WebAssembly.Module, show: (s: State) => void) {
       return load(demoTake, 'Pressure Chain')
     }
     if (id === 'score') {
-      save(title() + '.json', data)
-      saved = data
-      return update({ dirty: false, message: 'Downloaded the editable score.', warning: false })
+      return save(title() + '.json', data, () => {
+        saved = data
+        update({ dirty: false, message: 'Downloaded the editable score.', warning: false })
+      })
     }
     if (id === 'save' && take) {
-      save(title() + '.take.json', take.data)
-      take.unsaved = false
-      return update({
-        unsaved: false,
-        message: 'Downloaded the take with its score, controls and any Direct performance.',
-        warning: false,
+      return save(title() + '.take.json', take.data, () => {
+        if (take) take.unsaved = false
+        update({
+          unsaved: false,
+          message: 'Downloaded the take with its score, controls and any Direct performance.',
+          warning: false,
+        })
       })
     }
     if (id === 'clear' && take) {
@@ -2001,7 +2084,9 @@ function controller(module: WebAssembly.Module, show: (s: State) => void) {
         warning: false,
         message: state.eco
           ? 'Full panel refresh.'
-          : 'Eco reduces refreshes and requests 512 output frames. Live turns and cues stay active.',
+          : state.nativeAudio
+            ? 'Eco reduces screen updates. The Core Audio buffer request is unchanged.'
+            : 'Eco reduces refreshes and requests 512 output frames. Live turns and cues stay active.',
       })
     if (id === 'back' || id === 'forward') {
       const chainPage = state.chainPage + (id === 'back' ? -1 : 1)
@@ -2037,6 +2122,7 @@ function controller(module: WebAssembly.Module, show: (s: State) => void) {
     }
   }
   const send = (action: Action) => {
+    if (transferring && !(action._tag === 'Key' && action.id === 'stop')) return
     try {
       if ((preview || state.journal?.merge) && action._tag !== 'Key') return
       if (action._tag === 'Key') key(action.id)

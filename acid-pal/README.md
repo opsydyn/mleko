@@ -2,7 +2,7 @@
 
 A local monophonic acid instrument. The first slice plays or renders a chain of 16-step bars, exports mono 24-bit WAV, mutates a score reproducibly and sends MIDI. It runs without a model, account, DAW or network after dependencies are cached.
 
-**[Start on a Mac](docs/mac-testing.md)** to build the native Effect Knobs app, measure Core Audio at 512 and 256 frames and try the separate browser studio. For Astra 6.3 and the latest jam features, see [Countercurrent and the motif repertoire](docs/phase-3-60.md).
+**[Start on a Mac](docs/mac-testing.md)** and press **⌘J** for [Chain Studio with Astra 6.3](docs/phase-3-61.md). Open **Duet Mix** and choose **Jam with Astra · Rec + Keys**. The companion **⌘K** panel still controls the original performance session. [Countercurrent](docs/phase-3-60.md) shows how the repertoire works.
 
 ## Phase 3.40 · Visual scene merges
 

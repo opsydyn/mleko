@@ -1,0 +1,1094 @@
+{
+  "version": 1,
+  "revision": 67,
+  "locked": false,
+  "bpm": 142,
+  "swing": 52,
+  "patch": {
+    "wave": "saw",
+    "resonance": 0.84,
+    "env_mod": 0.57,
+    "decay_ms": 210,
+    "accent": 0.77,
+    "drive": 0.43
+  },
+  "patterns": [
+    {
+      "cutoff_hz": 135,
+      "steps": [
+        {
+          "note": {
+            "pitch": 38,
+            "accent": true,
+            "slide": false,
+            "gate": 5
+          }
+        },
+        "rest",
+        "rest",
+        "rest",
+        "rest",
+        "rest",
+        {
+          "note": {
+            "pitch": 38,
+            "accent": false,
+            "slide": false,
+            "gate": 4
+          }
+        },
+        "rest",
+        {
+          "note": {
+            "pitch": 38,
+            "accent": false,
+            "slide": false,
+            "gate": 6
+          }
+        },
+        "rest",
+        "rest",
+        "rest",
+        "rest",
+        "rest",
+        "rest",
+        "rest"
+      ]
+    },
+    {
+      "cutoff_hz": 135,
+      "steps": [
+        {
+          "note": {
+            "pitch": 38,
+            "accent": true,
+            "slide": false,
+            "gate": 6
+          }
+        },
+        "rest",
+        "rest",
+        "rest",
+        "rest",
+        "rest",
+        {
+          "note": {
+            "pitch": 38,
+            "accent": false,
+            "slide": false,
+            "gate": 4
+          }
+        },
+        "rest",
+        {
+          "note": {
+            "pitch": 45,
+            "accent": false,
+            "slide": false,
+            "gate": 4
+          }
+        },
+        "rest",
+        {
+          "note": {
+            "pitch": 39,
+            "accent": false,
+            "slide": true,
+            "gate": 7
+          }
+        },
+        {
+          "note": {
+            "pitch": 38,
+            "accent": false,
+            "slide": false,
+            "gate": 9
+          }
+        },
+        "tie",
+        "rest",
+        "rest",
+        "rest"
+      ]
+    },
+    {
+      "cutoff_hz": 135,
+      "steps": [
+        {
+          "note": {
+            "pitch": 38,
+            "accent": true,
+            "slide": false,
+            "gate": 7
+          }
+        },
+        "rest",
+        {
+          "note": {
+            "pitch": 38,
+            "accent": false,
+            "slide": false,
+            "gate": 3
+          }
+        },
+        "rest",
+        "rest",
+        {
+          "note": {
+            "pitch": 45,
+            "accent": false,
+            "slide": false,
+            "gate": 4
+          }
+        },
+        "rest",
+        {
+          "note": {
+            "pitch": 38,
+            "accent": false,
+            "slide": false,
+            "gate": 7
+          }
+        },
+        {
+          "note": {
+            "pitch": 38,
+            "accent": true,
+            "slide": false,
+            "gate": 7
+          }
+        },
+        "rest",
+        "rest",
+        {
+          "note": {
+            "pitch": 36,
+            "accent": false,
+            "slide": true,
+            "gate": 7
+          }
+        },
+        {
+          "note": {
+            "pitch": 38,
+            "accent": false,
+            "slide": false,
+            "gate": 10
+          }
+        },
+        "tie",
+        "rest",
+        {
+          "note": {
+            "pitch": 50,
+            "accent": false,
+            "slide": false,
+            "gate": 3
+          }
+        }
+      ]
+    },
+    {
+      "cutoff_hz": 135,
+      "steps": [
+        {
+          "note": {
+            "pitch": 38,
+            "accent": true,
+            "slide": false,
+            "gate": 9
+          }
+        },
+        "tie",
+        "tie",
+        "rest",
+        "rest",
+        "rest",
+        "rest",
+        "rest",
+        "rest",
+        "rest",
+        "rest",
+        "rest",
+        "rest",
+        "rest",
+        "rest",
+        "rest"
+      ]
+    },
+    {
+      "cutoff_hz": 135,
+      "steps": [
+        {
+          "note": {
+            "pitch": 38,
+            "accent": true,
+            "slide": false,
+            "gate": 6
+          }
+        },
+        "rest",
+        {
+          "note": {
+            "pitch": 38,
+            "accent": false,
+            "slide": true,
+            "gate": 7
+          }
+        },
+        {
+          "note": {
+            "pitch": 39,
+            "accent": false,
+            "slide": false,
+            "gate": 7
+          }
+        },
+        {
+          "note": {
+            "pitch": 38,
+            "accent": false,
+            "slide": false,
+            "gate": 4
+          }
+        },
+        "rest",
+        {
+          "note": {
+            "pitch": 50,
+            "accent": true,
+            "slide": true,
+            "gate": 7
+          }
+        },
+        {
+          "note": {
+            "pitch": 38,
+            "accent": false,
+            "slide": false,
+            "gate": 7
+          }
+        },
+        "rest",
+        {
+          "note": {
+            "pitch": 38,
+            "accent": false,
+            "slide": false,
+            "gate": 5
+          }
+        },
+        {
+          "note": {
+            "pitch": 45,
+            "accent": false,
+            "slide": false,
+            "gate": 7
+          }
+        },
+        "rest",
+        {
+          "note": {
+            "pitch": 36,
+            "accent": false,
+            "slide": true,
+            "gate": 7
+          }
+        },
+        {
+          "note": {
+            "pitch": 38,
+            "accent": false,
+            "slide": false,
+            "gate": 9
+          }
+        },
+        "rest",
+        {
+          "note": {
+            "pitch": 38,
+            "accent": false,
+            "slide": false,
+            "gate": 4
+          }
+        }
+      ]
+    },
+    {
+      "cutoff_hz": 135,
+      "steps": [
+        {
+          "note": {
+            "pitch": 38,
+            "accent": true,
+            "slide": false,
+            "gate": 6
+          }
+        },
+        "rest",
+        {
+          "note": {
+            "pitch": 38,
+            "accent": false,
+            "slide": true,
+            "gate": 7
+          }
+        },
+        {
+          "note": {
+            "pitch": 39,
+            "accent": false,
+            "slide": false,
+            "gate": 7
+          }
+        },
+        {
+          "note": {
+            "pitch": 38,
+            "accent": false,
+            "slide": false,
+            "gate": 4
+          }
+        },
+        "rest",
+        {
+          "note": {
+            "pitch": 50,
+            "accent": true,
+            "slide": true,
+            "gate": 7
+          }
+        },
+        {
+          "note": {
+            "pitch": 38,
+            "accent": false,
+            "slide": false,
+            "gate": 7
+          }
+        },
+        "rest",
+        {
+          "note": {
+            "pitch": 38,
+            "accent": false,
+            "slide": false,
+            "gate": 5
+          }
+        },
+        {
+          "note": {
+            "pitch": 45,
+            "accent": false,
+            "slide": false,
+            "gate": 7
+          }
+        },
+        "rest",
+        {
+          "note": {
+            "pitch": 41,
+            "accent": true,
+            "slide": false,
+            "gate": 7
+          }
+        },
+        "rest",
+        {
+          "note": {
+            "pitch": 39,
+            "accent": false,
+            "slide": true,
+            "gate": 7
+          }
+        },
+        {
+          "note": {
+            "pitch": 38,
+            "accent": false,
+            "slide": false,
+            "gate": 7
+          }
+        }
+      ]
+    },
+    {
+      "cutoff_hz": 135,
+      "steps": [
+        {
+          "note": {
+            "pitch": 38,
+            "accent": true,
+            "slide": false,
+            "gate": 5
+          }
+        },
+        "rest",
+        {
+          "note": {
+            "pitch": 38,
+            "accent": false,
+            "slide": false,
+            "gate": 7
+          }
+        },
+        "rest",
+        {
+          "note": {
+            "pitch": 45,
+            "accent": false,
+            "slide": false,
+            "gate": 6
+          }
+        },
+        "rest",
+        {
+          "note": {
+            "pitch": 48,
+            "accent": false,
+            "slide": true,
+            "gate": 7
+          }
+        },
+        {
+          "note": {
+            "pitch": 50,
+            "accent": true,
+            "slide": false,
+            "gate": 7
+          }
+        },
+        {
+          "note": {
+            "pitch": 38,
+            "accent": false,
+            "slide": false,
+            "gate": 4
+          }
+        },
+        "rest",
+        {
+          "note": {
+            "pitch": 38,
+            "accent": false,
+            "slide": false,
+            "gate": 7
+          }
+        },
+        "rest",
+        {
+          "note": {
+            "pitch": 39,
+            "accent": false,
+            "slide": true,
+            "gate": 7
+          }
+        },
+        {
+          "note": {
+            "pitch": 38,
+            "accent": false,
+            "slide": false,
+            "gate": 10
+          }
+        },
+        "tie",
+        "rest"
+      ]
+    }
+  ],
+  "performance": [
+    {
+      "pattern": 2,
+      "cutoff_hz": 86,
+      "resonance": 0.55,
+      "env_mod": 0.25,
+      "decay_ms": 118,
+      "accent": 0.46
+    },
+    {
+      "pattern": 1,
+      "cutoff_hz": 87,
+      "resonance": 0.5534693877551021,
+      "env_mod": 0.2546938775510204,
+      "decay_ms": 119,
+      "accent": 0.4638775510204082
+    },
+    {
+      "pattern": 7,
+      "cutoff_hz": 91,
+      "resonance": 0.5638775510204082,
+      "env_mod": 0.26877551020408164,
+      "decay_ms": 122,
+      "accent": 0.4755102040816327
+    },
+    {
+      "pattern": 3,
+      "cutoff_hz": 97,
+      "resonance": 0.5812244897959183,
+      "env_mod": 0.2922448979591837,
+      "decay_ms": 128,
+      "accent": 0.49489795918367346
+    },
+    {
+      "pattern": 2,
+      "cutoff_hz": 106,
+      "resonance": 0.6055102040816327,
+      "env_mod": 0.32510204081632654,
+      "decay_ms": 136,
+      "accent": 0.5220408163265307
+    },
+    {
+      "pattern": 3,
+      "cutoff_hz": 119,
+      "resonance": 0.636734693877551,
+      "env_mod": 0.36734693877551017,
+      "decay_ms": 147,
+      "accent": 0.5569387755102041
+    },
+    {
+      "pattern": 5,
+      "cutoff_hz": 137,
+      "resonance": 0.6748979591836735,
+      "env_mod": 0.41897959183673467,
+      "decay_ms": 162,
+      "accent": 0.5995918367346939
+    },
+    {
+      "pattern": 6,
+      "cutoff_hz": 162,
+      "resonance": 0.72,
+      "env_mod": 0.48,
+      "decay_ms": 182,
+      "accent": 0.65
+    },
+    {
+      "pattern": 7,
+      "cutoff_hz": 107,
+      "resonance": 0.74,
+      "env_mod": 0.37,
+      "decay_ms": 110,
+      "accent": 0.66
+    },
+    {
+      "pattern": 5,
+      "cutoff_hz": 114,
+      "resonance": 0.7488888888888888,
+      "env_mod": 0.387037037037037,
+      "decay_ms": 115,
+      "accent": 0.6725925925925926
+    },
+    {
+      "pattern": 6,
+      "cutoff_hz": 133,
+      "resonance": 0.7711111111111111,
+      "env_mod": 0.42962962962962964,
+      "decay_ms": 129,
+      "accent": 0.7040740740740741
+    },
+    {
+      "pattern": 3,
+      "cutoff_hz": 164,
+      "resonance": 0.8,
+      "env_mod": 0.485,
+      "decay_ms": 150,
+      "accent": 0.745
+    },
+    {
+      "pattern": 7,
+      "cutoff_hz": 201,
+      "resonance": 0.8288888888888889,
+      "env_mod": 0.5403703703703704,
+      "decay_ms": 174,
+      "accent": 0.7859259259259259
+    },
+    {
+      "pattern": 5,
+      "cutoff_hz": 235,
+      "resonance": 0.8511111111111112,
+      "env_mod": 0.5829629629629629,
+      "decay_ms": 196,
+      "accent": 0.8174074074074074
+    },
+    {
+      "pattern": 6,
+      "cutoff_hz": 250,
+      "resonance": 0.86,
+      "env_mod": 0.6,
+      "decay_ms": 205,
+      "accent": 0.83
+    },
+    {
+      "pattern": 3,
+      "cutoff_hz": 123,
+      "resonance": 0.83,
+      "env_mod": 0.43,
+      "decay_ms": 142,
+      "accent": 0.78
+    },
+    {
+      "pattern": 1,
+      "cutoff_hz": 165,
+      "resonance": 0.83,
+      "env_mod": 0.58,
+      "decay_ms": 189,
+      "accent": 0.78
+    },
+    {
+      "pattern": 2,
+      "cutoff_hz": 168,
+      "resonance": 0.8316326530612245,
+      "env_mod": 0.5818367346938775,
+      "decay_ms": 191,
+      "accent": 0.7820408163265307
+    },
+    {
+      "pattern": 3,
+      "cutoff_hz": 179,
+      "resonance": 0.8365306122448979,
+      "env_mod": 0.5873469387755101,
+      "decay_ms": 196,
+      "accent": 0.7881632653061225
+    },
+    {
+      "pattern": 4,
+      "cutoff_hz": 198,
+      "resonance": 0.8446938775510204,
+      "env_mod": 0.5965306122448979,
+      "decay_ms": 204,
+      "accent": 0.7983673469387755
+    },
+    {
+      "pattern": 2,
+      "cutoff_hz": 228,
+      "resonance": 0.8561224489795918,
+      "env_mod": 0.6093877551020408,
+      "decay_ms": 217,
+      "accent": 0.8126530612244898
+    },
+    {
+      "pattern": 3,
+      "cutoff_hz": 274,
+      "resonance": 0.8708163265306123,
+      "env_mod": 0.6259183673469387,
+      "decay_ms": 234,
+      "accent": 0.8310204081632653
+    },
+    {
+      "pattern": 7,
+      "cutoff_hz": 342,
+      "resonance": 0.8887755102040816,
+      "env_mod": 0.6461224489795918,
+      "decay_ms": 257,
+      "accent": 0.8534693877551021
+    },
+    {
+      "pattern": 5,
+      "cutoff_hz": 445,
+      "resonance": 0.91,
+      "env_mod": 0.67,
+      "decay_ms": 287,
+      "accent": 0.88
+    },
+    {
+      "pattern": 7,
+      "cutoff_hz": 213,
+      "resonance": 0.88,
+      "env_mod": 0.45,
+      "decay_ms": 138,
+      "accent": 0.76
+    },
+    {
+      "pattern": 5,
+      "cutoff_hz": 231,
+      "resonance": 0.8837037037037037,
+      "env_mod": 0.4640740740740741,
+      "decay_ms": 144,
+      "accent": 0.7666666666666667
+    },
+    {
+      "pattern": 6,
+      "cutoff_hz": 283,
+      "resonance": 0.892962962962963,
+      "env_mod": 0.4992592592592593,
+      "decay_ms": 159,
+      "accent": 0.7833333333333333
+    },
+    {
+      "pattern": 3,
+      "cutoff_hz": 369,
+      "resonance": 0.905,
+      "env_mod": 0.545,
+      "decay_ms": 181,
+      "accent": 0.8049999999999999
+    },
+    {
+      "pattern": 2,
+      "cutoff_hz": 481,
+      "resonance": 0.9170370370370371,
+      "env_mod": 0.5907407407407408,
+      "decay_ms": 206,
+      "accent": 0.8266666666666667
+    },
+    {
+      "pattern": 3,
+      "cutoff_hz": 590,
+      "resonance": 0.9262962962962964,
+      "env_mod": 0.625925925925926,
+      "decay_ms": 228,
+      "accent": 0.8433333333333333
+    },
+    {
+      "pattern": 7,
+      "cutoff_hz": 640,
+      "resonance": 0.93,
+      "env_mod": 0.64,
+      "decay_ms": 237,
+      "accent": 0.85
+    },
+    {
+      "pattern": 5,
+      "cutoff_hz": 221,
+      "resonance": 0.8250000000000001,
+      "env_mod": 0.6025,
+      "decay_ms": 174,
+      "accent": 0.865
+    },
+    {
+      "pattern": 7,
+      "cutoff_hz": 155,
+      "resonance": 0.79,
+      "env_mod": 0.59,
+      "decay_ms": 157,
+      "accent": 0.87
+    },
+    {
+      "pattern": 5,
+      "cutoff_hz": 163,
+      "resonance": 0.8025925925925926,
+      "env_mod": 0.5996296296296296,
+      "decay_ms": 166,
+      "accent": 0.8729629629629629
+    },
+    {
+      "pattern": 6,
+      "cutoff_hz": 187,
+      "resonance": 0.8340740740740741,
+      "env_mod": 0.6237037037037036,
+      "decay_ms": 189,
+      "accent": 0.8803703703703704
+    },
+    {
+      "pattern": 3,
+      "cutoff_hz": 222,
+      "resonance": 0.875,
+      "env_mod": 0.655,
+      "decay_ms": 226,
+      "accent": 0.89
+    },
+    {
+      "pattern": 7,
+      "cutoff_hz": 263,
+      "resonance": 0.9159259259259259,
+      "env_mod": 0.6862962962962963,
+      "decay_ms": 269,
+      "accent": 0.8996296296296297
+    },
+    {
+      "pattern": 5,
+      "cutoff_hz": 301,
+      "resonance": 0.9474074074074074,
+      "env_mod": 0.7103703703703703,
+      "decay_ms": 307,
+      "accent": 0.9070370370370371
+    },
+    {
+      "pattern": 6,
+      "cutoff_hz": 317,
+      "resonance": 0.96,
+      "env_mod": 0.72,
+      "decay_ms": 324,
+      "accent": 0.91
+    },
+    {
+      "pattern": 3,
+      "cutoff_hz": 308,
+      "resonance": 0.9325,
+      "env_mod": 0.675,
+      "decay_ms": 292,
+      "accent": 0.8875
+    },
+    {
+      "pattern": 7,
+      "cutoff_hz": 281,
+      "resonance": 0.85,
+      "env_mod": 0.54,
+      "decay_ms": 213,
+      "accent": 0.82
+    },
+    {
+      "pattern": 5,
+      "cutoff_hz": 292,
+      "resonance": 0.8524999999999999,
+      "env_mod": 0.543888888888889,
+      "decay_ms": 216,
+      "accent": 0.8236111111111111
+    },
+    {
+      "pattern": 6,
+      "cutoff_hz": 330,
+      "resonance": 0.86,
+      "env_mod": 0.5555555555555556,
+      "decay_ms": 224,
+      "accent": 0.8344444444444444
+    },
+    {
+      "pattern": 3,
+      "cutoff_hz": 402,
+      "resonance": 0.8724999999999999,
+      "env_mod": 0.5750000000000001,
+      "decay_ms": 239,
+      "accent": 0.8524999999999999
+    },
+    {
+      "pattern": 1,
+      "cutoff_hz": 532,
+      "resonance": 0.89,
+      "env_mod": 0.6022222222222222,
+      "decay_ms": 261,
+      "accent": 0.8777777777777778
+    },
+    {
+      "pattern": 2,
+      "cutoff_hz": 761,
+      "resonance": 0.9125,
+      "env_mod": 0.6372222222222222,
+      "decay_ms": 293,
+      "accent": 0.9102777777777777
+    },
+    {
+      "pattern": 3,
+      "cutoff_hz": 1180,
+      "resonance": 0.94,
+      "env_mod": 0.68,
+      "decay_ms": 337,
+      "accent": 0.95
+    },
+    {
+      "pattern": 4,
+      "cutoff_hz": 146,
+      "resonance": 0.69,
+      "env_mod": 0.32,
+      "decay_ms": 95,
+      "accent": 0.58
+    },
+    {
+      "pattern": 2,
+      "cutoff_hz": 315,
+      "resonance": 0.86,
+      "env_mod": 0.64,
+      "decay_ms": 233,
+      "accent": 0.89
+    },
+    {
+      "pattern": 3,
+      "cutoff_hz": 341,
+      "resonance": 0.8666666666666667,
+      "env_mod": 0.6503703703703704,
+      "decay_ms": 240,
+      "accent": 0.8944444444444445
+    },
+    {
+      "pattern": 7,
+      "cutoff_hz": 415,
+      "resonance": 0.8833333333333333,
+      "env_mod": 0.6762962962962963,
+      "decay_ms": 257,
+      "accent": 0.9055555555555556
+    },
+    {
+      "pattern": 5,
+      "cutoff_hz": 536,
+      "resonance": 0.905,
+      "env_mod": 0.71,
+      "decay_ms": 282,
+      "accent": 0.9199999999999999
+    },
+    {
+      "pattern": 7,
+      "cutoff_hz": 692,
+      "resonance": 0.9266666666666666,
+      "env_mod": 0.7437037037037038,
+      "decay_ms": 310,
+      "accent": 0.9344444444444444
+    },
+    {
+      "pattern": 5,
+      "cutoff_hz": 843,
+      "resonance": 0.9433333333333334,
+      "env_mod": 0.7696296296296297,
+      "decay_ms": 332,
+      "accent": 0.9455555555555555
+    },
+    {
+      "pattern": 6,
+      "cutoff_hz": 912,
+      "resonance": 0.95,
+      "env_mod": 0.78,
+      "decay_ms": 342,
+      "accent": 0.95
+    },
+    {
+      "pattern": 3,
+      "cutoff_hz": 370,
+      "resonance": 0.92,
+      "env_mod": 0.6224999999999999,
+      "decay_ms": 202,
+      "accent": 0.8674999999999999
+    },
+    {
+      "pattern": 7,
+      "cutoff_hz": 274,
+      "resonance": 0.91,
+      "env_mod": 0.57,
+      "decay_ms": 170,
+      "accent": 0.84
+    },
+    {
+      "pattern": 5,
+      "cutoff_hz": 287,
+      "resonance": 0.9116666666666667,
+      "env_mod": 0.5713888888888888,
+      "decay_ms": 172,
+      "accent": 0.8438888888888889
+    },
+    {
+      "pattern": 6,
+      "cutoff_hz": 330,
+      "resonance": 0.9166666666666667,
+      "env_mod": 0.5755555555555555,
+      "decay_ms": 179,
+      "accent": 0.8555555555555555
+    },
+    {
+      "pattern": 3,
+      "cutoff_hz": 417,
+      "resonance": 0.925,
+      "env_mod": 0.5825,
+      "decay_ms": 191,
+      "accent": 0.875
+    },
+    {
+      "pattern": 1,
+      "cutoff_hz": 578,
+      "resonance": 0.9366666666666666,
+      "env_mod": 0.5922222222222222,
+      "accent": 0.9022222222222221
+    },
+    {
+      "pattern": 2,
+      "cutoff_hz": 880,
+      "resonance": 0.9516666666666667,
+      "env_mod": 0.6047222222222222,
+      "decay_ms": 236,
+      "accent": 0.9372222222222222
+    },
+    {
+      "pattern": 3,
+      "cutoff_hz": 1470,
+      "resonance": 0.97,
+      "env_mod": 0.62,
+      "decay_ms": 273,
+      "accent": 0.98
+    },
+    {
+      "pattern": 4,
+      "cutoff_hz": 733,
+      "resonance": 0.925,
+      "env_mod": 0.675,
+      "decay_ms": 255,
+      "accent": 0.96
+    },
+    {
+      "pattern": 2,
+      "cutoff_hz": 366,
+      "resonance": 0.88,
+      "env_mod": 0.73,
+      "decay_ms": 239,
+      "accent": 0.94
+    },
+    {
+      "pattern": 3,
+      "cutoff_hz": 400,
+      "resonance": 0.88832,
+      "env_mod": 0.72168,
+      "decay_ms": 248,
+      "accent": 0.94104
+    },
+    {
+      "pattern": 7,
+      "cutoff_hz": 496,
+      "resonance": 0.90816,
+      "env_mod": 0.70184,
+      "decay_ms": 272,
+      "accent": 0.9435199999999999
+    },
+    {
+      "pattern": 5,
+      "cutoff_hz": 641,
+      "resonance": 0.93184,
+      "env_mod": 0.67816,
+      "decay_ms": 303,
+      "accent": 0.94648
+    },
+    {
+      "pattern": 3,
+      "cutoff_hz": 795,
+      "resonance": 0.95168,
+      "env_mod": 0.65832,
+      "decay_ms": 331,
+      "accent": 0.9489599999999999
+    },
+    {
+      "pattern": 2,
+      "cutoff_hz": 870,
+      "resonance": 0.96,
+      "env_mod": 0.65,
+      "decay_ms": 344,
+      "accent": 0.95
+    },
+    {
+      "pattern": 1,
+      "cutoff_hz": 490,
+      "resonance": 0.9375,
+      "env_mod": 0.59,
+      "decay_ms": 215,
+      "accent": 0.845
+    },
+    {
+      "pattern": 4,
+      "cutoff_hz": 405,
+      "resonance": 0.93,
+      "env_mod": 0.57,
+      "decay_ms": 184,
+      "accent": 0.81
+    }
+  ],
+  "sections": [
+    {
+      "name": "Dusk",
+      "first": 1,
+      "last": 16
+    },
+    {
+      "name": "Tracks",
+      "first": 17,
+      "last": 48
+    },
+    {
+      "name": "Heat",
+      "first": 49,
+      "last": 72
+    }
+  ]
+}

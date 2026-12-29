@@ -1,3 +1,5 @@
+import { nativeMidi, portsBridge, type Source } from './chain-ports.ts'
+
 // One input per performance. The Effect Knobs MidiPort mount listens to all
 // attached ports. Here only the device explicitly selected by the player opens.
 type InputMode = 'off' | 'asking' | 'select' | 'opening' | 'port' | 'keys' | 'error'
@@ -15,11 +17,12 @@ const keys = new Map(['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K'].map((k, i) =>
   ['Key' + k, [36, 38, 39, 41, 43, 44, 46, 48][i]] as const))
 
 export function midiInput(receiver: Receiver, display: (view: InputView) => void,
-  browser: Pick<Navigator, 'requestMIDIAccess'> = navigator) {
+  browser: Pick<Navigator, 'requestMIDIAccess'> = navigator, bridge = portsBridge()) {
   let view = inputOff
   let generation = 0
   let access: MIDIAccess | undefined
-  let ports: MIDIInput[] = []
+  let native: ReturnType<typeof nativeMidi> | undefined
+  let ports: (MIDIInput | Source)[] = []
   let index = 0
   let port: MIDIInput | undefined
   const held = new Set<number>()
@@ -46,6 +49,8 @@ export function midiInput(receiver: Receiver, display: (view: InputView) => void
   const close = (message = '') => {
     if (view.mode === 'off' && !message) return
     generation++
+    native?.close()
+    native = undefined
     access?.removeEventListener('statechange', changed)
     access = undefined
     if (port) {
@@ -76,6 +81,24 @@ export function midiInput(receiver: Receiver, display: (view: InputView) => void
     choice()
   }
   async function discover() {
+    if (bridge) {
+      show('asking', 'Looking for MIDI inputs')
+      native = nativeMidi(bridge, {
+        list(sources) {
+          const previous = ports[index]?.id
+          ports = sources
+          index = Math.max(0, ports.findIndex(p => p.id === previous))
+          choice()
+        },
+        ready(input) {
+          receiver.midiMode(route())
+          show('port', input.name.trim() || 'MIDI input')
+        },
+        note: (...args) => receiver.midi(...args),
+        failed: close,
+      })
+      return native.discover()
+    }
     if (!browser.requestMIDIAccess) return show('error', 'No Web MIDI · use Keys')
     const token = ++generation
     show('asking', 'Allow MIDI access or use Keys')
@@ -92,8 +115,9 @@ export function midiInput(receiver: Receiver, display: (view: InputView) => void
   async function arm() {
     const token = generation
     const input = ports[index]
-    port = input
     show('opening', 'Opening input…')
+    if (!('open' in input)) return native?.arm(input)
+    port = input
     try {
       await input.open()
       if (token !== generation) {
@@ -135,6 +159,7 @@ export function midiInput(receiver: Receiver, display: (view: InputView) => void
         show('keys', 'A S D F G H J K · Shift accents')
       } else if (id === 'midiReset' && (mode === 'keys' || mode === 'port')) {
         held.clear()
+        native?.forget()
         receiver.midiMode(2)
       }
     },

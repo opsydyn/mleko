@@ -7,7 +7,8 @@ const dir = process.env.ACID_PAL_DIST || 'dist'
 mkdirSync(dir, { recursive: true })
 const evolution = process.env.ACID_PAL_EVOLUTION
 const exchange = process.env.ACID_PAL_MIDI_DEMO
-const countercurrent = process.env.ACID_PAL_COUNTERCURRENT
+const mac = process.env.ACID_PAL_MAC === '1'
+const countercurrent = process.env.ACID_PAL_COUNTERCURRENT || mac
 const afterimage = process.env.ACID_PAL_AFTERIMAGE
 const develop = process.env.ACID_PAL_DEVELOP
 const recall = process.env.ACID_PAL_RECALL
@@ -53,7 +54,7 @@ await panel(
     __CHAIN_WORKLET__: JSON.stringify(await bundle('chain-worklet.js')),
     __CHAIN_WORKER__: JSON.stringify(await bundle('chain-worker.js')),
     __CHAIN_LIVE_NAME__: JSON.stringify(countercurrent ? 'Countercurrent · Astra 6.3' : afterimage ? 'Afterimage · Astra 6.3' : develop ? 'Second Nature · Astra 6.3' : recall ? 'Long Memory · Astra 6.3' : room ? 'Room to Play · Astra 6.3' : duet ? 'Direct Duet · Astra 6.3' : exchange ? 'MIDI Exchange · Astra 6.3' : 'Live Evolution · Astra 6.3'),
-    __CHAIN_LIVE_DEMO__: JSON.stringify(liveDemo ? readFileSync(join(liveDemo, 'Starter.json'), 'utf8') : ''),
+    __CHAIN_LIVE_DEMO__: JSON.stringify(liveDemo ? readFileSync(liveDemo === true ? '../compositions/ap-001/countercurrent.json' : join(liveDemo, 'Starter.json'), 'utf8') : ''),
     __CHAIN_EVOLUTION__: JSON.stringify(evolution ? readFileSync(join(evolution, 'Evolution.json'), 'utf8') : ''),
     __CHAIN_DEMO__: JSON.stringify(readFileSync('../compositions/ap-001/pressure-evolution.json', 'utf8')),
     __CHAIN_TAKE__: JSON.stringify(readFileSync(join(dir, 'Pressure-Chain.take.json'), 'utf8')),
@@ -72,4 +73,5 @@ await panel(
     __CHAIN_SECTIONS__: JSON.stringify(readFileSync(join(dir, 'Pressure-Sections.json'), 'utf8')),
   },
   ['panel.css', 'studio.css', 'chain.css'],
+  mac && 'chain',
 )

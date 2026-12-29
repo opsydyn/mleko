@@ -27,7 +27,7 @@ function header(frames, rate) {
 }
 
 export function pack(
-  { module, bytes, take, range, moment = false, exact = false, preview = false, pair = false, bounded = false, stems = false, live = false },
+  { module, bytes, take, range, moment = false, scoreClock, exact = false, preview = false, pair = false, bounded = false, stems = false, live = false },
   send,
 ) {
   if (moment && (!preview || !pair || !range || exact || bounded || stems || live))
@@ -50,8 +50,17 @@ export function pack(
     (plan.parts.length + 2) * (44 + info.frames * 3 + 1) + plan.parts.length * 45 > 512 * 1024 * 1024
   )
     throw Error('Live WAVs exceed 512 MiB. Use fewer sections or export the DAW ZIP.')
-  const { rate } = info
-  let { starts, order, frames } = info
+  let { rate, starts, order, frames } = info
+  // A single favourite compares a score (normally 48 kHz) to its take.
+  // Use Rust's absolute bar boundaries from that recording for both sides.
+  // Scaling the 48 kHz boundaries would round fractional frames twice.
+  if (scoreClock) {
+    if (!moment || take || starts.length !== scoreClock.starts.length)
+      throw Error('Only a favourite backing score can use its recording clock.')
+    rate = scoreClock.rate
+    starts = scoreClock.starts
+    frames = starts.at(-1)
+  }
   if (exact && (rate !== 48000 || frames > 16 * 1024 * 1024))
     throw Error('Use Replay for takes above 64 MiB of PCM or at another sample rate.')
   let score = run,

@@ -15,6 +15,7 @@ export async function panel(entry, title, path, define, css = 'panel.css', local
   })
   const html = [
     '<!doctype html><html lang="en"><head><meta charset="utf-8">',
+    localOnly === 'chain' ? `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data:; media-src blob:; base-uri 'none'; form-action 'none'">` :
     localOnly ? `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">` : '',
     '<meta name="viewport" content="width=device-width,initial-scale=1">',
     '<title>' + title + ' · ACID PAL</title><link rel="icon" href="data:,">',

@@ -58,6 +58,7 @@ const State = Schema.Struct({
   points: Schema.Array(Schema.Array(number)),
   time: number,
   peak: number,
+  rate: number,
   size: number,
   misses: Schema.NullOr(number),
   auto: str,
@@ -846,7 +847,7 @@ const MidiDeck = Html.component({
         key('midiDevelop', 'DEVELOP', button(fixed || !memory, develop),
           'Enable Memory first. Astra repeats the original figure once before varying later returns.', amber),
         key('midiInput', 'MIDI IN', button(!remaining || (mode !== 'off' && mode !== 'error'), mode === 'port'),
-          'Request Web MIDI input access and choose a controller'),
+          'Choose a MIDI input controller'),
         key('midiNext', 'NEXT', button(!choosing || count < 2), 'Select the next connected MIDI input'),
         key('midiArm', 'ARM', button(!choosing || !remaining, mode === 'port'), 'Arm the selected input', amber),
         key('midiKeys', 'KEYS', button(!remaining || mode === 'keys', mode === 'keys'),
@@ -957,7 +958,10 @@ export const Studio = Html.component({
               MixDials(h, {
                 key: name, props: { player, mix: m.mix, frozen: mixLocked }, onEmit: forward,
               }),
-              ...(player ? [span('mixHint',
+              ...(player && !keys.jamKeys.disabled
+                ? [key('jamKeys', 'JAM WITH ASTRA · REC + KEYS', keys.jamKeys,
+                    'Record the selected live route. Play A S D F G H J K with Direct, Space, Memory and Develop. Shift accents.', amber)]
+                : player ? [span('mixHint',
                 replaying ? 'Replay · Mix changes are temporary'
                   : punching ? 'Punch · Mix follows the take'
                   : mixLocked ? 'Live controls unavailable'
@@ -1004,7 +1008,8 @@ export const Studio = Html.component({
                 Meter(h, { label: 'Output peak', orientation: 'Horizontal', level: m.peak, segments: 26 }),
               ),
               div('row small').children(
-                h.span.children('48 kHz  /  MONO'),
+                h.span.children(m.nativeAudio && m.mode !== 'loop' && m.mode !== 'buffer'
+                  ? 'CORE AUDIO' + (m.rate ? ' / ' + m.rate / 1000 + ' kHz' : '') : '48 kHz  /  MONO'),
                 span(
                   m.misses ? 'warning' : '',
                   m.mode === 'loop' || m.mode === 'buffer'
@@ -1456,9 +1461,9 @@ export const Studio = Html.component({
             key('faster', 'BPM +', keys.faster),
             key('less', 'SWING −', keys.less),
             key('more', 'SWING +', keys.more),
-            key('eco', 'ECO', keys.eco, 'Reduce screen updates and request 512 frames of output buffering during live playback'),
+            key('eco', 'ECO', keys.eco, m.nativeAudio ? 'Reduce screen updates' : 'Reduce screen updates and request 512 frames of output buffering during live playback'),
             key('large', '512', keys.large, 'Request 512 frames'),
-            key('small', '256', keys.small, 'Request 256-frame worklet blocks. Eco requests a 512-frame output buffer.'),
+            key('small', '256', keys.small, m.nativeAudio ? 'Request 256 frames' : 'Request 256-frame worklet blocks. Eco requests a 512-frame output buffer.'),
             key('timing', 'TIMING', keys.timing, 'Download timing for the last 32 passes'),
           ),
           div('hint').children(

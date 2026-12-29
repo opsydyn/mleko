@@ -594,3 +594,40 @@ test('Buffer requires one 48 kHz take and keeps gestures exclusive to live repla
   assert.equal(nativeChain(playing, { gesture }).command, undefined)
   assert.equal(nativeChain({ ...ready, mode: 'replay' }, { gesture }).command.kind, 'voice')
 })
+
+test('the keyboard jam shortcut and device-rate punch share the native and web eligibility rules', () => {
+  const ready = chain({ small: true })
+  const expected = { kind: 'launch', mode: 'record', frames: 256, jamKeys: true }
+  assert.deepEqual(action(ready, 'jamKeys'), expected)
+  assert.deepEqual(chainPress(ready, 'jamKeys'), expected)
+  for (const patch of [{ locked: true }, { order: [1] }, { take: true }, { loading: true }, { mode: 'play' }]) {
+    assert.equal(action(chain(patch), 'jamKeys'), undefined)
+  }
+  const take = chain({ take: true, takeRate: 44100, completeBars: 6 })
+  assert.equal(action(take, 'punch'), undefined)
+  assert.equal(action({ ...take, nativeAudio: true }, 'punch').mode, 'punch')
+})
+
+test('the native arrangement adapter uses the studio route, personality and live mix state', () => {
+  const wasm = new WebAssembly.Module(
+    readFileSync('../target/arrangement/wasm32-unknown-unknown/release/acid_pal.wasm'),
+  )
+  const book = songHistory(wasm, readFileSync('../compositions/ap-001/countercurrent.json'))
+  const model = chain({
+    route: { from: 'hypnotic', via: 'psychedelic', to: 'peak_time' },
+    mixOpen: true, mix: [520,0.74,0.58,215,0.78,1,1,0,0,0,1],
+    order: Array(72).fill(1), last: 8, journal: historyView(book, false, false),
+  })
+  const draft = action(model, 'styleIndustrial')
+  assert.equal(draft.draft.personality, 'industrial')
+  assert.equal(draft.draft.head, book.state.head)
+  assert.equal(action(model, 'arcDraft').draft.evolution.via, 'psychedelic')
+  assert.equal(action(model, 'duetMix').values.mixOpen, false)
+  const live = { ...model, mode: 'record', replies: {
+    names: [], linked: false, answer: 0, offset: 0, next: 0, at: 0, count: 0,
+  }}
+  assert.deepEqual(action(live, 'liveEvolve'), { kind: 'cue', mode: 6, pattern: 134 })
+  assert.equal(action(live, 'styleIndustrial'), undefined)
+  assert.deepEqual(action(live, 'playerSolo'), { kind: 'mix', index: 10, value: 0 })
+  assert.equal(action({ ...live, loading: true }, 'playerSolo'), undefined)
+})

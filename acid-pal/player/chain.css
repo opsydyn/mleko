@@ -1120,6 +1120,12 @@ main {
 .chainStudio .mixBank .value { font-size: 14px; }
 .chainStudio .mixBank .value span { font-size: 10px; }
 .chainStudio .mixBank .mode { height: 24px; width: min(88%, 62px); }
+.mixBank .jamKeys {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: min(94%, 270px);
+  margin-top: 4px;
+}
 .mixHint {
   grid-column: 1 / -1;
   text-align: center;
