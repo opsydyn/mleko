@@ -149,3 +149,5 @@ The scheduler runs on the browser thread in cooperative batches, so background t
 [Synapse Judgement](judgement/README.md) renders competing performances, scores their measured stereo output against the reference and lets you audition each result before approving a master.
 
 [Synapse Blindfold](blindfold/README.md) runs randomised, loudness-matched A/B/X tests between the original mix, agent proposals and rendered masters. It reports identification and preference separately.
+
+[Synapse Taste](taste/README.md) learns from explicitly saved blind tests and offers local, confidence-limited render recommendations and editable Session suggestions.

@@ -41,7 +41,7 @@ function reveal(report){
   $('Return').focus();
 }
 
-export function listeningRoom(kernel,notify){
+export function listeningRoom(kernel,notify,taste){
   const modal=$('Booth'),player=blindPlayer();
   let current,animation;
   const display=listeningPads(listen);
@@ -50,7 +50,7 @@ export function listeningRoom(kernel,notify){
     const run=current;
     current=null;
     cancelAnimationFrame(animation);
-    run?.test?.abort();
+    run?.test?.abort();taste?.dismiss();
     player.close();
     display(null);
     if(modal.open)modal.close();
@@ -124,10 +124,12 @@ export function listeningRoom(kernel,notify){
       const result=run.test.result();
       if(!result){next();return}
       run.report={version:1,policy:run.policy,names:run.names,passage:run.passage,levels:run.levels,...result};
+      const heard=run.clips;
       run.test=run.clips=null;
       player.close();display(null);cancelAnimationFrame(animation);
       $('Active').hidden=true;
       reveal(run.report);
+      taste?.offer(run.report,heard);
     }catch(e){fail(e)}
   }
   for(const [name,label] of prefs)$(name).onclick=()=>prefer(label);

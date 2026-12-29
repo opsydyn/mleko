@@ -1,0 +1,43 @@
+#tsRack,#tsConsent{--tsInk:#c9d9ed;--tsMint:#8ef1d5;--tsGold:#ffda9e;color:var(--tsInk);font:12px/1.5 var(--mono);font-variant-numeric:tabular-nums;border-radius:9px;border:1px solid #41556e;background:linear-gradient(128deg,#132539,#0a1525 75%);margin:12px 0;padding:12px 14px}
+#tsRack strong,#tsConsent strong,#tsAdvice b{letter-spacing:.12em;color:var(--tsMint);font-size:12px}
+.tsLine,.tsControls,#tsAdvice,#tsConfirm{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
+#tsRack .tsLine>span,#tsPick{flex:1 1 230px}
+#tsRack button,#bfBooth #tsConsent button{font:12px var(--mono);border-radius:5px;padding:8px 11px;color:#d9ebff;border:1px solid #405970;box-shadow:0 2px 3px #02081099;background:linear-gradient(#243950,#142137)}
+#tsRack button:disabled{opacity:.55}
+#tsRack button:enabled:hover,#bfBooth #tsConsent button:enabled:hover{border-color:#8ef1d5}
+#tsRack #tsEnable::before{content:"";display:inline-block;background:#61748a;border-radius:50%;width:7px;height:7px;margin:0 7px 1px 0}
+#tsRack #tsEnable[aria-pressed=true]::before{background:#8ef1d5;box-shadow:0 0 8px #7dfbe6}
+#tsRack button[aria-pressed=true],#bfBooth #tsConsent #tsSave{background:#153f40;border-color:#6bd2c4;color:#affbf0}
+#tsMeters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:11px 0 7px}
+#tsMeters>div{background:#081522;padding:9px 11px;border:1px solid #283d53;border-radius:6px;display:grid;grid-template-columns:1fr auto;gap:4px 6px;align-items:baseline}
+#tsMeters b{font-size:13px;color:#f1f4f6}
+#tsMeters small,#tsPolicy,#tsCount,#tsProbability{color:#abbed3;font-size:11px}
+#tsMeters small:last-child{grid-column:1/-1}
+#tsMeters .tsScale{grid-column:1/-1;position:relative;display:block;background:#293c51;height:7px;border-radius:2px;overflow:hidden;margin:4px 0}
+.tsScale::after{content:"";position:absolute;inset:0;background:linear-gradient(to right,transparent calc(50% - 1px),#dfebe8 50%,transparent calc(50% + 1px)),repeating-linear-gradient(to right,#081522 0 2px,transparent 2px 2.44%)}
+.tsScale span{position:absolute;inset-block:0;background:#80e8d3}
+#tsMeters [data-direction=negative] .tsScale span{background:#f4b981}
+#tsMeters [data-direction=positive] b{color:var(--tsMint)}
+#tsMeters [data-direction=negative] b{color:var(--tsGold)}
+#tsArchive,#tsAdvice{border-top:1px solid #354960;padding-top:10px;margin-top:10px}
+#tsAdvice{padding:9px 0}
+#tsStatus,#tsRack p,#tsSaved{color:#b4c9df;font-size:12px;margin-top:6px;overflow-wrap:anywhere}
+#tsRows{max-height:29vh;overflow:auto;margin:10px 0}
+#tsRows>div{display:grid;grid-template-columns:1fr 1.5fr 1fr 1fr auto;align-items:center;gap:10px;border-bottom:1px solid #25374b;padding:7px 0}
+#tsRows b,#tsAdvice b{color:var(--tsGold)}
+#tsRack #tsForget,#tsRack #tsErase,#tsRows button{color:#ffbfce}
+#tsConfirm{padding-top:10px}
+#tsConsent{margin:12px 0 17px;padding:13px;background:#0b1a2a}
+#bfBooth #tsConsent p{font-size:13px;margin:7px 0}
+#bfBooth #tsOutcome{color:var(--tsGold)}
+#tsConsent #tsSaved:empty{display:none}
+#tsRack [hidden],#tsConsent [hidden],#tsRack[hidden],#tsConsent[hidden]{display:none}
+@media(max-width:860px){
+  #tsMeters{grid-template-columns:1fr;gap:5px}
+  #tsMeters>div{padding:6px 9px;gap:1px}
+  #tsRows>div{grid-template-columns:1fr auto;gap:6px}
+  #tsRows b{grid-column:1/-1;grid-row:1}
+  #tsRack .tsControls{gap:6px}
+  #tsRack,#tsConsent{padding:10px}
+  #tsRack button,#bfBooth #tsConsent button{font-size:11px;padding:8px}
+}

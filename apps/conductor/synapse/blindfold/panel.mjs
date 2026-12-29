@@ -12,8 +12,8 @@ export async function prepareBlindfold(bytes){
   const kernel=await blindKernel(bytes);
   return options=>setup(options,kernel);
 }
-function setup({context,pair,results,master,request,stop,sync,pending},kernel){
-  const room=listeningRoom(kernel,hint);
+function setup({taste,context,pair,results,master,request,stop,sync,pending},kernel){
+  const room=listeningRoom(kernel,hint,taste);
   let bank,loaded,judged,bounce,pin,scope,lastHint='';
   function clear(){
     room.close();
@@ -49,7 +49,7 @@ function setup({context,pair,results,master,request,stop,sync,pending},kernel){
     const {policy:p,state,lab}=context(),rules=p?.blindfold;
     if(!pair()||!rules){if(loaded)clear();return}
     if(loaded!==pair())clear();
-    const key=JSON.stringify([rules,p.mastering,p.automation,p.correction,p.judgement,p.reference,p.phrases,p.instruments]);
+    const key=JSON.stringify([rules,p.taste,p.mastering,p.automation,p.correction,p.judgement,p.reference,p.phrases,p.instruments]);
     if(key!==scope||bounce!==master()||judged!==results()||!bank){
       if(room.open)room.close();
       if(scope&&key!==scope)pin=null;

@@ -14,6 +14,8 @@
     "synapse": "node synapse/bridge.mjs",
     "synapse:relay:test": "node --test --test-isolation=none tests/relay.test.mjs && python3 -B tests/relay.py",
     "synapse:relay": "node synapse/relay/server.mjs",
+    "synapse:taste": "node synapse/taste/server.mjs synapse/correction/rules.mjs",
+    "synapse:taste:test": "node --test --test-isolation=none tests/synapse-taste*.test.mjs && python3 -B tests/synapse-taste.py",
     "synapse:blindfold": "node synapse/blindfold/server.mjs synapse/correction/rules.mjs",
     "synapse:blindfold:test": "node --test --test-isolation=none tests/synapse-blindfold*.test.mjs && python3 -B tests/synapse-blindfold.py",
     "synapse:judgement": "node synapse/judgement/server.mjs synapse/correction/rules.mjs",

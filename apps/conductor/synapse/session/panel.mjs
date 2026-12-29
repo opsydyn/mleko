@@ -23,7 +23,7 @@ export async function prepare(bytes,token){
   const competition=JUDGEMENT?await (await import('../judgement/panel.mjs')).prepareJudgement(bytes):null;
   return options=>panel({...options,parse,store,comp,competition});
 }
-function panel({parse,store,stop,context,approve,comp,competition,request,sync}){
+function panel({parse,store,stop,context,taste,approve,comp,competition,request,sync}){
   const code=$('Code'),list=$('Takes'),ideas=$('Ideas');
   let project,pass,busy=false,approved=false,dirty=false,heard=false;
   let take,original,origin,undo,cursor=0;
@@ -249,13 +249,23 @@ function panel({parse,store,stop,context,approve,comp,competition,request,sync})
     await refresh(p,log.id);
     if(project===p){origin=log.id;original=snapshot;status('Saved copy · earlier takes retained')}
   });
-  $('Ask').onclick=()=>{
+  $('Ask').onclick=async()=>{
     ideas.replaceChildren();
-    const options=proposals(take,project.pair,context().policy);
+    const source=take,p=project;
+    const ready=()=>source===take&&p===project&&!busy&&!pass&&!approved&&!dirty;
+    const options=proposals(source,p.pair,context().policy);
+    const idea=taste?.enabled?await taste.suggest(source):null;
+    if(!ready())return;
+    if(idea)options.unshift(idea);
+    ideas.replaceChildren();
     for(const item of options){
       const row=document.createElement('div'),button=document.createElement('button');
+      if(item===idea)row.dataset.taste='suggestion';
       button.textContent='Try '+item.name;
-      button.onclick=()=>{if(!busy&&!pass&&!approved&&!dirty)change(item.take,item.name+' · preview before approval')};
+      button.onclick=async()=>{
+        if(item===idea&&!await taste.valid(item))return;
+        if(ready())change(item.take,item.name+' · preview before approval');
+      };
       row.append(button,item.reason);ideas.append(row);
     }
     status(options.length?'Local proposals · original unchanged':'No distinct change suggested');
@@ -297,7 +307,7 @@ function panel({parse,store,stop,context,approve,comp,competition,request,sync})
     arranger?.clear();desk.clear();$('Panel').hidden=true;$('Durable').textContent='';
   }
   return {clear,stop(){arranger?.review?.stop();return finish('Interrupted · reload the saved prefix')},
-    judgement:()=>arranger?.review?.results(),pending:()=>busy||!!pass||dirty,
+    judgement:()=>arranger?.review?.results(),inspect:index=>arranger?.review?.inspect(index),pending:()=>busy||!!pass||dirty,
     stopReview:()=>arranger?.review?.stop(),updateReview:()=>arranger?.review?.update(),
     time:()=>pass?pass.project.audio.frame()/pass.project.song.rate:null,
     async load(pair,files){

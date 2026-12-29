@@ -34,8 +34,8 @@ def test_signals(directory, product):
     return tracks
 
 
-def open_pair(browser, url, files, errors):
-    page = browser.new_page(viewport={'width': 1600, 'height': 1280})
+def open_pair(browser, url, files, errors, *, context=None):
+    page = context.new_page() if context else browser.new_page(viewport={'width': 1600, 'height': 1280})
     page.set_default_timeout(30000)
     page.on('pageerror', lambda err: errors.append(str(err)))
     page.goto(url)

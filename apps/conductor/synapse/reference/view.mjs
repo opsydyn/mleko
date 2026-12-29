@@ -9,7 +9,7 @@ const $=id=>document.getElementById(id);
 const text=(id,value)=>$(id).textContent=value;
 const el=(tag,value)=>{const n=document.createElement(tag);n.textContent=value;return n};
 const signed=v=>(v>0?'+':'')+v.toFixed(1);
-export function reference({studio,session,blindfold,binary,envelope,curve,engine,palette,context,request,sync}){
+export function reference({studio,session,blindfold,preferences,binary,envelope,curve,engine,palette,context,request,sync}){
   const translation=$('monitorRack');
   const dialog=$('reference'),files=[null,null],audio=player(translation?binary:null,studio);
   let settings,reviewPolicy,playTicket=0,prepared=false;
@@ -22,7 +22,8 @@ export function reference({studio,session,blindfold,binary,envelope,curve,engine
   }):null;
   let stages=[],performanceStage;
   const bus=()=>master?.update(performanceStage?[...stages,performanceStage]:stages);
-  const deck=session?.({stop,context,request,sync:async()=>{await sync();status()},approve:item=>{performanceStage=item;bus()}});
+  const taste=preferences?.({context,pair:()=>pair,results:()=>deck.judgement(),select:index=>deck.inspect(index)});
+  const deck=session?.({stop,context,taste,request,sync:async()=>{await sync();status()},approve:item=>{performanceStage=item;bus()}});
   const review=$('correctionRack')?rack({open,listen,stop,changed:items=>{stages=items;bus()},
     adaptive:envelope&&{studio,stop,curve,policy:()=>context().policy,compile:envelope,pair:()=>pair,limits:()=>context().policy.automation,seek:row=>select(row,true,true)}
   }):null;
@@ -51,7 +52,7 @@ export function reference({studio,session,blindfold,binary,envelope,curve,engine
   }
   let highlight;
   let pair,focus,side=-1,working=false,frame,previous='',saved=false;
-  const booth=blindfold?.({context,request,stop,sync:async()=>{await sync();status()},
+  const booth=blindfold?.({taste,context,request,stop,sync:async()=>{await sync();status()},
     pair:()=>pair,master:()=>master.song,results:()=>deck.judgement(),
     pending:()=>working||master.busy||deck.pending()});
   const draw=stage($('pairGraph'),engine,id=>{
@@ -216,7 +217,7 @@ export function reference({studio,session,blindfold,binary,envelope,curve,engine
   dialog.onclose=()=>{booth?.close();cancelAnimationFrame(frame);stop()};
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
   function open(row){
-    status();dialog.showModal();booth?.update();
+    status();dialog.showModal();booth?.update();taste?.update();
     if(pair){cancelAnimationFrame(frame);frame=requestAnimationFrame(paint)}
     if(row)select(row,true);
   }
@@ -233,7 +234,7 @@ export function reference({studio,session,blindfold,binary,envelope,curve,engine
       const rows=pair?.rows.filter(f=>output?.includes('['+f.id+']'))??[];
       const limits=review&&policy?.approved&&policy.reference.permit&&policy.instruments.taffeta&&policy.reasoning.experiments?
         policy.correction:null;
-      deck?.updateReview?.();booth?.update();
+      deck?.updateReview?.();booth?.update();taste?.update();
       const scope=JSON.stringify([limits,policy?.mastering,policy?.automation,policy?.precision,curve&&policy?.correction]);
       if(review&&scope!==reviewPolicy){
         if(review.patch)stop();
