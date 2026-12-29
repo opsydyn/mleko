@@ -1,0 +1,9 @@
+{
+  "name": "acid-pal-native-dials",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@effect/ui-native": "4.2.1",
+    "fast-text-encoding": "1.0.6"
+  }
+}

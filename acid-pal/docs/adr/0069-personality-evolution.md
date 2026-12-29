@@ -1,0 +1,11 @@
+# 0069 · Plan personality changes on the song clock
+
+Astra can request a route through three personalities with a one- or two-bar source motif. The producer can make the same request in Effect Knobs. One review covers eight equal scenes of four to eight bars. This fits the existing limit of eight scenes and the eight-bar review focus. The focus is the opening scene. A decision applies to all eight.
+
+The phrase writer and the arrangement writer share Rust profiles and gestures. They work on copies of the original notes. In a transition, the incoming articulation starts at the end of each bar and progressively takes more of it. The nearest common boundary outside ties and slides determines the cut. A fully connected run can move as one unit. The breakdown shortens the sounding part of each bar, removes accents, closes the filter and leaves a single octave pickup before the motif returns. The first statement, post-break return and last statement use the original steps, including gates, ties, accents and slides. Their dial settings can differ.
+
+An arrangement optionally stores a three-personality route. Each evolved scene also carries the starting panel so a splice preserves the entire sweep. The first entrance comes from the original score. Every subsequent entrance equals the previous target. Replay derives the map from the route and rejects inconsistent scenes. Plain arrangements omit both fields so old journal entries retain their byte identities. Use the new reader for histories with these fields. Plain score exports remain portable.
+
+The complete candidate must pass the usual checks for locks, clock, pattern capacity, slide destinations and musical changes. The planner preserves stored patterns, including unused slots. Unsupported or unchanged arrangements fail before publication. Rehearsal reports levels per scene and control values on each side of the joins. Submission still creates a pending descendant of the pinned history. The demo generator uses two disposable projects to hear the second variation over the first candidate without making a decision on either.
+
+This is a planned performance. No model call, allocation or transition logic enters the real-time audio callback. The existing live response queue and conductor are separate. Native Mac and device validation remain deferred.

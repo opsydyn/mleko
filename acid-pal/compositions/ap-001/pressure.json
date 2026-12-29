@@ -1,0 +1,144 @@
+{
+  "version": 1,
+  "revision": 0,
+  "locked": false,
+  "bpm": 142,
+  "swing": 52,
+  "patch": {
+    "wave": "saw",
+    "resonance": 0.84,
+    "env_mod": 0.52,
+    "decay_ms": 210,
+    "accent": 0.75,
+    "drive": 0.39
+  },
+  "patterns": [
+    {"cutoff_hz": 90, "steps": [
+      {"note":{"pitch":38}}, "rest", {"note":{"pitch":38,"gate":4}}, {"note":{"pitch":41,"gate":8}},
+      "rest", {"note":{"pitch":38}}, {"note":{"pitch":50,"gate":4}}, {"note":{"pitch":38}},
+      "rest", {"note":{"pitch":38,"gate":4}}, "rest", {"note":{"pitch":36}},
+      {"note":{"pitch":38}}, "tie", "rest", {"note":{"pitch":38,"gate":4}}
+    ]},
+    {"cutoff_hz": 124, "steps": [
+      {"note":{"pitch":38,"accent":true}}, "rest", {"note":{"pitch":38,"slide":true}}, {"note":{"pitch":41,"gate":9}},
+      "rest", {"note":{"pitch":44,"gate":5}}, {"note":{"pitch":50,"accent":true,"slide":true}}, {"note":{"pitch":38}},
+      {"note":{"pitch":38,"accent":true}}, {"note":{"pitch":38,"gate":4}}, "rest", {"note":{"pitch":36,"slide":true}},
+      {"note":{"pitch":38,"gate":10}}, "tie", "rest", {"note":{"pitch":50,"gate":4}}
+    ]},
+    {"cutoff_hz": 168, "steps": [
+      {"note":{"pitch":38,"accent":true}}, "rest", {"note":{"pitch":38,"slide":true}}, {"note":{"pitch":41,"slide":true}},
+      {"note":{"pitch":50}}, "rest", {"note":{"pitch":38,"accent":true}}, {"note":{"pitch":38,"accent":true}},
+      "rest", {"note":{"pitch":44,"gate":5}}, {"note":{"pitch":43,"slide":true}}, {"note":{"pitch":38,"gate":9}},
+      {"note":{"pitch":38,"accent":true}}, "rest", {"note":{"pitch":36,"slide":true}}, {"note":{"pitch":38,"gate":8}}
+    ]},
+    {"cutoff_hz": 294, "steps": [
+      {"note":{"pitch":38,"accent":true}}, "rest", {"note":{"pitch":38,"slide":true}}, {"note":{"pitch":41,"gate":8}},
+      "rest", {"note":{"pitch":38,"gate":4}}, {"note":{"pitch":50,"accent":true,"slide":true}}, {"note":{"pitch":38}},
+      "rest", {"note":{"pitch":38,"accent":true}}, "rest", {"note":{"pitch":36,"slide":true}},
+      {"note":{"pitch":38}}, "rest", {"note":{"pitch":38,"accent":true}}, {"note":{"pitch":50,"accent":true,"slide":true}}
+    ]},
+    {"cutoff_hz": 245, "steps": [
+      {"note":{"pitch":38}}, "rest", {"note":{"pitch":38,"accent":true}}, {"note":{"pitch":38,"accent":true}},
+      "rest", {"note":{"pitch":38}}, {"note":{"pitch":50,"accent":true,"slide":true}}, {"note":{"pitch":38}},
+      "rest", {"note":{"pitch":38,"gate":5}}, {"note":{"pitch":38,"accent":true}}, {"note":{"pitch":38,"accent":true}},
+      "rest", {"note":{"pitch":36,"slide":true}}, {"note":{"pitch":38,"gate":7}}, "rest"
+    ]},
+    {"cutoff_hz": 252, "steps": [
+      {"note":{"pitch":38,"accent":true}}, "rest", {"note":{"pitch":38,"slide":true}}, {"note":{"pitch":41,"slide":true}},
+      {"note":{"pitch":50}}, "tie", "rest", {"note":{"pitch":38,"accent":true}},
+      {"note":{"pitch":38,"accent":true}}, {"note":{"pitch":38,"accent":true}}, "rest", {"note":{"pitch":44,"slide":true}},
+      {"note":{"pitch":43,"slide":true}}, {"note":{"pitch":41,"slide":true}}, {"note":{"pitch":38}}, "rest"
+    ]},
+    {"cutoff_hz": 119, "steps": [
+      {"note":{"pitch":38,"accent":true}}, "tie", "tie", "rest",
+      "rest", {"note":{"pitch":38,"gate":4}}, {"note":{"pitch":50,"slide":true}}, {"note":{"pitch":38}},
+      "tie", "rest", "rest", "rest",
+      {"note":{"pitch":36,"slide":true}}, {"note":{"pitch":38}}, "tie", "rest"
+    ]},
+    {"cutoff_hz": 192, "steps": [
+      {"note":{"pitch":38,"accent":true}}, "rest", "rest", "rest",
+      {"note":{"pitch":38,"accent":true}}, {"note":{"pitch":38,"accent":true}}, "rest", "rest",
+      {"note":{"pitch":38,"accent":true}}, {"note":{"pitch":38,"accent":true}}, {"note":{"pitch":38,"accent":true}}, "rest",
+      {"note":{"pitch":38,"slide":true}}, {"note":{"pitch":50}}, "tie", "rest"
+    ]},
+    {"cutoff_hz": 166, "steps": [
+      {"note":{"pitch":38,"accent":true}}, "rest", {"note":{"pitch":38,"slide":true}}, {"note":{"pitch":41,"slide":true}},
+      {"note":{"pitch":50}}, "rest", {"note":{"pitch":38,"accent":true}}, {"note":{"pitch":38,"accent":true}},
+      "rest", {"note":{"pitch":44,"slide":true}}, {"note":{"pitch":43,"slide":true}}, {"note":{"pitch":38,"gate":9}},
+      {"note":{"pitch":38,"accent":true}}, {"note":{"pitch":36,"slide":true}}, {"note":{"pitch":38}}, {"note":{"pitch":41,"accent":true,"slide":true}}
+    ]},
+    {"cutoff_hz": 250, "steps": [
+      {"note":{"pitch":50}}, "rest", {"note":{"pitch":38,"slide":true}}, {"note":{"pitch":41}},
+      {"note":{"pitch":38,"accent":true}}, "rest", {"note":{"pitch":50,"accent":true,"slide":true}}, {"note":{"pitch":38}},
+      {"note":{"pitch":38,"accent":true}}, {"note":{"pitch":38,"accent":true}}, "rest", {"note":{"pitch":48,"slide":true}},
+      {"note":{"pitch":50,"slide":true}}, {"note":{"pitch":41,"slide":true}}, {"note":{"pitch":38,"accent":true}}, {"note":{"pitch":36,"slide":true}}
+    ]},
+    {"cutoff_hz": 528, "steps": [
+      {"note":{"pitch":38,"accent":true}}, "rest", {"note":{"pitch":38,"slide":true}}, {"note":{"pitch":41,"slide":true}},
+      {"note":{"pitch":50}}, "rest", {"note":{"pitch":38,"accent":true}}, {"note":{"pitch":38,"accent":true}},
+      {"note":{"pitch":38,"accent":true}}, "rest", {"note":{"pitch":44,"accent":true,"slide":true}}, {"note":{"pitch":43}},
+      {"note":{"pitch":38,"accent":true}}, {"note":{"pitch":36,"slide":true}}, {"note":{"pitch":38,"slide":true}}, {"note":{"pitch":50,"accent":true,"slide":true}}
+    ]},
+    {"cutoff_hz": 99, "steps": [
+      {"note":{"pitch":38}}, "tie", "rest", "rest",
+      {"note":{"pitch":38,"accent":true}}, "rest", {"note":{"pitch":50,"slide":true}}, {"note":{"pitch":38}},
+      "tie", "tie", "tie", "rest",
+      "rest", "rest", "rest", "rest"
+    ]}
+  ],
+  "performance": [
+    {"pattern": 1, "cutoff_hz": 90, "resonance":0.340, "env_mod":0.28, "accent":0.24},
+    {"pattern": 1, "cutoff_hz":109, "resonance":0.380, "env_mod":0.32, "accent":0.28},
+    {"pattern": 1, "cutoff_hz":125, "resonance":0.460, "env_mod":0.36, "accent":0.31},
+    {"pattern": 1, "cutoff_hz":102, "resonance":0.490, "env_mod":0.39, "accent":0.36},
+    {"pattern": 2, "cutoff_hz":124, "resonance":0.540, "env_mod":0.42, "accent":0.41},
+    {"pattern": 2, "cutoff_hz":149, "resonance":0.610, "env_mod":0.43, "accent":0.47},
+    {"pattern": 2, "cutoff_hz":210, "resonance":0.650, "env_mod":0.46, "accent":0.50},
+    {"pattern": 3, "cutoff_hz":168, "resonance":0.710, "env_mod":0.45, "accent":0.55},
+
+    {"pattern": 2, "cutoff_hz":126, "resonance":0.760, "env_mod":0.52, "accent":0.60},
+    {"pattern": 3, "cutoff_hz":185, "resonance":0.780, "env_mod":0.54, "accent":0.63},
+    {"pattern": 2, "cutoff_hz":253, "resonance":0.790, "env_mod":0.55, "accent":0.64},
+    {"pattern": 3, "cutoff_hz":170, "resonance":0.820, "env_mod":0.50, "accent":0.70},
+    {"pattern": 2, "cutoff_hz":225, "resonance":0.850, "env_mod":0.53, "accent":0.71},
+    {"pattern": 4, "cutoff_hz":294, "resonance":0.880, "env_mod":0.52, "accent":0.75},
+    {"pattern": 2, "cutoff_hz":246, "resonance":0.900, "env_mod":0.44, "accent":0.79},
+    {"pattern": 4, "cutoff_hz":346, "resonance":0.920, "env_mod":0.39, "accent":0.84},
+
+    {"pattern": 5, "cutoff_hz":245, "resonance":0.940, "env_mod":0.22, "accent":0.90},
+    {"pattern": 5, "cutoff_hz":290, "resonance":0.960, "env_mod":0.16, "accent":0.95},
+    {"pattern": 5, "cutoff_hz":329, "resonance":0.980, "env_mod":0.10, "accent":0.99},
+    {"pattern": 6, "cutoff_hz":252, "resonance":0.975, "env_mod":0.13, "accent":1.00},
+    {"pattern": 5, "cutoff_hz":182, "resonance":0.950, "env_mod":0.20, "accent":1.00},
+    {"pattern": 5, "cutoff_hz":277, "resonance":0.960, "env_mod":0.27, "accent":0.99},
+    {"pattern": 6, "cutoff_hz":420, "resonance":0.950, "env_mod":0.35, "accent":0.96},
+    {"pattern": 6, "cutoff_hz":496, "resonance":0.920, "env_mod":0.43, "accent":0.91},
+
+    {"pattern": 7, "cutoff_hz":119, "resonance":0.730, "env_mod":0.33, "accent":0.66},
+    {"pattern": 7, "cutoff_hz": 79, "resonance":0.580, "env_mod":0.21, "accent":0.53},
+    {"pattern": 7, "cutoff_hz":104, "resonance":0.680, "env_mod":0.25, "accent":0.68},
+    {"pattern": 7, "cutoff_hz":151, "resonance":0.830, "env_mod":0.25, "accent":0.82},
+    {"pattern": 8, "cutoff_hz":192, "resonance":0.940, "env_mod":0.11, "accent":1.00},
+    {"pattern": 8, "cutoff_hz":314, "resonance":0.980, "env_mod":0.08, "accent":1.00},
+    {"pattern": 8, "cutoff_hz":435, "resonance":0.990, "env_mod":0.07, "accent":1.00},
+    {"pattern": 6, "cutoff_hz":327, "resonance":0.980, "env_mod":0.15, "accent":1.00},
+
+    {"pattern": 9, "cutoff_hz":166, "resonance":0.920, "env_mod":0.50, "accent":0.82},
+    {"pattern":10, "cutoff_hz":250, "resonance":0.930, "env_mod":0.52, "accent":0.86},
+    {"pattern": 9, "cutoff_hz":362, "resonance":0.940, "env_mod":0.53, "accent":0.90},
+    {"pattern":10, "cutoff_hz":282, "resonance":0.960, "env_mod":0.55, "accent":0.95},
+    {"pattern": 9, "cutoff_hz":405, "resonance":0.950, "env_mod":0.54, "accent":0.92},
+    {"pattern":11, "cutoff_hz":528, "resonance":0.940, "env_mod":0.52, "accent":0.89},
+    {"pattern": 9, "cutoff_hz":386, "resonance":0.960, "env_mod":0.57, "accent":0.97},
+    {"pattern":11, "cutoff_hz":629, "resonance":0.970, "env_mod":0.50, "accent":0.98},
+
+    {"pattern": 3, "cutoff_hz":755, "resonance":0.950, "env_mod":0.43, "accent":0.92},
+    {"pattern": 4, "cutoff_hz":534, "resonance":0.940, "env_mod":0.42, "accent":0.92},
+    {"pattern": 2, "cutoff_hz":372, "resonance":0.910, "env_mod":0.46, "accent":0.85},
+    {"pattern": 4, "cutoff_hz":286, "resonance":0.880, "env_mod":0.41, "accent":0.79},
+    {"pattern": 2, "cutoff_hz":208, "resonance":0.840, "env_mod":0.39, "accent":0.74},
+    {"pattern": 2, "cutoff_hz":184, "resonance":0.720, "env_mod":0.36, "accent":0.66},
+    {"pattern": 7, "cutoff_hz":125, "resonance":0.640, "env_mod":0.34, "accent":0.60},
+    {"pattern":12, "cutoff_hz": 99, "resonance":0.540, "env_mod":0.25, "accent":0.54}
+  ]
+}

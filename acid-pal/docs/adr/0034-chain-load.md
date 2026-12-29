@@ -1,0 +1,7 @@
+# ADR 0034 — Reduce steady work and bound control handoff
+
+The four-times oversampled oscillator never advances a whole turn in one substep at a supported pitch. Use a single wrap, share equal pitch endpoints between adjacent frames, and mirror the four-sample FIR writes into a power-of-two ring. This leaves the 63-tap sum and the 22 ms glide in their original order. Test the mirrored window against the previous shift register across multiple wraps. Keep the 12-file Rust parity corpus and the existing export archives as regression checks.
+
+In the Chain worklet, a knob message can only affect the next unrendered sample. Stage the last target per lane in fixed storage. Drain at most five targets before each render and before Stop. This coalesces redundant values without changing a gesture that crosses an audio quantum. The message queue itself still belongs to the browser. Preserve individual cue acknowledgements. Allow only one status read in flight. Eco polls every 125 ms and paints at most four times per second apart from bar boundaries and direct user actions. No browser timer schedules the music.
+
+Compare a precomputed stream and live synthesis through the same JACK harness at 48 kHz, 512 then 256 frames. The offline render distribution, browser callback continuity and JACK deadline test answer different questions. A replay match cannot clear a missed deadline. Keep the scheduling requirement and the zero-xrun gate even if the host denies real-time scheduling.

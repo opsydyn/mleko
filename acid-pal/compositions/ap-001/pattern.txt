@@ -1,0 +1,10 @@
+# Illustrative original pattern — not executable syntax
+# D minor / 142 BPM / seed 303
+acid = pattern("D2 ~ D2 F2 ~ Ab2 D3 ~")
+  |> accent([0, 4])
+  |> slide([2, 6])
+  |> transpose(-12)
+  |> mutate(seed: 303, intensity: 0.15)
+drums = parallel(kick.every(4), hats.euclidean(7,16), clap.at([4,12]))
+session = parallel(acid, drums) |> tempo(142)
+# Resolve accent-on-rest semantics during domain modelling.

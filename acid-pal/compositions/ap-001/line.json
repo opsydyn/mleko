@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "revision": 0,
+  "locked": false,
+  "bpm": 142,
+  "swing": 54,
+  "patch": {
+    "wave": "saw",
+    "resonance": 0.89,
+    "env_mod": 0.71,
+    "decay_ms": 205,
+    "accent": 0.82,
+    "drive": 0.48
+  },
+  "patterns": [
+    {
+      "cutoff_hz": 115,
+      "steps": [
+        {"note":{"pitch":38,"accent":true}},
+        "rest",
+        {"note":{"pitch":38,"slide":true}},
+        {"note":{"pitch":41,"gate":9}},
+        "rest",
+        {"note":{"pitch":44,"gate":5}},
+        {"note":{"pitch":50,"accent":true,"slide":true}},
+        {"note":{"pitch":38}},
+        {"note":{"pitch":38,"accent":true}},
+        {"note":{"pitch":38,"gate":4}},
+        "rest",
+        {"note":{"pitch":36,"slide":true}},
+        {"note":{"pitch":38,"gate":10}},
+        "tie",
+        "rest",
+        {"note":{"pitch":50,"gate":4}}
+      ]
+    },
+    {
+      "cutoff_hz": 355,
+      "steps": [
+        {"note":{"pitch":38,"accent":true}},
+        "rest",
+        {"note":{"pitch":38,"slide":true}},
+        {"note":{"pitch":41,"slide":true}},
+        {"note":{"pitch":50}},
+        "rest",
+        {"note":{"pitch":38,"accent":true}},
+        {"note":{"pitch":38,"accent":true}},
+        "rest",
+        {"note":{"pitch":44,"gate":5}},
+        {"note":{"pitch":43,"slide":true}},
+        {"note":{"pitch":38,"gate":9}},
+        {"note":{"pitch":38,"accent":true}},
+        "rest",
+        {"note":{"pitch":36,"slide":true}},
+        {"note":{"pitch":38,"gate":8}}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+.brand {
+  container-type: inline-size;
+  width: min(100%, 282px);
+  min-width: 0;
+  margin: 0;
+}
+.imprint {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 3.4% / 10.2%;
+  box-shadow: 0 0 0 1px #080908, 0 2px 3px #0009, 0 3px 0 #ffffff1a;
+}
+.edition {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  margin: 8px 2px 0;
+  color: var(--acid);
+  font: bold 11px/1 var(--mono);
+  text-transform: uppercase;
+  white-space: nowrap;
+  letter-spacing: .2em;
+  text-shadow: 0 1px 1px #111;
+}
+.model {
+  color: #b8bbbb;
+  font-weight: 400;
+  letter-spacing: .07em;
+}
+@container (max-width: 220px) {
+  .edition { font-size: 10px; letter-spacing: .12em; }
+  .model { letter-spacing: .03em; }
+}
+@container (max-width: 172px) {
+  .edition { font-size: 9px; margin: 6px 1px 0; }
+  .catalog { display: none; }
+}
