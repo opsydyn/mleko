@@ -1,0 +1,7 @@
+# ADR 0014 — Remove producer deadlines for short performances
+
+The native CLI plays finite scores. When a period of 512 frames or smaller is requested, render the complete mono pass before activating the device if it fits in 32 MiB (8,388,608 frames). The same bounded single-producer queue is filled once. Drop the producer before starting the stream. The audio thread copies the samples out, duplicates to the delivered channels and handles a five-millisecond cancellation ramp. There is no producer to starve and no refill polling during playback. The control thread only polls for completion, errors or a stalled device. Early cancellation during preparation is checked every 4,096 frames.
+
+The cost is a longer start and one float per frame. Keep the original streaming path via `--stream`, and select it automatically for larger passes, the device default and requests above 512. Streaming remains appropriate when fast start matters. Preparing a pass does not increase the requested device period. The live editor continues to synthesize under manual control.
+
+Keep the same strict JACK test in both cases. Validate reported period, number of callbacks, client and monitor xruns, process gaps, fill time, producer status, captured frames and server log. Include preparation time separately. A synchronous driver can preserve the sample sequence through a missed deadline. A gap between callbacks can occur even with a complete pass in memory. Neither a clean waveform nor a short fill is evidence of xrun-free hardware playback.

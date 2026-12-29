@@ -1,0 +1,8 @@
+/target/
+/renders/
+/tools/__pycache__/
+
+/player/node_modules/
+/player/native/node_modules/
+/player/dist/
+/player/__pycache__/

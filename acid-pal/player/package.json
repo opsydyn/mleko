@@ -1,0 +1,37 @@
+{
+  "name": "acid-pal-pressure",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && node build.mjs",
+    "variations": "tsc --noEmit && node variations.mjs",
+    "studio": "tsc --noEmit && tsc -p native --noEmit && node studio.mjs && node native/build.mjs",
+    "chain": "tsc --noEmit && node chain.mjs",
+    "test:chain": "node chain-test.mjs",
+    "test:stress": "node stress-worklet.mjs",
+    "test:lookahead": "node lookahead/test.mjs",
+    "test:history": "node history-test.mjs",
+    "test:history:browser": "python3 check_song_history.py",
+    "test": "node test.mjs",
+    "test:native": "node native/test.mjs",
+    "check:parity": "npm run studio && node chain.mjs && npm run test:native && npm run test:parity && npm run test:parity:browser",
+    "test:parity": "node parity-test.mjs",
+    "test:parity:browser": "python3 check_parity.py",
+    "test:cutoff": "npm run test:native"
+  },
+  "dependencies": {
+    "@opsydyn/effect-knobs": "file:../../packages/effect-knobs",
+    "@opsydyn/foldkit-viz": "1.0.1",
+    "@pleat/core": "file:../../vendor/pleat/pleat-core-0.2.0-a732e0b1a264ea45f9e538d51ee2aa1c29842e09.tgz",
+    "@pleat/ui": "file:../../vendor/pleat/pleat-ui-0.2.0-a732e0b1a264ea45f9e538d51ee2aa1c29842e09.tgz",
+    "effect": "4.2.1",
+    "fflate": "0.8.2"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2"
+  },
+  "overrides": {
+    "@effect/ui": "npm:effect@4.2.1"
+  }
+}

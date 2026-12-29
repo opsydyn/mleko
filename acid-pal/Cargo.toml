@@ -1,0 +1,115 @@
+[package]
+name = "acid-pal"
+version = "0.1.0"
+edition = "2024"
+publish = false
+default-run = "acid-pal"
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[features]
+player = []
+variations = []
+live = ["dep:cpal", "dep:midir", "dep:ctrlc", "dep:rtrb"]
+jack = ["live", "cpal/jack", "midir/jack", "dep:jack", "dep:libc"]
+session = ["player", "dep:rtrb"]
+arrangement = ["session"]
+studio = [
+    "session", "dep:cpal", "dep:block2", "dep:objc2",
+    "dep:objc2-foundation", "dep:objc2-app-kit", "dep:objc2-web-kit",
+]
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+cpal = { version = "0.18.2", optional = true }
+ctrlc = { version = "3", optional = true }
+hound = "3.5"
+jack = { version = "0.13.5", optional = true }
+midir = { version = "0.11.2", optional = true }
+rtrb = { version = "0.4.1", optional = true }
+serde = { version = "1", features = ["derive"] }
+# Scores and phrases must preserve the same f64 targets in the CLI and studio.
+serde_json = { version = "1", features = ["float_roundtrip"] }
+thiserror = "2"
+sha2 = "0.10.9"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+getrandom = { version = "0.3.4", features = ["std"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = { version = "0.2", optional = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = { version = "0.6.2", optional = true }
+objc2 = { version = "0.6.5", optional = true }
+objc2-foundation = { version = "0.3.2", optional = true, default-features = false, features = [
+    "std", "NSGeometry", "NSNotification", "NSObject", "NSString", "NSURL", "NSArray",
+    "NSBundle", "NSDictionary", "NSValue", "NSDate", "NSTimer", "NSRunLoop",
+] }
+objc2-app-kit = { version = "0.3.2", optional = true, default-features = false, features = [
+    "std", "NSApplication", "NSWindow", "NSView", "NSResponder", "NSMenu", "NSMenuItem",
+    "NSOpenPanel", "NSSavePanel", "NSPanel", "NSGraphics", "NSRunningApplication", "NSPasteboard",
+    "NSAlert", "NSButton", "NSControl",
+    "NSAttributedString", "NSBezierPath", "NSColor", "NSEvent", "NSFont", "NSGradient",
+    "NSImage", "NSImageRep", "NSScreen", "NSStringDrawing", "objc2-core-foundation",
+    "NSAccessibilityProtocols", "NSAccessibilityConstants",
+] }
+objc2-web-kit = { version = "0.3.2", optional = true, default-features = false, features = [
+    "std", "block2", "objc2-app-kit", "objc2-core-foundation", "WKContentWorld", "WKFrameInfo", "WKScriptMessage",
+    "WKScriptMessageHandlerWithReply", "WKUserContentController", "WKWebView",
+    "WKWebViewConfiguration", "WKNavigation", "WKNavigationDelegate", "WKNavigationAction", "WKWebsiteDataStore",
+] }
+
+[[bin]]
+name = "acid-pal-studio"
+path = "src/desktop/main.rs"
+required-features = ["studio"]
+
+[[example]]
+name = "probe"
+required-features = ["player"]
+
+[[example]]
+name = "pressure_take"
+required-features = ["studio"]
+
+[[example]]
+name = "endurance"
+required-features = ["arrangement"]
+
+[[example]]
+name = "adaptive"
+required-features = ["arrangement"]
+
+[[example]]
+name = "live_evolution"
+required-features = ["arrangement"]
+
+[[example]]
+name = "midi_exchange"
+required-features = ["arrangement"]
+
+[[example]]
+name = "direct_duet"
+required-features = ["arrangement"]
+
+[[example]]
+name = "room_to_play"
+required-features = ["arrangement"]
+
+[[example]]
+name = "long_memory"
+required-features = ["arrangement"]
+
+[[example]]
+name = "second_nature"
+required-features = ["arrangement"]
+
+[[example]]
+name = "afterimage"
+required-features = ["arrangement"]
+
+[[example]]
+name = "countercurrent"
+required-features = ["arrangement"]

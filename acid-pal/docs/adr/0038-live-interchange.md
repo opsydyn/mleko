@@ -1,0 +1,7 @@
+# ADR 0038 — Workstation interchange at the score clock
+
+Use ordinary 24-bit PCM and Standard MIDI File type 0 with named markers. No remote script, DAW process or proprietary session format is required. The Live ZIP contains the existing continuous master, complementary aligned stems and separate short section WAV and MIDI pairs. Require complete bars for the pack. Preserve ordinary DAW ZIP exports for early stops.
+
+A second implementation reads MIDI deltas, the type 0 header, tempo, meter, track size, markers, notes and end event. Derive expected ticks directly from the 16-step score with 1,200 ticks per sixteenth, swung odd boundaries and gates measured on the final tied step. Verify the prior pitch releases after a slide destination at the same tick, repeated pitches remain held, and the final note releases even when the sequence ends on a slide. Reject any discrepancy before delivering a ZIP. Run this check on ordinary and loop exports too.
+
+Create independent clip scores with Rust, including a fresh slide seam check and rebased markers. Clip WAVs come from a continuous additional render split at absolute downbeats. Taper only the outer two milliseconds of each quantized clip. Preserve the master, since resetting the synth or joining tapered clips cannot reproduce continuous analog-style behaviour. Combined uncompressed WAV storage in a Live ZIP is bounded at 512 MiB. The output worker retains one block of clip PCM at a time. Use the independent CLI to compare every clip MIDI byte, every master sample and the interior of every clip.

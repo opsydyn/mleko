@@ -1,0 +1,266 @@
+[
+  {
+    "format": "acid-pal/song-review/1",
+    "actor": "jam-demo",
+    "recipe": {
+      "expected": 66,
+      "operation_id": "Rattler",
+      "note": "Two short notes chase the slide. The filter opens late, then the line drops back into the low D.",
+      "change": {
+        "kind": "phrase",
+        "first": 81,
+        "last": 84,
+        "edits": [
+          {
+            "bar": 82,
+            "step": 6,
+            "value": {
+              "note": {
+                "pitch": 38,
+                "accent": false,
+                "slide": false,
+                "gate": 3
+              }
+            }
+          },
+          {
+            "bar": 82,
+            "step": 10,
+            "value": {
+              "note": {
+                "pitch": 50,
+                "accent": true,
+                "slide": false,
+                "gate": 9
+              }
+            }
+          },
+          {
+            "bar": 83,
+            "step": 7,
+            "value": {
+              "note": {
+                "pitch": 38,
+                "accent": false,
+                "slide": false,
+                "gate": 3
+              }
+            }
+          },
+          {
+            "bar": 83,
+            "step": 8,
+            "value": {
+              "note": {
+                "pitch": 41,
+                "accent": true,
+                "slide": true,
+                "gate": 5
+              }
+            }
+          },
+          {
+            "bar": 83,
+            "step": 15,
+            "value": {
+              "note": {
+                "pitch": 38,
+                "accent": true,
+                "slide": false,
+                "gate": 3
+              }
+            }
+          },
+          {
+            "bar": 84,
+            "step": 3,
+            "value": {
+              "note": {
+                "pitch": 38,
+                "accent": false,
+                "slide": false,
+                "gate": 3
+              }
+            }
+          },
+          {
+            "bar": 84,
+            "step": 9,
+            "value": {
+              "note": {
+                "pitch": 50,
+                "accent": true,
+                "slide": false,
+                "gate": 4
+              }
+            }
+          },
+          {
+            "bar": 84,
+            "step": 16,
+            "value": {
+              "note": {
+                "pitch": 45,
+                "accent": false,
+                "slide": true,
+                "gate": 6
+              }
+            }
+          }
+        ],
+        "target": [
+          2290.0,
+          0.94,
+          0.71,
+          172.0,
+          0.89
+        ],
+        "curve": "ease_in"
+      }
+    }
+  },
+  {
+    "format": "acid-pal/song-review/1",
+    "actor": "jam-demo",
+    "recipe": {
+      "expected": 66,
+      "operation_id": "Slingshot",
+      "note": "Hear the high D arrive by slide across bars 82\u201383, then fall through the answering phrase.",
+      "change": {
+        "kind": "phrase",
+        "first": 81,
+        "last": 84,
+        "edits": [
+          {
+            "bar": 82,
+            "step": 16,
+            "value": {
+              "note": {
+                "pitch": 45,
+                "accent": false,
+                "slide": true,
+                "gate": 7
+              }
+            }
+          },
+          {
+            "bar": 83,
+            "step": 1,
+            "value": {
+              "note": {
+                "pitch": 50,
+                "accent": true,
+                "slide": false,
+                "gate": 9
+              }
+            }
+          },
+          {
+            "bar": 83,
+            "step": 9,
+            "value": {
+              "note": {
+                "pitch": 46,
+                "accent": false,
+                "slide": true,
+                "gate": 7
+              }
+            }
+          },
+          {
+            "bar": 83,
+            "step": 10,
+            "value": {
+              "note": {
+                "pitch": 45,
+                "accent": true,
+                "slide": false,
+                "gate": 10
+              }
+            }
+          },
+          {
+            "bar": 84,
+            "step": 11,
+            "value": {
+              "note": {
+                "pitch": 41,
+                "accent": false,
+                "slide": true,
+                "gate": 7
+              }
+            }
+          },
+          {
+            "bar": 84,
+            "step": 12,
+            "value": {
+              "note": {
+                "pitch": 38,
+                "accent": true,
+                "slide": false,
+                "gate": 8
+              }
+            }
+          }
+        ],
+        "target": [
+          1070.0,
+          0.88,
+          0.6,
+          462.0,
+          0.82
+        ],
+        "curve": "smooth"
+      }
+    }
+  },
+  {
+    "format": "acid-pal/song-review/1",
+    "actor": "jam-demo",
+    "recipe": {
+      "expected": 66,
+      "operation_id": "Ghost",
+      "note": "Keep the long low D. Catch the quiet pickup at the end of bar 82 and the short accented reply at 84.",
+      "change": {
+        "kind": "phrase",
+        "first": 81,
+        "last": 84,
+        "edits": [
+          {
+            "bar": 82,
+            "step": 15,
+            "value": {
+              "note": {
+                "pitch": 38,
+                "accent": false,
+                "slide": false,
+                "gate": 3
+              }
+            }
+          },
+          {
+            "bar": 84,
+            "step": 8,
+            "value": {
+              "note": {
+                "pitch": 41,
+                "accent": true,
+                "slide": false,
+                "gate": 3
+              }
+            }
+          }
+        ],
+        "target": [
+          366.0,
+          0.81,
+          null,
+          330.0,
+          0.62
+        ],
+        "curve": "ease_out"
+      }
+    }
+  }
+]

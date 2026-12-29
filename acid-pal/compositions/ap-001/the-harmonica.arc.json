@@ -1,0 +1,16 @@
+{
+  "first": 93,
+  "last": 96,
+  "plan": {
+    "operation_id": "Undertow",
+    "note": "The figure falls away at 49. Hear the last sixteenth of 96 slide into Signals, then listen for its darker return at 161.",
+    "motif": 81,
+    "length": 2,
+    "scenes": [
+      {"first": 49, "last": 52, "role": "breakdown", "curve": "ease_out", "target": [89, 0.48, 0.19, 730, 0.24]},
+      {"first": 93, "last": 96, "role": "build", "curve": "ease_in", "target": [1760, 0.91, 0.68, 210, 0.85]},
+      {"first": 97, "last": 100, "role": "drop", "curve": "smooth", "target": [590, 0.77, 0.5, 420, 0.75]},
+      {"first": 161, "last": 164, "role": "return", "curve": "linear", "target": [153, 0.69, 0.31, 610, 0.37]}
+    ]
+  }
+}

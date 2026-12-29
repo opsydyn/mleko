@@ -1,0 +1,162 @@
+[
+  {
+    "actor": "director",
+    "format": "acid-pal/song-review/1",
+    "recipe": {
+      "change": {
+        "bar": 93,
+        "kind": "pattern",
+        "scope": "local",
+        "steps": [
+          {
+            "note": {
+              "accent": true,
+              "gate": 9,
+              "pitch": 38,
+              "slide": false
+            }
+          },
+          "tie",
+          "tie",
+          "rest",
+          "rest",
+          {
+            "note": {
+              "accent": false,
+              "gate": 3,
+              "pitch": 38,
+              "slide": false
+            }
+          },
+          "rest",
+          "rest",
+          {
+            "note": {
+              "accent": false,
+              "gate": 7,
+              "pitch": 45,
+              "slide": true
+            }
+          },
+          {
+            "note": {
+              "accent": false,
+              "gate": 10,
+              "pitch": 46,
+              "slide": false
+            }
+          },
+          "tie",
+          "tie",
+          "rest",
+          {
+            "note": {
+              "accent": true,
+              "gate": 8,
+              "pitch": 41,
+              "slide": true
+            }
+          },
+          {
+            "note": {
+              "accent": false,
+              "gate": 5,
+              "pitch": 38,
+              "slide": false
+            }
+          },
+          "rest"
+        ]
+      },
+      "expected": 66,
+      "note": "A new pattern answers the long notes with a short pickup and a falling slide.",
+      "operation_id": "late-answer"
+    }
+  },
+  {
+    "actor": "director",
+    "format": "acid-pal/song-review/1",
+    "recipe": {
+      "change": {
+        "curve": "smooth",
+        "first": 81,
+        "kind": "automation",
+        "last": 84,
+        "target": [
+          1420.0,
+          0.91,
+          0.6,
+          280.0,
+          0.87
+        ]
+      },
+      "expected": 66,
+      "note": "Open the filter over four bars, shorten the decay and bring the accents forward.",
+      "operation_id": "five-lanes"
+    }
+  },
+  {
+    "actor": "director",
+    "format": "acid-pal/song-review/1",
+    "recipe": {
+      "change": {
+        "bar": 89,
+        "change": {
+          "kind": "transpose",
+          "semitones": 12
+        },
+        "kind": "transform",
+        "scope": "local"
+      },
+      "expected": 66,
+      "note": "Lift the phrase an octave at bar 89, then fall back to the original register.",
+      "operation_id": "octave-lift"
+    }
+  },
+  {
+    "actor": "director",
+    "format": "acid-pal/song-review/1",
+    "recipe": {
+      "change": {
+        "bar": 81,
+        "kind": "step",
+        "scope": "shared",
+        "step": 10,
+        "value": {
+          "note": {
+            "accent": true,
+            "gate": 10,
+            "pitch": 50,
+            "slide": false
+          }
+        }
+      },
+      "expected": 66,
+      "note": "Slide up to an accented D on step 10 in all ten uses of pattern 13.",
+      "operation_id": "13-shared"
+    }
+  },
+  {
+    "actor": "director",
+    "format": "acid-pal/song-review/1",
+    "recipe": {
+      "change": {
+        "bar": 81,
+        "kind": "step",
+        "scope": "local",
+        "step": 10,
+        "value": {
+          "note": {
+            "accent": true,
+            "gate": 10,
+            "pitch": 50,
+            "slide": false
+          }
+        }
+      },
+      "expected": 66,
+      "note": "Hear the higher accented landing once. Bar 82 returns to the original low phrase.",
+      "operation_id": "81-only"
+    }
+  }
+]

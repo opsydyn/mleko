@@ -1,0 +1,15 @@
+{
+  "version": 1, "revision": 0, "locked": true,
+  "bpm": 120, "swing": 50,
+  "patch": {"wave": "saw", "resonance": 1, "env_mod": 0, "decay_ms": 210, "accent": 1, "drive": 0.39},
+  "patterns": [
+    {"cutoff_hz": 200, "steps": [
+      {"note":{"pitch":38,"gate":6}}, "rest", "rest", "rest",
+      {"note":{"pitch":38,"gate":6,"accent":true}}, "rest", "rest", "rest",
+      {"note":{"pitch":38,"gate":6,"accent":true}},
+      {"note":{"pitch":38,"gate":6,"accent":true}},
+      {"note":{"pitch":38,"gate":6,"accent":true}}, "rest",
+      {"note":{"pitch":38,"gate":6,"slide":true}}, {"note":{"pitch":50,"gate":6}}, "tie", "rest"
+    ]}
+  ]
+}
