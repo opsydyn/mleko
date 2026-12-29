@@ -89,6 +89,7 @@ export function rack({open,listen,stop,changed,adaptive}){
   };
   return {
     playing,
+    jump(id){editor?.jump(id)},
     advise(){editor?.advise?.()},
     select(row){if(current?.preview!==row)reset()},
     reset,

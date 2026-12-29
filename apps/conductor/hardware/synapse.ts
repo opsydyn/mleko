@@ -31,3 +31,35 @@ export function transport(play:()=>void, restart:()=>void, next:()=>void, drive:
   window.addEventListener("pagehide",e=>{if(!e.persisted)Effect.runFork(Fiber.interrupt(fiber))});
   return (on:boolean)=>{playing=on;sync()};
 }
+
+// Studio keeps one scoped hardware surface across cue changes.
+export function studioDials(root: HTMLElement, turn:(key:string,value:number)=>void){
+  type Dial={key:string,label:string,value:number,text:string,rest:number,disabled:boolean};
+  const sync=new Map<string,(state:Dial)=>void>();
+  const start=Effect.gen(function*(){
+    for(const key of ['hz','gain','threshold','ratio','spread']){
+      const slot=document.createElement('div'),face=document.createElement('div');
+      const label=document.createElement('button'),readout=document.createElement('output');
+      slot.dataset.dial=key;
+      face.dataset.knobMaterial="Aluminium";
+      face.className="studioFace";
+      label.dataset.parameter=key;
+      slot.append(label,face,readout);root.append(slot);
+      const props=(name:string,value:number,rest:number,valueText:string)=>({
+        label:name,value,min:0,max:1,rest,valueText,taper:"Linear" as const
+      });
+      const dial=yield* BrowserHost.mountEffect(Knob,props(key,0,0,""),face,{
+        head:false,key:"studio-"+key,onEmit:e=>{if(!face.inert)turn(key,e.value)}
+      });
+      sync.set(key,s=>{
+        label.textContent=s.label;readout.textContent=s.text;
+        face.inert=s.disabled;
+        dial.setProps(props(s.label,s.value,s.rest,s.text));
+      });
+    }
+    yield* Effect.never;
+  }).pipe(Effect.scoped,Effect.provideService(Scheduler.Scheduler,new Scheduler.MixedScheduler("sync")));
+  const fiber=Effect.runFork(start);
+  window.addEventListener("pagehide",e=>{if(!e.persisted)Effect.runFork(Fiber.interrupt(fiber))});
+  return (s:Dial)=>sync.get(s.key)?.(s);
+}

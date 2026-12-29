@@ -9,9 +9,9 @@ const $=id=>document.getElementById(id);
 const text=(id,value)=>$(id).textContent=value;
 const el=(tag,value)=>{const n=document.createElement(tag);n.textContent=value;return n};
 const signed=v=>(v>0?'+':'')+v.toFixed(1);
-export function reference({binary,envelope,curve,engine,palette,context,request,sync}){
+export function reference({studio,binary,envelope,curve,engine,palette,context,request,sync}){
   const translation=$('monitorRack');
-  const dialog=$('reference'),files=[null,null],audio=player(translation?binary:null);
+  const dialog=$('reference'),files=[null,null],audio=player(translation?binary:null,studio);
   let settings,reviewPolicy,playTicket=0,prepared=false;
   const master=$('masterDesk')?desk({
     scope:()=>({songs:pair?.songs,policy:context().policy?.mastering}),stop,
@@ -21,7 +21,7 @@ export function reference({binary,envelope,curve,engine,palette,context,request,
     }
   }):null;
   const review=$('correctionRack')?rack({open,listen,stop,changed:master?.update,
-    adaptive:envelope&&{curve,policy:()=>context().policy,compile:envelope,pair:()=>pair,limits:()=>context().policy.automation,seek:row=>select(row,true,true)}
+    adaptive:envelope&&{studio,curve,policy:()=>context().policy,compile:envelope,pair:()=>pair,limits:()=>context().policy.automation,seek:row=>select(row,true,true)}
   }):null;
   function monitor(){
     if(!settings||!focus)return;
@@ -58,6 +58,7 @@ export function reference({binary,envelope,curve,engine,palette,context,request,
   });
   function paint(now){
     if(!dialog.open||!pair)return;
+    studio?.tick(audio.time());
     const shift=pair.rows.find(f=>f.slot===6);
     const nodes=[{agent:'pair',type:'think',caption:shift?'Energy shift':'A / B'},...pair.rows.filter(f=>f.slot!==6).map(f=>({
       agent:f.id,caption:f.name+' '+clock(f.mix.boundary??f.mix.at).slice(0,5),parent:'pair',type:f.delta>0?'result':'context'
@@ -88,7 +89,7 @@ export function reference({binary,envelope,curve,engine,palette,context,request,
   }
   function unload(){
     if($('phraseMap'))$('phraseMap').replaceChildren();highlight=null;
-    stop();review?.clear();cancelAnimationFrame(frame);pair=focus=null;saved=false;review?.advise();
+    stop();review?.clear();cancelAnimationFrame(frame);pair=focus=null;studio?.load(null);saved=false;review?.advise();
     $('pairResults').hidden=true;$('attachPair').checked=false;
     $('citations').replaceChildren();previous='';
     for(const id of ['findingList','profileA','profileB','pairReport','cueTitle','pairTimes'])$(id).replaceChildren();
@@ -123,7 +124,7 @@ export function reference({binary,envelope,curve,engine,palette,context,request,
   }
   function select(row,play,retain=false){
     const old=side;
-    stop();if(!retain)review?.select(row);focus=row;highlight?.(row);monitor();
+    stop();if(!retain)review?.select(row);focus=row;studio?.select(row);highlight?.(row);monitor();
     for(const b of $('findingList').children)b.setAttribute('aria-pressed',String(b.dataset.id===row.id));
     for(const [i,id] of ['profileA','profileB'].entries()){
       const cue=i?row.ref:row.mix;
@@ -138,6 +139,10 @@ export function reference({binary,envelope,curve,engine,palette,context,request,
   }
   function display(){
     $('pairResults').hidden=false;review?.advise();
+    studio?.load(pair,w=>{
+      if(review.patch)review.jump(w.phrase);
+      else select(w.row,true);
+    });
     $('matchPair').checked=context().policy.reference.matched;
     if(translation)settings={...context().policy.translation};
     text('pairReport',pair.report);

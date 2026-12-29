@@ -8,14 +8,15 @@ export function cueRange(row){
   const lead=Math.min(...pair.map(p=>p.boundary-p.at));
   return {lead,duration:lead+Math.min(...pair.map(p=>p.at+p.duration-p.boundary))};
 }
-export function player(binary){
+export function player(binary,studio){
+  let position=null;
   let monitor,attach,selection,band='full',mono=false;
   function monitorMode(nextBand,fold){
     band=nextBand;mono=fold;monitor?.set(band,mono);
   }
   let context,active=[],generation=0;
   function stop(){
-    generation++;
+    generation++;position=null;
     for(const {source,gain} of active){
       gain.gain.setTargetAtTime(0,context.currentTime,.004);
       source.stop(context.currentTime+.03);
@@ -96,10 +97,12 @@ export function player(binary){
       if(!stats||ticket!==generation)return;
       next.push(deck(buffer,stats));
     }
+    studio?.buffers(next.map(d=>d.source.buffer));
     active=next;
     const at=context.currentTime+.025;
+    position=()=>mixOffset/songs[0].rate+Math.max(0,context.currentTime-at)%duration;
     for(const a of active)a.source.start(at);
     switchTo(selection.side,selection.matched);
   }
-  return {start,switchTo,stop,monitorMode};
+  return {start,switchTo,stop,monitorMode,time:()=>position?.()??null};
 }

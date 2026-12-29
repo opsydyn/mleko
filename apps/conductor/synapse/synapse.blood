@@ -648,9 +648,29 @@ fn precision_lane(mut p: Parser, mut out: [u32], base: u64) fails { Problem } {
         if count == 0 && pos != 0 { fail Problem { at: p.at, message: "Begin at zero" } }
         if count > 0 && pos <= prev { fail Problem { at: p.at, message: "Times must increase" } }
         prev = pos
-        p.expect("wet")?
         out[base+1+2*count] = pos
-        out[base+2+2*count] = p.number(0.0,100.0,true)?.to_u32()
+        if base < 100 {
+            p.expect("wet")?
+            out[base+2+2*count] = p.number(0.0,100.0,true)?.to_u32()
+        } else {
+            p.expect("value")?
+            let negative = p.take("-")?
+            let v = p.number(0.0,16000.0,false)?
+            if negative { v = 0.0-v }
+            if (base == 100 && (v < 40.0 || v > 16000.0)) ||
+               (base == 133 && (v < -6.0 || v > 6.0)) ||
+               (base == 166 && (v < -48.0 || v > -6.0)) ||
+               (base == 199 && (v < 1.0 || v > 4.0)) ||
+               (base == 232 && (v < 50.0 || v > 150.0)) {
+                fail Problem { at: p.at, message: "Parameter outside studio range" }
+            }
+            let packed = ((v+100.0)*100.0+0.5).to_u32()
+            let error = packed.to_f64()-(v+100.0)*100.0
+            if error > 0.000001 || error < -0.000001 {
+                fail Problem { at: p.at, message: "Use up to two decimal places" }
+            }
+            out[base+2+2*count] = packed
+        }
         count += 1
     }
     if prev != 100 { fail Problem { at: p.at, message: "End at 100" } }
@@ -658,7 +678,7 @@ fn precision_lane(mut p: Parser, mut out: [u32], base: u64) fails { Problem } {
     p.expect("}")?
 }
 
-fn syn_curve_parse(source: [u8], mut out: [u32]) fails { Problem } {
+fn syn_curve_parse(source: [u8], mut out: [u32], studio: bool) fails { Problem } {
     let code = std.text.from_utf8_slice(source) catch {
         std.Malformed { at } => { fail Problem { at, message: "Invalid UTF-8" } }
     }
@@ -673,6 +693,14 @@ fn syn_curve_parse(source: [u8], mut out: [u32]) fails { Problem } {
     precision_lane(mut p, mut out, 34)?
     p.expect("width")?
     precision_lane(mut p, mut out, 67)?
+    if studio {
+        for i in 0u64..5 { out[100+33*i] = 0 }
+        if p.take("hz")? { precision_lane(mut p, mut out, 100)? }
+        if p.take("gain")? { precision_lane(mut p, mut out, 133)? }
+        if p.take("threshold")? { precision_lane(mut p, mut out, 166)? }
+        if p.take("ratio")? { precision_lane(mut p, mut out, 199)? }
+        if p.take("spread")? { precision_lane(mut p, mut out, 232)? }
+    }
     p.expect("}")?
     if p.at != p.code.len() { fail Problem { at: p.at, message: "Unexpected trailing token" } }
 }
@@ -680,7 +708,19 @@ fn syn_curve_parse(source: [u8], mut out: [u32]) fails { Problem } {
 @export("mleko_curve_compile")
 pub fn curve_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
     if policy.len() < 100 || text.len() < 100 { return 1 }
-    syn_curve_parse(source, mut policy) catch {
+    syn_curve_parse(source, mut policy, false) catch {
+        Problem { at, message } => {
+            copy_text(message, mut text)
+            return at.to_u32()+1
+        }
+    }
+    0
+}
+
+@export("mleko_studio_curve_compile")
+pub fn studio_curve_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
+    if policy.len() < 265 || text.len() < 100 { return 1 }
+    syn_curve_parse(source, mut policy, true) catch {
         Problem { at, message } => {
             copy_text(message, mut text)
             return at.to_u32()+1

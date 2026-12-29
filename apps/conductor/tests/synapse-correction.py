@@ -6,9 +6,10 @@ from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1]
 offline=os.environ.get('CORRECTION_RULES')=='1'
-mastering=os.environ.get('SYNAPSE_MASTER_TEST')=='1'
-adaptive=os.environ.get('SYNAPSE_ADAPTIVE_TEST')=='1'
-precision=os.environ.get('SYNAPSE_PRECISION_TEST')=='1'
+studio=os.environ.get('SYNAPSE_STUDIO_TEST')=='1'
+mastering=studio or os.environ.get('SYNAPSE_MASTER_TEST')=='1'
+adaptive=studio or os.environ.get('SYNAPSE_ADAPTIVE_TEST')=='1'
+precision=studio or os.environ.get('SYNAPSE_PRECISION_TEST')=='1'
 calls=[]
 gate=threading.Event()
 class Provider(BaseHTTPRequestHandler):
@@ -44,8 +45,8 @@ with tempfile.TemporaryDirectory() as tmp:
     config=Path(tmp)/'agents.json'
     config.write_text(json.dumps([dict(name=name,kind='agent',model=name,url=f'http://127.0.0.1:{mock.server_port}/step')
         for name in ['Director','Scout','Designer','Critic','Editor']]))
-    proc=subprocess.Popen(['node','synapse/precision/server.mjs' if precision else 'synapse/adaptive/server.mjs' if adaptive else 'synapse/mastering/server.mjs' if mastering else 'synapse/correction/server.mjs','synapse/correction/rules.mjs' if offline else str(config)],cwd=root,
-        env=dict(os.environ,PORT=str(port),SYNAPSE_CORRECTION_DIR=tmp,SYNAPSE_MASTERING_DIR=tmp,SYNAPSE_ADAPTIVE_DIR=tmp,SYNAPSE_PRECISION_DIR=tmp),stderr=subprocess.PIPE,text=True)
+    proc=subprocess.Popen(['node','synapse/studio/server.mjs' if studio else 'synapse/precision/server.mjs' if precision else 'synapse/adaptive/server.mjs' if adaptive else 'synapse/mastering/server.mjs' if mastering else 'synapse/correction/server.mjs','synapse/correction/rules.mjs' if offline else str(config)],cwd=root,
+        env=dict(os.environ,PORT=str(port),SYNAPSE_CORRECTION_DIR=tmp,SYNAPSE_MASTERING_DIR=tmp,SYNAPSE_ADAPTIVE_DIR=tmp,SYNAPSE_PRECISION_DIR=tmp,SYNAPSE_STUDIO_DIR=tmp),stderr=subprocess.PIPE,text=True)
     try:
         private=proc.stderr.readline().strip().split()[-1]
         with sync_playwright() as pw:
@@ -62,6 +63,9 @@ with tempfile.TemporaryDirectory() as tmp:
             proto.stop=function(...args){if(this.context instanceof AudioContext)window.stops++;return stop.apply(this,args)};''')
             page.goto(private)
             def status(id,text):
+                if studio and id in ('patchValues','patchSource'):
+                    assert text in page.text_content('#'+id)
+                    return
                 page.locator('#'+id).filter(has_text=text).wait_for(state='visible')
             click=page.click
             status('mode','SCORE PREVIEW')
@@ -143,6 +147,19 @@ with tempfile.TemporaryDirectory() as tmp:
                     click('[data-lane=width]');click('#addKey')
                     page.fill('#keyWet','54');page.press('#keyWet','Tab')
                     click('[data-lane=eq]');click('#nextKey')
+                if studio:
+                    assert page.locator('#studioDials [role=slider]').count()==5
+                    click('#armParam')
+                    face=page.locator('[data-dial=gain] .studioFace')
+                    face.scroll_into_view_if_needed()
+                    b=face.bounding_box()
+                    page.mouse.move(b['x']+b['width']/2,b['y']+b['height']/2)
+                    page.mouse.down();page.mouse.move(b['x']+b['width']/2,b['y']-8,steps=6);page.mouse.up()
+                    assert 'gain {' in page.input_value('#sectionCode'),page.input_value('#sectionCode')
+                    page.fill('#paramTime','72')
+                    page.fill('#paramNumber','1.5');page.press('#paramNumber','Tab')
+                    assert 'at 72 value 1.5' in page.input_value('#sectionCode')
+                    click('#armParam')
                 first=page.input_value('#sectionCode')
                 click('#dry');status('cueStatus','Looping A');page.wait_for_timeout(450)
                 click('#compareB');page.wait_for_timeout(450)
@@ -150,10 +167,18 @@ with tempfile.TemporaryDirectory() as tmp:
                 if not offline:
                     page.mouse.move(0,0)
                     page.eval_on_selector('#reference','el=>el.scrollTop=0')
-                    page.set_viewport_size(dict(width=1440,height=1060))
+                    page.set_viewport_size(dict(width=1600 if studio else 1440,height=1160 if studio else 1060))
                     page.wait_for_timeout(200)
-                    page.screenshot(path=root/'dist/Synapse-Precision.png')
-                page.locator('#sectionLane button').last.click()
+                    page.screenshot(path=root/('dist/Synapse-Studio.png' if studio else 'dist/Synapse-Precision.png'))
+                if studio:
+                    assert page.locator('#agentLinks button').count()>=1
+                    for name in ['studioWave','studioSpectrum','agentGraph']:
+                        assert page.eval_on_selector('#'+name,'c=>new Set(new Uint32Array(c.getContext("2d").getImageData(0,0,c.width,c.height).data.buffer)).size>5'),name
+                    timeline=page.locator('#studioWave')
+                    timeline.scroll_into_view_if_needed()
+                    timeline.click(position=dict(x=timeline.bounding_box()['width']*.85,y=35))
+                else:
+                    page.locator('#sectionLane button').last.click()
                 assert page.is_disabled('#keepPatch')
                 assert first!=page.input_value('#sectionCode')
                 click('#dry');status('cueStatus','Looping A');page.wait_for_timeout(450)
@@ -191,6 +216,9 @@ with tempfile.TemporaryDirectory() as tmp:
             assert 'private-mix' not in str(recipe)
             if precision:
                 assert len(recipe['precision']['clips'])==2
+                if studio:
+                    assert [72,1.5] in recipe['precision']['clips'][0]['direct']['gain']
+                    assert 'direct' not in recipe['precision']['clips'][1]
                 if not offline: assert recipe['suggested']['phrase']==2
                 assert page.is_disabled('#keyWet')
                 click('#phraseText summary')

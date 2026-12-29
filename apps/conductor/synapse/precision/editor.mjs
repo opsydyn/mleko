@@ -5,15 +5,16 @@ const $=id=>document.getElementById(id);
 const button=(text,action)=>{
   const b=document.createElement('button');b.textContent=text;b.onclick=action;return b;
 };
-export function precisionEditor({curve,pair,policy,edit,seek,review}){
+export function precisionEditor({studio,curve,pair,policy,edit,seek,review}){
   let patch,layout,active,origin,locked,dirty;
   const code=$('sectionCode'),strip=$('sectionLane'),advisor=$('phraseAdvisor');
   const clips=()=>patch.precision.clips;
   const current=()=>clips().find(c=>c.phrase===active.phrase);
   const limit=w=>policy().automation[w.role];
   const points=()=>policy().precision.points;
-  const parse=(text,w)=>validate(curve(text),w,limit(w),points());
-  const enabled=c=>[['eq',patch.gain!==0],['dynamics',patch.ratio!==1],['width',patch.width!==100]]
+  const parse=(text,w)=>validate(curve(text),w,limit(w),points(),policy().correction);
+  const activeTarget=(c,k,v,neutral)=>c.direct?.[k]?.some(([,x])=>x!==neutral)??(v!==neutral);
+  const enabled=c=>[['eq',activeTarget(c,'gain',patch.gain,0)],['dynamics',activeTarget(c,'ratio',patch.ratio,1)],['width',activeTarget(c,'spread',patch.width,100)]]
     .some(([k,on])=>on&&c[k].some(([,v])=>v>0));
   const invalid=()=>clips().find(c=>!enabled(c));
   const paintGraph=graph(()=>{
@@ -31,6 +32,7 @@ export function precisionEditor({curve,pair,policy,edit,seek,review}){
     $('sectionHint').textContent='P'+active.phrase+' · '+active.role+' · '+active.at.toFixed(2)+' s · '+clips().length+' included · '+patch.precision.fade+' ms fade';
     paintGraph(c,limit(active),points(),locked||dirty);
     for(const input of $('targetInputs').querySelectorAll('input'))input.disabled=locked||dirty;
+    studio?.dials({patch,clip:c,policy:policy(),disabled:locked||dirty,apply});
     if(!timeline)return;
     const length=pair().lengths[0],scroll=$('sectionScroll');
     strip.style.minWidth=Math.min(160000,Math.ceil(90*length/Math.min(...layout.map(w=>w.duration))))+'px';
@@ -77,9 +79,10 @@ export function precisionEditor({curve,pair,policy,edit,seek,review}){
   };
   code.oninput=()=>{dirty=true;edit(active.phrase);paint()};
   $('resetEnvelope').onclick=()=>{dirty=false;edit(active.phrase);paint()};
-  $('applyEnvelope').onclick=()=>{
+  $('applyEnvelope').onclick=()=>apply(code.value);
+  function apply(text){
     try{
-      const c=parse(code.value,active);
+      const c=parse(text,active);
       clips()[clips().indexOf(current())]=c;dirty=false;edit(active.phrase);paint();
     }catch(e){dirty=true;edit(active.phrase);paint();$('sectionError').textContent=e.message}
   };
@@ -91,6 +94,10 @@ export function precisionEditor({curve,pair,policy,edit,seek,review}){
     link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
   };
   return {
+    jump(phrase){
+      const i=layout.findIndex(w=>w.phrase===phrase);
+      if(i>=0&&!dirty&&!strip.children[i].disabled)choose(layout[i]);
+    },
     get dirty(){return dirty||!!(patch&&invalid())},
     get selected(){return active?.phrase},
     get ids(){return patch?clips().map(c=>c.phrase):[]},
@@ -108,7 +115,7 @@ export function precisionEditor({curve,pair,policy,edit,seek,review}){
     },
     lock(){locked=true;paint()},
     clear(){
-      patch=layout=active=null;dirty=false;code.value='';strip.replaceChildren();
+      studio?.dials(null);patch=layout=active=null;dirty=false;code.value='';strip.replaceChildren();
       $('targetInputs').replaceChildren();$('curveGraph').replaceChildren();
     },
     advise(){

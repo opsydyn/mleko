@@ -135,3 +135,5 @@ The scheduler runs on the browser thread in cooperative batches, so background t
 [Synapse Adaptive Mastering](adaptive/README.md) applies approved corrections to estimated musical sections with editable wet levels and transition times.
 
 [Synapse Precision](precision/README.md) adds independently editable EQ, dynamics and width curves for each matched mix phrase.
+
+[Synapse Studio](studio/README.md) combines the agent network, linked waveforms, spectral comparison and Effect Knobs with phrase parameter automation.

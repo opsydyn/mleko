@@ -23,19 +23,21 @@ mkdirSync('../dist',{recursive:true});write('../dist/Synapse.html',html);
 console.log('Built standalone Synapse.html',html.length);
 const relay=await build({
   absWorkingDir:process.cwd(),entryPoints:['relay/app.mjs'],bundle:true,format:'iife',platform:'browser',target:'es2022',
-  minify:true,write:false,define:{WASM:JSON.stringify(read('synapse.wasm').toString('base64')),SCORE:JSON.stringify(text('Synapse.mleko'))}
+  conditions:['@effect-knobs/source','@pleat/source','production'],preserveSymlinks:true,
+  minify:true,write:false,define:{'process.env.NODE_ENV':'"production"',WASM:JSON.stringify(read('synapse.wasm').toString('base64')),SCORE:JSON.stringify(text('Synapse.mleko'))}
 });
 const page=text('relay/index.html').replace('WORDMARK',()=>text('../assets/wordmark.svg'))
   .replace('/*STYLE*/',()=>text('style.css')+text('relay/style.css'))
   .replace('/*JS*/',()=>relay.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'));
 write('../dist/Synapse-Relay.html',page);
 console.log('Built Synapse-Relay.html',page.length);
-for(const product of ['Ensemble','Autonomy','Memory','Cognition','Reasoning','Laboratory','Instruments','Reference','Alignment','Translation','Correction','Mastering','Adaptive','Precision']){
-const autonomous=product!=='Ensemble',precision=product==='Precision',adaptive=precision||product==='Adaptive',mastering=adaptive||product==='Mastering',correction=mastering||product==='Correction',translation=correction||product==='Translation',alignment=translation||product==='Alignment',reference=alignment||product==='Reference',instruments=reference||product==='Instruments',laboratory=instruments||product==='Laboratory',reasoning=laboratory||product==='Reasoning',cognition=reasoning||product==='Cognition',memory=product==='Memory'||cognition;
+for(const product of ['Ensemble','Autonomy','Memory','Cognition','Reasoning','Laboratory','Instruments','Reference','Alignment','Translation','Correction','Mastering','Adaptive','Precision','Studio']){
+const autonomous=product!=='Ensemble',studio=product==='Studio',precision=studio||product==='Precision',adaptive=precision||product==='Adaptive',mastering=adaptive||product==='Mastering',correction=mastering||product==='Correction',translation=correction||product==='Translation',alignment=translation||product==='Alignment',reference=alignment||product==='Reference',instruments=reference||product==='Instruments',laboratory=instruments||product==='Laboratory',reasoning=laboratory||product==='Reasoning',cognition=reasoning||product==='Cognition',memory=product==='Memory'||cognition;
 const ensemble=await build({
   absWorkingDir:process.cwd(),entryPoints:['ensemble/app.mjs'],bundle:true,format:'iife',platform:'browser',target:'es2022',
-  minify:true,write:false,define:{WASM:JSON.stringify(read('synapse.wasm').toString('base64')),SCORE:JSON.stringify(text('Synapse.mleko')),
-    PRECISION:JSON.stringify(precision),ADAPTIVE:JSON.stringify(adaptive),MASTERING:JSON.stringify(mastering),CORRECTION:JSON.stringify(correction),TRANSLATION:JSON.stringify(translation),ALIGNMENT:JSON.stringify(alignment),REFERENCE:JSON.stringify(reference),INSTRUMENTS:JSON.stringify(instruments),LABORATORY:JSON.stringify(laboratory),REASONING:JSON.stringify(reasoning),COGNITION:JSON.stringify(cognition),MEMORY:JSON.stringify(memory),AUTONOMY:JSON.stringify(autonomous),ENSEMBLE:JSON.stringify(text(product.toLowerCase()+'/'+product+'.mleko'))}
+  conditions:['@effect-knobs/source','@pleat/source','production'],preserveSymlinks:true,
+  minify:true,write:false,define:{'process.env.NODE_ENV':'"production"',WASM:JSON.stringify(read('synapse.wasm').toString('base64')),SCORE:JSON.stringify(text('Synapse.mleko')),
+    STUDIO:JSON.stringify(studio),PRECISION:JSON.stringify(precision),ADAPTIVE:JSON.stringify(adaptive),MASTERING:JSON.stringify(mastering),CORRECTION:JSON.stringify(correction),TRANSLATION:JSON.stringify(translation),ALIGNMENT:JSON.stringify(alignment),REFERENCE:JSON.stringify(reference),INSTRUMENTS:JSON.stringify(instruments),LABORATORY:JSON.stringify(laboratory),REASONING:JSON.stringify(reasoning),COGNITION:JSON.stringify(cognition),MEMORY:JSON.stringify(memory),AUTONOMY:JSON.stringify(autonomous),ENSEMBLE:JSON.stringify(text(product.toLowerCase()+'/'+product+'.mleko'))}
 });
 let template=text('ensemble/index.html');
 if(autonomous)template=template.replaceAll('Ensemble','Autonomy').replace('ENSEMBLE','AUTONOMY').replace('Delegate','Propose').replace('Review','Adapt').replace('Synthesise','Review &amp; deliver');
@@ -91,8 +93,14 @@ if(precision)template=template.replaceAll('Synapse Adaptive','Synapse Precision'
   .replace('<h2>Adaptive mastering</h2>', '<h2>Precision mastering</h2>')
   .replace('MASTER BUS · SECTION AUTOMATION','MASTER BUS · PHRASE AUTOMATION')
   .replace('<div id="patchBank"', '<div id="phraseAdvisor"></div><div id="patchBank"');
+if(studio)template=template.replaceAll('Synapse Precision','Synapse Studio').replace('Precision.mleko','Studio.mleko')
+  .replace('<h2>Precision</h2>', '<h2>Studio</h2>').replace('SYNAPSE / PRECISION','SYNAPSE / STUDIO').replace('>PRECISION<','>STUDIO<')
+  .replace('<h2>Precision mastering</h2>', '<h2>Mixing desk</h2>').replace('Compare mix &amp; reference','Open Studio')
+  .replace('<dialog id="reference">','<dialog id="reference" class="studio">')
+  .replace('<div id="pairLayout">',()=>text('studio/timeline.html')+'<div id="pairLayout">'+text('studio/team.html'))
+  .replace('<div id="curveModes">',()=>text('studio/dials.html')+'<div id="curveModes">');
 const consoleHtml=template.replace('WORDMARK',()=>text('../assets/wordmark.svg'))
-  .replace('/*STYLE*/',()=>text('style.css')+text('relay/style.css')+(memory?text('memory/style.css'):'')+(cognition?text('cognition/style.css'):'')+(reasoning?text('reasoning/style.css'):'')+(laboratory?text('laboratory/style.css'):'')+(instruments?text('instruments/style.css'):'')+(reference?text('reference/style.css'):'')+(alignment?text('alignment/style.css'):'')+(translation?text('translation/style.css'):'')+(correction?text('correction/style.css'):'')+(mastering?text('mastering/style.css'):'')+(adaptive?text('adaptive/style.css'):'')+(precision?text('precision/style.css'):'')+'#details,#slots{white-space:pre-wrap}#start{width:100%;background:#83ecd9;color:#0b1528;font-weight:600}')
-  .replace('/*JS*/',()=>ensemble.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'));
+  .replace('/*STYLE*/',()=>text('style.css')+text('relay/style.css')+(memory?text('memory/style.css'):'')+(cognition?text('cognition/style.css'):'')+(reasoning?text('reasoning/style.css'):'')+(laboratory?text('laboratory/style.css'):'')+(instruments?text('instruments/style.css'):'')+(reference?text('reference/style.css'):'')+(alignment?text('alignment/style.css'):'')+(translation?text('translation/style.css'):'')+(correction?text('correction/style.css'):'')+(mastering?text('mastering/style.css'):'')+(adaptive?text('adaptive/style.css'):'')+(precision?text('precision/style.css'):'')+(studio?text('studio/style.css'):'')+'#details,#slots{white-space:pre-wrap}#start{width:100%;background:#83ecd9;color:#0b1528;font-weight:600}')
+  .replace('/*JS*/',()=>((studio?notice:'')+ensemble.outputFiles[0].text).replace(/<\/script/gi,'<\\/script'));
 write('../dist/Synapse-'+product+'.html',consoleHtml);
 }
