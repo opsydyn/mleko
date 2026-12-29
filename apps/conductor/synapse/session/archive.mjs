@@ -23,11 +23,13 @@ function validateHeader(h){
     (h.name===undefined||typeof h.name==='string'&&h.name.length<=120)&&
     (h.parent==null||typeof h.parent==='string'&&idPattern.test(h.parent)));
 }
-async function body(req){
+async function body(req,finish=false){
+  // A 2,048-passage Countertake plan has 10,240 source IDs and fades.
+  const limit=finish?1024:256;
   const chunks=[];let size=0;
   for await(const chunk of req){
     size+=chunk.length;
-    check(size<=262144,413,'Take block exceeds 256 KiB.');
+    check(size<=limit*1024,413,'Take request exceeds '+limit+' KiB.');
     chunks.push(chunk);
   }
   try{return JSON.parse(Buffer.concat(chunks))}catch{throw new TakeError(400,'Invalid take JSON.')}
@@ -115,12 +117,13 @@ export function archive(directory){
   // A master is a self-contained event stream. Keep its selection map and
   // source references in the same transaction that seals the new take.
   function attach(row,recipe){
-    check(fields(recipe,['version','sources','hold','segments'])&&recipe.version===1&&
+    check(fields(recipe,['version','sources','hold','segments'])&&[1,2].includes(recipe.version)&&
       typeof recipe.hold==='boolean'&&Array.isArray(recipe.sources)&&
       integer(recipe.sources.length,2,12)&&new Set(recipe.sources).size===recipe.sources.length&&
-      Array.isArray(recipe.segments)&&integer(recipe.segments.length,2,2048));
+      Array.isArray(recipe.segments)&&integer(recipe.segments.length,recipe.version===1?2:1,2048));
     const ends=new Map();
     for(const id of recipe.sources){
+      check(typeof id==='string'&&idPattern.test(id));
       const source=find(id);
       check(source.complete&&source.pairId===row.pairId&&source.header.rate===row.header.rate&&
         source.header.frames===row.header.frames,409,'Choose saved takes from this comparison.');
@@ -128,11 +131,24 @@ export function archive(directory){
     }
     let cursor=0;
     const used=new Set();
+    function select(choice,end){
+      check(ends.has(choice.source)&&end<=ends.get(choice.source)&&integer(choice.fade,0,250),
+        400,'Check the passage selection and transition lengths.');
+      used.add(choice.source);
+    }
+    const segmentFields=recipe.version===1?['start','end','source','fade']:['start','end','lanes'];
     for(const segment of recipe.segments){
-      check(fields(segment,['source','start','end','fade'])&&ends.has(segment.source)&&
-        segment.start===cursor&&integer(segment.end,cursor+1,ends.get(segment.source))&&
-        integer(segment.fade,0,250),400,'Check the passage selection and transition lengths.');
-      cursor=segment.end;used.add(segment.source);
+      check(fields(segment,segmentFields)&&segment.start===cursor&&integer(segment.end,cursor+1,row.header.frames));
+      if(recipe.version===1)select(segment,segment.end);
+      else{
+        check(fields(segment.lanes,keys));
+        for(const key of keys){
+          const lane=segment.lanes[key];
+          check(fields(lane,['source','fade']),400,'Check the '+key+' lane.');
+          select(lane,segment.end);
+        }
+      }
+      cursor=segment.end;
     }
     check(cursor===row.header.frames&&used.size>=2,400,'Cover the whole track with at least two takes.');
     db.prepare('INSERT INTO compPlans VALUES (?,?)').run(row.id,JSON.stringify(recipe));
@@ -164,7 +180,11 @@ export function archive(directory){
   }
   function read(url){
     const query=/^\/takes\?pair=([a-f0-9]{64})$/.exec(url);
-    if(query)return db.prepare('SELECT *,EXISTS(SELECT 1 FROM compPlans WHERE master=takes.id) AS comp,EXISTS(SELECT 1 FROM compSources WHERE source=takes.id) AS pinned FROM takes WHERE pairId=? ORDER BY created DESC,rowid DESC').all(query[1]).map(decode);
+    if(query)return db.prepare(`SELECT takes.*,compPlans.master IS NOT NULL AS comp,
+      json_extract(compPlans.recipe,'$.version') AS recipeVersion,
+      EXISTS(SELECT 1 FROM compSources WHERE source=takes.id) AS pinned
+      FROM takes LEFT JOIN compPlans ON compPlans.master=takes.id
+      WHERE pairId=? ORDER BY created DESC,takes.rowid DESC`).all(query[1]).map(decode);
     const match=/^\/takes\/([^/]+)\?from=(\d{1,7})$/.exec(url);
     check(match&&idPattern.test(match[1]),404,'Unknown take route.');
     const row=find(match[1]),from=Number(match[2]);
@@ -190,11 +210,13 @@ export function archive(directory){
       else{
         check(req.method==='POST'&&req.headers.origin==='http://'+req.headers.host&&
           req.headers['content-type']==='application/json',403,'Take request rejected.');
-        const data=await body(req);
-        if(req.url==='/takes/begin')send(200,transaction(()=>begin(data)));
-        else{
+        if(req.url==='/takes/begin'){
+          const data=await body(req);
+          send(200,transaction(()=>begin(data)));
+        }else{
           const match=/^\/takes\/([^/]+)\/(append|finish|remove)$/.exec(req.url);
           check(match&&idPattern.test(match[1]),404,'Unknown take route.');
+          const data=await body(req,match[2]==='finish');
           send(200,transaction(()=>change(match[1],match[2],data)));
         }
       }

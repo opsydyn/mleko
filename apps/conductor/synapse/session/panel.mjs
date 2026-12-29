@@ -19,7 +19,7 @@ function isolate(){
 
 export async function prepare(bytes,token){
   const parse=await sessionCompiler(bytes),store=vault(token);
-  const comp=COMP?(await import('../comp/panel.mjs')).compPanel:null;
+  const comp=COUNTERTAKE?(await import('../countertake/panel.mjs')).counterPanel:COMP?(await import('../comp/panel.mjs')).compPanel:null;
   return options=>panel({...options,parse,store,comp});
 }
 function panel({parse,store,stop,context,approve,comp}){
@@ -119,7 +119,7 @@ function panel({parse,store,stop,context,approve,comp}){
     arranger?.library(rows);
     list.replaceChildren(...rows.map((row,i)=>{
       const time=new Date(row.created).toLocaleTimeString();
-      const label=row.complete?(row.comp?'Comp ':'Take ')+(rows.length-i):'Interrupted';
+      const label=row.complete?(row.recipeVersion===2?'Countertake ':row.comp?'Comp ':'Take ')+(rows.length-i):'Interrupted';
       const item=new Option(label+' · '+row.count+' moves · '+time,row.id);
       if(row.pinned)item.dataset.pinned='yes';
       return item;
@@ -136,7 +136,7 @@ function panel({parse,store,stop,context,approve,comp}){
     await refresh(p,log.id);
     if(project!==p)return;
     undo=take;origin=log.id;original=master;
-    show(master,'Saved comp · audition before approval');
+    show(master,(recipe.version===2?'Saved Countertake':'Saved comp')+' · audition before approval');
   }
   async function task(fn){
     if(!project||busy||pass)return;

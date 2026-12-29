@@ -141,3 +141,107 @@ test('A saved Comp freezes its recipe, pins source takes and survives reopening'
   assert.ok((await store.list(pair)).every(row=>!row.pinned));
   assert.deepEqual(await Promise.all([store.load(a),store.load(b)]),before);
 });
+
+function counter(a,b,frames=header.frames){
+  const lane=(source,fade)=>({source,fade});
+  return {version:2,sources:[a,b],hold:false,segments:[{start:0,end:frames,lanes:{
+    hz:lane(a,0),gain:lane(a,10),threshold:lane(b,20),ratio:lane(b,30),spread:lane(a,250)
+  }}]};
+}
+test('Countertake restores independent lanes and protects a mixed-version chain transitively',async t=>{
+  const {store,restart}=fixture(t);
+  const [a,b,comp,master]=await Promise.all(Array.from({length:4},()=>store.begin(pair,header)));
+  await store.append(a,0,[gain(0,1)]);
+  await store.append(b,0,[gain(0,-1)]);
+  await store.finish(a,header.frames);
+  await store.finish(b,header.frames);
+  const originals=await Promise.all([store.load(a),store.load(b)]);
+  const plan={version:1,sources:[a,b],hold:false,segments:[
+    {start:0,end:20000,source:a,fade:0},{start:20000,end:header.frames,source:b,fade:80}
+  ]};
+  await store.finish(comp,header.frames,plan);
+  const recipe=counter(comp,b);
+  await store.append(master,0,[gain(0,1),gain(20000,-1)]);
+  await store.finish(master,header.frames,recipe);
+  restart();
+  const list=await store.list(pair);
+  assert.deepEqual(list.map(row=>[row.recipeVersion,row.comp,row.pinned]),[[2,1,0],[1,1,1],[null,0,1],[null,0,1]]);
+  assert.deepEqual((await store.load(comp)).recipe,plan);
+  assert.deepEqual((await store.load(master)).recipe,recipe);
+  await store.finish(master,header.frames,recipe);
+  const changed=structuredClone(recipe);
+  changed.segments[0].lanes.hz.source=b;
+  await assert.rejects(store.finish(master,header.frames,changed),/sealed/);
+  for(const id of [a,b,comp])await assert.rejects(store.remove(id),/saved comp/);
+  await store.remove(master);
+  await assert.rejects(store.remove(b),/saved comp/);
+  await store.remove(comp);
+  assert.deepEqual(await Promise.all([store.load(a),store.load(b)]),originals);
+});
+test('Countertake validates every lane, passage, clock, source and coverage before sealing',async t=>{
+  const {store}=fixture(t);
+  const [a,b,short,foreign,wrongRate,wrongFrames,master]=await Promise.all([
+    store.begin(pair,header),store.begin(pair,header),store.begin(pair,header),store.begin(other,header),
+    store.begin(pair,{...header,rate:44100}),store.begin(pair,{...header,frames:header.frames+1}),store.begin(pair,header)
+  ]);
+  for(const id of [a,b,foreign,wrongRate,wrongFrames])await store.finish(id,header.frames);
+  await store.finish(short,header.frames-1);
+  const commit=recipe=>store.finish(master,header.frames,recipe);
+  for(const id of [foreign,wrongRate,wrongFrames,short,master])await assert.rejects(commit(counter(a,id)));
+  for(const edit of [
+    r=>r.version=3,r=>r.hold=1,r=>r.segments=[],r=>r.sources=[a,a],r=>r.segments[0].start++,
+    r=>r.segments[0].end--,r=>r.segments[0].end++,r=>r.segments[0].source=b,
+    r=>r.segments[0].lanes.width={source:b,fade:1},r=>r.segments[0].lanes=null,
+    r=>r.segments[0].lanes.gain.source=short,r=>r.segments[0].lanes.spread.fade=251,
+    r=>r.segments[0].lanes.hz.fade=-1,r=>r.segments[0].lanes.ratio.fade=.25,
+    r=>r.segments[0].lanes.threshold.fade='250',r=>r.segments[0].lanes.hz.data=[],
+    r=>Object.values(r.segments[0].lanes).forEach(lane=>lane.source=a)
+  ]){
+    const malformed=counter(a,b);
+    edit(malformed);
+    await assert.rejects(commit(malformed));
+  }
+  for(const key of Object.keys(header.base)){
+    const missing=counter(a,b);
+    delete missing.segments[0].lanes[key];
+    await assert.rejects(commit(missing));
+  }
+  assert.equal((await store.load(master)).complete,false);
+  assert.ok((await store.list(pair)).every(row=>!row.pinned));
+  const held=counter(a,short);held.hold=true;
+  await commit(held);
+  assert.deepEqual((await store.load(master)).recipe,held);
+});
+test('Only finish accepts a 2,048-passage five-lane map, and failures roll back all references',async t=>{
+  const {store,file,restart,call}=fixture(t);
+  const frames=691200000;
+  const [a,b,master]=await Promise.all(Array.from({length:3},()=>store.begin(pair,{...header,frames,rate:192000})));
+  for(const id of [a,b])await store.finish(id,frames);
+  const long=n=>{
+    const recipe=counter(a,b,frames);
+    recipe.segments=Array.from({length:n},(_,i)=>({
+      start:Math.floor(i*frames/n),end:Math.floor((i+1)*frames/n),
+      lanes:counter(i%2?a:b,i%2?b:a).segments[0].lanes
+    }));
+    return recipe;
+  };
+  const recipe=long(2048);
+  const bytes=JSON.stringify({frames,recipe});
+  assert.ok(bytes.length>262144);
+  const post={method:'POST',headers:{'content-type':'application/json'},body:bytes};
+  for(const path of ['begin',master+'/append',master+'/remove'])
+    assert.equal((await call('/takes/'+path,post)).status,413);
+  assert.equal((await call('/takes/'+master+'/finish',{...post,body:' '.repeat(1048577)})).status,413);
+  await assert.rejects(store.finish(master,frames,long(2049)),/Invalid/);
+  const trigger=new DatabaseSync(file);
+  try{
+    trigger.exec("CREATE TRIGGER interrupt BEFORE UPDATE ON takes BEGIN SELECT RAISE(ABORT,'interrupted'); END");
+    await assert.rejects(store.finish(master,frames,recipe),/unavailable/);
+    trigger.exec('DROP TRIGGER interrupt');
+  }finally{trigger.close()}
+  restart();
+  assert.ok((await store.list(pair)).every(row=>!row.pinned&&!row.comp));
+  assert.equal((await store.load(master)).complete,false);
+  await store.finish(master,frames,recipe);
+  assert.deepEqual((await store.load(master)).recipe,recipe);
+});

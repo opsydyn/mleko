@@ -4,7 +4,7 @@ import {score} from '../session/score.mjs';
 
 // Retain the entire mix, including unmatched phrases and any tail beyond
 // the common comparison duration. Split one short cue to allow a join.
-export function passages(pair,sources,restored){
+export function passages(pair,sources,restored,splitSingle=true){
   const {rate,frames}=pair.songs[0],rows=pair.profiles[0];
   const matches=new Map(pair.alignment?.pairs.map(p=>[p.i,p]));
   const points=new Set([0,frames]);
@@ -13,7 +13,7 @@ export function passages(pair,sources,restored){
     points.add(Math.round((at+duration)*rate));
   }
   for(const {end} of sources)points.add(end);
-  if(points.size===2){
+  if(splitSingle&&points.size===2){
     const ticks=rows[0]?.ticks;
     const mid=ticks?.[Math.floor(ticks.length/2)];
     points.add(mid>0&&mid*rate<frames?Math.round(mid*rate):Math.floor(frames/2));
@@ -32,7 +32,7 @@ export function passages(pair,sources,restored){
   });
 }
 
-export async function arrange(project,store,compile,policy,ids,hold,restored){
+export async function loadSources(project,store,compile,ids,hold){
   if(ids.length<2||ids.length>12||new Set(ids).size!==ids.length)
     throw Error('Select 2–12 different performances.');
   const sources=[];
@@ -42,6 +42,11 @@ export async function arrange(project,store,compile,policy,ids,hold,restored){
     const take=compile(score({...row.header,events:row.events}));
     sources.push({id,take,recordedFrames:row.recordedFrames,end:hold?take.frames:row.recordedFrames});
   }
+  return sources;
+}
+
+export async function arrange(project,store,compile,policy,ids,hold,restored){
+  const sources=await loadSources(project,store,compile,ids,hold);
   const spans=passages(project.pair,sources,restored);
   const suggestions=suggest(sources,spans,policy);
   const segments=spans.map(({start,end},i)=>{

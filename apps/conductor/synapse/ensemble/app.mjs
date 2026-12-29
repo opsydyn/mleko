@@ -14,7 +14,7 @@ const save=(name,text)=>{
 };
 let data,compile,plan,trace,selected,online=false,busy=false,pending,dirty=true;
 let memory,comparison,studio;
-const product=COMP?'Comp':SESSION?'Session':TOUCH?'Touch':STUDIO?'Studio':PRECISION?'Precision':ADAPTIVE?'Adaptive':MASTERING?'Mastering':CORRECTION?'Correction':TRANSLATION?'Translation':ALIGNMENT?'Alignment':REFERENCE?'Reference':INSTRUMENTS?'Instruments':LABORATORY?'Laboratory':REASONING?'Reasoning':COGNITION?'Cognition':MEMORY?'Memory':AUTONOMY?'Autonomy':'Ensemble';
+const product=COUNTERTAKE?'Countertake':COMP?'Comp':SESSION?'Session':TOUCH?'Touch':STUDIO?'Studio':PRECISION?'Precision':ADAPTIVE?'Adaptive':MASTERING?'Mastering':CORRECTION?'Correction':TRANSLATION?'Translation':ALIGNMENT?'Alignment':REFERENCE?'Reference':INSTRUMENTS?'Instruments':LABORATORY?'Laboratory':REASONING?'Reasoning':COGNITION?'Cognition':MEMORY?'Memory':AUTONOMY?'Autonomy':'Ensemble';
 let score=ENSEMBLE,base=0,generation=0,still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ready=()=>data.state==='Ready';
 const agent=i=>data.agents[i-1];

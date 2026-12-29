@@ -8,7 +8,7 @@ function valid(key,v,rate){
   const [lo,hi]=bounds[key];
   return v>=lo&&v<=hi&&(key!=='hz'||v<rate/2)&&Math.abs(v*100-Math.round(v*100))<1e-7;
 }
-function indexSources(sources,rate,frames){
+export function indexSources(sources,rate,frames){
   const map=new Map();
   for(const {id,take,end} of sources){
     if(id==null||id===''||map.has(id))throw Error('Each take needs a unique ID.');
@@ -29,7 +29,7 @@ function indexSources(sources,rate,frames){
 
 // Every source moves forward only. Its controls continue to latch during
 // skipped passages, including when a previously used source returns.
-function advance(src,end,emit){
+export function advance(src,end,emit){
   while(src.at<src.events.length&&src.events[src.at].frame<end){
     const {frame,key,value}=src.events[src.at++];
     src.held[key]=value;
