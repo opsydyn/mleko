@@ -8,16 +8,17 @@ const hint=text=>$('Hint').textContent=text;
 const allowed=(p,state,lab)=>p?.reference.permit&&p.instruments.taffeta&&p.reasoning.experiments&&
   !['Running','Paused'].includes(state)&&!lab.result&&lab.used<p.laboratory.runs;
 
-export async function prepareBlindfold(bytes){
+export async function prepareBlindfold(bytes,discern){
   const kernel=await blindKernel(bytes);
-  return options=>setup(options,kernel);
+  return options=>setup(options,kernel,discern);
 }
-function setup({taste,context,pair,results,master,request,stop,sync,pending},kernel){
+function setup({taste,context,pair,results,master,request,stop,sync,pending},kernel,discern){
   const room=listeningRoom(kernel,hint,taste);
+  const isolated=discern?.mount({start,focus:cue=>taste.cue(cue,true)});
   let cues=[];
   let bank,loaded,judged,bounce,pin,scope,lastHint='';
   function clear(){
-    room.close();
+    room.close();isolated?.clear();
     cues=[];taste?.cue?.(null);
     bank=loaded=judged=bounce=pin=scope=null;
     for(const key of ['One','Two','Cue'])$(key).replaceChildren();
@@ -52,7 +53,7 @@ function setup({taste,context,pair,results,master,request,stop,sync,pending},ker
     const {policy:p,state,lab}=context(),rules=p?.blindfold;
     if(!pair()||!rules){if(loaded)clear();return}
     if(loaded!==pair())clear();
-    const key=JSON.stringify([rules,p.taste,p.context,p.mastering,p.automation,p.correction,p.judgement,p.reference,p.phrases,p.instruments]);
+    const key=JSON.stringify([rules,p.discern,p.taste,p.context,p.mastering,p.automation,p.correction,p.judgement,p.reference,p.phrases,p.instruments]);
     if(key!==scope||bounce!==master()||judged!==results()||!bank){
       if(room.open)room.close();
       if(scope&&key!==scope)pin=null;
@@ -65,6 +66,7 @@ function setup({taste,context,pair,results,master,request,stop,sync,pending},ker
     const stale=JSON.stringify(loaded.analysisPolicy)!==JSON.stringify(analysis);
     const remaining=Math.max(0,p.laboratory.runs-lab.used);
     const usable=allowed(p,state,lab)&&!stale;
+    isolated?.update(loaded,p,{usable,busy:pending(),remaining,stale});
     $('Policy').textContent=rules.trials+' trials · '+rules.listen+' ms per label · '+rules.confidence+
       '% threshold · loudness matched · '+remaining+' lab runs left';
     $('Pin').hidden=!bounce;$('Unpin').hidden=!pin;
@@ -91,17 +93,26 @@ function setup({taste,context,pair,results,master,request,stop,sync,pending},ker
     hint('Master passage pinned in this tab. Render another version to compare them.');
   };
   $('Unpin').onclick=()=>{pin=null;rebuild();update()};
-  $('Start').onclick=()=>{
-    update();if($('Start').disabled)return;
-    const {policy,score,revision}=context();
-    taste?.cue?.(cues[$('Cue').selectedIndex],true);
-    stop();hint(lastHint);
-    room.start(selected(),policy.blindfold,async()=>{
+  function start(selection,notice){
+    update();
+    const {policy,score,revision,state,lab}=context();
+    if(!bank||room.open||pending()||!allowed(policy,state,lab))return;
+    const analysis=[policy.reference,policy.instruments,policy.phrases];
+    if(JSON.stringify(loaded.analysisPolicy)!==JSON.stringify(analysis))return;
+    const test=selection();
+    taste?.cue?.(test.cue,true);
+    stop();
+    room.start(test,policy.blindfold,async()=>{
       await request('/command',{action:'blindfold',revision,score,trials:policy.blindfold.trials,confirm:true});
       await sync();
-    });
+    },notice);
+  }
+  $('Start').onclick=()=>{
+    if($('Start').disabled)return;
+    hint(lastHint);start(selected,hint);
   };
   function choosePassage({start,end}){
+    isolated?.choose({start,end});
     const index=cues.findIndex(c=>c.start>=start&&c.start+c.frames<=end);
     if(index<0)return;
     $('Cue').selectedIndex=index;

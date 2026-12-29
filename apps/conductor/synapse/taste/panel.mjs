@@ -10,7 +10,7 @@ export async function prepareTaste(bytes,extension){
   return options=>panel(options,kernel,tasteStore(undefined,Date.now,extension?.schema),extension);
 }
 
-const scope=p=>JSON.stringify([p?.context,p?.taste,p?.blindfold,p?.reference,p?.instruments,p?.reasoning,p?.correction,p?.phrases,p?.automation]);
+const scope=p=>JSON.stringify([p?.discern,p?.context,p?.taste,p?.blindfold,p?.reference,p?.instruments,p?.reasoning,p?.correction,p?.phrases,p?.automation]);
 const allowed=p=>p?.taste?.consent==='explicit'&&p.reference.permit&&p.instruments.taffeta&&p.reasoning.experiments;
 const canUse=model=>Object.values(model.weights).some(Boolean);
 const probability=p=>Number(p.toPrecision(4));
@@ -21,7 +21,8 @@ function panel({context,pair,results,select,choosePassage,onAccess},kernel,store
   let rules,blind,key,model,previous,advice,pending,alarm,unavailable=false;
   let access=false,revision=0,request=0,opened=false;
   const policy=()=>context().policy;
-  const product=extension?'Context':'Taste';
+  const discern=extension?.discern;
+  const product=discern?'Discern':extension?'Context':'Taste';
   const local=extension?.mount({choosePassage,changed:()=>update(true)});
   const channel=typeof BroadcastChannel==='function'?new BroadcastChannel(extension?.schema.name??'mleko.synapse.taste'):null;
   function disarm(){
@@ -133,7 +134,8 @@ function panel({context,pair,results,select,choosePassage,onAccess},kernel,store
     if(!rules||!allowed(policy()))return;
     $('Consent').hidden=false;
     try{
-      const result=evidence(kernel,rules,blind,report,clips);
+      const isolated=discern?.attribute(clips,report.passage,policy());
+      const result=evidence(kernel,rules,blind,report,clips,isolated);
       show('Probability','Preference p = '+probability(result.preference)+' · '+rules.confidence+'% threshold');
       if(!result.direction){
         const identified=result.identification<=(100-Math.max(blind.confidence,rules.confidence))/100;
@@ -150,9 +152,11 @@ function panel({context,pair,results,select,choosePassage,onAccess},kernel,store
         show('Outcome','No single reliable genre and section for this passage. Nothing to save.');
         return;
       }
-      show('Outcome','Preferred source '+(direction>0?'2':'1')+' · '+describe(entry,direction));
+      show('Outcome',discern?
+        (direction>0?'Preferred the adjustment':'Preferred the original')+' · '+discern.setting(entry)+'. One vote for this control only.':
+        'Preferred source '+(direction>0?'2':'1')+' · '+describe(entry,direction));
       show('Notice',(local?'Save under '+local.describe(tag)+'. Keep both labels, their scores, ':'Keep ')+
-        'totals, change directions and a passage fingerprint in this browser for up to '+
+        (discern?'processor and timing settings, totals and a passage fingerprint':'totals, change directions and a passage fingerprint')+' in this browser for up to '+
         rules.retain+' days. No audio or individual answers. Agent access stays off until enabled separately.');
       pending={entry:{...entry,...tag},mix:pair().songs[0],passage:report.passage};
       $('Save').disabled=false;$('Choice').hidden=false;
@@ -164,7 +168,7 @@ function panel({context,pair,results,select,choosePassage,onAccess},kernel,store
     if(!run||$('Save').disabled)return;
     $('Save').disabled=true;
     try{
-      const id=await passageId(run.mix,run.passage);
+      const id=await passageId(run.mix,run.passage,run.entry.axis);
       if(pending!==run||key!==scope(policy())||run.mix!==pair()?.songs[0])return;
       // From this point the listener has committed the write. Closing the
       // result cannot create another write or silently enable agents.
@@ -207,7 +211,7 @@ function panel({context,pair,results,select,choosePassage,onAccess},kernel,store
     async suggest(take){
       if(!access||!await refresh()||!access)return null;
       const idea=(local?.refine??refinement)(take,model.weights,policy().correction);
-      if(idea&&local)idea.reason=local.target+' · '+idea.reason;
+      if(idea&&local){idea.name=product;idea.reason=local.target+' · '+idea.reason}
       return idea&&{...idea,revision};
     },
     async valid(idea){

@@ -24,7 +24,7 @@ function intervals(windows,length){
 
 // Merge the original event clock with section boundaries. Keep the dry
 // latches separate so a change can neither compound nor carry past its end.
-export function refinement(take,weights,correction,windows){
+export function refinement(take,weights,correction,windows,adjust=nudge){
   if(!take||!weights)return null;
   const spans=intervals(windows,take.frames),source=take.events;
   if(!spans.length||source.length>maxEvents)return null;
@@ -55,7 +55,7 @@ export function refinement(take,weights,correction,windows){
       events.push({...event});
     }
     for(const key of controls){
-      const value=active?nudge(key,dry[key],dry.hz,weights,limits,changes):dry[key];
+      const value=active?adjust(key,dry[key],dry.hz,weights,limits,changes):dry[key];
       if(last[key]!==undefined)events[last[key]].value=value;
       else if(output[key]!==value){
         // Add a latch only for held controls at an edge or a band crossing.
@@ -73,7 +73,7 @@ export function refinement(take,weights,correction,windows){
 // Intersect actual Judgement clips with the selected context before the
 // meter sees any samples. Subarray views retain the original sample clock.
 // Taste handles shared frames once and keeps reference fit independent.
-export function recommend(results,weights,mix,windows){
+export function recommend(results,weights,mix,windows,tested){
   if(!results||!weights)return null;
   const spans=intervals(windows,mix?.left?.length);
   if(!spans.length)return null;
@@ -99,5 +99,5 @@ export function recommend(results,weights,mix,windows){
       }
     }
   }
-  return rank({rate,cues:passages,rows:clips},weights,mix);
+  return rank({rate,cues:passages,rows:clips},weights,mix,tested);
 }

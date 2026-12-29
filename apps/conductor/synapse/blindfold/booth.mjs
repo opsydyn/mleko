@@ -57,10 +57,11 @@ export function listeningRoom(kernel,notify,taste){
     $('Results').hidden=$('Active').hidden=true;
     $('Results').querySelector('details').open=false;
     for(const key of ['Answers','LevelRows','Stats','Preference','Guide','Title','Count','Steps'])$(key).replaceChildren();
-    if(run&&!run.report)notify('Test ended without a result. No partial answers retained.');
+    if(run&&!run.report)run.notice('Test ended without a result. No partial answers retained.');
   }
   function fail(error){
-    close();notify(error.message||'Listening test interrupted.');
+    const notice=current?.notice??notify;
+    close();notice(error.message||'Listening test interrupted.');
   }
   function prefer(label){
     if(!current?.test)return;
@@ -154,9 +155,9 @@ export function listeningRoom(kernel,notify,taste){
   };
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
   window.addEventListener('pagehide',close);
-  async function start({clips,names,cue,rate},policy,approve){
+  async function start({clips,names,cue,rate,match},policy,approve,notice=notify){
     if(current)return;
-    const run=current={policy:{...policy},names,passage:{start:cue.start,frames:cue.frames,rate}};
+    const run=current={notice,policy:{...policy},names,passage:{start:cue.start,frames:cue.frames,rate}};
     const cancelled=()=>run!==current;
     show('Exit','End test');show('Title','Preparing your test');
     show('Guide','Checking both excerpts and matching their listening levels…');
@@ -164,7 +165,7 @@ export function listeningRoom(kernel,notify,taste){
     try{
       await player.ready();
       if(cancelled())return;
-      const matched=await matchClips(kernel,clips,cancelled);
+      const matched=match?await match(kernel,cancelled):await matchClips(kernel,clips,cancelled);
       if(cancelled())return;
       await approve();
       if(cancelled())return;

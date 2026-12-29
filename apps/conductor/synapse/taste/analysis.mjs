@@ -54,6 +54,15 @@ function difference(a,b){
   };
 }
 
+// Return signed measurements of the final monitor signal for Discern.
+// A single processor can change several descriptors at once.
+export function deltas(a,b){
+  const rate=a?.rate,n=a?.left?.length;
+  aligned(a,rate,n);aligned(b,rate,n);
+  const x=profile(a,0,n),y=profile(b,0,n);
+  return x&&y?axes.map(k=>y[k]-x[k]):null;
+}
+
 export function contrast(a,b){
   const rate=a?.rate,n=a?.left?.length;
   aligned(a,rate,n);aligned(b,rate,n);
@@ -62,7 +71,7 @@ export function contrast(a,b){
 
 // Advisory order only. The base fit and all source, score and approval
 // fields in Judgement stay untouched. No reference data enters the profile.
-export function recommend(results,weights,mix){
+export function recommend(results,weights,mix,tested){
   if(!results||!weights)return null;
   const active=axes.filter(key=>{
     const w=weights[key];
@@ -104,7 +113,10 @@ export function recommend(results,weights,mix){
     duration+=frames;
     for(const [j,clip] of candidates.entries()){
       const change=difference(dry,clip);
-      for(const key of active)totals[j]+=frames*weights[key]*change[key];
+      for(const key of active){
+        // A dry preference over a boost provides no evidence for a cut.
+        if(!tested||tested[key]===change[key])totals[j]+=frames*weights[key]*change[key];
+      }
     }
   }
   if(!duration)return null;

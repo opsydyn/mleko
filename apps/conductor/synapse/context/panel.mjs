@@ -11,15 +11,15 @@ const summary=tag=>['genre','section'].map(key=>{
   return title(tag[key])+(score===100?' (chosen)':score?' '+score+'%':'');
 }).join(' / ');
 
-export async function prepareContext(bytes){
+export async function prepareContext(bytes,discern){
   const kernel=await contextKernel(bytes);
-  return prepareTaste(bytes,{schema,mount:options=>editor(options,kernel)});
+  return prepareTaste(bytes,{schema:discern?.schema??schema,discern,mount:options=>editor(options,kernel,discern)});
 }
 
 // Listening evidence belongs to the actual dry interval. The highlighted
 // passage only selects the scope of advice, never the identity of a ballot.
-function editor({choosePassage,changed},kernel){
-  let mix,map,mode,selection=0,current,windows=[],cue,settings;
+function editor({choosePassage,changed},kernel,discern){
+  let policy,mix,map,mode,selection=0,current,windows=[],cue,settings;
   function drawStrip(){
     $('Passage').replaceChildren();
     $('Strip').replaceChildren();
@@ -54,6 +54,11 @@ function editor({choosePassage,changed},kernel){
   }
   function destination(){
     const node=$('Destination');
+    if(discern){
+      node.hidden=false;
+      node.textContent='Render comparisons are for listening only. Use the isolated tests above to teach agents.';
+      return;
+    }
     node.hidden=!map||!cue;
     if(node.hidden){node.textContent='';return}
     const tag=map.resolve(cue);
@@ -109,6 +114,7 @@ function editor({choosePassage,changed},kernel){
   };
   $('Reset').onclick=()=>{map.spans[selection].manual={};notify()};
   function sync(p,pair){
+    policy=p;
     const stale=pair&&JSON.stringify(pair.analysisPolicy)!==JSON.stringify([p?.reference,p?.instruments,p?.phrases]);
     const next=!stale&&p?.taste?.consent==='explicit'?p.context:null;
     const key=JSON.stringify(next);
@@ -120,18 +126,18 @@ function editor({choosePassage,changed},kernel){
     drawStrip();paint();
     return true;
   }
-  return {sync,
+  return {sync,isolated:!!discern,
     cue(next,focus){
       cue=next;destination();
       if(next&&focus&&map)select(map.find(next.start),false);
     },
-    accept:row=>!!current&&map.matches(row,current),
+    accept:row=>!!current&&map.matches(row,current)&&(!discern||discern.active(row,policy)),
     resolve:passage=>map?.resolve(passage),
     describe:tag=>summary(tag),
-    label:tag=>label(tag),
+    label:tag=>discern?label(tag)+' · '+discern.setting(tag):label(tag),
     get target(){return windows.length?label(current):null},
-    recommend:(results,weights,song)=>recommend(results,weights,song,windows),
-    refine:(take,weights,limits)=>refinement(take,weights,limits,windows),
+    recommend:(results,weights,song)=>recommend(results,weights,song,windows,discern?.tested),
+    refine:(take,weights,limits)=>refinement(take,weights,discern?policy.discern:limits,windows,discern?.adjust),
     reviewCue(results){
       const primary=map.spans[selection];
       const index=results.cues.findIndex(c=>c.start>=primary.start&&c.start+c.frames<=primary.end);

@@ -7,7 +7,7 @@ const validChoice=key=>key==='a'||key==='b';
 
 // Accept only a completed in-memory run. Recount the physical source votes
 // independently of correctness, ignoring the display names and reported p.
-export function evidence(kernel,rules,blind,report,clips){
+export function evidence(kernel,rules,blind,report,clips,isolated){
   const {total,rounds,levels,policy,passage}=report;
   const invalid=()=>{throw Error('Use a complete matched test under the active score.')};
   if(total!==blind.trials||rounds?.length!==total||!['listen','trials','fade','confidence'].every(k=>policy?.[k]===blind[k])||
@@ -29,20 +29,24 @@ export function evidence(kernel,rules,blind,report,clips){
   if(!result.direction)return result;
   // Contrast points from source one to source two. The stored counts tell
   // us which way to orient it, even when the setup order is swapped.
-  const change=contrast(...clips);
+  const change=isolated??contrast(...clips);
   if(!axes.some(k=>change[k]))return result;
   return {...result,entry:{trials:total,confidence:blind.confidence,correct,left,right,...change}};
 }
 
 // A content key for the exact original PCM window. Source order, proposal
 // choice, mix filename and reference never participate in this key.
-export async function passageId(mix,{rate,start,frames}){
+export async function passageId(mix,{rate,start,frames},axis){
   const end=start+frames;
   if(!Number.isInteger(start)||!Number.isInteger(frames)||!Number.isInteger(rate)||
      rate!==mix.rate||start<0||frames<.4*rate||frames>8*rate||
      end>mix.left.length||end>mix.right.length)throw Error('Check the original passage.');
   const digest=async data=>new Uint8Array(await crypto.subtle.digest('SHA-256',data));
-  const key=new Uint8Array(68);
+  // Discern tests each processor independently. Keep the original key
+  // format for Taste and Context. Changing labels or amounts never adds votes.
+  if(axis!==undefined&&!axes.includes(axis))throw Error('Unknown Discern processor.');
+  const key=new Uint8Array(axis===undefined?68:69);
+  if(axis!==undefined)key[68]=axes.indexOf(axis);
   new DataView(key.buffer).setUint32(0,rate,true);
   key.set(await digest(mix.left.subarray(start,end)),4);
   key.set(await digest(mix.right.subarray(start,end)),36);

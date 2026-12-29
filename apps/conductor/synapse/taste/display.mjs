@@ -7,10 +7,14 @@ const names={tone:'Tone',dynamics:'Dynamics',width:'Stereo'};
 const fmt=n=>Number(n.toFixed(2));
 const date=time=>new Date(time).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
 
-function meter(key,[negative,positive],weight,rules){
+function meter(key,[negative,positive],weight,rules,isolated){
   const card=el('div'),rail=el('div'),fill=el('span');
   const count=negative+positive,agreement=count?100*Math.max(negative,positive)/count:0;
-  const text=weight?labels[key][weight>0?1:0]:!count?'No votes':count<rules.minimum?'Learning':!rules.influence?'Off':'Mixed';
+  const preference=isolated?(
+    key==='dynamics'?weight<0?'Compressed':'Original':
+    weight<0?'Original':key==='tone'?'Shelf boost':'Wider'
+  ):labels[key][weight>0?1:0];
+  const text=weight?preference:!count?'No votes':count<rules.minimum?'Learning':!rules.influence?'Off':'Mixed';
   card.dataset.direction=weight>0?'positive':weight<0?'negative':'neutral';
   rail.className='tsScale';rail.setAttribute('aria-hidden','true');
   // Fixed 20-point full scale keeps settings visually comparable.
@@ -19,7 +23,7 @@ function meter(key,[negative,positive],weight,rules){
   rail.append(fill);
   const support=count<rules.minimum?count+' / '+rules.minimum+' passages':
     count+' passages · '+Math.floor(agreement)+'% agree';
-  card.append(el('small',names[key].toUpperCase()),el('b',text),rail,
+  card.append(el('small',isolated&&key==='tone'?'EQ':names[key].toUpperCase()),el('b',text),rail,
     el('small',support+' · '+fmt(Math.abs(weight))+'% influence'));
   return card;
 }
@@ -29,12 +33,13 @@ export function display({history,weights,votes},rules,forget,local){
   show('Count',(local?history.filter(h=>h.active).length+' matching / ':'')+n+' saved · '+rules.confidence+'% confidence · local only');
   show('Policy',rules.minimum+' passages per attribute · '+rules.agreement+'% agreement · '+
     rules.influence+'% maximum influence · up to '+rules.retain+' days');
-  $('Meters').replaceChildren(...axes.map(key=>meter(key,votes[key],weights[key],rules)));
+  $('Meters').replaceChildren(...axes.map(key=>meter(key,votes[key],weights[key],rules,local?.isolated)));
   $('Rows').replaceChildren(...history.map(({row,direction,active},i)=>{
     const item=el('div'),remove=el('button','Forget');
     remove.setAttribute('aria-label','Forget test '+(n-i));
     remove.onclick=()=>forget(row.id);
-    item.append(el('span','#'+(n-i)+' · '+date(row.saved)),el('b',direction?describe(row,direction):'Held by confidence rule'),
+    const result=local?.isolated?(direction>0?'Adjusted':'Original'):describe(row,direction);
+    item.append(el('span','#'+(n-i)+' · '+date(row.saved)),el('b',direction?result:'Held by confidence rule'),
       el('span',row.correct+'/'+row.trials+' correct · '+Math.max(row.left,row.right)+' of '+(row.left+row.right)+' votes'),
       el('span','Expires '+date(row.expires)),remove);
     if(local){
