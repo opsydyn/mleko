@@ -92,6 +92,7 @@ export function desk({scope,stop,audition}){
   transport.forEach((id,i)=>$(id).onclick=()=>{if(result)audition(i)});
   return {
     get song(){return result?.song},
+    get busy(){return busy},
     playing(i){transport.forEach((id,j)=>$(id).setAttribute('aria-pressed',String(i===j)))},
     update(items){
       const keys=new Set(items.map(item=>item.key));

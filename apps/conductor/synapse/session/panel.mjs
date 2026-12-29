@@ -297,6 +297,7 @@ function panel({parse,store,stop,context,approve,comp,competition,request,sync})
     arranger?.clear();desk.clear();$('Panel').hidden=true;$('Durable').textContent='';
   }
   return {clear,stop(){arranger?.review?.stop();return finish('Interrupted · reload the saved prefix')},
+    judgement:()=>arranger?.review?.results(),pending:()=>busy||!!pass||dirty,
     stopReview:()=>arranger?.review?.stop(),updateReview:()=>arranger?.review?.update(),
     time:()=>pass?pass.project.audio.frame()/pass.project.song.rate:null,
     async load(pair,files){

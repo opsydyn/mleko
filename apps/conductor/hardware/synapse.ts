@@ -1,4 +1,4 @@
-import { Knob, PushButton } from "@opsydyn/effect-knobs";
+import { Knob, Pad, PushButton } from "@opsydyn/effect-knobs";
 import { BrowserHost } from "effect/ui/html";
 import { Effect, Fiber, Scheduler } from "effect";
 
@@ -62,4 +62,34 @@ export function studioDials(root: HTMLElement, turn:(key:string,value:number)=>v
   const fiber=Effect.runFork(start);
   window.addEventListener("pagehide",e=>{if(!e.persisted)Effect.runFork(Fiber.interrupt(fiber))});
   return (s:Dial)=>sync.get(s.key)?.(s);
+}
+
+// The pad light follows the public label only. Keep source routing and
+// measured levels out of the hardware surface, including its ARIA labels.
+export function listeningPads(press:(label:string)=>void){
+  const lamps:Array<(active:string|null)=>void>=[];
+  const start=Effect.gen(function*(){
+    for(const name of ["a","b","x"]){
+      const slot=document.getElementById("bfPad"+name.toUpperCase())!;
+      const props=(lit:boolean)=>({label:"Listen to "+name.toUpperCase(),status:"",
+        color:name==="x"?"#ff91b5":"#8df4d7",lit});
+      const pad=yield* BrowserHost.mountEffect(Pad,props(false),slot,{
+        key:"listen-"+name,head:false,onEmit:e=>{if(e._tag==="Struck")press(name)}
+      });
+      const button=slot.querySelector<HTMLElement>('[role="button"]')!;
+      button.setAttribute("aria-keyshortcuts",name.toUpperCase());
+      button.setAttribute("aria-pressed","false");
+      let lit=false;
+      lamps.push(active=>{
+        if(lit===(name===active))return;
+        lit=name===active;
+        pad.setProps(props(lit));
+        button.setAttribute("aria-pressed",String(lit));
+      });
+    }
+    yield* Effect.never;
+  }).pipe(Effect.scoped, Effect.provideService(Scheduler.Scheduler,new Scheduler.MixedScheduler("sync")));
+  const fiber=Effect.runFork(start);
+  window.addEventListener("pagehide",e=>{if(!e.persisted)Effect.runFork(Fiber.interrupt(fiber))});
+  return (active:string|null)=>{for(const light of lamps)light(active)};
 }

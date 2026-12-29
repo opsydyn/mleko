@@ -1,0 +1,47 @@
+<dialog id="bfBooth" aria-labelledby="bfTitle">
+  <div class="bfLine bfTop">
+    <strong>SYNAPSE　/　BLINDFOLD</strong>
+    <span id="bfCount"></span>
+    <button id="bfExit">End test</button>
+  </div>
+  <h2 id="bfTitle">Preparing your test</h2>
+  <p id="bfGuide" role="status"></p>
+  <div id="bfActive" hidden>
+    <div id="bfSteps" aria-hidden="true"></div>
+    <div id="bfDeck">
+      <div class="bfLine"><span id="bfNow">MONITOR　/　STANDBY</span>
+        <span id="bfMatch">LEVEL MATCH ON</span></div>
+      <div id="bfPads">
+        <div class="bfChannel"><div class="bfFace"><div id="bfPadA"></div><b aria-hidden="true">A</b></div>
+          <div class="bfMeter"><div id="bfBarA"></div></div><span id="bfHeardA"></span></div>
+        <div class="bfChannel"><div class="bfFace"><div id="bfPadB"></div><b aria-hidden="true">B</b></div>
+          <div class="bfMeter"><div id="bfBarB"></div></div><span id="bfHeardB"></span></div>
+        <div class="bfChannel"><div class="bfFace"><div id="bfPadX"></div><b aria-hidden="true">X</b></div>
+          <div class="bfMeter"><div id="bfBarX"></div></div><span id="bfHeardX"></span></div>
+      </div>
+      <div class="bfLine bfFooter"><span id="bfTime"></span><button id="bfPause">Pause</button></div>
+    </div>
+    <div class="bfLine bfChoice" role="group" aria-label="Optional preference">
+      <span>Preference</span>
+      <button id="bfPreferA" aria-pressed="false">A</button>
+      <button id="bfNeutral" aria-pressed="true">No preference</button>
+      <button id="bfPreferB" aria-pressed="false">B</button>
+    </div>
+    <div class="bfLine bfVotes" role="group" aria-label="Identify X">
+      <button id="bfVoteA">X is A</button><button id="bfVoteB">X is B</button>
+    </div>
+    <p id="bfNote">Press A, B or X to listen. Your answer submits this trial.</p>
+  </div>
+  <div id="bfResults" hidden>
+    <div class="bfLine" id="bfStats"></div>
+    <div id="bfLevelRows"></div>
+    <p id="bfPreference"></p>
+    <details>
+      <summary>Reveal each trial</summary>
+      <div class="bfScroll"><table><thead><tr><th>Trial</th><th>A</th><th>B</th><th>X</th><th>Answer</th><th>Preferred</th></tr></thead>
+        <tbody id="bfAnswers"></tbody></table></div>
+    </details>
+    <p>Identification measures whether you could tell the sources apart. Preference records which you liked. Neither changes the master.</p>
+    <div class="bfLine"><button id="bfReport">↓ Listening report</button><button id="bfReturn">Back to desk</button></div>
+  </div>
+</dialog>

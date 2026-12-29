@@ -9,7 +9,7 @@ const $=id=>document.getElementById(id);
 const text=(id,value)=>$(id).textContent=value;
 const el=(tag,value)=>{const n=document.createElement(tag);n.textContent=value;return n};
 const signed=v=>(v>0?'+':'')+v.toFixed(1);
-export function reference({studio,session,binary,envelope,curve,engine,palette,context,request,sync}){
+export function reference({studio,session,blindfold,binary,envelope,curve,engine,palette,context,request,sync}){
   const translation=$('monitorRack');
   const dialog=$('reference'),files=[null,null],audio=player(translation?binary:null,studio);
   let settings,reviewPolicy,playTicket=0,prepared=false;
@@ -51,6 +51,9 @@ export function reference({studio,session,binary,envelope,curve,engine,palette,c
   }
   let highlight;
   let pair,focus,side=-1,working=false,frame,previous='',saved=false;
+  const booth=blindfold?.({context,request,stop,sync:async()=>{await sync();status()},
+    pair:()=>pair,master:()=>master.song,results:()=>deck.judgement(),
+    pending:()=>working||master.busy||deck.pending()});
   const draw=stage($('pairGraph'),engine,id=>{
     const item=pair?.rows.find(f=>f.id===id);
     if(item)select(item,true);
@@ -96,6 +99,7 @@ export function reference({studio,session,binary,envelope,curve,engine,palette,c
     text('cueStatus','Select a finding to loop it. Switch A/B at the same playback position.');
   }
   function unload(){
+    booth?.clear();
     if($('phraseMap'))$('phraseMap').replaceChildren();highlight=null;
     stop();deck?.clear();review?.clear();cancelAnimationFrame(frame);pair=focus=null;studio?.load(null);saved=false;review?.advise();
     $('pairResults').hidden=true;$('attachPair').checked=false;
@@ -209,10 +213,10 @@ export function reference({studio,session,binary,envelope,curve,engine,palette,c
   $('stopPair').onclick=stop;$('releasePair').onclick=clear;
   $('leavePair').onclick=()=>dialog.close();
   dialog.oncancel=e=>{if(working)e.preventDefault()};
-  dialog.onclose=()=>{cancelAnimationFrame(frame);stop()};
+  dialog.onclose=()=>{booth?.close();cancelAnimationFrame(frame);stop()};
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
   function open(row){
-    status();dialog.showModal();
+    status();dialog.showModal();booth?.update();
     if(pair){cancelAnimationFrame(frame);frame=requestAnimationFrame(paint)}
     if(row)select(row,true);
   }
@@ -229,7 +233,7 @@ export function reference({studio,session,binary,envelope,curve,engine,palette,c
       const rows=pair?.rows.filter(f=>output?.includes('['+f.id+']'))??[];
       const limits=review&&policy?.approved&&policy.reference.permit&&policy.instruments.taffeta&&policy.reasoning.experiments?
         policy.correction:null;
-      deck?.updateReview?.();
+      deck?.updateReview?.();booth?.update();
       const scope=JSON.stringify([limits,policy?.mastering,policy?.automation,policy?.precision,curve&&policy?.correction]);
       if(review&&scope!==reviewPolicy){
         if(review.patch)stop();

@@ -14,7 +14,7 @@ const save=(name,text)=>{
 };
 let data,compile,plan,trace,selected,online=false,busy=false,pending,dirty=true;
 let memory,comparison,studio;
-const product=JUDGEMENT?'Judgement':COUNTERTAKE?'Countertake':COMP?'Comp':SESSION?'Session':TOUCH?'Touch':STUDIO?'Studio':PRECISION?'Precision':ADAPTIVE?'Adaptive':MASTERING?'Mastering':CORRECTION?'Correction':TRANSLATION?'Translation':ALIGNMENT?'Alignment':REFERENCE?'Reference':INSTRUMENTS?'Instruments':LABORATORY?'Laboratory':REASONING?'Reasoning':COGNITION?'Cognition':MEMORY?'Memory':AUTONOMY?'Autonomy':'Ensemble';
+const product=BLINDFOLD?'Blindfold':JUDGEMENT?'Judgement':COUNTERTAKE?'Countertake':COMP?'Comp':SESSION?'Session':TOUCH?'Touch':STUDIO?'Studio':PRECISION?'Precision':ADAPTIVE?'Adaptive':MASTERING?'Mastering':CORRECTION?'Correction':TRANSLATION?'Translation':ALIGNMENT?'Alignment':REFERENCE?'Reference':INSTRUMENTS?'Instruments':LABORATORY?'Laboratory':REASONING?'Reasoning':COGNITION?'Cognition':MEMORY?'Memory':AUTONOMY?'Autonomy':'Ensemble';
 let score=ENSEMBLE,base=0,generation=0,still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ready=()=>data.state==='Ready';
 const agent=i=>data.agents[i-1];
@@ -155,7 +155,7 @@ function action(action){
 async function boot(){
   if(!/^[a-f0-9]{64}$/.test(token))throw Error('Use the private link printed by the server.');
   const bytes=Uint8Array.from(atob(WASM),c=>c.charCodeAt(0));
-  compile=await compiler(bytes,AUTONOMY,MEMORY,COGNITION,REASONING,LABORATORY,INSTRUMENTS,REFERENCE,ALIGNMENT,TRANSLATION,CORRECTION,MASTERING,ADAPTIVE,PRECISION,STUDIO,JUDGEMENT);
+  compile=await compiler(bytes,AUTONOMY,MEMORY,COGNITION,REASONING,LABORATORY,INSTRUMENTS,REFERENCE,ALIGNMENT,TRANSLATION,CORRECTION,MASTERING,ADAPTIVE,PRECISION,STUDIO,JUDGEMENT,BLINDFOLD);
   const engine=await makeSynapse(bytes),palette=engine.compile(SCORE);
   if(MEMORY)memory=library({binary:bytes,engine,palette,request,sync,context:()=>({
     policy:ready()?plan?.memory:data.memory,task:current(),score,ready:ready(),revision:data.revision,attached:data.attached,still,state:data.state,lab:data.lab,proposals:data.proposals
@@ -166,7 +166,8 @@ async function boot(){
   };
   if(STUDIO)studio=(await import('../studio/workstation.mjs')).workstation(engine,choose);
   const session=SESSION?await (await import('../session/panel.mjs')).prepare(bytes,token):null;
-  if(REFERENCE)comparison=reference({studio,session,binary:bytes,envelope:compile.envelope,curve:compile.curve,engine,palette,request,sync,context:()=>({
+  const blindfold=BLINDFOLD?await (await import('../blindfold/panel.mjs')).prepareBlindfold(bytes):null;
+  if(REFERENCE)comparison=reference({studio,session,blindfold,binary:bytes,envelope:compile.envelope,curve:compile.curve,engine,palette,request,sync,context:()=>({
     policy:ready()?plan?.memory:data.memory,score,revision:data.revision,still,state:data.state,lab:data.lab
   })});
   const draw=stage($('space'),engine,choose);

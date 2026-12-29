@@ -147,3 +147,5 @@ The scheduler runs on the browser thread in cooperative batches, so background t
 [Synapse Countertake](countertake/README.md) combines five independently sourced control lanes per passage, with paired scoring, processor auditions and a recoverable master.
 
 [Synapse Judgement](judgement/README.md) renders competing performances, scores their measured stereo output against the reference and lets you audition each result before approving a master.
+
+[Synapse Blindfold](blindfold/README.md) runs randomised, loudness-matched A/B/X tests between the original mix, agent proposals and rendered masters. It reports identification and preference separately.
