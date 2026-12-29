@@ -1,12 +1,14 @@
+import { bridge, nativePerform } from './chain-native.ts'
 import { observePlayback } from './chain-timing.ts'
 import type { Audition } from './song-history.ts'
-import { packetSize, statusDecoder, type Status } from './chain-engine.ts'
+import { packetSize, statusDecoder, type Info, type Status } from './chain-engine.ts'
 
 declare const __CHAIN_WORKLET__: string
 declare const __CHAIN_WORKER__: string
 export type Playback = 'play' | 'record' | 'replay' | 'punch'
-type Punch = { first: number; last: number; lane: number }
+export type Punch = { first: number; last: number; lane: number }
 export type Timing = {
+  engine?: 'coreaudio'
   mode: Playback | 'loop' | 'buffer'
   preparation_ms?: number
   graph_quantum?: number | null
@@ -35,7 +37,8 @@ export type Timing = {
   reduced_refresh_reads?: number
   eco?: boolean
 }
-type Readout = Status & {
+export type Readout = Status & {
+  rate?: number
   peak: number
   size: number
   take?: Uint8Array
@@ -77,6 +80,8 @@ export function perform(
   mix?: readonly number[],
 ) {
   const requested = small ? 256 : 512
+  const native = bridge('acidJam')
+  if (native) return nativePerform(native, bytes, mode, held, requested, onRead, onCue, fail, punch, eco, mix)
   const { audio, outputHint } = playbackContext(requested, eco)
   let monitor: ReturnType<typeof observePlayback>
   let reads = 0
@@ -300,7 +305,7 @@ export function listen(
   bounded = false,
   once?: { ended: () => void; eco: boolean },
   startOnB = false,
-  moment?: { range: readonly [number, number]; take: boolean },
+  moment?: { range: readonly [number, number]; take: boolean; clock: Pick<Info, 'rate' | 'starts'> },
 ) {
   const requested = small ? 256 : 512
   if (once && (!take || alternate || onPair || bounded)) throw Error('Choose one take for Buffer.')
@@ -476,7 +481,10 @@ export function listen(
         )
       }
     }
-    worker.postMessage({ module, bytes, take, range: once ? undefined : range, exact: !!once, moment: !!moment, bounded, preview: true, pair: !!alternate })
+    worker.postMessage({
+      module, bytes, take, range: once ? undefined : range, exact: !!once, moment: !!moment,
+      scoreClock: !take ? moment?.clock : undefined, bounded, preview: true, pair: !!alternate,
+    })
   } catch (e) {
     stop()
     throw e

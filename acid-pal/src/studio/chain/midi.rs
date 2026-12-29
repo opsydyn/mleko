@@ -155,13 +155,35 @@ impl Chain {
         }
     }
 
-    pub(super) fn disconnect_midi(&mut self) {
+    fn all_off(&mut self) {
         if self.direct() {
             self.output
                 .duet
                 .event(self.position(), 0, 0, 0, self.output.recorder.as_mut());
         }
+    }
+
+    pub(super) fn disconnect_midi(&mut self) {
+        self.all_off();
         self.midi = None;
+    }
+
+    /// A host lost input events. Release the voice and end the current
+    /// gesture without discarding the player's saved or learned material.
+    pub fn midi_overflow(&mut self) {
+        self.all_off();
+        let frame = self.position();
+        if let Some(m) = &mut self.midi {
+            m.dropped = m.dropped.saturating_add(1);
+            if let Some(i) = m.active.take()
+                && let Some(hit) = &mut m.hits[i]
+            {
+                hit.off = Some(frame);
+            }
+            if let Some(space) = &mut m.space {
+                space.release();
+            }
+        }
     }
 
     /// 0 disconnect, 1 exchange, 2 forget without rerouting, 3 direct,

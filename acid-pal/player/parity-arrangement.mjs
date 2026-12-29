@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { runInNewContext } from 'node:vm'
 import { engine } from './chain-engine.ts'
+import { historyView } from './history-model.ts'
+import { songHistory } from './song-history.ts'
 import assert from 'node:assert/strict'
 
 const dist = process.env.ACID_PAL_DIST || 'dist'
@@ -75,9 +77,11 @@ export function arrangement(notes, patch = {}) {
 
 export function trace() {
   const wasm = readFileSync('../target/arrangement/wasm32-unknown-unknown/release/acid_pal.wasm')
-  const h = engine(new WebAssembly.Module(wasm))
+  const module = new WebAssembly.Module(wasm)
+  const h = engine(module)
   h.input(readFileSync('../compositions/ap-001/pressure-evolution.json'), 0)
   const info = h.info()
+  const journal = historyView(songHistory(module, h.score()), false, false)
   let cursor = { bar: 1, step: 1, pattern: info.order[0], seed: 303 }
   let held = Array(5).fill(null)
   const steps = []
@@ -104,6 +108,7 @@ export function trace() {
     const song = JSON.parse(new TextDecoder().decode(h.score()))
     const state = arrangement(song.patterns[cursor.pattern - 1].steps, {
       ...cursor,
+      journal,
       held,
       revision: meta.revision,
       order: meta.order,

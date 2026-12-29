@@ -2,6 +2,7 @@
 //! the scheduling cursor. No timer, IPC or heap traffic at a downbeat.
 use super::{Error, Holds, Panel, Renderer, Score, Take, Wave, prepare, record};
 
+pub mod bridge;
 mod conductor;
 mod midi;
 pub use conductor::activity;

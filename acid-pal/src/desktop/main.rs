@@ -1,7 +1,16 @@
 //! The macOS application and a device-free installation check.
+#[cfg(all(feature = "arrangement", any(target_os = "macos", test)))]
+mod agent_link;
 #[cfg(target_os = "macos")]
 mod apple;
+#[cfg(all(feature = "arrangement", test, target_os = "linux"))]
+#[path = "apple/chain_transfer.rs"]
+mod chain_transfer;
 mod export;
+#[cfg(all(feature = "arrangement", any(target_os = "macos", test)))]
+mod jam;
+#[cfg(all(feature = "arrangement", any(target_os = "macos", test)))]
+mod ports;
 mod session;
 
 use acid_pal::{
@@ -30,6 +39,10 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
     if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--self-check")) {
         return self_check();
+    }
+    #[cfg(all(target_os = "macos", feature = "arrangement"))]
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--check-chain")) {
+        return apple::check_chain();
     }
     #[cfg(target_os = "macos")]
     if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--check-dials")) {

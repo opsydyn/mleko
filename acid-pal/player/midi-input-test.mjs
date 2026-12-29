@@ -12,14 +12,14 @@ function send(input, ...data) {
   input.dispatchEvent(event)
   return event.timeStamp
 }
-function fixture(ports = []) {
+function fixture(ports = [], bridge) {
   const access = Object.assign(new EventTarget(), { inputs: new Map(ports.map(p => [p.name, p])) })
   const requests = [], messages = [], updates = []
   const browser = { async requestMIDIAccess(options) { requests.push(options); return access } }
   const input = midiInput({
     midiMode: mode => messages.push(mode),
     midi: (...data) => messages.push(data),
-  }, v => updates.push(v), browser)
+  }, v => updates.push(v), browser, bridge)
   const view = () => updates.at(-1)
   return { input, access, browser, view, messages, requests }
 }
@@ -292,4 +292,134 @@ test('Develop needs Direct and Memory, retains its route through Forget and rese
   input.press('midiMemory')
   input.press('midiKeys')
   assert.deepEqual(messages, [7, 2, 0, 8, 2, 0, 6])
+})
+
+const flush = () => new Promise(resolve => setImmediate(resolve))
+function coreMidi(t) {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const calls = []
+  const replies = {
+    list: () => [{ id: 'a', name: '303' }, { id: 'b', name: '303' }],
+    open: () => 11,
+    read: () => [],
+    close: () => null,
+  }
+  const host = {
+    async postMessage(raw) {
+      const request = JSON.parse(raw)
+      calls.push(request)
+      return JSON.stringify(await replies[request.op](request))
+    },
+  }
+  return { ...fixture([], host), calls, replies }
+}
+
+test('Core MIDI waits for discovery and arm, keeps the selected ID on hot-plug and preserves packet timing', async t => {
+  const { input, requests, calls, view, replies, messages } = coreMidi(t)
+  assert.deepEqual(calls, [])
+  input.press('midiInput')
+  await flush()
+  assert.equal(view().count, 2)
+  input.press('midiNext')
+  replies.list = () => [{ id: 'b', name: '303' }, { id: 'a', name: '303' }]
+  t.mock.timers.tick(500)
+  await flush()
+  assert.match(view().label, /1\/2 · 303/)
+  assert.deepEqual(calls, [{ op: 'list' }, { op: 'list' }])
+  replies.read = () => [[0x97, 40, 118, 3200], [0x87, 40, 21, 200]]
+  input.press('midiMemory')
+  input.press('midiSpace')
+  input.press('midiDevelop')
+  input.press('midiArm')
+  input.press('midiExchange')
+  await flush()
+  assert.equal(view().mode, 'port')
+  assert.deepEqual(calls.slice(2), [{ op: 'open', id: 'b' }, { op: 'read', session: 11 }])
+  assert.deepEqual(requests, [])
+  const [mode, on, off] = messages
+  assert.equal(mode, 8)
+  assert.deepEqual(on.slice(0, 3), [0x97, 40, 118])
+  assert.deepEqual(off.slice(0, 3), [0x87, 40, 21])
+  assert.ok(Math.abs(off[3] - on[3] - 3) < 0.00001)
+  replies.read = () => { throw Error('MIDI disconnected') }
+  t.mock.timers.tick(4)
+  await flush()
+  assert.equal(view().mode, 'error')
+  assert.equal(view().label, 'MIDI disconnected')
+  assert.equal(messages.at(-1), 0)
+  assert.deepEqual(calls.at(-1), { op: 'close', session: 11 })
+  t.mock.timers.tick(500)
+  assert.equal(calls.length, 6)
+})
+
+test('late Core MIDI discovery and open cannot replace Keys or close a newer session', async t => {
+  const { input, view, calls, replies, messages } = coreMidi(t)
+  input.press('midiInput')
+  input.press('midiOff')
+  await flush()
+  assert.equal(view().mode, 'off')
+  const first = Promise.withResolvers()
+  replies.open = () => first.promise
+  input.press('midiInput')
+  await flush()
+  input.press('midiArm')
+  input.press('midiKeys')
+  await flush()
+  assert.equal(view().mode, 'keys')
+  input.press('midiOff')
+  replies.open = () => 12
+  input.press('midiInput')
+  await flush()
+  input.press('midiArm')
+  await flush()
+  first.resolve(11)
+  await flush()
+  assert.equal(view().mode, 'port')
+  assert.deepEqual(calls.at(-1), { op: 'close', session: 11 })
+  input.close()
+  assert.deepEqual(calls.at(-1), { op: 'close', session: 12 })
+  assert.deepEqual(messages, [3, 0, 3, 0])
+})
+
+test('Core MIDI forget and disarm discard in-flight notes without losing the selected route', async t => {
+  const { input, replies, messages, calls } = coreMidi(t)
+  const first = Promise.withResolvers(), second = Promise.withResolvers()
+  replies.read = () => first.promise
+  input.press('midiExchange')
+  input.press('midiInput')
+  await flush()
+  input.press('midiArm')
+  await flush()
+  input.press('midiReset')
+  first.resolve([[0x90, 41, 120, 1000000]])
+  await flush()
+  replies.read = () => second.promise
+  t.mock.timers.tick(4)
+  await flush()
+  input.press('midiOff')
+  second.resolve([[0x90, 41, 120, 0]])
+  await flush()
+  t.mock.timers.tick(500)
+  assert.deepEqual(messages, [1, 2, 0])
+  assert.deepEqual(calls.map(c => c.op), ['list', 'open', 'read', 'read', 'close'])
+})
+
+test('Core MIDI availability and open failures leave Keys playable and never request Web MIDI', async t => {
+  const { input, requests, view, replies, messages } = coreMidi(t)
+  const sources = replies.list
+  replies.list = () => { throw Error('Core MIDI unavailable') }
+  input.press('midiInput')
+  await flush()
+  assert.equal(view().mode, 'error')
+  replies.list = sources
+  replies.open = () => { throw Error('Cannot open input') }
+  input.press('midiInput')
+  await flush()
+  input.press('midiArm')
+  await flush()
+  assert.equal(view().mode, 'error')
+  assert.deepEqual(requests, [])
+  input.press('midiKeys')
+  assert.equal(view().mode, 'keys')
+  assert.deepEqual(messages, [3])
 })

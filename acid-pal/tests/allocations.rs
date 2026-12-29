@@ -1,18 +1,8 @@
 //! Measure calls on the thread that actually runs each rendering path.
 use acid_pal::{Transport, clock::Plan, score::Score};
-use std::{
-    alloc::{GlobalAlloc, Layout, System},
-    cell::Cell,
-};
-
-struct Counting;
-// The test runner may allocate concurrently on its own thread. A const
-// counter with no destructor requires no lazy allocation on the audio thread.
-thread_local! {
-    static CALLS: Cell<usize> = const { Cell::new(0) };
-}
-#[global_allocator]
-static ALLOC: Counting = Counting;
+#[path = "support/allocations.rs"]
+mod allocations;
+use allocations::CALLS;
 
 #[cfg(feature = "arrangement")]
 #[test]
@@ -105,19 +95,6 @@ fn desktop_play_turn_return_and_stop_use_no_heap_in_the_callback() {
     output.fill(&mut buffer);
     assert_eq!(CALLS.get() - before, 0);
     assert!(buffer.iter().all(|&x| x == 0.));
-}
-
-// SAFETY: forward every layout and pointer unmodified to the system allocator.
-// Updating a non-dropping thread-local integer never calls the allocator.
-unsafe impl GlobalAlloc for Counting {
-    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
-        CALLS.set(CALLS.get().wrapping_add(1));
-        unsafe { System.alloc(layout) }
-    }
-    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
-        CALLS.set(CALLS.get().wrapping_add(1));
-        unsafe { System.dealloc(ptr, layout) }
-    }
 }
 
 #[test]

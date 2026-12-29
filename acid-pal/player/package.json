@@ -8,6 +8,7 @@
     "studio": "tsc --noEmit && tsc -p native --noEmit && node studio.mjs && node native/build.mjs",
     "chain": "tsc --noEmit && node chain.mjs",
     "test:chain": "node chain-test.mjs",
+    "test:chain:native": "node --test chain-native-test.mjs midi-input-test.mjs",
     "test:stress": "node stress-worklet.mjs",
     "test:lookahead": "node lookahead/test.mjs",
     "test:history": "node history-test.mjs",
