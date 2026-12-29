@@ -1,5 +1,7 @@
 # Test ACID PAL on a Mac
 
+Testing a pull request from a clean checkout? Follow the [Mac agent handoff](mac-agent-handoff.md) for revision checks, a repeatable test matrix and the report template.
+
 The Mac app includes **Chain Studio** for Astra 6.3 and a separate performance session. Both use Effect Knobs. Run one transport at a time. Lower the monitor level before starting.
 
 ## Build and launch
