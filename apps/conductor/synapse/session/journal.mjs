@@ -27,9 +27,9 @@ export async function journal(vault,pairId,take,parent,progress){
     }
     return queue;
   }
-  return {id,flush,async seal(length){
+  return {id,flush,async seal(length,recipe){
     await flush();
     if(error)throw error;
-    await vault.finish(id,Math.max(length,(events.at(-1)?.frame??-1)+1));
+    await vault.finish(id,Math.max(length,(events.at(-1)?.frame??-1)+1),recipe);
   }};
 }

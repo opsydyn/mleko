@@ -58,7 +58,17 @@ export function archive(directory){
       id TEXT REFERENCES takes ON DELETE CASCADE,
       seq INTEGER NOT NULL, data TEXT NOT NULL,
       PRIMARY KEY(id,seq)
-    ) STRICT, WITHOUT ROWID`);
+    ) STRICT, WITHOUT ROWID;
+    CREATE TABLE IF NOT EXISTS compPlans(
+      master TEXT PRIMARY KEY REFERENCES takes(id) ON DELETE CASCADE,
+      recipe TEXT NOT NULL
+    ) STRICT;
+    CREATE TABLE IF NOT EXISTS compSources(
+      master TEXT REFERENCES compPlans(master) ON DELETE CASCADE,
+      source TEXT REFERENCES takes(id) ON DELETE RESTRICT,
+      PRIMARY KEY(master,source)
+    ) STRICT, WITHOUT ROWID;
+    CREATE INDEX IF NOT EXISTS sourceUsage ON compSources(source)`);
   function transaction(run){
     db.exec('BEGIN IMMEDIATE');
     try{const result=run();db.exec('COMMIT');return result}
@@ -102,22 +112,59 @@ export function archive(directory){
     db.prepare('UPDATE takes SET recordedFrames=?, count=count+?, blocks=blocks+1 WHERE id=?')
       .run(last+1,events.length,row.id);
   }
+  // A master is a self-contained event stream. Keep its selection map and
+  // source references in the same transaction that seals the new take.
+  function attach(row,recipe){
+    check(fields(recipe,['version','sources','hold','segments'])&&recipe.version===1&&
+      typeof recipe.hold==='boolean'&&Array.isArray(recipe.sources)&&
+      integer(recipe.sources.length,2,12)&&new Set(recipe.sources).size===recipe.sources.length&&
+      Array.isArray(recipe.segments)&&integer(recipe.segments.length,2,2048));
+    const ends=new Map();
+    for(const id of recipe.sources){
+      const source=find(id);
+      check(source.complete&&source.pairId===row.pairId&&source.header.rate===row.header.rate&&
+        source.header.frames===row.header.frames,409,'Choose saved takes from this comparison.');
+      ends.set(id,recipe.hold?source.header.frames:source.recordedFrames);
+    }
+    let cursor=0;
+    const used=new Set();
+    for(const segment of recipe.segments){
+      check(fields(segment,['source','start','end','fade'])&&ends.has(segment.source)&&
+        segment.start===cursor&&integer(segment.end,cursor+1,ends.get(segment.source))&&
+        integer(segment.fade,0,250),400,'Check the passage selection and transition lengths.');
+      cursor=segment.end;used.add(segment.source);
+    }
+    check(cursor===row.header.frames&&used.size>=2,400,'Cover the whole track with at least two takes.');
+    db.prepare('INSERT INTO compPlans VALUES (?,?)').run(row.id,JSON.stringify(recipe));
+    const link=db.prepare('INSERT INTO compSources VALUES (?,?)');
+    for(const id of ends.keys())link.run(row.id,id);
+  }
+  const savedPlan=id=>db.prepare('SELECT recipe FROM compPlans WHERE master=?').get(id)?.recipe;
   function change(id,action,data){
     const row=find(id);
     if(action==='append')append(row,data);
     else if(action==='finish'){
-      check(fields(data,['frames'])&&integer(data.frames,row.recordedFrames,row.header.frames));
-      check(!row.complete||row.recordedFrames===data.frames,409,'This take is sealed.');
-      if(!row.complete)db.prepare('UPDATE takes SET complete=1,recordedFrames=? WHERE id=?').run(data.frames,id);
+      check(fields(data,['frames','recipe'])&&integer(data.frames,row.recordedFrames,row.header.frames));
+      if(row.complete){
+        check(row.recordedFrames===data.frames&&savedPlan(id)===JSON.stringify(data.recipe),409,'This take is sealed.');
+      }else{
+        if(data.recipe!==undefined){
+          check(data.frames===row.header.frames);
+          attach(row,data.recipe);
+        }
+        db.prepare('UPDATE takes SET complete=1,recordedFrames=? WHERE id=?').run(data.frames,id);
+      }
     }else{
       check(fields(data,[]));
+      check(!db.prepare('SELECT 1 FROM compSources WHERE source=?').get(id),409,
+        'A saved comp uses this take. Remove that comp first.');
       db.prepare('DELETE FROM takes WHERE id=?').run(id);
     }
     return {ok:true};
   }
   function read(url){
     const query=/^\/takes\?pair=([a-f0-9]{64})$/.exec(url);
-    if(query)return db.prepare('SELECT * FROM takes WHERE pairId=? ORDER BY created DESC,rowid DESC').all(query[1]).map(decode);
+    if(query)return db.prepare('SELECT *,EXISTS(SELECT 1 FROM compPlans WHERE master=takes.id) AS comp,EXISTS(SELECT 1 FROM compSources WHERE source=takes.id) AS pinned FROM takes WHERE pairId=? ORDER BY created DESC,rowid DESC').all(query[1]).map(decode);
     const match=/^\/takes\/([^/]+)\?from=(\d{1,7})$/.exec(url);
     check(match&&idPattern.test(match[1]),404,'Unknown take route.');
     const row=find(match[1]),from=Number(match[2]);
@@ -129,7 +176,8 @@ export function archive(directory){
       events.push(...JSON.parse(block.data));next++;
       if(events.length>=16384)break;
     }
-    return {...row,events,next};
+    const recipe=from===0&&savedPlan(row.id);
+    return recipe?{...row,recipe:JSON.parse(recipe),events,next}:{...row,events,next};
   }
   async function handle(req,res){
     if(!/^\/takes(?:[/?]|$)/.test(req.url))return false;

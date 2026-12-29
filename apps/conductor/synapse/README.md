@@ -141,3 +141,5 @@ The scheduler runs on the browser thread in cooperative batches, so background t
 [Synapse Touch](touch/README.md) adds live phrase recording, raw event replay and reversible local agent edits.
 
 [Synapse Session](session/README.md) records full-track gestures, recovers interrupted takes and lets you audition local agent edits before adding a master stage.
+
+[Synapse Comp](comp/README.md) compares archived performances, previews editable passage joins and saves a new Session master with its source map.

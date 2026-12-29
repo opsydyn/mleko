@@ -12,7 +12,7 @@ export function vault(token){
     list:pairId=>request('/takes?pair='+encodeURIComponent(pairId)),
     async begin(pairId,header){return (await request('/takes/begin',{pairId,header})).id},
     append:(id,index,events)=>request(route(id)+'/append',{index,events}),
-    finish:(id,frames)=>request(route(id)+'/finish',{frames}),
+    finish:(id,frames,recipe)=>request(route(id)+'/finish',{frames,recipe}),
     remove:id=>request(route(id)+'/remove',{}),
     async load(id){
       const page=n=>request(route(id)+'?from='+n);

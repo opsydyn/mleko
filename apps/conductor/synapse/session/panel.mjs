@@ -19,13 +19,16 @@ function isolate(){
 
 export async function prepare(bytes,token){
   const parse=await sessionCompiler(bytes),store=vault(token);
-  return options=>panel({...options,parse,store});
+  const comp=COMP?(await import('../comp/panel.mjs')).compPanel:null;
+  return options=>panel({...options,parse,store,comp});
 }
-function panel({parse,store,stop,context,approve}){
+function panel({parse,store,stop,context,approve,comp}){
   const code=$('Code'),list=$('Takes'),ideas=$('Ideas');
   let project,pass,busy=false,approved=false,dirty=false,heard=false;
   let take,original,origin,undo,cursor=0;
   const desk=surface(turn,seek);
+  const arranger=comp?.({store,context,task,compile,save:saveMaster,project:()=>project,
+    cursor:()=>cursor,audition:preview=>start(false,false,preview)});
   function compile(text){
     const t=parse(text,context().policy.correction),{song}=project;
     if(t.events.length>1000000)throw Error('Session supports one million events per take.');
@@ -41,7 +44,11 @@ function panel({parse,store,stop,context,approve}){
   }
   function controls(){
     const waiting=busy||!!pass,locked=waiting||dirty||approved,empty=!list.value;
+    arranger?.lock(locked);
     for(const id of ['Takes','Load','Remove'])$(id).disabled=locked||empty;
+    const pinned=!!list.selectedOptions[0]?.dataset.pinned;
+    $('Remove').disabled||=pinned;
+    $('Remove').title=pinned?'Protected by a saved comp':'Remove the selected take';
     for(const id of ['Import','Restore','Ask','Resume','Undo','Save'])$(id).disabled=locked;
     $('Undo').disabled||=!undo;
     $('Restore').disabled||=!original;
@@ -109,13 +116,27 @@ function panel({parse,store,stop,context,approve}){
   async function refresh(p,id){
     const rows=await store.list(p.key);
     if(project!==p)return;
+    arranger?.library(rows);
     list.replaceChildren(...rows.map((row,i)=>{
       const time=new Date(row.created).toLocaleTimeString();
-      return new Option((row.complete?'Take '+(rows.length-i):'Interrupted')+' · '+row.count+' moves · '+time,row.id);
+      const label=row.complete?(row.comp?'Comp ':'Take ')+(rows.length-i):'Interrupted';
+      const item=new Option(label+' · '+row.count+' moves · '+time,row.id);
+      if(row.pinned)item.dataset.pinned='yes';
+      return item;
     }));
     if(!rows.length)list.add(new Option('No saved takes',''));
     if(id&&rows.some(row=>row.id===id))list.value=id;
     return rows.length;
+  }
+  list.onchange=controls;
+  async function saveMaster(p,master,recipe){
+    const log=await journal(store,p.key,master,null,checkpoint(p));
+    await log.seal(master.frames,recipe);
+    if(project!==p)return;
+    await refresh(p,log.id);
+    if(project!==p)return;
+    undo=take;origin=log.id;original=master;
+    show(master,'Saved comp · audition before approval');
   }
   async function task(fn){
     if(!project||busy||pass)return;
@@ -129,12 +150,12 @@ function panel({parse,store,stop,context,approve}){
       if(project===p)$('Durable').textContent=error?'Write failed · '+error.message:count+' saved';
     };
   }
-  async function start(record,punch=false){
+  async function start(record,punch=false,preview=null){
     if(!project||pass||busy||dirty)return;
     stop();
-    const p=project,from=record&&!punch?0:cursor;
+    const p=project,from=preview?.from??(record&&!punch?0:cursor);
     const candidate=record?{...take,base:{...take.base},events:take.events.filter(e=>e.frame<from)}:take;
-    const run=pass={record,from,unlock:isolate(),project:p};
+    const run=pass={record,from,preview,previous:cursor,unlock:isolate(),project:p};
     busy=true;controls();status('Opening audio…');
     try{
       await p.audio.ready();
@@ -149,15 +170,17 @@ function panel({parse,store,stop,context,approve}){
         desk.bind(take,p.sections,context().policy.correction);
         run.timer=setInterval(()=>run.log.flush(),250);
       }
-      const read=sessionReader({take,sections:p.sections});
+      const playing=preview?.take??take;
+      if(preview)desk.bind(playing,p.sections,context().policy.correction);
+      const read=sessionReader({take:playing,sections:p.sections});
       busy=false;controls();
       let last=-Infinity;
-      p.audio.play(take,p.sections,from,frame=>{
+      p.audio.play(playing,p.sections,from,frame=>{
         if(frame-last<take.rate/30)return;
         last=frame;cursor=frame;
         desk.position(frame);desk.knobs(read(frame).direct,!record);
-      },error=>finish(error));
-      status(record?'Recording · full track':'Playing · full track');
+      },error=>finish(error),preview?.to);
+      status(preview?preview.label:record?'Recording · full track':'Playing · full track');
     }catch(e){if(pass===run)finish(e.message)}
   }
   async function finish(interruption){
@@ -168,6 +191,11 @@ function panel({parse,store,stop,context,approve}){
     const end=p.audio.frame();
     p.audio.stop();run.unlock();
     busy=false;
+    if(run.preview){
+      desk.bind(take,p.sections,context().policy.correction);
+      seek(run.previous);
+      status(interruption||'Preview ended · editor unchanged');return;
+    }
     if(end===null){controls();status(interruption||'Stopped');return}
     if(!run.record){
       if(!interruption&&end-run.from>=Math.min(.35*take.rate,take.frames))heard=true;
@@ -200,6 +228,7 @@ function panel({parse,store,stop,context,approve}){
     origin=row.id;undo=null;
     $('Durable').textContent=row.count+' saved';
     show(original,row.complete?'Loaded original':'Recovered · punch in to continue in a new take',row.complete?0:row.recordedFrames);
+    if(row.recipe)await arranger?.restore(p,row.recipe);
   });
   $('Remove').onclick=()=>task(async p=>{
     const id=list.value;
@@ -262,7 +291,7 @@ function panel({parse,store,stop,context,approve}){
     finish('Interrupted · reload the saved prefix');
     project?.audio.close();project=null;busy=false;revoke();
     take=original=undo=origin=null;code.value='';list.replaceChildren();ideas.replaceChildren();
-    desk.clear();$('Panel').hidden=true;$('Durable').textContent='';
+    arranger?.clear();desk.clear();$('Panel').hidden=true;$('Durable').textContent='';
   }
   return {clear,stop:()=>finish('Interrupted · reload the saved prefix'),
     time:()=>pass?pass.project.audio.frame()/pass.project.song.rate:null,

@@ -28,7 +28,7 @@ export function transport(song){
   function frame(){
     return active?Math.min(song.frames,Math.max(active.from,Math.round(ctx.currentTime*song.rate)-active.start)):null;
   }
-  function play(take,sections,from,tick,end){
+  function play(take,sections,from,tick,end,to=song.frames){
     // Materialize a seek on the main thread. Long prefixes never need
     // to be walked by the worklet inside its first 128-frame quantum.
     let cursor=0;
@@ -43,13 +43,13 @@ export function transport(song){
     source.connect(node).connect(trim).connect(ctx.destination);
     const rate=song.rate,first=Math.ceil((ctx.currentTime+.055)*rate),start=first-from;
     const p=active={node,source,trim,from,start};
-    const a=first/rate,b=(start+song.frames)/rate,ramp=Math.min(.006,(b-a)/2);
+    const a=first/rate,b=(start+to)/rate,ramp=Math.min(.006,(b-a)/2);
     trim.gain.setValueAtTime(0,a).linearRampToValueAtTime(.35,a+ramp)
       .setValueAtTime(.35,b-ramp).linearRampToValueAtTime(0,b);
     node.port.postMessage({start});
     node.onprocessorerror=()=>{if(active===p)end('Live monitor interrupted')};
     source.onended=()=>{if(active===p)end()};
-    source.start(a,from/rate);
+    source.start(a,from/rate,(to-from)/rate);
     function draw(){
       if(active!==p)return;
       tick(frame());

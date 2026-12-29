@@ -108,3 +108,36 @@ test('Archive rejects invalid paths, foreign writes, audio payloads and malforme
     await assert.rejects(store.append(id,0,bad));
   assert.deepEqual((await store.load(id)).events,[]);
 });
+test('A saved Comp freezes its recipe, pins source takes and survives reopening',async t=>{
+  const {store,restart}=fixture(t);
+  const [a,b,master,foreign]=await Promise.all([pair,pair,pair,other].map(key=>store.begin(key,header)));
+  await store.append(a,0,[gain(20,1)]);
+  await store.append(b,0,[gain(42,2)]);
+  await store.finish(a,header.frames);await store.finish(b,header.frames);
+  await store.finish(foreign,header.frames);
+  const before=await Promise.all([store.load(a),store.load(b)]);
+  const recipe={version:1,sources:[a,b],hold:false,segments:[
+    {start:0,end:200000,source:a,fade:0},{start:200000,end:header.frames,source:b,fade:31}
+  ]};
+  const commit=plan=>store.finish(master,header.frames,plan);
+  for(const plan of [
+    {...recipe,sources:[a,foreign]}, {...recipe,sources:[a,b,master]},
+    {...recipe,sources:[a,a]}, {...recipe,segments:[]},
+    {...recipe,segments:[recipe.segments[0],{...recipe.segments[1],start:199999}]},
+    {...recipe,segments:[recipe.segments[0],{...recipe.segments[1],source:a}]},
+    {...recipe,segments:[recipe.segments[0],{...recipe.segments[1],fade:999}]}
+  ])await assert.rejects(commit(plan));
+  assert.equal((await store.load(master)).complete,false);
+  assert.ok((await store.list(pair)).every(row=>!row.pinned));
+  await commit(recipe);
+  restart();
+  await commit(recipe);
+  await assert.rejects(commit({...recipe,hold:true}),/sealed/);
+  assert.deepEqual((await store.load(master)).recipe,recipe);
+  assert.ok((await store.list(pair)).filter(row=>row.id!==master).every(row=>row.pinned));
+  for(const id of [a,b])await assert.rejects(store.remove(id),/saved comp/);
+  assert.deepEqual(await Promise.all([store.load(a),store.load(b)]),before);
+  await store.remove(master);
+  assert.ok((await store.list(pair)).every(row=>!row.pinned));
+  assert.deepEqual(await Promise.all([store.load(a),store.load(b)]),before);
+});

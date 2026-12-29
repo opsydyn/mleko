@@ -14,6 +14,8 @@
     "synapse": "node synapse/bridge.mjs",
     "synapse:relay:test": "node --test --test-isolation=none tests/relay.test.mjs && python3 -B tests/relay.py",
     "synapse:relay": "node synapse/relay/server.mjs",
+    "synapse:comp": "node synapse/comp/server.mjs",
+    "synapse:comp:test": "node --test --test-isolation=none tests/synapse-comp*.test.mjs && python3 -B tests/synapse-comp.py",
     "synapse:session": "node synapse/session/server.mjs",
     "synapse:session:test": "node --test --test-isolation=none tests/synapse-session*.test.mjs && python3 -B tests/synapse-session.py",
     "synapse:touch": "node synapse/touch/server.mjs",
