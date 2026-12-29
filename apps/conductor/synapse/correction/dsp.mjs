@@ -39,13 +39,10 @@ export async function processCue(buffer,p,cancelled=()=>false,offset=0){
   const {sampleRate:rate,length:n}=buffer;
   const curves=p.precision?reader(p.precision,rate,offset):null;
   const wet=p.automation?envelope(p.automation,rate,offset):null;
-  const eq=p.precision?.clips.some(c=>c.direct?.gain||c.direct?.hz)?automatedBell(rate):null;
-  const l=eq?.left??bell(rate,p.hz,p.gain),r=eq?.right??bell(rate,p.hz,p.gain);
+  const process=stereoProcessor(rate,p);
   const L=buffer.getChannelData(0),R=buffer.getChannelData(1);
   const a=weighting(rate),b=weighting(rate);
-  const attack=Math.exp(-1/(.01*rate)),release=Math.exp(-1/(.12*rate));
-  const threshold=10**(p.threshold/20),slope=1/p.ratio-1;
-  let gain=1,peak=0,energy=0,deadline=performance.now()+12;
+  let peak=0,energy=0,deadline=performance.now()+12;
   for(let i=0;i<n;i++){
     if((i&8191)===0){
       if(performance.now()>deadline){
@@ -55,25 +52,12 @@ export async function processCue(buffer,p,cancelled=()=>false,offset=0){
       if(cancelled())return null;
     }
     const weights=curves?.(i);
-    const d=weights?.direct;
-    eq?.set(d?.hz??p.hz,d?.gain??p.gain);
-    let x=l(L[i]),y=r(R[i]);
-    if(weights){
-      x=L[i]+weights[0]*(x-L[i]);y=R[i]+weights[0]*(y-R[i]);
-    }
-    const amp=Math.max(Math.abs(x),Math.abs(y));
-    const th=d?.threshold===undefined?threshold:10**(d.threshold/20);
-    const target=amp>th?(amp/th)**(d?.ratio?1/d.ratio-1:slope):1;
-    gain=target+(gain-target)*(target<gain?attack:release);
-    const width=weights?100+((d?.spread??p.width)-100)*weights[2]:p.width;
-    const reduction=weights?1+(gain-1)*weights[1]:gain;
+    const [outL,outR]=process(L[i],R[i],weights);
     if(weights&&!weights[0]&&!weights[1]&&!weights[2]){
       peak=Math.max(peak,Math.abs(L[i]),Math.abs(R[i]));
       energy+=a(L[i])+b(R[i]);continue;
     }
-    const mid=(x+y)*.5,side=(x-y)*width/200;
     const amount=wet?wet(i):1;
-    const outL=(mid+side)*reduction,outR=(mid-side)*reduction;
     L[i]=amount===1?outL:L[i]+amount*(outL-L[i]);
     R[i]=amount===1?outR:R[i]+amount*(outR-R[i]);
     peak=Math.max(peak,Math.abs(L[i]),Math.abs(R[i]));
@@ -81,4 +65,30 @@ export async function processCue(buffer,p,cancelled=()=>false,offset=0){
   }
   if(!Number.isFinite(energy))throw Error('Invalid processed signal');
   return {peak,level:Math.max(-120,10*Math.log10(energy/n)-.691)};
+}
+
+export function stereoProcessor(rate,p,live=false){
+  const eq=live||p.precision?.clips.some(c=>c.direct?.gain||c.direct?.hz)?automatedBell(rate):null;
+  const l=eq?.left??bell(rate,p.hz,p.gain),r=eq?.right??bell(rate,p.hz,p.gain);
+  const attack=Math.exp(-1/(.01*rate)),release=Math.exp(-1/(.12*rate));
+  const threshold=10**(p.threshold/20),slope=1/p.ratio-1;
+  let gain=1;
+  const out=[0,0];
+  return (L,R,weights)=>{
+    const d=weights?.direct;
+    eq?.set(d?.hz??p.hz,d?.gain??p.gain);
+    let x=l(L),y=r(R);
+    if(weights){
+      x=L+weights[0]*(x-L);y=R+weights[0]*(y-R);
+    }
+    const amp=Math.max(Math.abs(x),Math.abs(y));
+    const th=d?.threshold===undefined?threshold:10**(d.threshold/20);
+    const target=amp>th?(amp/th)**(d?.ratio?1/d.ratio-1:slope):1;
+    gain=target+(gain-target)*(target<gain?attack:release);
+    const width=weights?100+((d?.spread??p.width)-100)*weights[2]:p.width;
+    const reduction=weights?1+(gain-1)*weights[1]:gain;
+    const mid=(x+y)*.5,side=(x-y)*width/200;
+    const outL=(mid+side)*reduction,outR=(mid-side)*reduction;
+    out[0]=outL;out[1]=outR;return out;
+  };
 }

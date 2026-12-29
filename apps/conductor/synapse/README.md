@@ -137,3 +137,5 @@ The scheduler runs on the browser thread in cooperative batches, so background t
 [Synapse Precision](precision/README.md) adds independently editable EQ, dynamics and width curves for each matched mix phrase.
 
 [Synapse Studio](studio/README.md) combines the agent network, linked waveforms, spectral comparison and Effect Knobs with phrase parameter automation.
+
+[Synapse Touch](touch/README.md) adds live phrase recording, raw event replay and reversible local agent edits.

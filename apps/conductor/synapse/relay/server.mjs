@@ -22,9 +22,13 @@ export function consoleServer(relay,port,name,close){
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('Referrer-Policy','no-referrer');
     res.setHeader('Cross-Origin-Resource-Policy','same-origin');
-    res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+    res.setHeader('Content-Security-Policy',"default-src 'none'; script-src "+(name==='Touch'?"'self' ":"")+"'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
     if(req.headers.host!==origin.slice(7)||req.headers.origin&&req.headers.origin!==origin||
       req.headers['sec-fetch-site']==='cross-site')return send(403);
+    if(name==='Touch'&&req.method==='GET'&&req.url==='/touch-worklet.js'){
+      res.writeHead(200,{'Content-Type':'text/javascript'});
+      res.end(readFileSync(new URL('../../dist/touch-worklet.js',import.meta.url)));return;
+    }
     if(req.method==='GET'&&req.url==='/'){
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(html);return;
     }

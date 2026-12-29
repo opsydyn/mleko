@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id);
 const button=(text,action)=>{
   const b=document.createElement('button');b.textContent=text;b.onclick=action;return b;
 };
-export function precisionEditor({studio,curve,pair,policy,edit,seek,review}){
+export function precisionEditor({studio,curve,pair,policy,edit,seek,review,stop}){
   let patch,layout,active,origin,locked,dirty;
   const code=$('sectionCode'),strip=$('sectionLane'),advisor=$('phraseAdvisor');
   const clips=()=>patch.precision.clips;
@@ -32,7 +32,7 @@ export function precisionEditor({studio,curve,pair,policy,edit,seek,review}){
     $('sectionHint').textContent='P'+active.phrase+' · '+active.role+' · '+active.at.toFixed(2)+' s · '+clips().length+' included · '+patch.precision.fade+' ms fade';
     paintGraph(c,limit(active),points(),locked||dirty);
     for(const input of $('targetInputs').querySelectorAll('input'))input.disabled=locked||dirty;
-    studio?.dials({patch,clip:c,policy:policy(),disabled:locked||dirty,apply});
+    studio?.dials({patch,clip:c,window:active,pair:pair(),stop,curve,policy:policy(),disabled:locked||dirty,apply});
     if(!timeline)return;
     const length=pair().lengths[0],scroll=$('sectionScroll');
     strip.style.minWidth=Math.min(160000,Math.ceil(90*length/Math.min(...layout.map(w=>w.duration))))+'px';

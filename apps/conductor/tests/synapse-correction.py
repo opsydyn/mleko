@@ -6,7 +6,8 @@ from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1]
 offline=os.environ.get('CORRECTION_RULES')=='1'
-studio=os.environ.get('SYNAPSE_STUDIO_TEST')=='1'
+touch=os.environ.get('SYNAPSE_TOUCH_TEST')=='1'
+studio=touch or os.environ.get('SYNAPSE_STUDIO_TEST')=='1'
 mastering=studio or os.environ.get('SYNAPSE_MASTER_TEST')=='1'
 adaptive=studio or os.environ.get('SYNAPSE_ADAPTIVE_TEST')=='1'
 precision=studio or os.environ.get('SYNAPSE_PRECISION_TEST')=='1'
@@ -45,8 +46,8 @@ with tempfile.TemporaryDirectory() as tmp:
     config=Path(tmp)/'agents.json'
     config.write_text(json.dumps([dict(name=name,kind='agent',model=name,url=f'http://127.0.0.1:{mock.server_port}/step')
         for name in ['Director','Scout','Designer','Critic','Editor']]))
-    proc=subprocess.Popen(['node','synapse/studio/server.mjs' if studio else 'synapse/precision/server.mjs' if precision else 'synapse/adaptive/server.mjs' if adaptive else 'synapse/mastering/server.mjs' if mastering else 'synapse/correction/server.mjs','synapse/correction/rules.mjs' if offline else str(config)],cwd=root,
-        env=dict(os.environ,PORT=str(port),SYNAPSE_CORRECTION_DIR=tmp,SYNAPSE_MASTERING_DIR=tmp,SYNAPSE_ADAPTIVE_DIR=tmp,SYNAPSE_PRECISION_DIR=tmp,SYNAPSE_STUDIO_DIR=tmp),stderr=subprocess.PIPE,text=True)
+    proc=subprocess.Popen(['node','synapse/touch/server.mjs' if touch else 'synapse/studio/server.mjs' if studio else 'synapse/precision/server.mjs' if precision else 'synapse/adaptive/server.mjs' if adaptive else 'synapse/mastering/server.mjs' if mastering else 'synapse/correction/server.mjs','synapse/correction/rules.mjs' if offline else str(config)],cwd=root,
+        env=dict(os.environ,PORT=str(port),SYNAPSE_CORRECTION_DIR=tmp,SYNAPSE_MASTERING_DIR=tmp,SYNAPSE_ADAPTIVE_DIR=tmp,SYNAPSE_PRECISION_DIR=tmp,SYNAPSE_TOUCH_DIR=tmp,SYNAPSE_STUDIO_DIR=tmp),stderr=subprocess.PIPE,text=True)
     try:
         private=proc.stderr.readline().strip().split()[-1]
         with sync_playwright() as pw:
@@ -160,6 +161,39 @@ with tempfile.TemporaryDirectory() as tmp:
                     page.fill('#paramNumber','1.5');page.press('#paramNumber','Tab')
                     assert 'at 72 value 1.5' in page.input_value('#sectionCode')
                     click('#armParam')
+                if touch:
+                    click('#recordTake')
+                    status('takeStatus','REC ·')
+                    face.scroll_into_view_if_needed()
+                    b=face.bounding_box()
+                    page.mouse.move(b['x']+30,b['y']+30)
+                    page.mouse.down()
+                    for dy in [8,45,15]:
+                        page.mouse.move(b['x']+30,b['y']+dy,steps=4)
+                    page.mouse.up()
+                    if page.get_attribute('#recordTake','aria-pressed')=='true':
+                        click('#recordTake')
+                    status('takeStatus','Original saved')
+                    original=page.input_value('#sectionCode')
+                    with page.expect_download() as raw: click('#saveTake')
+                    take=json.loads(raw.value.path().read_text())
+                    assert take['original']==original and len(take['events'])>1
+                    assert 0<=take['events'][0]['frame']<take['events'][-1]['frame']<take['frames']
+                    click('#playTake');status('takeStatus','RAW ·')
+                    page.wait_for_timeout(300)
+                    click('#recordTake')
+                    assert page.locator('#takes option').count()==1
+                    click('#askTake')
+                    assert page.input_value('#sectionCode')==original
+                    page.locator('#takeIdeas button').first.click()
+                    assert page.input_value('#sectionCode')!=original and page.is_disabled('#keepPatch')
+                    click('#undoIdea')
+                    assert page.input_value('#sectionCode')==original
+                    click('#askTake');page.locator('#takeIdeas button').last.click()
+                    click('#restoreTake')
+                    assert page.input_value('#sectionCode')==original
+                    click('#askTake')
+                    print('Live capture, raw archive, local proposals, undo and restore passed')
                 first=page.input_value('#sectionCode')
                 click('#dry');status('cueStatus','Looping A');page.wait_for_timeout(450)
                 click('#compareB');page.wait_for_timeout(450)
@@ -167,9 +201,9 @@ with tempfile.TemporaryDirectory() as tmp:
                 if not offline:
                     page.mouse.move(0,0)
                     page.eval_on_selector('#reference','el=>el.scrollTop=0')
-                    page.set_viewport_size(dict(width=1600 if studio else 1440,height=1160 if studio else 1060))
+                    page.set_viewport_size(dict(width=1600 if studio else 1440,height=1320 if touch else 1160 if studio else 1060))
                     page.wait_for_timeout(200)
-                    page.screenshot(path=root/('dist/Synapse-Studio.png' if studio else 'dist/Synapse-Precision.png'))
+                    page.screenshot(path=root/('dist/Synapse-Touch.png' if touch else 'dist/Synapse-Studio.png' if studio else 'dist/Synapse-Precision.png'))
                 if studio:
                     assert page.locator('#agentLinks button').count()>=1
                     for name in ['studioWave','studioSpectrum','agentGraph']:
@@ -216,7 +250,9 @@ with tempfile.TemporaryDirectory() as tmp:
             assert 'private-mix' not in str(recipe)
             if precision:
                 assert len(recipe['precision']['clips'])==2
-                if studio:
+                if touch:
+                    assert recipe['precision']['clips'][0]['direct']['gain']
+                elif studio:
                     assert [72,1.5] in recipe['precision']['clips'][0]['direct']['gain']
                     assert 'direct' not in recipe['precision']['clips'][1]
                 if not offline: assert recipe['suggested']['phrase']==2
@@ -233,7 +269,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 assert block.value.path().read_text().strip()==page.input_value('#sectionCode')
                 click('#envelopeEditor summary')
             click('#dry')
-            assert page.evaluate('starts.length')==(9 if precision else 6 if adaptive else 3)
+            assert page.evaluate('starts.length')==(11 if touch else 9 if precision else 6 if adaptive else 3)
             if mastering:
                 assert page.is_visible('#bounce') and not page.is_visible('#exportMaster')
                 if not offline:

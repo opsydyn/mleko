@@ -1,3 +1,4 @@
+import {recorder} from "../touch/record.mjs";
 import {studioDials} from '../../hardware/synapse.ts';
 import {parameters,ranges,score,valueAt} from '../precision/curves.mjs';
 const $=id=>document.getElementById(id);
@@ -9,13 +10,15 @@ export function dials(){
   let state,selected='gain',write=false;
   const time=() => +$('paramTime').value;
   const line=k=>state.clip.direct?.[k];
-  const read=k=>line(k)?valueAt(line(k),time()):state.patch[base(k)];
+  const touch=TOUCH?recorder(paint):null;
+  const read=k=>touch?.value(k)??(line(k)?valueAt(line(k),time()):state.patch[base(k)]);
   function change(k,v){
     if(!state||state.disabled||!Number.isFinite(v))return;
     selected=k;
     const {clip,patch,policy,apply}=state;
     const [lo,hi]=ranges(policy.correction)[k];
     v=Math.min(hi,Math.max(lo,Math.round(v*100)/100));
+    if(touch?.move(k,v)){paint();return}
     if(!write&&!line(k)){
       const input=document.querySelector('[data-target="'+base(k)+'"]');
       input.value=(Math.round(v/Number(input.step))*Number(input.step)).toFixed(2);
@@ -73,8 +76,9 @@ export function dials(){
     $('writeStatus').textContent=labels[parameters.indexOf(selected)]+' · '+(points?points.length+' points':'Stage target')+
       (disabled?' · locked':write?' · turn a knob to write at '+time()+'%':' · Write point is off');
   }
-  return next=>{
+  const sync=next=>{
     if(state?.patch!==next?.patch){write=false;selected='gain';$('paramTime').value=50}
-    state=next;paint();
+    touch?.update(next);state=next;paint();
   };
+  sync.cancel=touch?.cancel;return sync;
 }

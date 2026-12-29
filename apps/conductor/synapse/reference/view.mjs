@@ -21,7 +21,7 @@ export function reference({studio,binary,envelope,curve,engine,palette,context,r
     }
   }):null;
   const review=$('correctionRack')?rack({open,listen,stop,changed:master?.update,
-    adaptive:envelope&&{studio,curve,policy:()=>context().policy,compile:envelope,pair:()=>pair,limits:()=>context().policy.automation,seek:row=>select(row,true,true)}
+    adaptive:envelope&&{studio,stop,curve,policy:()=>context().policy,compile:envelope,pair:()=>pair,limits:()=>context().policy.automation,seek:row=>select(row,true,true)}
   }):null;
   function monitor(){
     if(!settings||!focus)return;
@@ -83,6 +83,7 @@ export function reference({studio,binary,envelope,curve,engine,palette,context,r
       (mapping??((p.reference.relative?'Relative position':'Elapsed time')+' · ~'+p.reference.window+' s windows'))+' · '+p.instruments.megabytes+' MB / '+p.instruments.seconds+' s per file · '+lab.used+' of '+p.laboratory.runs+' runs used. One approval uses one run.');
   }
   function stop(){
+    studio?.dials.cancel?.();
     playTicket++;audio.stop();side=-1;prepared=false;review?.playing(-1,false);master?.playing(-1);
     for(const id of ['listenA','listenB'])$(id).setAttribute('aria-pressed','false');
     text('cueStatus','Select a finding to loop it. Switch A/B at the same playback position.');

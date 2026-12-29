@@ -13,12 +13,12 @@ class Correction extends Reference {
     return this.comparison&&task.role!=='Plan'?prompt+instructions(this.policy.memory.correction,this.policy.memory.automation,this.policy.memory.precision):prompt;
   }
 }
-export async function serve(mastering,adaptive=false,precision=false,studio=false){
+export async function serve(mastering,adaptive=false,precision=false,studio=false,touch=false){
   const config=process.argv[2]??new URL('../autonomy/local.json',import.meta.url);
   const agents=String(config).endsWith('.mjs')?(await import(pathToFileURL(config))).default:
     JSON.parse(readFileSync(config,'utf8')).map(provider);
   const compile=await compiler(readFileSync(new URL('../synapse.wasm',import.meta.url)),true,true,true,true,true,true,true,true,true,true,mastering,adaptive,precision,studio);
-  const [product,port]=studio?['Studio',8782]:precision?['Precision',8781]:adaptive?['Adaptive',8780]:mastering?['Mastering',8779]:['Correction',8778];
+  const [product,port]=touch?['Touch',8783]:studio?['Studio',8782]:precision?['Precision',8781]:adaptive?['Adaptive',8780]:mastering?['Mastering',8779]:['Correction',8778];
   const directory=process.env['SYNAPSE_'+product.toUpperCase()+'_DIR'];
   const library=new Knowledge(directory||join(homedir(),'.mleko','synapse-'+product.toLowerCase()));
   const session=new Correction(agents,compile,library);
