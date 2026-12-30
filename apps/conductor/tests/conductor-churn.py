@@ -143,8 +143,18 @@ with sync_playwright() as pw, pw.chromium.launch(
             expected=2*seconds*48000*2*4
             if not baseline:
                 assert row['sourceBytes']==expected, row
-                assert row['memory']['stemBytes']==3*expected, row
-                assert row['observedStemBytes']==3*expected, row
+                if seconds==60:
+                    # Long tracks keep 28 tiles of three stereo planes and one
+                    # float64 restart index entry for every 11 hops per deck.
+                    tile=11*1024
+                    index=((seconds*48000+tile-1)//tile)*8
+                    per_deck=28*tile*3*2*4+index
+                    assert all(d['stemBytes']==per_deck for d in row['memory']['decks']), row
+                    assert row['memory']['stemBytes']==2*per_deck<3*expected, row
+                    assert row['observedStemBytes']==row['liveStemArrays']==0, row
+                else:
+                    assert row['memory']['stemBytes']==3*expected, row
+                    assert row['observedStemBytes']==3*expected, row
         return row
 
     def replace(seconds,tag):

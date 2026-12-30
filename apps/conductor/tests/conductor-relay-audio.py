@@ -19,7 +19,7 @@ player = (root / "dist/Carbon-Relay.html").read_bytes()
 # Run the shipped module, stopping immediately after engine creation.
 # Expose its graph constructors without starting the live app or demos.
 module = player.decode().split('<script type="module">', 1)[1]
-end = module.index('\n', module.index('const engine=await makeEngine(bytes('))
+end = module.index('\n', module.index('const engine=await makeEngine(binary,'))
 module = module[:end] + '\nwindow.fixture={engine,createLockedTransport,createCarbonOutput};'
 score = (root / "StemRelay.mleko").read_text()
 lanes = '\n'.join(re.findall(r'^ *stem\(.*\)$', score, re.MULTILINE))

@@ -152,7 +152,7 @@ with sync_playwright() as pw,pw.chromium.launch(executable_path=shutil.which('ch
         with page.expect_download() as job:
             assert js('mleko.take.act("export")')
         session=job.value.path().read_bytes()
-        assert session[:8]==b'MLEKOSES' and int.from_bytes(session[8:12],'little')==4
+        assert session[:8]==b'MLEKOSES' and int.from_bytes(session[8:12],'little')==5
         (evidence/'ConductorCinemaRecorded.mleko-session').write_bytes(session)
         report['sessionSHA256']=digest(session)
     # Live score edits must not change the take's frozen plan.
@@ -167,7 +167,7 @@ with sync_playwright() as pw,pw.chromium.launch(executable_path=shutil.which('ch
     assert js('mleko.engine.carbon.gestureFrame(mleko.plan,0)["silk.width"]')==.25
     key('session')
     saved=download('export')
-    assert saved[:8]==b'MLEKOSES' and int.from_bytes(saved[8:12],'little')==(4 if cinema else 3)
+    assert saved[:8]==b'MLEKOSES' and int.from_bytes(saved[8:12],'little')==(5 if cinema else 3)
     report['sessionBytes']=len(saved)
     key('save')
     wait('mleko.take.read().slot && !mleko.take.read().busy')

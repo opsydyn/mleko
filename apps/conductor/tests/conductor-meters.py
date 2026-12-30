@@ -13,7 +13,7 @@ html = player.decode()
 # Use the actual functions and WASM from the delivered file, without starting
 # its live audio context or UI. A test of a stale pre-tuning player must fail.
 library = html[html.index('function createCarbonHandoff('):html.index('\nconst example=')]
-binary = re.search(r'const engine=await makeEngine\(bytes\("([A-Za-z0-9+/=]+)"\)', html)[1]
+binary = re.search(r'const binary=bytes\("([A-Za-z0-9+/=]+)"\)', html)[1]
 rules = '\n'.join(re.findall(r'^ *stem\(.*\)$', (root/'Conductor.mleko').read_text(), re.MULTILINE))
 score = '''score "DeckMeters" {
   source dawn : Deck = local(ink: ice, trim: 1, tempo: 120bpm, origin: 0ms)

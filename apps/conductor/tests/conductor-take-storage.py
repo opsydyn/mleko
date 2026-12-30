@@ -13,7 +13,7 @@ args=parser.parse_args()
 name='Cue' if args.source else 'Take'
 raw=(root/f'dist/Carbon-{name}.html').read_bytes()
 module=raw.decode().split('<script type="module">',1)[1]
-module=module[:module.index('\n',module.index('const engine=await makeEngine(bytes('))]
+module=module[:module.index('\n',module.index('const engine=await makeEngine(binary,'))]
 declaration=(root/'src/carbon-session.mjs').read_text().split('export function ',1)[1].strip()
 if args.source:
     module+='\nfunction '+declaration

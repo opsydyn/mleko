@@ -20,7 +20,7 @@ with sync_playwright() as w,w.chromium.launch(executable_path=shutil.which("chro
     js("""()=>{
       const old=AudioNode.prototype.connect;
       AudioNode.prototype.connect=function(dest,...args){
-        if(dest===this.context.destination&&this instanceof WaveShaperNode){
+        if(dest===this.context.destination&&this instanceof GainNode){
           window.meter=this.context.createAnalyser();
           old.call(this,meter);
         }

@@ -15,7 +15,7 @@ from playwright.sync_api import sync_playwright
 root = Path(__file__).resolve().parents[1]
 player = (root / 'dist/Carbon-Cue.html').read_bytes()
 module = player.decode().split('<script type="module">', 1)[1]
-end = module.index('\n', module.index('const engine=await makeEngine(bytes('))
+end = module.index('\n', module.index('const engine=await makeEngine(binary,'))
 module = module[:end] + '\nwindow.fixture={engine,createLockedTransport};'
 score = '''score "Loop probe" {
   source dawn : Deck = local(ink: ice, trim: 0.85, tempo: 120bpm, origin: 0ms)
