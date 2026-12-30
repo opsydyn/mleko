@@ -1249,3 +1249,38 @@ main {
 @media (max-width: 540px) {
   .chainStudio :is(.personalityRow, .evolutionRow) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Keep one set of controls and the same keyboard order at every size. */
+.chainStudio :is(.transportBank, .performanceBank, .arrangementBank, .editorBank) {
+  display: contents;
+}
+
+@media (min-width: 1680px) {
+  body { padding: 10px; }
+  main { width: min(100%, 1980px); margin-block: clamp(0px, 5vh - 36px, 32px); align-self: start; }
+  .chainStudio #plate {
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    grid-template-areas:
+      "transport arrangement"
+      "performance moments"
+      "performance editor";
+    grid-template-rows: auto auto 1fr;
+    align-items: start;
+    column-gap: 28px;
+    padding: 20px 38px;
+  }
+  .chainStudio :is(.transportBank, .performanceBank, .arrangementBank, .editorBank) {
+    display: block;
+    min-width: 0;
+  }
+  .transportBank { grid-area: transport; }
+  .performanceBank { grid-area: performance; }
+  .arrangementBank { grid-area: arrangement; }
+  .editorBank { grid-area: editor; }
+  .momentDeck { grid-area: moments; }
+  .chainStudio .railTitle { gap: 6px; }
+  .chainStudio .railTitle.second { grid-template-columns: auto 1fr 11% 53%; }
+  .chainStudio .head { margin-bottom: 6px; }
+  .chainStudio .deckRow { margin-block: 6px; }
+}

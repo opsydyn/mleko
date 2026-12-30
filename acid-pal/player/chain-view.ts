@@ -992,220 +992,222 @@ export const Studio = Html.component({
               .key('s' + i)
               .children(Screw(h, { kind: 'Hex', turn })),
           ),
-          div('head').children(
-            Brand(h, 'CHAIN', 'STUDIO'),
-            Clock(h, {
-              key: 'clock',
-              props: { time: Math.floor(m.time), bar: m.bar, bpm: m.bpm, swing: m.swing },
-              onEmit: forward,
-            }),
-            div('output').children(
-              div('row').children(
-                span('state ' + m.mode, state),
-                span('db', (m.peak > 0.0001 ? (20 * Math.log10(m.peak)).toFixed(1) : '−∞') + ' dBFS'),
-              ),
-              div('meter').children(
-                Meter(h, { label: 'Output peak', orientation: 'Horizontal', level: m.peak, segments: 26 }),
-              ),
-              div('row small').children(
-                h.span.children(m.nativeAudio && m.mode !== 'loop' && m.mode !== 'buffer'
-                  ? 'CORE AUDIO' + (m.rate ? ' / ' + m.rate / 1000 + ' kHz' : '') : '48 kHz  /  MONO'),
-                span(
-                  m.misses ? 'warning' : '',
-                  m.mode === 'loop' || m.mode === 'buffer'
-                    ? 'PCM  /  XR ' + (m.misses ?? 'N/A')
-                    : m.size
-                      ? m.size + ' FR  /  XR ' + (m.misses ?? 'N/A')
-                      : 'EVOLUTION',
-                ),
-              ),
-            ),
-          ),
-          div('topline').children(
-            div('track').children(
-              h.strong.attr('title', m.name).children(m.name),
-              span(
-                'meta',
-                m.order.length + ' BARS' + (m.dirty ? '   • EDITED' : '') + (m.locked ? '   • LOCKED' : ''),
-              ),
-            ),
-            key('demo', m.confirm === 'demo' ? 'SURE?' : 'DEMO', keys.demo, 'Load Pressure Evolution'),
-            key(
-              'example',
-              m.confirm === 'example' ? 'SURE?' : 'TAKE 01',
-              keys.example,
-              'Load Pressure Chain demonstration',
-            ),
-            key('open', m.confirm === 'open' ? 'SURE?' : 'OPEN', keys.open, 'Open score or take'),
-            key('score', 'SAVE SCORE', keys.score, 'Download score JSON', amber),
-            key('pack', m.exporting ? 'CANCEL' : 'DAW ZIP', keys.pack, 'WAV, MIDI, bars and JSON'),
-          ),
-          div('structure projectRow').children(
-            key(
-              'harmonica',
-              m.confirm === 'harmonica' ? 'SURE?' : 'AP-001',
-              keys.harmonica,
-              'Load The Harmonica · 192 bars at 142 BPM',
-              amber,
-            ),
-            key(
-              'jam',
-              m.confirm === 'jam' ? 'SURE?' : 'JAM 01',
-              keys.jam,
-              'Load three local phrase and dial proposals for The Harmonica',
-              green,
-            ),
-            span('stripTitle', m.auto),
-            key(
-              'history',
-              m.journal?.pending ? 'HISTORY · ' + m.journal.pending : 'HISTORY',
-              keys.history,
-              'Versions, checkpoints and agent plans',
-              m.journal?.pending ? amber : green,
-            ),
-            key('project', 'SAVE PROJECT', keys.project, 'Download the complete project'),
-            key(
-              'recover',
-              m.confirm === 'recover' ? 'SURE?' : 'RECOVER',
-              keys.recover,
-              'Reopen latest valid local autosave',
-            ),
-          ),
-          div('structure personalityRow')
-            .attr('role', 'group')
-            .attr('aria-label', 'Astra 6.3 musical personalities')
-            .children(
-              div('stripTitle').children(
-                span('personalityName', 'ASTRA 6.3'),
-                span('personalityRange', draftSpan),
-              ),
-              ...personalities.map(({ id, label, hint }) =>
-                key(
-                  id,
-                  label.toUpperCase(),
-                  button(draft.disabled),
-                  'Draft ' + label + ' for ' + draftSpan.toLowerCase() + ' in A/B review. ' + hint,
-                  amber,
-                ),
-              ),
-            ),
-          div('structure evolutionRow')
-            .attr('role', 'group')
-            .attr('aria-label', 'Astra 6.3 personality evolution')
-            .children(
-              div('stripTitle').children(
-                span('personalityName', routing ? 'LIVE ROUTE' : '8 SCENES'),
-                span('personalityRange', routing ? (evolve.on ? 'EVOLVING' : 'STANDBY')
-                  : arc.reason.startsWith('NEED') ? 'PLAY FOR LIVE'
-                  : arc.reason || 'BARS ' + two(arc.first) + '–' + two(arc.end)),
-              ),
-              ...stages.map((stage) => {
-                const choice = personalities.find((p) => p.value === m.route[stage])!
-                const label = stage.toUpperCase() + ' ' + choice.label.toUpperCase()
-                return key('arc-' + stage, label, button(draft.disabled), label + '. Press to cycle styles before Play or Record.', amber)
+          div('transportBank').children(
+            div('head').children(
+              Brand(h, 'CHAIN', 'STUDIO'),
+              Clock(h, {
+                key: 'clock',
+                props: { time: Math.floor(m.time), bar: m.bar, bpm: m.bpm, swing: m.swing },
+                onEmit: forward,
               }),
-              m.journal?.visible && m.journal.proposalRoute && !routing && !m.review
-                ? key('useRoute', 'USE ROUTE', button(draft.disabled),
-                    'Copy the three personalities from this pending plan. Keep the current notes and decision.', green)
-                : key(
-                'arcDraft',
-                'DRAFT ARC',
-                button(arc.disabled),
-                arc.reason || 'Develop bars ' + arc.first + '–' + (arc.first + 1) +
-                  ' across eight scenes with a breakdown and return. Review the opening scene before applying all eight.',
-                green,
-              ),
-            ),
-          ...(m.journal?.visible
-            ? [
-                HistoryPanel(h, {
-                  key: 'historyView',
-                  props: {
-                    journal: m.journal,
-                    borrowed: m.moments.borrowed,
-                    heardDraft: !!(m.heard & 2),
-                    first: m.first,
-                    last: m.last,
-                    locked: m.locked,
-                    mode: m.mode,
-                    take: m.take,
-                    loading: m.loading,
-                    exporting: m.exporting,
-                    review: m.review,
-                    confirm: m.confirm,
-                  },
-                  onEmit: forward,
-                }),
-              ]
-            : []),
-          ...(m.review
-            ? [
-                div('structure reviewPanel').children(
-                  h.div
-                    .attr('class', 'reviewNote')
-                    .children((m.journal?.visible && m.journal.prompt) || m.review),
-                  div('reviewKeys').children(
-                    key(
-                      'reviewPlay',
-                      active ? 'STOP' : 'LISTEN',
-                      keys.reviewPlay,
-                      'Compare the scores on one clock',
-                    ),
-                    key(
-                      'sideA',
-                      m.journal?.merge ? 'A · CURRENT' : m.journal?.activeState === 'passage' ? 'A' : m.heard & 1 ? 'A · SCORE ✓' : 'A · SCORE',
-                      keys.sideA,
-                      'Original score (A)',
-                    ),
-                    key(
-                      'sideB',
-                      m.journal?.merge ? 'B · DRAFT' : m.journal?.activeState === 'passage' ? 'B' : m.heard & 2 ? 'B · PLAN ✓' : 'B · PLAN',
-                      keys.sideB,
-                      'Proposed score (B)',
-                    ),
-                    key(
-                      'closePlan',
-                      m.journal?.activeState === 'pending' ? 'LATER' : 'CLOSE',
-                      keys.closePlan,
-                      'Leave the review without a decision',
-                    ),
-                    ...(!m.journal || m.journal.activeState === 'pending'
-                      ? [
-                          key('reject', 'REJECT', keys.reject, 'Keep the original score', red),
-                          key('approve', 'ACCEPT', keys.approve, 'Play both sides and stop to accept', amber),
-                        ]
-                      : []),
+              div('output').children(
+                div('row').children(
+                  span('state ' + m.mode, state),
+                  span('db', (m.peak > 0.0001 ? (20 * Math.log10(m.peak)).toFixed(1) : '−∞') + ' dBFS'),
+                ),
+                div('meter').children(
+                  Meter(h, { label: 'Output peak', orientation: 'Horizontal', level: m.peak, segments: 26 }),
+                ),
+                div('row small').children(
+                  h.span.children(m.nativeAudio && m.mode !== 'loop' && m.mode !== 'buffer'
+                    ? 'CORE AUDIO' + (m.rate ? ' / ' + m.rate / 1000 + ' kHz' : '') : '48 kHz  /  MONO'),
+                  span(
+                    m.misses ? 'warning' : '',
+                    m.mode === 'loop' || m.mode === 'buffer'
+                      ? 'PCM  /  XR ' + (m.misses ?? 'N/A')
+                      : m.size
+                        ? m.size + ' FR  /  XR ' + (m.misses ?? 'N/A')
+                        : 'EVOLUTION',
                   ),
                 ),
-              ]
-            : []),
-          div('deckRow').children(
-            div('playback').children(
-              key('play', 'PLAY', keys.play),
-              key('stop', 'STOP', keys.stop, 'Stop playback or cancel export', amber),
-              key('record', 'REC', keys.record, 'Record a take', red),
-              key('replay', 'REPLAY', keys.replay, 'Synthesize the take live with manual override'),
-              key('buffer', 'BUFFER', keys.buffer, 'Play a single 48 kHz take once from memory, up to 64 MiB of PCM'),
-              key('save', 'SAVE TAKE', keys.save, 'Download take JSON', amber),
-              key('clear', m.confirm === 'clear' ? 'SURE?' : 'CLEAR', keys.clear, 'Clear take from memory'),
-            ),
-            div('passInfo').children(
-              span(
-                m.unsaved ? 'hot' : '',
-                m.mode === 'record'
-                  ? 'REC'
-                  : punching
-                    ? 'PUNCH'
-                    : m.take
-                      ? m.unsaved
-                        ? 'UNSAVED'
-                        : 'TAKE'
-                      : 'NO TAKE',
               ),
-              h.span.children(
-                m.mode === 'record' || m.take
-                  ? (m.take && !punching ? m.takeSeconds.toFixed(1) + ' s  /  ' : '') + m.moves + ' moves'
-                  : 'R  Record   T  Replay',
+            ),
+            div('topline').children(
+              div('track').children(
+                h.strong.attr('title', m.name).children(m.name),
+                span(
+                  'meta',
+                  m.order.length + ' BARS' + (m.dirty ? '   • EDITED' : '') + (m.locked ? '   • LOCKED' : ''),
+                ),
+              ),
+              key('demo', m.confirm === 'demo' ? 'SURE?' : 'DEMO', keys.demo, 'Load Pressure Evolution'),
+              key(
+                'example',
+                m.confirm === 'example' ? 'SURE?' : 'TAKE 01',
+                keys.example,
+                'Load Pressure Chain demonstration',
+              ),
+              key('open', m.confirm === 'open' ? 'SURE?' : 'OPEN', keys.open, 'Open score or take'),
+              key('score', 'SAVE SCORE', keys.score, 'Download score JSON', amber),
+              key('pack', m.exporting ? 'CANCEL' : 'DAW ZIP', keys.pack, 'WAV, MIDI, bars and JSON'),
+            ),
+            div('structure projectRow').children(
+              key(
+                'harmonica',
+                m.confirm === 'harmonica' ? 'SURE?' : 'AP-001',
+                keys.harmonica,
+                'Load The Harmonica · 192 bars at 142 BPM',
+                amber,
+              ),
+              key(
+                'jam',
+                m.confirm === 'jam' ? 'SURE?' : 'JAM 01',
+                keys.jam,
+                'Load three local phrase and dial proposals for The Harmonica',
+                green,
+              ),
+              span('stripTitle', m.auto),
+              key(
+                'history',
+                m.journal?.pending ? 'HISTORY · ' + m.journal.pending : 'HISTORY',
+                keys.history,
+                'Versions, checkpoints and agent plans',
+                m.journal?.pending ? amber : green,
+              ),
+              key('project', 'SAVE PROJECT', keys.project, 'Download the complete project'),
+              key(
+                'recover',
+                m.confirm === 'recover' ? 'SURE?' : 'RECOVER',
+                keys.recover,
+                'Reopen latest valid local autosave',
+              ),
+            ),
+            div('structure personalityRow')
+              .attr('role', 'group')
+              .attr('aria-label', 'Astra 6.3 musical personalities')
+              .children(
+                div('stripTitle').children(
+                  span('personalityName', 'ASTRA 6.3'),
+                  span('personalityRange', draftSpan),
+                ),
+                ...personalities.map(({ id, label, hint }) =>
+                  key(
+                    id,
+                    label.toUpperCase(),
+                    button(draft.disabled),
+                    'Draft ' + label + ' for ' + draftSpan.toLowerCase() + ' in A/B review. ' + hint,
+                    amber,
+                  ),
+                ),
+              ),
+            div('structure evolutionRow')
+              .attr('role', 'group')
+              .attr('aria-label', 'Astra 6.3 personality evolution')
+              .children(
+                div('stripTitle').children(
+                  span('personalityName', routing ? 'LIVE ROUTE' : '8 SCENES'),
+                  span('personalityRange', routing ? (evolve.on ? 'EVOLVING' : 'STANDBY')
+                    : arc.reason.startsWith('NEED') ? 'PLAY FOR LIVE'
+                    : arc.reason || 'BARS ' + two(arc.first) + '–' + two(arc.end)),
+                ),
+                ...stages.map((stage) => {
+                  const choice = personalities.find((p) => p.value === m.route[stage])!
+                  const label = stage.toUpperCase() + ' ' + choice.label.toUpperCase()
+                  return key('arc-' + stage, label, button(draft.disabled), label + '. Press to cycle styles before Play or Record.', amber)
+                }),
+                m.journal?.visible && m.journal.proposalRoute && !routing && !m.review
+                  ? key('useRoute', 'USE ROUTE', button(draft.disabled),
+                      'Copy the three personalities from this pending plan. Keep the current notes and decision.', green)
+                  : key(
+                  'arcDraft',
+                  'DRAFT ARC',
+                  button(arc.disabled),
+                  arc.reason || 'Develop bars ' + arc.first + '–' + (arc.first + 1) +
+                    ' across eight scenes with a breakdown and return. Review the opening scene before applying all eight.',
+                  green,
+                ),
+              ),
+            ...(m.journal?.visible
+              ? [
+                  HistoryPanel(h, {
+                    key: 'historyView',
+                    props: {
+                      journal: m.journal,
+                      borrowed: m.moments.borrowed,
+                      heardDraft: !!(m.heard & 2),
+                      first: m.first,
+                      last: m.last,
+                      locked: m.locked,
+                      mode: m.mode,
+                      take: m.take,
+                      loading: m.loading,
+                      exporting: m.exporting,
+                      review: m.review,
+                      confirm: m.confirm,
+                    },
+                    onEmit: forward,
+                  }),
+                ]
+              : []),
+            ...(m.review
+              ? [
+                  div('structure reviewPanel').children(
+                    h.div
+                      .attr('class', 'reviewNote')
+                      .children((m.journal?.visible && m.journal.prompt) || m.review),
+                    div('reviewKeys').children(
+                      key(
+                        'reviewPlay',
+                        active ? 'STOP' : 'LISTEN',
+                        keys.reviewPlay,
+                        'Compare the scores on one clock',
+                      ),
+                      key(
+                        'sideA',
+                        m.journal?.merge ? 'A · CURRENT' : m.journal?.activeState === 'passage' ? 'A' : m.heard & 1 ? 'A · SCORE ✓' : 'A · SCORE',
+                        keys.sideA,
+                        'Original score (A)',
+                      ),
+                      key(
+                        'sideB',
+                        m.journal?.merge ? 'B · DRAFT' : m.journal?.activeState === 'passage' ? 'B' : m.heard & 2 ? 'B · PLAN ✓' : 'B · PLAN',
+                        keys.sideB,
+                        'Proposed score (B)',
+                      ),
+                      key(
+                        'closePlan',
+                        m.journal?.activeState === 'pending' ? 'LATER' : 'CLOSE',
+                        keys.closePlan,
+                        'Leave the review without a decision',
+                      ),
+                      ...(!m.journal || m.journal.activeState === 'pending'
+                        ? [
+                            key('reject', 'REJECT', keys.reject, 'Keep the original score', red),
+                            key('approve', 'ACCEPT', keys.approve, 'Play both sides and stop to accept', amber),
+                          ]
+                        : []),
+                    ),
+                  ),
+                ]
+              : []),
+            div('deckRow').children(
+              div('playback').children(
+                key('play', 'PLAY', keys.play),
+                key('stop', 'STOP', keys.stop, 'Stop playback or cancel export', amber),
+                key('record', 'REC', keys.record, 'Record a take', red),
+                key('replay', 'REPLAY', keys.replay, 'Synthesize the take live with manual override'),
+                key('buffer', 'BUFFER', keys.buffer, 'Play a single 48 kHz take once from memory, up to 64 MiB of PCM'),
+                key('save', 'SAVE TAKE', keys.save, 'Download take JSON', amber),
+                key('clear', m.confirm === 'clear' ? 'SURE?' : 'CLEAR', keys.clear, 'Clear take from memory'),
+              ),
+              div('passInfo').children(
+                span(
+                  m.unsaved ? 'hot' : '',
+                  m.mode === 'record'
+                    ? 'REC'
+                    : punching
+                      ? 'PUNCH'
+                      : m.take
+                        ? m.unsaved
+                          ? 'UNSAVED'
+                          : 'TAKE'
+                        : 'NO TAKE',
+                ),
+                h.span.children(
+                  m.mode === 'record' || m.take
+                    ? (m.take && !punching ? m.takeSeconds.toFixed(1) + ' s  /  ' : '') + m.moves + ' moves'
+                    : 'R  Record   T  Replay',
+                ),
               ),
             ),
           ),
@@ -1215,263 +1217,269 @@ export const Studio = Html.component({
               activeSlot: r?.midi?.recall && r.midi.setSize > 1 ? r.midi.slot : 0,
             }, onEmit: forward,
           })] : []),
-          ...(r && routing
-            ? [
-                div('structure answerDeck').children(
-                  span(
-                    'journalTag',
-                    r.answer
-                      ? 'ANSWER · ' + r.names[r.answer - 1] + ' ' + (r.offset + 1)
-                      : r.linked
-                        ? 'ASTRA · LINKED'
-                        : r.evolution?.fill
-                          ? 'CALL · FILL ' + two(m.pattern)
-                          : liveRow ? 'LIVE · BAR ' + two(m.bar) : 'CALL · CHAIN',
-                  ),
-                  ...(['reply0', 'reply1', 'reply2'] as const).map((id, i) =>
+          div('performanceBank').children(
+            ...(r && routing
+              ? [
+                  div('structure answerDeck').children(
+                    span(
+                      'journalTag',
+                      r.answer
+                        ? 'ANSWER · ' + r.names[r.answer - 1] + ' ' + (r.offset + 1)
+                        : r.linked
+                          ? 'ASTRA · LINKED'
+                          : r.evolution?.fill
+                            ? 'CALL · FILL ' + two(m.pattern)
+                            : liveRow ? 'LIVE · BAR ' + two(m.bar) : 'CALL · CHAIN',
+                    ),
+                    ...(['reply0', 'reply1', 'reply2'] as const).map((id, i) =>
+                      key(
+                        id,
+                        r.names[i]?.slice(0, 14) ?? '—',
+                        keys[id],
+                        r.names[i]
+                          ? 'Queue ' + r.names[i] + ' on the next available bar'
+                          : 'Load a pending plan',
+                        amber,
+                      ),
+                    ),
                     key(
-                      id,
-                      r.names[i]?.slice(0, 14) ?? '—',
-                      keys[id],
-                      r.names[i]
-                        ? 'Queue ' + r.names[i] + ' on the next available bar'
-                        : 'Load a pending plan',
+                      'conduct',
+                      keys.conduct.on ? 'GUIDING' : 'CONDUCT',
+                      keys.conduct,
+                      keys.conduct.on
+                        ? 'Return knobs to the score, disconnect and cut future replies'
+                        : 'Follow played notes and knob movement every four bars. Hold a knob to override it.',
                       amber,
                     ),
+                    key(
+                      'liveEvolve',
+                      evolve.on ? 'EVOLVING' : 'LIVE EVOLVE',
+                      evolve,
+                      evolve.on
+                        ? 'Cut future notes, automation and replies. Finish the current bar.'
+                        : 'Follow the From, Via and To styles in response to the performance. Hold a knob to override.',
+                      amber,
+                    ),
+                    key(
+                      'loadReplies',
+                      'LOAD REPLIES',
+                      keys.loadReplies,
+                      'Load new pending plans from a descendant history',
+                    ),
+                    key(
+                      'linkReplies',
+                      'AUTO LINK',
+                      keys.linkReplies,
+                      'Choose the MCP project folder to play new replies automatically',
+                    ),
+                    key(
+                      'clearReplies',
+                      'CUT QUEUE',
+                      keys.clearReplies,
+                      'Stop guidance, disconnect Astra and clear future answers. Esc stops audio.',
+                      red,
+                    ),
+                    span(
+                      'replyStatus',
+                      (direction
+                        ? direction + ' · '
+                        : r.conductor
+                          ? ['', 'OPEN', 'BUILD', 'DROP', 'RETURN', 'RECOVERY'][r.conductor] + ' · '
+                          : '') +
+                        (r.next
+                          ? 'Bar ' + r.at + ' · ' + r.names[r.next - 1] + ' · ' + r.count + ' waiting'
+                          : evolve.on
+                            ? 'Fill plays a one-bar call · Latch or Cut ends evolution'
+                            : r.conductor
+                              ? (r.conductor === 2 && dropBar <= m.order.length
+                                  ? 'Next turn at bar ' + dropBar + ' · '
+                                  : '') + 'Hold a knob to override · Cut Queue ends guidance'
+                              : 'Live notes only · Knobs stay yours · Esc stops audio'),
+                    ),
                   ),
-                  key(
-                    'conduct',
-                    keys.conduct.on ? 'GUIDING' : 'CONDUCT',
-                    keys.conduct,
-                    keys.conduct.on
-                      ? 'Return knobs to the score, disconnect and cut future replies'
-                      : 'Follow played notes and knob movement every four bars. Hold a knob to override it.',
-                    amber,
+                ]
+              : []),
+            ...(routing && evolve.on && r?.midi
+              ? [MidiDeck(h, {
+                  key: 'midi',
+                  props: { input: m.input, stats: r.midi, remaining: m.order.length - m.bar },
+                  onEmit: forward,
+                })]
+              : []),
+            ...(!m.review && !m.journal?.merge ? [
+              div('structure mixPanel' + (expandedMix ? ' expanded' : '')).children(
+                key('duetMix', 'DUET MIX', button(false, !!expandedMix), 'Show both voice panels'),
+                strip(false),
+                strip(true),
+                key('mixReset', replaying ? 'FOLLOW TAKE' : 'RESET MIX', button(mixLocked),
+                  replaying ? 'Release all temporary mix overrides and follow the take'
+                    : 'Restore both levels, mutes, solos and the player patch'),
+              ),
+            ] : []),
+            ...(m.take
+              ? [
+                  div('takeTools').children(
+                    div('takeStrip').children(
+                      span(
+                        'stripTitle',
+                        punching
+                          ? m.punchDone
+                            ? 'OUT'
+                            : m.bar < m.first
+                              ? 'PRE-ROLL'
+                              : 'IN'
+                          : m.compare
+                            ? 'COMPARE'
+                            : 'TAKE A',
+                      ),
+                      span(
+                        punching ? 'hot' : '',
+                        incomplete
+                          ? m.completeBars + ' FULL BARS'
+                          : selectedLane + '   /   ' + two(m.first) + '–' + two(m.last),
+                      ),
+                    ),
+                    key('sideA', 'A', keys.sideA, 'Original take (A)'),
+                    key(
+                      'sideB',
+                      m.demoB ? 'DEMO B' : 'B',
+                      keys.sideB,
+                      m.demoB ? 'Load the cutoff comparison (B)' : 'Punched take (B)',
+                      amber,
+                    ),
+                    key(
+                      'keep',
+                      m.confirm === 'keep' ? 'SURE?' : 'KEEP ' + (m.sideB ? 'B' : 'A'),
+                      keys.keep,
+                      'Keep this side as the new source',
+                    ),
+                    key(
+                      'punch',
+                      'PUNCH',
+                      keys.punch,
+                      'Re-record ' + selectedLane + ' on selected bars (P)',
+                      red,
+                    ),
+                    key(
+                      'promote',
+                      'PROMOTE',
+                      keys.promote,
+                      'Keep the exact take in History and copy these complete bars into a new editable version',
+                      amber,
+                    ),
+                    key('takeScore', 'TO SCORE', keys.takeScore, 'Download score from recorded downbeats'),
                   ),
-                  key(
-                    'liveEvolve',
-                    evolve.on ? 'EVOLVING' : 'LIVE EVOLVE',
-                    evolve,
-                    evolve.on
-                      ? 'Cut future notes, automation and replies. Finish the current bar.'
-                      : 'Follow the From, Via and To styles in response to the performance. Hold a knob to override.',
-                    amber,
-                  ),
-                  key(
-                    'loadReplies',
-                    'LOAD REPLIES',
-                    keys.loadReplies,
-                    'Load new pending plans from a descendant history',
-                  ),
-                  key(
-                    'linkReplies',
-                    'AUTO LINK',
-                    keys.linkReplies,
-                    'Choose the MCP project folder to play new replies automatically',
-                  ),
-                  key(
-                    'clearReplies',
-                    'CUT QUEUE',
-                    keys.clearReplies,
-                    'Stop guidance, disconnect Astra and clear future answers. Esc stops audio.',
-                    red,
-                  ),
-                  span(
-                    'replyStatus',
-                    (direction
-                      ? direction + ' · '
-                      : r.conductor
-                        ? ['', 'OPEN', 'BUILD', 'DROP', 'RETURN', 'RECOVERY'][r.conductor] + ' · '
-                        : '') +
-                      (r.next
-                        ? 'Bar ' + r.at + ' · ' + r.names[r.next - 1] + ' · ' + r.count + ' waiting'
-                        : evolve.on
-                          ? 'Fill plays a one-bar call · Latch or Cut ends evolution'
-                          : r.conductor
-                            ? (r.conductor === 2 && dropBar <= m.order.length
-                                ? 'Next turn at bar ' + dropBar + ' · '
-                                : '') + 'Hold a knob to override · Cut Queue ends guidance'
-                            : 'Live notes only · Knobs stay yours · Esc stops audio'),
-                  ),
-                ),
-              ]
-            : []),
-          ...(routing && evolve.on && r?.midi
-            ? [MidiDeck(h, {
-                key: 'midi',
-                props: { input: m.input, stats: r.midi, remaining: m.order.length - m.bar },
-                onEmit: forward,
-              })]
-            : []),
-          ...(!m.review && !m.journal?.merge ? [
-            div('structure mixPanel' + (expandedMix ? ' expanded' : '')).children(
-              key('duetMix', 'DUET MIX', button(false, !!expandedMix), 'Show both voice panels'),
-              strip(false),
-              strip(true),
-              key('mixReset', replaying ? 'FOLLOW TAKE' : 'RESET MIX', button(mixLocked),
-                replaying ? 'Release all temporary mix overrides and follow the take'
-                  : 'Restore both levels, mutes, solos and the player patch'),
+                ]
+              : []),
+          ),
+          div('arrangementBank').children(
+            Rails(h, {
+              key: 'rails',
+              props: {
+                pending: m.pending,
+                latched: m.latched,
+                bar: m.bar,
+                first: m.first,
+                last: m.last,
+                pattern: m.pattern,
+                order: m.order,
+                bankPage: m.bankPage,
+                chainPage: m.chainPage,
+                patterns: m.patterns,
+                latch: m.latch,
+                evolving: evolve.on,
+                mode: m.mode,
+                loading: m.loading || !!m.review,
+                locked: m.locked,
+                take: m.take,
+                exporting: m.exporting,
+              },
+              onEmit: forward,
+            }),
+            Automation(h, {
+              key: 'automation',
+              props: {
+                first: m.first,
+                last: m.last,
+                bar: m.bar,
+                lane: m.lane,
+                points: m.points,
+                fixed,
+                writable,
+                listening: m.mode === 'loop',
+              },
+              onEmit: forward,
+            }),
+            Sections(h, {
+              key: 'structure',
+              props: {
+                sections: m.sections,
+                expanded: m.expanded,
+                sectionName: m.sectionName,
+                curve: m.curve,
+                phraseLabel: m.phraseLabel,
+                first: m.first,
+                last: m.last,
+                bars: m.order.length,
+                lane: m.lane,
+                fixed,
+                blocked,
+                captureBlocked,
+                confirming: m.confirm === 'song',
+                agentConfirm: m.confirm === 'agent',
+              },
+              onEmit: forward,
+            }),
+          ),
+          div('editorBank').children(
+            Roll(h, {
+              key: 'roll',
+              props: {
+                pattern: r?.answer || liveRow ? m.bar : m.pattern,
+                played: r?.answer ? 'Reply bar' : liveRow ? 'Live bar' : '',
+                step: m.mode && m.mode !== 'loop' ? 0 : m.step,
+                chart: m.chart,
+                info: m.info,
+                labels: m.labels,
+                fixed,
+              },
+              onEmit: forward,
+            }),
+            div('editTools').children(
+              key('copy', 'COPY', keys.copy, 'Copy to a new bank slot'),
+              key('vary', 'VARY', keys.vary, 'Seeded variation ' + m.seed),
+              key('lower', 'PITCH −', keys.lower),
+              key('raise', 'PITCH +', keys.raise),
+              key('shorter', 'GATE −', keys.shorter),
+              key('longer', 'GATE +', keys.longer),
+              key('accent', 'ACC', keys.accent, 'Step accent'),
+              key('slide', 'SLIDE', keys.slide),
+              key('tie', 'TIE', keys.tie),
+              key('rest', selected.note ? 'REST' : 'NOTE', keys.rest),
+              key('undo', 'UNDO', keys.undo),
+              key('redo', 'REDO', keys.redo),
             ),
-          ] : []),
-          ...(m.take
-            ? [
-                div('takeTools').children(
-                  div('takeStrip').children(
-                    span(
-                      'stripTitle',
-                      punching
-                        ? m.punchDone
-                          ? 'OUT'
-                          : m.bar < m.first
-                            ? 'PRE-ROLL'
-                            : 'IN'
-                        : m.compare
-                          ? 'COMPARE'
-                          : 'TAKE A',
-                    ),
-                    span(
-                      punching ? 'hot' : '',
-                      incomplete
-                        ? m.completeBars + ' FULL BARS'
-                        : selectedLane + '   /   ' + two(m.first) + '–' + two(m.last),
-                    ),
-                  ),
-                  key('sideA', 'A', keys.sideA, 'Original take (A)'),
-                  key(
-                    'sideB',
-                    m.demoB ? 'DEMO B' : 'B',
-                    keys.sideB,
-                    m.demoB ? 'Load the cutoff comparison (B)' : 'Punched take (B)',
-                    amber,
-                  ),
-                  key(
-                    'keep',
-                    m.confirm === 'keep' ? 'SURE?' : 'KEEP ' + (m.sideB ? 'B' : 'A'),
-                    keys.keep,
-                    'Keep this side as the new source',
-                  ),
-                  key(
-                    'punch',
-                    'PUNCH',
-                    keys.punch,
-                    'Re-record ' + selectedLane + ' on selected bars (P)',
-                    red,
-                  ),
-                  key(
-                    'promote',
-                    'PROMOTE',
-                    keys.promote,
-                    'Keep the exact take in History and copy these complete bars into a new editable version',
-                    amber,
-                  ),
-                  key('takeScore', 'TO SCORE', keys.takeScore, 'Download score from recorded downbeats'),
-                ),
-              ]
-            : []),
-          Rails(h, {
-            key: 'rails',
-            props: {
-              pending: m.pending,
-              latched: m.latched,
-              bar: m.bar,
-              first: m.first,
-              last: m.last,
-              pattern: m.pattern,
-              order: m.order,
-              bankPage: m.bankPage,
-              chainPage: m.chainPage,
-              patterns: m.patterns,
-              latch: m.latch,
-              evolving: evolve.on,
-              mode: m.mode,
-              loading: m.loading || !!m.review,
-              locked: m.locked,
-              take: m.take,
-              exporting: m.exporting,
-            },
-            onEmit: forward,
-          }),
-          Automation(h, {
-            key: 'automation',
-            props: {
-              first: m.first,
-              last: m.last,
-              bar: m.bar,
-              lane: m.lane,
-              points: m.points,
-              fixed,
-              writable,
-              listening: m.mode === 'loop',
-            },
-            onEmit: forward,
-          }),
-          Sections(h, {
-            key: 'structure',
-            props: {
-              sections: m.sections,
-              expanded: m.expanded,
-              sectionName: m.sectionName,
-              curve: m.curve,
-              phraseLabel: m.phraseLabel,
-              first: m.first,
-              last: m.last,
-              bars: m.order.length,
-              lane: m.lane,
-              fixed,
-              blocked,
-              captureBlocked,
-              confirming: m.confirm === 'song',
-              agentConfirm: m.confirm === 'agent',
-            },
-            onEmit: forward,
-          }),
-          Roll(h, {
-            key: 'roll',
-            props: {
-              pattern: r?.answer || liveRow ? m.bar : m.pattern,
-              played: r?.answer ? 'Reply bar' : liveRow ? 'Live bar' : '',
-              step: m.mode && m.mode !== 'loop' ? 0 : m.step,
-              chart: m.chart,
-              info: m.info,
-              labels: m.labels,
-              fixed,
-            },
-            onEmit: forward,
-          }),
-          div('editTools').children(
-            key('copy', 'COPY', keys.copy, 'Copy to a new bank slot'),
-            key('vary', 'VARY', keys.vary, 'Seeded variation ' + m.seed),
-            key('lower', 'PITCH −', keys.lower),
-            key('raise', 'PITCH +', keys.raise),
-            key('shorter', 'GATE −', keys.shorter),
-            key('longer', 'GATE +', keys.longer),
-            key('accent', 'ACC', keys.accent, 'Step accent'),
-            key('slide', 'SLIDE', keys.slide),
-            key('tie', 'TIE', keys.tie),
-            key('rest', selected.note ? 'REST' : 'NOTE', keys.rest),
-            key('undo', 'UNDO', keys.undo),
-            key('redo', 'REDO', keys.redo),
-          ),
-          ...(!expandedMix ? [dials] : []),
-          div('settings').children(
-            key('reset', 'RESET', keys.reset, 'Return all knobs to automation'),
-            key('saw', 'SAW', keys.saw),
-            key('square', 'SQUARE', keys.square),
-            key('slower', 'BPM −', keys.slower),
-            key('faster', 'BPM +', keys.faster),
-            key('less', 'SWING −', keys.less),
-            key('more', 'SWING +', keys.more),
-            key('eco', 'ECO', keys.eco, m.nativeAudio ? 'Reduce screen updates' : 'Reduce screen updates and request 512 frames of output buffering during live playback'),
-            key('large', '512', keys.large, 'Request 512 frames'),
-            key('small', '256', keys.small, m.nativeAudio ? 'Request 256 frames' : 'Request 256-frame worklet blocks. Eco requests a 512-frame output buffer.'),
-            key('timing', 'TIMING', keys.timing, 'Download timing for the last 32 passes'),
-          ),
-          div('hint').children(
-            h.span
-              .attr('role', 'status')
-              .attr('class', m.warning ? 'warning' : '')
-              .children(notice),
-            span('trim', m.info[m.step - 1]),
+            ...(!expandedMix ? [dials] : []),
+            div('settings').children(
+              key('reset', 'RESET', keys.reset, 'Return all knobs to automation'),
+              key('saw', 'SAW', keys.saw),
+              key('square', 'SQUARE', keys.square),
+              key('slower', 'BPM −', keys.slower),
+              key('faster', 'BPM +', keys.faster),
+              key('less', 'SWING −', keys.less),
+              key('more', 'SWING +', keys.more),
+              key('eco', 'ECO', keys.eco, m.nativeAudio ? 'Reduce screen updates' : 'Reduce screen updates and request 512 frames of output buffering during live playback'),
+              key('large', '512', keys.large, 'Request 512 frames'),
+              key('small', '256', keys.small, m.nativeAudio ? 'Request 256 frames' : 'Request 256-frame worklet blocks. Eco requests a 512-frame output buffer.'),
+              key('timing', 'TIMING', keys.timing, 'Download timing for the last 32 passes'),
+            ),
+            div('hint').children(
+              h.span
+                .attr('role', 'status')
+                .attr('class', m.warning ? 'warning' : '')
+                .children(notice),
+              span('trim', m.info[m.step - 1]),
+            ),
           ),
         ),
     )
