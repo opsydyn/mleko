@@ -1,0 +1,212 @@
+namespace mleko
+
+// The fixed extension follows all sixteen possible Counterpoint scenes.
+// 1033..1037: present, enabled, interval, fade, confidence.
+// 1038..1061: four rows of present, priority and four source selectors,
+// in Carbon's flow, buildup, breakdown, drop order.
+fn Parser.carbon_conduct_rule(mut p: Parser, mut plan: [f64]) fails { Problem } {
+    if plan[1033] > 0.0 { fail Problem { at: p.at, message: "Use one conduct rule per score" } }
+    for d in 0..2u64 {
+        let name = p.names[d].name
+        if name == "auto" || name == "focus" || name == "other" || name == "scene" {
+            fail Problem { at: plan[4+6*d].to_u64(), message: "Conductor reserves auto, focus, other and scene for source choices" }
+        }
+    }
+    plan[1033] = 1.0
+    p.expect("(")?
+    p.argument("every")?
+    plan[1035] = p.beats(1.0,16.0,true)?
+    p.expect(",")?
+    p.argument("fade")?
+    let at = p.at
+    plan[1036] = p.beats(0.0,16.0,false)?
+    if plan[1036] > plan[1035] {
+        fail Problem { at, message: "Finish the fade within the conduct interval" }
+    }
+    p.expect(",")?
+    plan[1037] = p.carbon_amount("confidence")?
+    p.expect(",")?
+    plan[1034] = p.carbon_flag("enabled")?
+    p.expect(")")?
+}
+
+fn Parser.carbon_arrange_rule(mut p: Parser, mut plan: [f64]) fails { Problem } {
+    p.expect("(")?
+    let at = p.at
+    let k = 1038+6*p.carbon_section(true)?
+    if plan[k] > 0.0 { fail Problem { at, message: "Use one arrange rule per section" } }
+    plan[k] = 1.0
+    p.expect(",")?
+    plan[k+1] = p.carbon_amount("priority")?
+    let i = k+2
+    for role in ["vocals","drums","bass","harmony"] {
+        p.expect(",")?
+        p.argument(role)?
+        if p.take("both")? { plan[i] = 2.0 }
+        else if p.take("rest")? { plan[i] = 3.0 }
+        else if p.take("auto")? { plan[i] = 4.0 }
+        else if p.take("focus")? { plan[i] = 5.0 }
+        else if p.take("other")? { plan[i] = 6.0 }
+        else if p.take("scene")? { plan[i] = 7.0 }
+        else { plan[i] = p.deck_id()?.to_f64() }
+        i += 1
+    }
+    p.expect(")")?
+}
+
+// Both exports reject inactive extensions. Unpaired and bypassed playback
+// retain the existing Counterpoint / Stems entry point.
+fn carbon_conduct_ready(plan: [f64]) -> bool {
+    if plan.len() < 1062 || plan[1033] != 1.0 || plan[1034] != 1.0 ||
+       !carbon_valid(plan[1035],16.0) || plan[1035] == 0.0 ||
+       !(plan[1036] >= 0.0 && plan[1036] <= plan[1035] &&
+         plan[1037] >= 0.0 && plan[1037] <= 1.0) ||
+       !carbon_counterpoint_enabled(plan) { return false }
+    for i in 0..4u64 {
+        let k = 1038+6*i
+        if plan[k] != 1.0 || !(plan[k+1] >= 0.0 && plan[k+1] <= 1.0) { return false }
+        for j in 2..6u64 {
+            if !carbon_valid(plan[k+j],7.0) { return false }
+        }
+    }
+    true
+}
+
+// Score the entire voicing. Four automatic roles give just 16 possible
+// assignments. Relative fit matters more than the small musical preferences,
+// so a weak bass cannot win merely by coming from the same deck as the kick.
+fn carbon_choose_parts(rule: [f64], scene: [f64], power: [f64], focus: u64, mut out: [f64]) {
+    let best = -1e9
+    let row: [f64;4] = [0.0;4]
+    for mask in 0..16u64 {
+        let score = 0.0
+        let used: [bool;2] = [false;2]
+        for role in 0..4u64 {
+            let source = rule[role]
+            if source == 4.0 {
+                let d = (mask >> role) & 1
+                let strongest = std.num.max(power[role],power[4+role])
+                if strongest < 0.008 { source = 3.0 }
+                else {
+                    source = d.to_f64()
+                    score += power[4*d+role]/strongest
+                    if scene[role] == source { score += 0.035 }
+                    if d == focus && (role == 1 || role == 2) { score += 0.08 }
+                }
+            } else if source == 5.0 { source = focus.to_f64() }
+            else if source == 6.0 { source = 1.0-focus.to_f64() }
+            else if source == 7.0 { source = scene[role] }
+            row[role] = source
+            if source < 2.0 { used[source.to_u64()] = true }
+        }
+        // Let a rhythm section stay together and let the other recording
+        // answer the voice. Keep exact ties deterministic on repeated seeks.
+        if row[1] < 2.0 && row[1] == row[2] { score += 0.12 }
+        if row[0] < 2.0 && row[3] < 2.0 && row[0] != row[3] { score += 0.14 }
+        if used[0] && used[1] { score += 0.16 }
+        if score > best {
+            best = score
+            for role in 0..4u64 { out[role] = row[role] }
+        }
+    }
+}
+
+// Evidence per deck: section, confidence, four means and four peaks.
+// Capture these at a musical boundary, before applying the preceding
+// assignment. Otherwise a silent routed part could never be rediscovered.
+@export("mleko_carbon_conduct")
+pub fn carbon_conduct(plan: [f64], beat: f64, evidence: [f64], mut out: [f64]) -> u32 {
+    if !carbon_conduct_ready(plan) || !carbon_counterpoint_valid(plan) ||
+       !(beat >= -1e12 && beat <= 1e12) || evidence.len() != 20 || out.len() < 8 { return 0 }
+    let solo: [bool;2] = [false;2]
+    if !carbon_stems_valid(plan,mut solo) { return 0 }
+    let power: [f64;8] = [0.0;8]
+    let focus = plan[1].to_u64()
+    let section = 0u64
+    let priority = plan[1039]
+    let confidence = 0.0
+    let strength = -1.0
+    for d in 0..2u64 {
+        let p = 10*d
+        let trim = plan[7+6*d]
+        if !(trim >= 0.0 && trim <= 1.0) || !carbon_valid(evidence[p],3.0) { return 0 }
+        for j in 1..10u64 {
+            if !(evidence[p+j] >= 0.0 && evidence[p+j] <= 1.0) { return 0 }
+        }
+        let activity = 0.0
+        for role in 0..4u64 {
+            let i = 4*d+role
+            let k = 870+8*i
+            if plan[k+4] == 1.0 || (solo[d] && plan[k+5] == 0.0) { continue }
+            let peak = if role == 1 { 0.65 } else { 0.2 }
+            let v = evidence[p+2+role]*(1.0-peak)+evidence[p+6+role]*peak
+            power[i] = v*plan[k+1]*trim
+            activity += power[i]*(if role == 1 || role == 2 { 1.25 } else { 1.0 })
+        }
+        // A flow rule sets the minimum priority for a takeover. Reject
+        // unreliable events before comparing candidates. A tie goes to
+        // the stronger section, then to the master.
+        let kind = evidence[p].to_u64()
+        let c = evidence[p+1]
+        if kind == 0 || c < plan[1037] || plan[1039+6*kind] < plan[1039] {
+            kind = 0
+            c = 0.0
+        }
+        let pr = plan[1039+6*kind]
+        let wins = activity > strength || (activity == strength && d.to_f64() == plan[1])
+        if pr > priority || (pr == priority && (c > confidence ||
+            (c == confidence && ((section == 0 && kind > 0) ||
+            ((section == 0) == (kind == 0) && wins))))) {
+            section = kind
+            focus = d
+            priority = pr
+            confidence = c
+            strength = activity
+        }
+    }
+    let time = phase_at(beat,plan[2])
+    let index = 0u64
+    for i in 1..plan[936].to_u64() {
+        if plan[937+6*i] <= time { index = i }
+    }
+    let rule = 1040+6*section
+    let scene = 939+6*index
+    out[0] = section.to_f64()
+    out[1] = focus.to_f64()
+    out[2] = confidence
+    out[3] = index.to_f64()
+    carbon_choose_parts(plan[rule..rule+4],plan[scene..scene+4],power,focus,mut out[4..8])
+    8
+}
+
+fn carbon_conduct_fade(plan: [f64], decision: [f64], mut out: [f64]) {
+    let t = if plan[1036] == 0.0 { 1.0 } else { smooth_step(decision[8]/plan[1036]) }
+    out[19] = t
+    for i in 0..4u64 {
+        let weights = carbon_scene_weights(decision[i],decision[4+i],t)
+        out[20+i] = weights.0
+        out[24+i] = weights.1
+    }
+}
+
+@export("mleko_carbon_conduct_frame")
+pub fn carbon_conduct_frame(plan: [f64], levels: [f64], beat: f64, decision: [f64], mut out: [f64]) -> u32 {
+    if !carbon_conduct_ready(plan) || decision.len() != 9 ||
+       !(decision[8] >= 0.0 && decision[8] <= plan[1035]) { return 0 }
+    for i in 0..8u64 {
+        if !carbon_valid(decision[i],3.0) { return 0 }
+    }
+    carbon_mix_parts(plan,levels,beat,1,decision,mut out)
+}
+
+test "Conductor weighs whole combinations and respects explicit choices independently of energy" {
+    let rule: [f64;4] = [4.0;4]
+    let scene: [f64;4] = [0.0,1.0,1.0,2.0]
+    let power: [f64;8] = [0.9,0.2,0.0,0.3,0.1,0.8,0.0,0.8]
+    let out: [f64;4] = [0.0;4]
+    carbon_choose_parts(rule,scene,power,0,mut out)
+    assert out[0] == 0.0 && out[1] == 1.0 && out[2] == 3.0 && out[3] == 1.0
+    let fixed: [f64;4] = [5.0,6.0,3.0,7.0]
+    carbon_choose_parts(fixed,scene,power,1,mut out)
+    assert out[0] == 1.0 && out[1] == 0.0 && out[2] == 3.0 && out[3] == 2.0
+}

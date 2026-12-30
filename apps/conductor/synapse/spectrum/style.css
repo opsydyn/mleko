@@ -1,0 +1,12 @@
+#reference #pairFiles.spLoaded{grid-template-columns:1fr 1fr auto auto}
+#spPanel{padding:12px 0;border-block:1px solid #314762;margin:12px 0}
+#spState,#spNote,#spReadings small{font:11px/1.5 var(--mono);color:#afc8df}
+#spReadings{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+#spReadings>div{background:#071523;border:1px solid #334e68;border-radius:6px;padding:12px;display:grid;gap:6px}
+#spReadings b{font:600 14px var(--mono);color:#8ef1d5}
+#spReadings [data-held] b{color:#ffd595}
+#spReadings .spMeter{display:grid;grid-template-columns:minmax(100px,1fr) 2fr 25px;align-items:center;gap:6px}
+#spReadings .spMeter i{display:block;width:100%;box-shadow:none;margin:0;height:8px;border-radius:2px;background:repeating-linear-gradient(90deg,transparent 0 3%,#071523 3% 3.45%),linear-gradient(90deg,#77dfc8 var(--score),#24364c var(--score))}
+.spMeter+.spMeter i{filter:saturate(.3);opacity:.75}
+#tsRack #spPlay{background:#153f40;color:#affbf0;border-color:#6bd2c4}
+@media(max-width:850px){#reference #pairFiles.spLoaded{grid-template-columns:1fr 1fr}#spReadings{grid-template-columns:1fr}#spReadings>div{padding:8px}#spState{flex-basis:100%}}

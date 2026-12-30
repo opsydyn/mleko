@@ -1,0 +1,253 @@
+namespace mleko
+
+// The seven rows control turn, hue, spread, abstraction, pad shift, swing
+// and pressure. Each row has one signed coefficient per musical input.
+fn Parser.evolution_target(mut p: Parser) -> u64 fails { Problem } {
+    if p.take("turn")? { return 0 }
+    if p.take("hue")? { return 1 }
+    if p.take("spread")? { return 2 }
+    if p.take("abstract")? { return 3 }
+    if p.take("shift")? { return 4 }
+    if p.take("swing")? { return 5 }
+    if p.take("pressure")? { return 6 }
+    fail Problem { at: p.at, message: "Choose turn, hue, spread, abstract, shift, swing or pressure" }
+}
+
+fn Parser.evolution_input(mut p: Parser) -> u64 fails { Problem } {
+    if p.take("visits")? { return 0 }
+    if p.take("energy")? { return 1 }
+    if p.take("bass")? { return 2 }
+    if p.take("brightness")? { return 3 }
+    if p.take("contrast")? { return 4 }
+    if p.take("tempo")? { return 5 }
+    if p.take("transpose")? { return 6 }
+    if p.take("arrangement")? { return 7 }
+    fail Problem { at: p.at, message: "Unknown evolve input" }
+}
+
+fn evolution_limit(row: u64) -> f64 {
+    if row < 2 { return 1.0 }
+    if row == 4 { return 8.0 }
+    if row == 5 { return 0.5 }
+    2.0
+}
+
+fn Parser.evolution(mut p: Parser, mut coefficients: [f64]) fails { Problem } {
+    let columns = coefficients.len()/7
+    p.expect("{")?
+    if p.word() == "}" { fail Problem { at: p.at, message: "Add at least one evolve rule" } }
+    let used: [bool; 7] = [false; 7]
+    while !p.take("}")? {
+        let start = p.at
+        let row = p.evolution_target()?
+        if used[row] { fail Problem { at: start, message: "Duplicate evolve target" } }
+        used[row] = true
+        p.expect("<")?
+        p.expect("-")?
+        let seen: [bool; 8] = [false; 8]
+        let sign = if p.take("-")? { -1.0 } else { 1.0 }
+        loop {
+            let at = p.at
+            let column = p.evolution_input()?
+            if column >= columns {
+                fail Problem { at, message: "Add follow before evolve to use tempo, transpose or arrangement" }
+            }
+            if seen[column] { fail Problem { at, message: "Use each input once per evolve rule" } }
+            seen[column] = true
+            p.expect("*")?
+            let amount = p.number(0.0, evolution_limit(row), false)?
+            if row < 2 { p.expect("turn")? }
+            else if row == 4 { p.expect("pad")? }
+            else if row == 5 { p.expect("beat")? }
+            coefficients[columns*row+column] = amount * sign
+            if p.take("+")? { sign = 1.0 }
+            else if p.take("-")? { sign = -1.0 }
+            else { break }
+        }
+    }
+}
+
+// Input order is the 1-based visit, signed changes in energy, bass and
+// brightness, then dissimilarity. Follow adds the relative speed change,
+// signed transposition in units of six semitones and arrangement deviation.
+// No state accumulates across seeks.
+@export("mleko_evolve")
+pub fn evolve(coefficients: [f64], inputs: [f64], mut dst: [f64]) -> u32 {
+    let columns = inputs.len()
+    if (columns != 5 && columns != 8) || coefficients.len() != columns*7 || dst.len() < 7 { return 0 }
+    if !(inputs[0] >= 1.0 && inputs[0] <= 1024.0 && inputs[0] == inputs[0].floor() &&
+         inputs[4] >= 0.0 && inputs[4] <= 1.0) { return 0 }
+    for i in 1..4 {
+        if !(inputs[i] >= -1.0 && inputs[i] <= 1.0) { return 0 }
+    }
+    if columns == 8 && !(inputs[5] >= -1.0 && inputs[5] <= 1.0 &&
+                        inputs[6] >= -1.0 && inputs[6] <= 1.0 &&
+                        inputs[7] >= 0.0 && inputs[7] <= 1.0) { return 0 }
+    let values: [f64; 7] = [0.0; 7]
+    for row in 0..7 {
+        let limit = evolution_limit(row)
+        for column in 0..columns {
+            let k = coefficients[columns*row+column]
+            if !(k >= -limit && k <= limit) { return 0 }
+            values[row] += k * inputs[column]
+        }
+    }
+    // Preserve unwrapped turns and the signed transposition in the score
+    // inspector. Round half steps away from zero in both directions.
+    dst[0] = values[0]
+    dst[1] = values[1]
+    dst[2] = std.num.clamp(values[2], -0.65, 0.65)
+    dst[3] = std.num.clamp(values[3], -1.0, 1.0)
+    let steps = (std.f64.abs(values[4])+0.5).floor()
+    dst[4] = if values[4] < 0.0 { -steps } else { steps }
+    dst[5] = std.num.clamp(values[5], -0.24, 0.24)
+    dst[6] = std.num.clamp(values[6], -1.0, 1.0)
+    7
+}
+
+// Delta is a beat offset in the source interval. The quartic peaks at
+// the offbeat and its derivative is zero on both adjacent downbeats.
+// With |swing| <= 0.24 the new time is strictly increasing throughout.
+@export("mleko_vary_tap")
+pub fn vary_tap(delta: f64, key: f64, pressure: f64, shift: f64, swing: f64,
+                pressure_delta: f64, mut dst: [f64]) -> u32 {
+    if dst.len() < 3 || !(delta >= 0.0 && delta < 64.0 &&
+       key >= 1.0 && key <= 9.0 && key == key.floor() &&
+       pressure >= 0.0 && pressure <= 1.0 &&
+       shift >= -8248.0 && shift <= 8248.0 && shift == shift.floor() &&
+       swing >= -0.24 && swing <= 0.24 &&
+       pressure_delta >= -1.0 && pressure_delta <= 1.0) { return 0 }
+    let f = delta - delta.floor()
+    let x = 4.0*f*(1.0-f)
+    let pad = key - 1.0 + shift
+    dst[0] = delta + swing*x*x
+    dst[1] = 1.0 + pad - 9.0*(pad/9.0).floor()
+    dst[2] = std.num.clamp(pressure * (1.0+pressure_delta), 0.0, 1.0)
+    3
+}
+
+test "evolve parses sparse typed rules and commits target-major signed coefficients" {
+    let p = Parser { code: "(song, span: 8beat, step: 4beat, threshold: 0.7) { visuals(mix: 1, fade: 1beat) gestures(mode: recorded, gain: 0.8) evolve { pressure <- -visits * 0.1 + energy * 0.4 shift <- bass * 8pad turn <- visits * 0.125turn - brightness * 0.5turn swing <- contrast * 0.2beat } }" }
+    p.next()?
+    p.bind("song", .Track, 0)?
+    let r = p.refrain()?
+    assert r.evolving && p.at == p.code.len()
+    let plan: [f64; 2012] = [9.0; 2012]
+    write_refrain(r, mut plan)
+    assert plan[1975] == 0.8 && plan[1976] == 1.0 && plan[1977] == 0.125
+    assert plan[1980] == -0.5 && plan[1982] == 0.0 && plan[1999] == 8.0
+    assert plan[2006] == 0.2 && plan[2007] == -0.1 && plan[2008] == 0.4 && plan[2011] == 0.0
+    let out: [f64; 7] = [0.0; 7]
+    assert evolve(plan[1977..2012], [4.0,0.5,0.5625,-0.5,0.5], mut out) == 7
+    assert out[0] == 0.75 && out[4] == 5.0 && out[5] == 0.1 && out[6] == -0.2
+}
+
+test "evolve rejects wrong units, duplicate rules, duplicate terms and out-of-range controls" {
+    for code in [
+        "{}",
+        "{ hue <- energy * 1beat }",
+        "{ turn <- energy * 0.5 }",
+        "{ shift <- visits * 3 }",
+        "{ swing <- bass * 0.1turn }",
+        "{ pressure <- energy * 1pad }",
+        "{ shift <- visits * 8.1pad }",
+        "{ swing <- contrast * 0.6beat }",
+        "{ abstract <- bass * 2.1 }",
+        "{ hue <- visits * 1.1turn }",
+        "{ spread <- visits * 0 spread <- bass * 1 }",
+        "{ shift <- energy * 0pad - energy * 1pad }",
+        "{ glow <- contrast * 1 }",
+        "{ turn <- tempo * 1turn }",
+        "{ swing <- visits * 0.1beat + }"
+    ] {
+        let p = Parser { code: code.clone() }
+        p.next()?
+        let k: [f64; 35] = [0.0; 35]
+        let bad = try p.evolution(mut k)
+        assert bad.is_err()
+    }
+}
+
+test "evolve uses return ordinal and musical differences independently and clamps expressive limits" {
+    let p = Parser { code: "{ turn <- visits * 1turn hue <- -visits * 0.5turn spread <- -energy * 2 abstract <- contrast * 2 shift <- brightness * 3pad swing <- bass * 0.5beat pressure <- energy * 2 }" }
+    p.next()?
+    let k: [f64; 35] = [0.0; 35]
+    p.evolution(mut k)?
+    let out: [f64; 7] = [0.0; 7]
+    assert evolve(k, [2.0,0.75,-1.0,-0.5,0.7], mut out) == 7
+    assert out[0] == 2.0 && out[1] == -1.0 && out[2] == -0.65 && out[3] == 1.0
+    assert out[4] == -2.0 && out[5] == -0.24 && out[6] == 1.0
+    assert evolve(k, [3.0,-0.75,1.0,0.5,0.25], mut out) == 7
+    assert out[0] == 3.0 && out[1] == -1.5 && out[2] == 0.65 && out[3] == 0.5
+    assert out[4] == 2.0 && out[5] == 0.24 && out[6] == -1.0
+}
+
+test "evolve ABI checks every coefficient and input before writing" {
+    let k: [f64; 35] = [0.0; 35]
+    let out: [f64; 7] = [7.0; 7]
+    let good: [f64; 5] = [1.0,0.0,0.0,0.0,0.0]
+    assert evolve(k[0..34], good, mut out) == 0
+    assert evolve(k, good[0..4], mut out) == 0
+    assert evolve(k, good, mut out[0..6]) == 0
+    assert evolve(k, [0.0,0.0,0.0,0.0,0.0], mut out) == 0
+    assert evolve(k, [1.25,0.0,0.0,0.0,0.0], mut out) == 0
+    assert evolve(k, [1.0,0.0,0.0,1.1,0.0], mut out) == 0
+    assert evolve(k, [1.0,0.0,0.0,0.0,-0.1], mut out) == 0
+    k[34] = -2.1
+    assert evolve(k, good, mut out) == 0
+    for v in out { assert v == 7.0 }
+}
+
+test "aligned evolution validates dimensions, input ranges and extreme poses and taps" {
+    let k: [f64;56] = [0.0;56]
+    let out: [f64;7] = [99.0;7]
+    let matrix: [f64;18] = [0.0;18]
+    let tap: [f64;3] = [0.0;3]
+    let obs: [f64;8] = [1024.0,1.0,1.0,1.0,1.0,1.0,-1.0,1.0]
+    assert evolve(k[0..35],obs,mut out) == 0
+    assert evolve(k,obs[0..5],mut out) == 0
+    for i in 5..8 {
+        let original = obs[i]
+        obs[i] = 1.01
+        assert evolve(k,obs,mut out) == 0
+        obs[i] = if i == 7 { -0.01 } else { -1.01 }
+        assert evolve(k,obs,mut out) == 0
+        obs[i] = original
+    }
+    k[55] = 2.1
+    assert evolve(k,obs,mut out) == 0
+    for v in out { assert v == 99.0 }
+    for i in 0..8 {
+        let sign = if i == 6 { -1.0 } else { 1.0 }
+        k[i] = sign
+        k[8+i] = -sign
+        k[32+i] = -8.0*sign
+        k[48+i] = 0.0
+    }
+    assert evolve(k,obs,mut out) == 7
+    assert out[0] == 1031.0 && out[1] == -1031.0 && out[4] == -8248.0
+    assert variation_matrices(out[0],out[1],mut matrix) == 18
+    assert vary_tap(1.0,1.0,1.0,out[4],out[5],out[6],mut tap) == 3
+    assert tap[1] >= 1.0 && tap[1] <= 9.0
+}
+
+test "tap variation wraps both ways and keeps swung gestures inside their original beat" {
+    let out: [f64; 3] = [0.0; 3]
+    assert vary_tap(4.5,1.0,0.5,-1.0,0.125,-0.5,mut out) == 3
+    assert out[0] == 4.625 && out[1] == 9.0 && out[2] == 0.25
+    assert vary_tap(4.5,9.0,0.8,19.0,-0.125,1.0,mut out) == 3
+    assert out[0] == 4.375 && out[1] == 1.0 && out[2] == 1.0
+    for swing in [-0.24f64,0.24f64] {
+        let last: f64 = -1.0
+        for i in 0..2048 {
+            let at = i.to_f64()/32.0
+            assert vary_tap(at,4.0,0.7,0.0,swing,0.0,mut out) == 3
+            assert out[0] > last && out[0].floor() == at.floor()
+            if at == at.floor() { assert out[0] == at }
+            last = out[0]
+        }
+    }
+    assert vary_tap(64.0,2.0,1.0,0.0,0.0,0.0,mut out) == 0
+    assert vary_tap(1.0,2.5,1.0,0.0,0.0,0.0,mut out) == 0
+    assert vary_tap(1.0,2.0,1.0,0.0,0.25,0.0,mut out) == 0
+}

@@ -1,0 +1,104 @@
+namespace mleko
+
+// Each Arc event is [onset, pitch slot, bank offset, available samples,
+// velocity, gate length]. All offsets are 48 kHz sample frames. Looking up
+// the previous event in a circular time domain makes scrubbing deterministic.
+fn prior(notes: [u32], key: u32, at: u32) -> u64 {
+    let pick = notes.len()
+    let last = notes.len()
+    let i: u64 = 0
+    while i + 6 <= notes.len() {
+        if notes[i + 1] == key && notes[i + 3] != 0 {
+            last = i
+            if notes[i] <= at { pick = i }
+        }
+        i += 6
+    }
+    if pick == notes.len() { last } else { pick }
+}
+
+// Delay in seconds, gain, stereo pan, visual energy, start and sample count.
+// No host callbacks, heap allocation or clock reads on the performance path.
+@export("mleko_pluck")
+pub fn pluck(plan: [f64], notes: [u32], key: u32, at: u32, bpm: f64, dub: f64,
+             mut out: [f64]) -> u32 {
+    if plan.len() < 13 || plan[0] != 1.0 || key >= 9 || notes.len() % 6 != 0 ||
+        !(bpm >= 20.0 && bpm <= 400.0) || !(dub >= 0.0 && dub <= 0.82) ||
+        !(plan[8] >= 0.0 && plan[8] <= 6.0) { return 0 }
+    let i = prior(notes, key, at)
+    if i == notes.len() { return 0 }
+    let gate = notes[i + 5].to_f64() + (plan[6] * 48.0).round()
+    let size = std.num.min(gate, notes[i + 3].to_f64())
+    let count = plan[8].to_u64() + 1
+    if out.len() < count * 6 { return 0 }
+    let strength: f64 = 1.0
+    for j in 0..count {
+        if strength < 0.003 { return j.to_u32() }
+        let base = j * 6
+        out[base] = j.to_f64() * plan[7] * 60.0 / bpm
+        out[base + 1] = strength * plan[11]
+        out[base + 2] = if j == 0 { 0.0 } else if j % 2 == 1 { plan[10] } else { -plan[10] }
+        out[base + 3] = strength * plan[12]
+        out[base + 4] = notes[i + 2].to_f64()
+        out[base + 5] = size
+        strength *= dub
+    }
+    count.to_u32()
+}
+
+fn seconds_since(at: u32, onset: u32, frames: u32) -> f64 {
+    let delta = if at >= onset { at - onset } else { (frames - onset) + at }
+    delta.to_f64() / 48000.0
+}
+
+// First nine values are brightness, then nine impulse amplitudes, followed by
+// kick displacement and the current key. Kick events are [onset, velocity].
+@export("mleko_frame")
+pub fn frame(plan: [f64], notes: [u32], kicks: [u32], at: u32, frames: u32,
+             mut out: [f64]) -> u32 {
+    if plan.len() < 13 || plan[0] != 1.0 || at >= frames || out.len() < 20 ||
+        notes.len() % 6 != 0 || kicks.len() % 2 != 0 { return 0 }
+    let recent: f64 = 1.0e9
+    out[19] = 0.0
+    for k in 0..9u64 {
+        let i = prior(notes, k.to_u32(), at)
+        if i >= notes.len() { out[k] = 0.0; out[9 + k] = 0.0; continue }
+        if notes[i] >= frames { return 0 }
+        let age = seconds_since(at, notes[i], frames)
+        if age < recent { out[19] = k.to_f64(); recent = age }
+        out[k] = std.f64.exp(-age * 4.2)
+        out[9 + k] = std.f64.exp(-age * 2.85) * (0.9 + 0.12 * std.f64.cos(age * 18.0))
+            * (0.12 + 0.09 * notes[i + 4].to_f64() / 127.0)
+    }
+    let i: u64 = 0
+    out[18] = 0.0
+    while i < kicks.len() {
+        if kicks[i] >= frames { return 0 }
+        let age = seconds_since(at, kicks[i], frames)
+        if age < 0.4 {
+            out[18] = plan[5] * kicks[i + 1].to_f64() / 127.0 * std.f64.exp(-age * 7.5)
+        }
+        i += 2
+    }
+    1
+}
+
+test "seek remembers the last pitch before a loop boundary" {
+    let notes: Vec<u32> = [200, 1, 0, 40, 100, 25, 300, 1, 40, 40, 95, 25]
+    assert prior(notes, 1, 0) == 6
+    assert prior(notes, 1, 200) == 0
+    assert prior(notes, 1, 299) == 0
+    assert prior(notes, 1, 300) == 6
+    assert prior(notes, 2, 300) == notes.len()
+}
+
+test "one repeat shares the same clip and pans left" {
+    let plan: Vec<f64> = [1.0, 0.0, 0.0, 0.0, 24.0, 1.0, 1.0, 0.5, 1.0, 0.5, -0.88, 1.0, 0.5]
+    let notes: Vec<u32> = [0, 2, 100, 250, 127, 150]
+    let taps: Vec<f64> = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    assert pluck(plan, notes, 2, 0, 120.0, 0.5, mut taps) == 2
+    assert taps[0] == 0.0 && taps[6] == 0.25
+    assert taps[7] == 0.5 && taps[8] == -0.88 && taps[9] == 0.25
+    assert taps[4] == 100.0 && taps[10] == 100.0
+    assert taps[5] == 198.0 && taps[11] == 198.0
+}

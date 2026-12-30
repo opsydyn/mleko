@@ -1,0 +1,169 @@
+namespace mleko
+
+// Counterpoint extends Stems with a presence flag, enabled flag, scene
+// count and up to 16 rows of (beat, incoming fade, vocals, drums, bass,
+// harmony). The deck indices are declaration order, independent of master.
+fn Parser.carbon_counterpoint(mut p: Parser, mut plan: [f64]) fails { Problem } {
+    if plan[934] > 0.0 { fail Problem { at: p.at, message: "Use one counterpoint rule per score" } }
+    for d in 0..2u64 {
+        let name = p.names[d].name
+        if name == "both" || name == "rest" {
+            fail Problem { at: plan[4+6*d].to_u64(), message: "Counterpoint reserves both and rest for scene sources" }
+        }
+    }
+    plan[934] = 1.0
+    p.expect("(")?
+    plan[935] = p.carbon_flag("enabled")?
+    p.expect(")")?
+}
+
+// Permit exact decimal boundaries such as 0.1beat + 0.2beat = 0.3beat.
+// The smallest nonzero beat literal has eight decimal places.
+fn carbon_fade_fits(beat: f64, fade: f64, edge: f64) -> bool {
+    fade >= 0.0 && fade <= edge-beat+1e-12
+}
+
+fn Parser.carbon_scene(mut p: Parser, mut plan: [f64], prior_fade: u64) -> u64 fails { Problem } {
+    let count = plan[936].to_u64()
+    if count >= 16 { fail Problem { at: p.at, message: "Use at most 16 scenes" } }
+    let k = 937+6*count
+    p.expect("(")?
+    let at = p.at
+    let beat = p.beats(0.0,256.0,false)?
+    if count == 0 && beat != 0.0 { fail Problem { at, message: "Start scenes at 0beat" } }
+    if beat >= plan[2] || (count > 0 && beat <= plan[k-6]) {
+        fail Problem { at, message: "Place scenes in increasing order inside the cycle" }
+    }
+    if count > 0 && !carbon_fade_fits(plan[k-6],plan[k-5],beat) {
+        fail Problem { at: prior_fade, message: "Finish the fade by the next scene" }
+    }
+    plan[k] = beat
+    p.expect(",")?
+    p.argument("fade")?
+    let fade_at = p.at
+    plan[k+1] = p.beats(0.0,256.0,false)?
+    if !carbon_fade_fits(beat,plan[k+1],plan[2]) {
+        fail Problem { at: fade_at, message: "Finish the fade by the end of the cycle" }
+    }
+    let i = k+2
+    for role in ["vocals","drums","bass","harmony"] {
+        p.expect(",")?
+        p.argument(role)?
+        if p.take("both")? { plan[i] = 2.0 }
+        else if p.take("rest")? { plan[i] = 3.0 }
+        else { plan[i] = p.deck_id()?.to_f64() }
+        i += 1
+    }
+    p.expect(")")?
+    plan[936] += 1.0
+    fade_at
+}
+
+// Validate before converting indices, touching the output or operating on
+// the cycle. Legacy records end before the presence flag.
+fn carbon_counterpoint_valid(plan: [f64]) -> bool {
+    if plan.len() <= 934 || plan[934] == 0.0 { return true }
+    if plan.len() < 943 || plan[934] != 1.0 || !carbon_valid(plan[935],1.0) ||
+       !carbon_valid(plan[936],16.0) || plan[936] == 0.0 || plan[937] != 0.0 ||
+       !carbon_valid(plan[2],256.0) || plan[2] == 0.0 || plan[869] != 1.0 ||
+       (plan[935] == 1.0 && (plan[859] != 0.0 || !carbon_lock_valid(plan))) { return false }
+    let count = plan[936].to_u64()
+    if plan.len() < 937+6*count { return false }
+    for i in 0..8u64 {
+        if plan[870+8*i] != 1.0 { return false }
+    }
+    for i in 0..count {
+        let k = 937+6*i
+        let edge = if i+1 == count { plan[2] } else { plan[k+6] }
+        if !(plan[k] < edge && carbon_fade_fits(plan[k],plan[k+1],edge)) { return false }
+        for j in 2..6u64 {
+            if !carbon_valid(plan[k+j],3.0) { return false }
+        }
+    }
+    true
+}
+
+fn carbon_counterpoint_enabled(plan: [f64]) -> bool {
+    plan.len() > 935 && plan[934] == 1.0 && plan[935] == 1.0
+}
+
+// A, both and B sit at 0, 45 and 90 degrees on the equal-power curve.
+// Turn between directions instead of crossfading the deck amplitudes,
+// which would change power when one source is 'both'. Rest only changes
+// radius. Exact endpoints keep silent sources genuinely silent.
+fn carbon_scene_pan(source: f64) -> f64 {
+    if source == 2.0 { return 0.5 }
+    source
+}
+
+fn carbon_scene_weights(a: f64, b: f64, t: f64) -> (f64,f64) {
+    if (a == 3.0 && b == 3.0) || (a == 3.0 && t == 0.0) || (b == 3.0 && t == 1.0) {
+        return (0.0,0.0)
+    }
+    let radius = 1.0
+    let pan = carbon_scene_pan(a)
+    if a == 3.0 {
+        radius = std.f64.sin_cos(1.5707963267948966*t).0
+        pan = carbon_scene_pan(b)
+    } else if b == 3.0 {
+        radius = std.f64.sin_cos(1.5707963267948966*t).1
+    } else {
+        pan += (carbon_scene_pan(b)-pan)*t
+    }
+    if pan == 0.0 { return (radius,0.0) }
+    if pan == 1.0 { return (0.0,radius) }
+    if pan == 0.5 {
+        let half = 0.7071067811865476*radius
+        return (half,half)
+    }
+    let trig = std.f64.sin_cos(1.5707963267948966*pan)
+    (trig.1*radius,trig.0*radius)
+}
+
+// Pure random access. Even the first scene fades from the preceding
+// cycle's last scene, so seeking and playing through sound alike.
+fn carbon_scene_frame(plan: [f64], beat: f64, mut out: [f64]) {
+    let time = phase_at(beat,plan[2])
+    let count = plan[936].to_u64()
+    let index = 0u64
+    for i in 1..count {
+        if plan[937+6*i] <= time { index = i }
+    }
+    let previous = if index == 0 { count-1 } else { index-1 }
+    let a = 937+6*previous
+    let b = 937+6*index
+    let progress = if plan[b+1] == 0.0 { 1.0 } else { smooth_step((time-plan[b])/plan[b+1]) }
+    out[16] = index.to_f64()
+    out[17] = previous.to_f64()
+    out[18] = time
+    out[19] = progress
+    for role in 0..4u64 {
+        let pair = carbon_scene_weights(plan[a+2+role],plan[b+2+role],progress)
+        out[20+role] = pair.0
+        out[24+role] = pair.1
+    }
+}
+
+test "Counterpoint keeps constant power between voiced sources and exact endpoints for all routes" {
+    for i in 0..4u64 {
+        for j in 0..4u64 {
+            let from = i.to_f64()
+            let to = j.to_f64()
+            let a = carbon_scene_weights(from,from,0.0)
+            let b = carbon_scene_weights(to,to,0.0)
+            let start = carbon_scene_weights(from,to,0.0)
+            let finish = carbon_scene_weights(from,to,1.0)
+            assert a.0 == start.0 && a.1 == start.1
+            assert b.0 == finish.0 && b.1 == finish.1
+            for k in 0..65u64 {
+                let t = k.to_f64()/64.0
+                let v = carbon_scene_weights(from,to,t)
+                assert v.0 >= 0.0 && v.0 <= 1.0 && v.1 >= 0.0 && v.1 <= 1.0
+                if i == j { assert v.0 == a.0 && v.1 == a.1 }
+                if i < 3 && j < 3 {
+                    assert std.f64.abs(v.0*v.0+v.1*v.1-1.0) < 1e-12
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,35 @@
+#jdLab{background:linear-gradient(120deg,#0b222c,#0b1627 50%);border:1px solid #31616b;border-radius:7px;padding:11px 13px;margin:9px 0 13px;min-width:0;font-variant-numeric:tabular-nums}
+#jdLab strong{font:600 12px var(--mono);letter-spacing:.08em;color:#88ebd7}
+#jdLab .jdTop{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#jdLimits{color:#a7c1d7;flex:1;min-width:min(230px,100%);font-size:11px}
+#jdStatus{color:#d6e6f3;margin-top:5px;overflow-wrap:anywhere}
+#jdResults{margin-top:9px}
+#jdReadout{display:grid;gap:13px;grid-template-columns:minmax(0,1fr) minmax(310px,26%);align-items:start}
+#jdLab .jdScroll{border:1px solid #284355;border-radius:4px;overflow-x:auto;background:#071321}
+#jdLab table{border-collapse:collapse;text-align:right;width:100%;white-space:nowrap;font:12px var(--mono)}
+#jdLab th{font-size:11px;color:#aec3d7;font-weight:400}
+#jdLab td,#jdLab th{padding:5px 9px;border-bottom:1px solid #1c3043}
+#jdLab th span{display:block;color:#90a5bb;font-size:10px}
+#jdLab tr>*:first-child{text-align:left}
+#jdLab tr:last-child td{border:0;color:#adbed3}
+#jdLab tbody tr[data-index]{cursor:pointer}
+#jdLab tbody tr[data-index]:hover{background:#15263b}
+#jdLab tbody tr[data-active]{background:#11323a;color:#a9f7e4;box-shadow:inset 3px 0 #76edd4}
+#reference #sessionPanel #jdRows button{color:inherit;border:none;background:none;box-shadow:none;padding:1px}
+#jdRows .jdScore{position:relative;color:#87efd7}
+#jdRows .jdScore:after{content:'';position:absolute;bottom:2px;height:2px;background:#66cdbb;right:9px;width:calc((100% - 18px)*var(--fit));opacity:.76}
+#jdLab .jdMonitor{display:grid;gap:6px;min-width:0;align-content:start}
+#jdDelta{margin-left:auto}
+#jdReasons{color:#8fe8d9;font-size:11px}
+#jdSafety{color:#eec494;font-size:11px}
+#jdDetail{color:#d6e4f1}
+#jdCue{flex:1;min-width:120px;padding:5px;color:#d8e8fa;background:#071624;border:1px solid #36536b;border-radius:4px;font:11px var(--mono)}
+#reference #jdLab label{font:11px var(--mono);display:flex;gap:4px;align-items:center;color:#c6d8ec}
+#jdMatch{accent-color:#84e9d4}
+#reference #sessionPanel #jdLab button{font-size:11px;padding:6px 7px}
+#jdLab .jdKeys button,#jdLab .jdActions button{flex:auto}
+#reference #sessionPanel #jdLab .jdKeys button[aria-pressed=true]{color:#ffe09e;border-color:#efbe74;background:#3a2b22}
+#reference #sessionPanel #jdLab #jdRun,#reference #sessionPanel #jdLab #jdUse{background:#8aecd8;color:#0a242b;border-color:#8aecd8;font-weight:700}
+#reference #sessionPanel #jdLab #jdCancel{color:#ffabd0;border-color:#cd7a99}
+@media(max-width:1150px){#jdReadout{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){#jdLab{padding:8px}#jdLab td,#jdLab th{padding:5px}#jdLab .jdTop{gap:5px}}

@@ -1,0 +1,212 @@
+namespace mleko
+
+// One 4096 point transform for both stereo planes. L is the real input,
+// R imaginary. The inverse is unscaled. The spectrum below contains
+// *correction only*, so a bypassed band never needs a round trip.
+fn carbon_fft(mut x: [f64], direction: f64) {
+    let rev = 0u64
+    for i in 1..4096u64 {
+        let bit = 2048u64
+        while rev >= bit { rev -= bit; bit /= 2 }
+        rev += bit
+        if rev > i {
+            let a = x[i]
+            let b = x[i+4096]
+            x[i] = x[rev]
+            x[i+4096] = x[rev+4096]
+            x[rev] = a
+            x[rev+4096] = b
+        }
+    }
+    let half = 1u64
+    while half < 4096 {
+        let step = direction*3.141592653589793/half.to_f64()
+        let c = std.f64.cos(step)
+        let s = std.f64.sin(step)
+        let re = 1.0
+        let im = 0.0
+        for j in 0..half {
+            let a = j
+            while a < 4096 {
+                let b = a+half
+                let u = re*x[b]-im*x[b+4096]
+                let v = re*x[b+4096]+im*x[b]
+                x[b] = x[a]-u
+                x[b+4096] = x[a+4096]-v
+                x[a] += u
+                x[a+4096] += v
+                a += half*2
+            }
+            let t = re*c-im*s
+            im = im*c+re*s
+            re = t
+        }
+        half *= 2
+    }
+}
+
+// Three moving averages approximate an 88 Hz Gaussian, bridging the
+// partials of a voiced sound without following each harmonic separately.
+fn carbon_smooth(mut x: [f64], src: u64, dst: u64) {
+    let sum = 0.0
+    for j in 0..7u64 { sum += x[src+j] }
+    for i in 0..1024u64 {
+        if i+7 < 1024 { sum += x[src+i+7] }
+        if i >= 8 { sum -= x[src+i-8] }
+        x[dst+i] = positive(sum/15.0)
+    }
+}
+
+fn carbon_envelope(mut x: [f64], pitch: f64, amount: f64) -> bool {
+    carbon_fft(mut x,-1.0)
+    let peak = 0.0
+    for i in 1..1024u64 {
+        let j = 4096-i
+        // Conjugate-pair energy equals twice the sum of the two channel
+        // powers. It cannot cancel even with a polarity-inverted input.
+        let p = x[i]*x[i]+x[j]*x[j]+x[4096+i]*x[4096+i]+x[4096+j]*x[4096+j]
+        x[8192+i] = std.f64.sqrt(p)
+        if i >= 16 { peak = std.num.max(peak,x[8192+i]) }
+    }
+    if peak < 1e-7 { return false }
+    // Skip sparse spectra. One isolated oscillator has no measurable
+    // formant, and the same holds for a single pair of test tones.
+    let peaks = 0u64
+    let last = 0u64
+    for i in 16..680u64 {
+        let k = 8192+i
+        if i >= last+4 && x[k] > peak*0.07 && x[k] > x[k-1] && x[k] >= x[k+1] &&
+           x[k] > 2.0*x[k-2] && x[k] > 2.0*x[k+2] {
+            peaks += 1
+            last = i
+        }
+    }
+    if peaks < 4 { return false }
+    x[8192] = 0.0
+    carbon_smooth(mut x,8192,9216)
+    carbon_smooth(mut x,9216,10240)
+    carbon_smooth(mut x,10240,9216)
+
+    // Under transposition by p, the source envelope at f is now
+    // observed at p*f. Interpolate in frequency, with a relative floor
+    // so spectral nulls never become high gain filters.
+    let floor = 0.001*peak
+    let before = 0.0
+    let after = 0.0
+    for i in 1..700u64 {
+        let at = i.to_f64()*pitch
+        let j = at.floor().to_u64()
+        let frac = at-j.to_f64()
+        let target = (1.0-frac)*x[9216+j]+frac*x[9217+j]
+        let ratio = std.num.clamp((floor+target)/(floor+x[9216+i]),0.25,4.0)
+        let w = smooth_step((i.to_f64()-14.0)/14.0)*smooth_step((700.0-i.to_f64())/210.0)
+        let power = x[8192+i]*x[8192+i]*w
+        before += power
+        after += power*ratio*ratio
+        x[10240+i] = ratio
+        x[8192+i] = w
+    }
+    if before < 1e-12 { return false }
+    let norm = std.num.clamp(std.f64.sqrt(before/std.num.max(1e-15,after)),0.8,1.6)
+    for i in 1..700u64 {
+        let gain = std.num.clamp(norm*x[10240+i],0.25,4.0)
+        let delta = amount*x[8192+i]*(gain-1.0)/4096.0
+        x[10240+i] = delta
+    }
+    carbon_apply_envelope(mut x)
+    true
+}
+
+// The full mix chooses the curve. The component transforms can then
+// apply it without estimating four competing envelopes.
+fn carbon_apply_envelope(mut x: [f64]) {
+    for i in 1..700u64 {
+        let delta = x[10240+i]
+        x[i] *= delta
+        x[4096-i] *= delta
+        x[4096+i] *= delta
+        x[8192-i] *= delta
+    }
+    x[0] = 0.0
+    x[4096] = 0.0
+    for i in 700..3397u64 { x[i] = 0.0; x[4096+i] = 0.0 }
+    carbon_fft(mut x,1.0)
+}
+
+// Centre the selected 40 ms grain on a flat-top window. At the edge of
+// the resampled neighbourhood the unavailable context is zero padded.
+fn carbon_colour_frame(src: [f32], pos: u64, pitch: f64, amount: f64, transients: f64, reuse: bool, mut x: [f64]) -> bool {
+    let total = 0.0
+    let frame = 0.0
+    let burst = 0.0
+    let peak = 0.0
+    for i in 0..4096u64 {
+        let n = pos+i
+        let w = smooth_step(std.num.min(i,4095-i).to_f64()/1088.0)
+        let l = 0.0
+        let r = 0.0
+        if n >= 1088 && n < 8768 {
+            l = src[n-1088].to_f64()*w
+            r = src[n-1088+7680].to_f64()*w
+        }
+        x[i] = l
+        x[i+4096] = r
+        let power = l*l+r*r
+        peak = std.num.max(peak,power)
+        total += power
+        frame += power
+        if i%128 == 127 {
+            burst = std.num.max(burst,frame)
+            frame = 0.0
+        }
+    }
+    if reuse {
+        carbon_fft(mut x,-1.0)
+        carbon_apply_envelope(mut x)
+        return true
+    }
+    if total < 1e-12 || peak*48.0 > total { return false }
+    let attack = smooth_step((burst/total-0.10)/0.20)
+    let strength = amount*(1.0-transients*attack)
+    if strength < 0.00001 { return false }
+    carbon_envelope(mut x,pitch,strength)
+}
+
+// Leave the phase search and its reference tail pristine. Overlap just
+// the residual with the very same weights as the main WSOLA output.
+// An unshifted hop flushes the previous correction once, then goes dry.
+@export("mleko_carbon_colour")
+pub fn carbon_colour(src: [f32], position: u32, mode: u32, pitch: f64, amount: f64,
+                     transients: f64, mut scratch: [f64], mut residual: [f32], mut dst: [f32]) -> u32 {
+    if (src.len() != 15360 && src.len() != 9600) || position == 0 || mode > 4 ||
+       position.to_u64()+1919 > src.len()/2 || scratch.len() != 11264 || residual.len() != 1920 ||
+       dst.len() != 1920 || !(pitch >= 0.707 && pitch <= 1.415 && amount >= 0.0 &&
+       amount <= 1.0 && transients >= 0.0 && transients <= 1.0) { return 0 }
+    let active = src.len() == 15360 && pitch != 1.0 && amount > 0.0 &&
+        carbon_colour_frame(src,position.to_u64()-1,pitch,amount,transients,false,mut scratch)
+    let fade = if mode == 1 { 959.0 } else if mode == 4 { 575.0 } else if mode == 2 { 95.0 } else { 0.0 }
+    for i in 0..960u64 {
+        let w = if fade == 0.0 { 1.0 } else { smooth_step(i.to_f64()/fade) }
+        for c in 0..2u64 {
+            let a = c*960+i
+            let b = c*4096+i+1088
+            let old = (1.0-w)*residual[a].to_f64()
+            let change = if active { old+w*scratch[b] } else { old }
+            if change != 0.0 { dst[a] = (dst[a].to_f64()+change).to_f32() }
+            residual[a] = if active { scratch[b+960].to_f32() } else { 0.0 }
+        }
+    }
+    if active { 2 } else { 1 }
+}
+
+test "Timbre stereo FFT reconstructs two independent impulses" {
+    let data: [f64;11264] = [0.0;11264]
+    data[21] = 0.875
+    data[4111] = -0.25
+    carbon_fft(mut data,-1.0)
+    carbon_fft(mut data,1.0)
+    for i in 0..8192u64 {
+        let v = if i == 21 { 3584.0 } else if i == 4111 { -1024.0 } else { 0.0 }
+        assert std.f64.abs(data[i]-v) < 0.0000001
+    }
+}

@@ -1,0 +1,227 @@
+namespace mleko
+
+// The listener gives full, low and high RMS every 10 ms. Reintegrate those
+// envelopes over each quarter beat, including fractional edge hops. Splitting
+// the input into batches does not reset either the analyser or musical clock.
+@export("mleko_repeat_bins")
+pub fn repeat_bins(hops: [f32], edges: [f64], mut dst: [f32]) -> u32 {
+    let n = hops.len()/3
+    if n*3 != hops.len() || edges.len() < 5 || edges.len() > 257 ||
+       (edges.len()-1)%4 != 0 || dst.len() < (edges.len()-1)*3 { return 0 }
+    for i in 1..edges.len() {
+        let start = edges[i-1]
+        let end = edges[i]
+        if !(start >= 0.0 && end > start && end <= n.to_f64()) { return 0 }
+        let sums: [f64;3] = [0.0;3]
+        let j = start.to_u64()
+        while j.to_f64() < end {
+            let at = j.to_f64()
+            let fraction = std.num.min(end, at+1.0)-std.num.max(start, at)
+            for k in 0..3u64 {
+                let v = hops[k*n+j].to_f64()
+                if !(v >= 0.0 && v <= 1e15) { return 0 }
+                sums[k] += v*fraction
+            }
+            j += 1
+        }
+        for k in 0..3u64 { dst[3*(i-1)+k] = (sums[k]/(end-start)).to_f32() }
+    }
+    ((edges.len()-1)*3).to_u32()
+}
+
+// Index each band by its four phase means, total mean and inverse norms.
+// The second norm subtracts a repeating one-beat template. This prevents a
+// common kick or hi-hat pattern from dominating two otherwise different parts.
+fn repeat_stats(bins: [f32], start: u64, span: u64, mut meta: [f64]) {
+    let n = span.to_f64()
+    let contrast = 0.0
+    let weight: f64 = 0.0
+    meta[21] = -1.0
+    for band in 0..3u64 {
+        let squares = 0.0
+        let total = 0.0
+        let template = 0.0
+        let k = band*7
+        for phase in 0..4u64 {
+            let sum = 0.0
+            let i = start*12+phase*3+band
+            for _ in 0..span {
+                let v = bins[i].to_f64()
+                sum += v
+                squares += v*v
+                i += 12
+            }
+            meta[k+phase] = sum/n
+            template += sum*sum/n
+            total += sum
+        }
+        let mean = total/(n*4.0)
+        let variance = squares-mean*total
+        let changing = squares-template
+        if band == 0 && (mean < 0.00006 || mean*total < 0.23*squares) { return }
+        meta[k+4] = mean
+        meta[k+5] = 0.0
+        meta[k+6] = 0.0
+        if mean > 0.000001 && changing > squares*0.0004 && variance > 0.0 {
+            meta[k+5] = 1.0/std.f64.sqrt(variance)
+            meta[k+6] = 1.0/std.f64.sqrt(changing)
+            contrast += std.f64.sqrt(changing/squares)
+            weight += 1.0
+        }
+    }
+    // Reject constant noise, steady tones and weak periodic triggers.
+    if weight == 0.0 || contrast < 0.085*weight { return }
+    // Avoid claiming an early half-silent window instead of the full
+    // phrase. Require audible material on more than half of its beats.
+    let active = 0u64
+    for beat in start..start+span {
+        let i = beat*12
+        let level = bins[i]+bins[i+3]+bins[i+6]+bins[i+9]
+        if level.to_f64() > 0.4*meta[4] { active += 1 }
+    }
+    if 2*active <= span { return }
+    // A compact index for older phrases. Compare average energy in eight
+    // temporal slices to the local mean, so overall gain cancels out.
+    let key = 0u64
+    for j in 0..8u64 {
+        let a = j*4*span/8
+        let b = (j+1)*4*span/8
+        let total = 0.0
+        for i in a..b { total += bins[start*12+i*3].to_f64() }
+        key = key*2
+        if total > (b-a).to_f64()*meta[4] { key += 1 }
+    }
+    meta[21] = key.to_f64()
+}
+
+fn repeat_similarity(bins: [f32], a: u64, b: u64, span: u64, left: [f64], right: [f64]) -> f64 {
+    let score = 0.0
+    let bands: f64 = 0.0
+    for band in 0..3u64 {
+        let k = 7*band
+        if left[k+5] == 0.0 && right[k+5] == 0.0 { continue }
+        bands += 1.0
+        if left[k+5] == 0.0 || right[k+5] == 0.0 { continue }
+        let dot = 0.0
+        let i = band
+        while i < 12*span {
+            dot += bins[a*12+i].to_f64()*bins[b*12+i].to_f64()
+            i += 3
+        }
+        let template = 0.0
+        for j in k..k+4 { template += left[j]*right[j] }
+        let overall = (dot-4.0*span.to_f64()*left[k+4]*right[k+4])*left[k+5]*right[k+5]
+        let residual = (dot-span.to_f64()*template)*left[k+6]*right[k+6]
+        score += 0.3*overall + 0.7*residual
+    }
+    if bands == 0.0 { return 0.0 }
+    let similarity = score/bands
+    if similarity > 1.0-1e-10 { return 1.0 }
+    std.num.max(0.0, similarity)
+}
+
+// Every return must point straight to original material. Candidates that
+// touch a previous return are excluded from both the search and its index.
+// +1 distinguishes a successful empty result from an invalid native call.
+@export("mleko_repeat_find")
+pub fn repeat_find(bins: [f32], length: u32, stride: u32, threshold: f64,
+                   mut scratch: [f64], mut dst: [f64]) -> u32 {
+    let span = length.to_u64()
+    let step = stride.to_u64()
+    let beats = bins.len()/12
+    if bins.len()%12 != 0 || beats > 65536 || span < 4 || span > 64 ||
+        step < 1 || step > 16 || step > span ||
+        !(threshold >= 0.5 && threshold <= 1.0) { return 0 }
+    if beats < 2*span { return 1 }
+    let windows = 1+(beats-span)/step
+    if scratch.len() < windows*22 || dst.len() < 3*std.num.min(1024u64, beats/span) { return 0 }
+    for sample in bins {
+        if !(sample >= 0.0 && sample <= 1e15) { return 0 }
+    }
+    let count = 0u64
+    let until = 0u64
+    let indexed: [u64; 2048] = [0;2048]
+    let recent = std.num.max(32u64, 1024/span)
+    let lag = (span+step-1)/step
+    for row in 0..windows {
+        let at = row*step
+        let here = row*22
+        scratch[here+21] = -1.0
+        if at < until { continue }
+        repeat_stats(bins, at, span, mut scratch[here..here+22])
+        if scratch[here+21] < 0.0 { continue }
+        let bucket = scratch[here+21].to_u64()*8
+        let strongest = 0.0
+        let source = 0u64
+        if row >= lag {
+            let end = row-lag+1
+            let start = end-std.num.min(end,recent)
+            // Exhaust the recent history and include up to eight remote
+            // examples with the same energy contour, keeping the oldest.
+            for j in 0..8+end-start {
+                let index = 0u64
+                if j < 8 {
+                    if indexed[bucket+j] == 0 { continue }
+                    index = indexed[bucket+j]-1
+                    if index >= start { continue }
+                } else { index = start+j-8 }
+                let base = index*22
+                if scratch[base+21] < 0.0 { continue }
+                let match_score = repeat_similarity(bins,index*step,at,span,
+                    scratch[base..base+22],scratch[here..here+22])
+                if match_score > strongest {
+                    strongest = match_score
+                    source = index*step
+                    if strongest == 1.0 { break }
+                }
+            }
+        }
+        if strongest >= threshold {
+            dst[3*count] = source.to_f64()
+            dst[3*count+1] = at.to_f64()
+            dst[3*count+2] = strongest
+            count += 1
+            if count == 1024 { break }
+            until = at+span
+            // Sliding windows beginning before this return can still overlap.
+            for j in (row+1-std.num.min(row+1,lag))..row+1 { scratch[j*22+21] = -1.0 }
+        } else {
+            // Keep the first four valid candidates and the four newest.
+            let slot = 0u64
+            while slot < 8 && indexed[bucket+slot] > 0 { slot += 1 }
+            if slot == 8 {
+                for j in 4..7u64 { indexed[bucket+j] = indexed[bucket+j+1] }
+                slot = 7
+            }
+            indexed[bucket+slot] = row+1
+        }
+    }
+    (count+1).to_u32()
+}
+
+test "integrating quarter beats splits hop boundaries and rejects negative features" {
+    let hops: [f32;15] = [1.0,2.0,3.0,4.0,5.0, 0.0,0.0,0.0,0.0,0.0, 0.0,0.0,0.0,0.0,0.0]
+    let edges: [f64;5] = [0.25,1.25,2.25,3.25,4.25]
+    let result: [f32;12] = [0.0;12]
+    assert repeat_bins(hops, edges, mut result) == 12
+    assert result[0] == 1.25 && result[3] == 2.25 && result[9] == 4.25
+    hops[13] = -1.0
+    assert repeat_bins(hops, edges, mut result) == 0
+}
+
+test "exact returns retain an original after gain changes, ignoring the intervening silence" {
+    let bins: [f32;192] = [0.0;192]
+    let scratch: [f64;88] = [0.0;88]
+    let out: [f64;12] = [0.0;12]
+    assert repeat_find(bins,4,4,0.8,mut scratch,mut out) == 1
+    for i in 0..48u64 {
+        bins[i] = ((11*i)%17).to_f32()
+        bins[i+96] = 0.5*bins[i]
+        bins[i+144] = 0.25*bins[i]
+    }
+    assert repeat_find(bins,4,4,1.0,mut scratch,mut out) == 3
+    assert out[0] == 0.0 && out[1] == 8.0 && out[2] == 1.0
+    assert out[3] == 0.0 && out[4] == 12.0 && out[5] == 1.0
+    assert repeat_find(bins,4,4,0.8,mut scratch[0..87],mut out) == 0
+    assert repeat_find(bins,4,4,0.8,mut scratch,mut out[0..11]) == 0
+}

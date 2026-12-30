@@ -1,0 +1,253 @@
+namespace mleko
+
+// Register EEL. Every instruction is four words: opcode, destination, lhs, rhs.
+// Branches replace the destination with an absolute forward PC. Registers are
+// doubles, as in EEL. Invalid real-domain results never enter the next frame.
+fn eq_safe(n: f64) -> f64 {
+    if n >= -1e30 && n <= 1e30 { n } else { 0.0 }
+}
+
+fn eq_truth(b: bool) -> f64 { if b { 1.0 } else { 0.0 } }
+
+fn eq_integer(n: f64) -> i64 {
+    // Clamp outside the representable range before a truncating Wasm cast.
+    if n >= 9223372036854775808.0 { return 9223372036854775807i64 }
+    if n <= -9223372036854775808.0 { return -9223372036854775807i64 - 1 }
+    n.to_i64()
+}
+
+fn eq_power(x: f64, y: f64) -> f64 {
+    if (std.f64.abs(x) < 0.00001 && y < 0.0) || (x < 0.0 && y.floor() != y) { return 0.0 }
+    eq_safe(std.f64.pow(x, y))
+}
+
+// Per-preset random stream, including draws from init and point equations.
+// A single shared cursor survives between equation banks until transport reset.
+fn eq_rand(mut seed: [u32], limit: f64) -> f64 {
+    if seed[624] >= 624 {
+        for i in 0..624u64 {
+            let bits = (seed[i] & 0x80000000u32) | (seed[(i+1)%624] & 0x7fffffffu32)
+            let odd = if bits & 1 == 1 { 0x9908b0dfu32 } else { 0u32 }
+            seed[i] = seed[(i+397)%624] ^ (bits >> 1) ^ odd
+        }
+        seed[624] = 0
+    }
+    let n = seed[seed[624].to_u64()]
+    seed[624] += 1
+    n = n ^ (n >> 11)
+    n = n ^ ((n << 7) & 0x9d2c5680u32)
+    n = n ^ ((n << 15) & 0xefc60000u32)
+    n = n ^ (n >> 18)
+    n.to_f64() / 4294967295.0 * std.num.max(1.0, limit.floor())
+}
+
+fn eq_run(code: [u32], mut r: [f64], mut seed: [u32]) {
+    let i = 0u64
+    while i < code.len() {
+        let op = code[i]
+        let dst = code[i+1].to_u64()
+        let x = r[code[i+2].to_u64()]
+        let y = r[code[i+3].to_u64()]
+        i += 4
+        if op == 37 || op == 38 {
+            if op == 38 || x == 0.0 { i = dst }
+            continue
+        }
+        let v = match op {
+            0 => x,
+            1 => x + y,
+            2 => x - y,
+            3 => x * y,
+            4 => if std.f64.abs(y) < 0.00001 { 0.0 } else { x / y },
+            5 => if std.f64.abs(y) < 2.0 { 0.0 } else { (eq_integer(x) % eq_integer(y)).to_f64() },
+            6 => (eq_integer(x) & eq_integer(y)).to_f64(),
+            7 => (eq_integer(x) | eq_integer(y)).to_f64(),
+            8 => eq_power(x,y),
+            9 => -x,
+            10 => std.f64.sin(x),
+            11 => std.f64.cos(x),
+            12 => std.f64.tan(x),
+            13 => std.f64.atan(x),
+            14 => if std.f64.abs(x) > 1.0 { 0.0 } else { std.f64.asin(x) },
+            15 => if std.f64.abs(x) > 1.0 { 0.0 } else { std.f64.acos(x) },
+            16 => std.f64.atan2(x, y),
+            17 => x*x,
+            18 => std.f64.sqrt(std.f64.abs(x)),
+            19 => std.f64.trunc(x),
+            20 => std.f64.exp(x),
+            21 => if x <= 0.0 { 0.0 } else { std.f64.ln(x) },
+            22 => if x <= 0.0 { 0.0 } else { std.f64.log10(x) },
+            23 => std.f64.abs(x),
+            24 => x.floor(),
+            25 => std.f64.ceil(x),
+            26 => eq_truth(x > 0.0) - eq_truth(x < 0.0),
+            27 => std.num.min(x, y),
+            28 => std.num.max(x, y),
+            29 => eq_truth(std.f64.abs(x) < 0.00001),
+            30 => eq_truth(std.f64.abs(x) > 0.00001 && std.f64.abs(y) > 0.00001),
+            31 => eq_truth(std.f64.abs(x) > 0.00001 || std.f64.abs(y) > 0.00001),
+            32 => eq_truth(x > y),
+            33 => eq_truth(x < y),
+            34 => eq_truth(std.f64.abs(x-y) < 0.00001),
+            35 => 1.0/(1.0 + std.f64.exp(-x*y)),
+            36 => eq_rand(mut seed, x),
+            39 => eq_truth(x >= y),
+            40 => eq_truth(x <= y),
+            41 => eq_truth(std.f64.abs(x-y) >= 0.00001),
+            _ => 0.0,
+        }
+        r[dst] = eq_safe(v)
+    }
+}
+
+// Evaluate the 32 x 24 mesh once, then interpolate UVs during rasterisation.
+// The top row starts at y=-1, matching the warp shader's top-left convention.
+fn eq_mesh(code: [u32], mut r: [f64], mut seed: [u32], mut out: [f32]) {
+    let ax = r[14]
+    let ay = r[15]
+    let t = r[23]
+    let scale = r[24]
+    let a = 11.68 + 4.0 * std.f64.cos(t*1.413 + 10.0)
+    let b = 8.77 + 3.0 * std.f64.cos(t*1.113 + 7.0)
+    let c = 10.54 + 3.0 * std.f64.cos(t*1.233 + 3.0)
+    let d = 11.49 + 4.0 * std.f64.cos(t*0.933 + 5.0)
+    let initial: [f64; 10] = [r[4],r[5],r[6],r[7],r[8],r[9],r[10],r[11],r[12],r[13]]
+    for j in 0..25u64 {
+        for i in 0..33u64 {
+            let x = i.to_f64()/16.0 - 1.0
+            // EEL widens the renderer's float32 viewport into double registers.
+            let y = (j.to_f64()/24.0).to_f32().to_f64()*2.0 - 1.0
+            let mx = (x*ax).to_f32().to_f64()
+            let my = (y*ay).to_f32().to_f64()
+            let radius = std.f64.sqrt(mx*mx + my*my).to_f32().to_f64()
+            r[0] = (0.5 + 0.5*x*ax).to_f32().to_f64()
+            r[1] = (0.5 + 0.5*y*ay).to_f32().to_f64()
+            r[2] = radius
+            r[3] = if radius == 0.0 { 0.0 } else { -std.f64.atan2(my, mx).to_f32().to_f64() }
+            for k in 0..10u64 { r[4+k] = initial[k] }
+            eq_run(code, mut r, mut seed)
+            let power = if r[5] == 1.0 { 1.0 } else { eq_power(r[5], 2.0*radius-1.0) }
+            let inv = if power == 1.0 && r[4] > 0.0 { 1.0 / r[4] } else { eq_power(r[4], -power) }
+            let wx = std.f64.sin(t*0.333 + scale*(x*a-y*d)) + std.f64.cos(t*0.753 - scale*(x*b-y*c))
+            let wy = std.f64.cos(t*0.375 - scale*(x*c+y*b)) + std.f64.sin(t*0.825 + scale*(x*a+y*d))
+            let sx = if r[8] == 0.0 { 1.0 } else { r[8] }
+            let sy = if r[9] == 0.0 { 1.0 } else { r[9] }
+            let u = (x*0.5*ax*inv+0.5-r[6])/sx + 0.0035*r[10]*wx
+            let v = (y*0.5*ay*inv+0.5-r[7])/sy + 0.0035*r[10]*wy
+            let pair = std.f64.sin_cos(r[11])
+            let at = (33*j+i)*2
+            out[at] = eq_safe(0.5 + (u*pair.1-v*pair.0+r[6]-r[12]-0.5)/ax).to_f32()
+            out[at+1] = eq_safe(0.5 + (v*pair.1+u*pair.0+r[7]-r[13]-0.5)/ay).to_f32()
+        }
+    }
+}
+
+// Smooth each stereo channel in both directions. Output lanes 0 and 1
+// double as scratch until a point consumes its pair of samples.
+fn eq_points(code: [u32], mut r: [f64], mut seed: [u32], mut out: [f32], audio: [f32], n: u64) {
+    let colour: [f64; 4] = [r[19],r[20],r[21],r[22]]
+    let mix = std.f64.sqrt(0.98 * unit(r[23]))
+    let gain = r[24]
+    let stride = std.num.clamp(r[25], 0.0, 512.0) / n.to_f64()
+    for channel in 0..2u64 {
+        let index = 512*channel
+        out[channel] = audio[index]
+        for i in 1..n {
+            let sample = audio[index + std.num.min(511u64,(stride*i.to_f64()).to_u64())].to_f64()
+            let k = 6*i+channel
+            out[k] = (sample*(1.0-mix) + out[k-6].to_f64()*mix).to_f32()
+        }
+        let k = 6*(n-1)+channel
+        while k >= 6 {
+            k -= 6
+            out[k] = (out[k].to_f64()*(1.0-mix) + out[k+6].to_f64()*mix).to_f32()
+        }
+    }
+    for i in 0..n {
+        let k = i*6
+        r[16] = i.to_f64()/(n-1).to_f64()
+        r[17] = eq_safe(out[k].to_f64()*gain)
+        r[18] = eq_safe(out[k+1].to_f64()*gain)
+        r[0] = 0.5 + r[17]
+        r[1] = 0.5 + r[18]
+        for j in 0..4u64 { r[19+j] = colour[j] }
+        eq_run(code, mut r, mut seed)
+        out[k] = r[0].to_f32()
+        out[k+1] = r[1].to_f32()
+        for j in 0..4u64 { out[k+2+j] = r[19+j].to_f32() }
+    }
+}
+
+// Verify once per batch. Only forward jumps are legal, even in a malformed tape.
+fn eq_valid(code: [u32], r: [f64], seed: [u32]) -> bool {
+    if code.len() > 16384 || code.len()%4 != 0 || r.len() < 26 || seed.len() < 625 { return false }
+    let i = 0u64
+    while i < code.len() {
+        let op = code[i]
+        let dst = code[i+1].to_u64()
+        if op > 41 || code[i+2].to_u64() >= r.len() || code[i+3].to_u64() >= r.len() { return false }
+        if op == 37 || op == 38 {
+            if dst <= i || dst > code.len() || dst%4 != 0 { return false }
+        } else if dst >= r.len() { return false }
+        i += 4
+    }
+    true
+}
+
+// Fields are the register indices to reset. The first columns are shape
+// outputs (the last is instance), followed by frame inputs. User locals,
+// init values outside the reset list and the RNG carry from shape to shape.
+@export("mleko_shape_instances")
+pub fn shape_instances(code: [u32], mut r: [f64], mut seed: [u32], fields: [u32],
+                       mut out: [f64], columns: u32, count: u32) -> u32 {
+    let n = count.to_u64()
+    let stride = columns.to_u64()
+    if n == 0 || n > 1024 || stride == 0 || stride > 32 || fields.len() < stride ||
+        fields.len() > 128 || out.len() < stride*n || r.len() > 1024 ||
+        code.len()/4*n > 2000000 || !eq_valid(code,r,seed) { return 0 }
+    // Only fields actually written by the tape can change between
+    // instances. Keep input clocks, unchanged q registers and constant
+    // shape defaults in the bank. The instance slot is always set below.
+    let changed: [bool;1024] = [false;1024]
+    let pc = 0u64
+    while pc < code.len() {
+        let op = code[pc]
+        if op != 37 && op != 38 { changed[code[pc+1].to_u64()] = true }
+        pc += 4
+    }
+    let initial: [f64;128] = [0.0;128]
+    let restore: [u32;128] = [0;128]
+    let resets = 0u64
+    for k in 0..fields.len() {
+        let reg = fields[k].to_u64()
+        if reg >= r.len() { return 0 }
+        if changed[reg] {
+            initial[resets] = r[reg]
+            restore[resets] = fields[k]
+            resets += 1
+        }
+    }
+    let instance = fields[stride-1].to_u64()
+    for i in 0..n {
+        for k in 0..resets { r[restore[k].to_u64()] = initial[k] }
+        r[instance] = i.to_f64()
+        eq_run(code,mut r,mut seed)
+        for k in 0..stride { out[i*stride+k] = r[fields[k].to_u64()] }
+    }
+    1
+}
+
+// Mode 0 executes one register bank, 1 yields a mesh, 2 yields a custom wave.
+@export("mleko_equations")
+pub fn equations(code: [u32], mut r: [f64], mut seed: [u32], mut out: [f32],
+                 audio: [f32], mode: u32, count: u32) -> u32 {
+    if !eq_valid(code,r,seed) { return 0 }
+    if mode == 0 {
+        eq_run(code, mut r, mut seed)
+    } else if mode == 1 && out.len() >= 1650 && r[14] > 0.0 && r[15] > 0.0 {
+        eq_mesh(code, mut r, mut seed, mut out)
+    } else if mode == 2 && count >= 2 && count <= 512 && out.len() >= 6*count.to_u64() && audio.len() >= 1024 {
+        eq_points(code, mut r, mut seed, mut out, audio, count.to_u64())
+    } else { return 0 }
+    1
+}

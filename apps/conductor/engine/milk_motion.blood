@@ -1,0 +1,96 @@
+namespace mleko
+
+// Grid starts match the fractional cell convention in Mleko's motionGrid.
+// Values just below cap + 1 keep their fractional part.
+fn motion_start(i: u64, count: f32, cap: f32, shift: f32) -> f32 {
+    let n = if count >= cap+1.0 { cap } else { count }
+    (i.to_f32()+0.25)/(n+0.25-1.0)+shift
+}
+
+fn motion_pixel(mut image: [u8], at: u64, ink: [f32], weight: f32) {
+    let alpha = shader_sat(ink[8]*weight)
+    for c in 0..3u64 {
+        let v = image[4*at+c].to_f32()
+        image[4*at+c] = (v+(255.0*shader_sat(ink[5+c])-v)*alpha+0.5).to_u8()
+    }
+    image[4*at+3] = 255
+}
+
+// A one-pixel, antialiased line. Step along its major axis, sharing coverage
+// between adjacent pixels. Clip the loop before converting coordinates to
+// unsigned indices. This stays bounded even for extreme per-frame lengths.
+fn motion_line(mut image: [u8], ink: [f32], w: u64, h: u64, x: f32, y: f32, dx: f32, dy: f32) {
+    let vertical = std.f32.abs(dy) > std.f32.abs(dx)
+    let cols = if vertical { h } else { w }
+    let rows = if vertical { w } else { h }
+    let a = if vertical { y } else { x }
+    let b = if vertical { x } else { y }
+    let da = if vertical { dy } else { dx }
+    let db = if vertical { dx } else { dy }
+    if !(std.f32.abs(da) >= 0.00001 && std.f32.abs(da) <= 1e30) { return }
+    let lo = std.num.max(0.0f32,std.num.min(a,a+da))
+    let hi = std.num.min(cols.to_f32(),std.num.max(a,a+da))
+    let start = lo.to_u64()
+    let last = std.num.min(start+4096,std.num.min(cols,hi.to_u64()+1))
+    for i in start..last {
+        let left = std.num.max(i.to_f32(),lo)
+        let right = std.num.min(i.to_f32()+1.0,hi)
+        let row = b + ((left+right)*0.5-a)*(db/da)-0.5
+        if row > -1.0 && row < rows.to_f32() && right > left {
+            let lower = row.floor()
+            for j in 0..2u64 {
+                let v = lower+j.to_f32()
+                if v >= 0.0 && v < rows.to_f32() {
+                    let k = if vertical { i*w+v.to_u64() } else { v.to_u64()*w+i }
+                    let weight = (1.0-std.f32.abs(v-row))*(right-left)
+                    motion_pixel(mut image,k,ink,weight)
+                }
+            }
+        }
+    }
+}
+
+// Read the previous 32 x 24 mesh before the next warp. The nine parameters
+// are grid x/y, offset x/y, length and RGBA, after this frame's equations.
+@export("mleko_milk_motion")
+pub fn milk_motion(width: u32, height: u32, grid: [f32], p: [f32], mut image: [u8]) -> u32 {
+    let w = width.to_u64()
+    let h = height.to_u64()
+    if w == 0 || h == 0 || w*h > 393216 || p.len() != 9 || grid.len() != 1650 ||
+        image.len() < 4*w*h { return 0 }
+    if !(p[0] >= 1.0 && p[1] >= 1.0 && p[8] >= 0.0001) { return 1 }
+    let fx = width.to_f32()
+    let fy = height.to_f32()
+    let min_len = 1.25f32*std.f32.sqrt(1.0/(fx*fx)+1.0/(fy*fy))
+    for j in 0..std.num.min(48.0f32,p[1]).to_u64() {
+        let y = motion_start(j,p[1],48.0,-p[3])
+        if !(y > 0.0001 && y < 0.9999) { continue }
+        let gy = y*24.0
+        let v = gy-gy.floor()
+        for i in 0..std.num.min(64.0f32,p[0]).to_u64() {
+            let x = motion_start(i,p[0],64.0,p[2])
+            if !(x > 0.0001 && x < 0.9999) { continue }
+            let gx = x*32.0
+            let u = gx-gx.floor()
+            let k = 2*(gy.to_u64()*33+gx.to_u64())
+            let a = grid[k]*(1.0-u)+grid[k+2]*u
+            let b = grid[k+66]*(1.0-u)+grid[k+68]*u
+            let c = grid[k+1]*(1.0-u)+grid[k+3]*u
+            let d = grid[k+67]*(1.0-u)+grid[k+69]*u
+            let dx = (a*(1.0-v)+b*v-x)*p[4]
+            let dy = (c*(1.0-v)+d*v-y)*p[4]
+            let length = std.f32.sqrt(dx*dx+dy*dy)
+            if length <= min_len {
+                if length > 0.00000001 {
+                    dx *= min_len/length
+                    dy *= min_len/length
+                } else {
+                    dx = min_len
+                    dy = min_len
+                }
+            }
+            motion_line(mut image,p,w,h,x*fx,y*fy,dx*fx,dy*fy)
+        }
+    }
+    1
+}

@@ -1,0 +1,1256 @@
+namespace mleko
+
+// Reuse the studio lexer and its UTF-8 diagnostic convention. Each
+// event must have exactly one route. Event order in the file is free.
+fn syn_index(mut p: Parser, domain: u32) -> u64 fails { Problem } {
+    let at = p.at
+    let token = p.identifier()?
+    if domain == 0 {
+        if token == "spawn" { return 0 }
+        if token == "think" { return 1 }
+        if token == "tool" { return 2 }
+        if token == "result" { return 3 }
+        if token == "context" { return 4 }
+        if token == "error" { return 5 }
+        if token == "complete" { return 6 }
+        if token == "wait" { return 7 }
+        if token == "handoff" { return 8 }
+        fail Problem { at, message: "Unknown AgentStream event" }
+    }
+    if domain == 1 {
+        if token == "split" { return 0 }
+        if token == "breathe" { return 1 }
+        if token == "send" { return 2 }
+        if token == "return" { return 3 }
+        if token == "swell" { return 4 }
+        if token == "fracture" { return 5 }
+        if token == "converge" { return 6 }
+        fail Problem { at, message: "Expected a Pulse constructor" }
+    }
+    if token == "ice" { return 0 }
+    if token == "rose" { return 1 }
+    if token == "mint" { return 2 }
+    if token == "violet" { return 3 }
+    if token == "ember" { return 4 }
+    if token == "gold" { return 5 }
+    fail Problem { at, message: "Expected ice, rose, mint, violet, ember or gold" }
+}
+
+fn syn_parse(source: [u8], mut plan: [f64]) fails { Problem } {
+    let code = std.text.from_utf8_slice(source) catch {
+        std.Malformed { at } => { fail Problem { at, message: "Invalid UTF-8" } }
+    }
+    let p = Parser { code }
+    p.next()?
+    p.expect("score")?
+    if !p.word().starts_with("\"") || p.word().len() < 3 {
+        fail Problem { at: p.at, message: "Give the score a quoted title" }
+    }
+    p.next()?
+    p.expect("{")?
+    p.expect("source")?
+    let name = p.identifier()?
+    p.expect(":")?
+    p.expect("AgentStream")?
+    p.expect("=")?
+    p.expect("events")?
+    p.expect("(")?
+    p.expect(")")?
+    let seen: [bool; 9] = [false; 9]
+    let count = 0u64
+    while p.take("on")? {
+        p.expect(name)?
+        p.expect(".")?
+        let at = p.at
+        let event = syn_index(mut p, 0)?
+        if seen[event] { fail Problem { at, message: "Duplicate event route" } }
+        seen[event] = true
+        if event < 7 { count += 1 }
+        let i = event * 5
+        p.expect(":")?
+        p.expect("Pulse")?
+        p.expect("=")?
+        plan[i] = syn_index(mut p, 1)?.to_f64()
+        p.expect("(")?
+        plan[i+1] = syn_index(mut p, 2)?.to_f64()
+        p.expect(",")?
+        plan[i+2] = p.number(0.0,1.0,false)?
+        p.expect(",")?
+        plan[i+3] = p.number(100.0,20000.0,true)?
+        p.expect("ms")?
+        p.expect(",")?
+        plan[i+4] = p.number(0.0,2000.0,true)?
+        p.expect("Hz")?
+        p.expect(")")?
+    }
+    p.expect("}")?
+    if p.at != p.code.len() { fail Problem { at: p.at, message: "Unexpected trailing token" } }
+    // Previous scores inherit context and result envelopes.
+    for j in 0u64..5 {
+        if !seen[7] { plan[35+j] = plan[20+j] }
+        if !seen[8] { plan[40+j] = plan[15+j] }
+    }
+    if count != 7 { fail Problem { at: p.at, message: "Route all seven base events" } }
+}
+
+@export("mleko_synapse_compile")
+pub fn syn_compile(source: [u8], mut plan: [f64], mut text: [u8]) -> u32 {
+    if plan.len() < 45 || text.len() < 100 { return 1 }
+    syn_parse(source, mut plan) catch {
+        Problem { at, message } => {
+            copy_text(message, mut text)
+            return at.to_u32()+1
+        }
+    }
+    0
+}
+
+// Seekable envelope, flow direction, deformation, scale and strand density.
+// The host supplies elapsed score time, never a count of rendered frames.
+@export("mleko_synapse_pose")
+pub fn syn_pose(kind: u32, strength: f64, duration: f64, age: f64, load: f64, mut out: [f64]) -> u32 {
+    if kind > 6 || out.len() < 5 || !(duration > 0.0 && duration <= 20000.0 &&
+        age >= 0.0 && age <= 1e15 && load >= 0.0 && load <= 1.0 && strength >= 0.0 && strength <= 1.0) { return 0 }
+    let t = std.num.min(1.0,age/duration)
+    let e = strength*(1.0-t)*(1.0-t)
+    let phase = t*t*(3.0-2.0*t)
+    let bend = e*std.f64.sin(t*12.56637)
+    if kind == 5 { bend = e*std.f64.sin(t*76.0)*3.0 }
+    if kind == 1 { bend = e*std.f64.sin(t*6.28318)*0.5 }
+    let size = 1.0+0.18*load
+    if kind == 0 { size *= 1.0-0.65*e }
+    if kind == 4 { size += 0.55*e }
+    if kind == 6 { size += 0.24*e }
+    out[0] = e
+    out[1] = if kind == 3 || kind == 6 { 1.0-phase } else { phase }
+    out[2] = bend
+    out[3] = size
+    out[4] = 1.0+load*0.7
+    1
+}
+
+// One-based prerequisite indices, zero means runnable. Count distinct
+// downstream agents held by each dependency, including indirect waits.
+@export("mleko_synapse_impact")
+pub fn syn_impact(edges: [u32], mut impact: [u32]) -> u32 {
+    let n = edges.len()
+    if n > 32 || impact.len() < n { return 0 }
+    for i in 0u64..n { impact[i] = 0 }
+    for i in 0u64..n {
+        let next = edges[i]
+        let depth = 0u64
+        while next != 0 {
+            let j = next.to_u64()-1
+            if j >= n || depth >= n { return 0 }
+            impact[j] += 1
+            next = edges[j]
+            depth += 1
+        }
+    }
+    1
+}
+
+// Ensemble wire: count, timeout seconds, then eight 13-word records.
+// Each record holds kind, slots, UTF-8 span and eight dependency flags.
+fn ensemble_parse(source: [u8], mut plan: [u32]) fails { Problem } {
+    let code = std.text.from_utf8_slice(source) catch {
+        std.Malformed { at } => { fail Problem { at, message: "Invalid UTF-8" } }
+    }
+    let p = Parser { code }
+    p.next()?
+    p.expect("ensemble")?
+    p.expect("{")?
+    p.expect("timeout")?
+    plan[1] = p.number(1.0,300.0,true)?.to_u32()
+    p.expect("s")?
+    let n = 0u64
+    let final_seen = false
+    while p.take("task")? {
+        if final_seen || n >= 8 { fail Problem { at: p.at, message: "Final must be last. Maximum eight tasks" } }
+        let id = (n+1).to_f64()
+        let number = p.number(id,id,true)?
+        let i = 2+n*13
+        p.expect(":")?
+        if p.take("Draft")? { plan[i] = 0 }
+        else if p.take("Review")? { plan[i] = 1 }
+        else { p.expect("Final")?; plan[i] = 2; final_seen = true }
+        p.expect("by")?
+        plan[i+1] = p.number(1.0,6.0,true)?.to_u32()
+        if p.take("fallback")? {
+            plan[i+2] = p.number(1.0,6.0,true)?.to_u32()
+            if plan[i+2] == plan[i+1] { fail Problem { at: p.at, message: "Choose a distinct fallback" } }
+        }
+        if p.take("after")? {
+            p.expect("(")?
+            let more = true
+            while more {
+                if n == 0 { fail Problem { at: p.at, message: "Dependencies must precede the task" } }
+                let dep = p.number(1.0,n.to_f64(),true)?.to_u64()-1
+                if plan[i+5+dep] != 0 { fail Problem { at: p.at, message: "Duplicate dependency" } }
+                plan[i+5+dep] = 1
+                more = p.take(",")?
+            }
+            p.expect(")")?
+        } else if plan[i] != 0 { fail Problem { at: p.at, message: "Review and Final need dependencies" } }
+        if !p.word().starts_with("\"") || p.end-p.at < 3 {
+            fail Problem { at: p.at, message: "Expected a quoted assignment" }
+        }
+        plan[i+3] = (p.at+1).to_u32()
+        plan[i+4] = (p.end-1).to_u32()
+        p.next()?
+        n += 1
+    }
+    p.expect("}")?
+    if !final_seen || p.at != p.code.len() { fail Problem { at: p.at, message: "End the ensemble with one Final task" } }
+    plan[0] = n.to_u32()
+}
+
+@export("mleko_ensemble_compile")
+pub fn ensemble_compile(source: [u8], mut plan: [u32], mut text: [u8]) -> u32 {
+    if plan.len() < 106 || text.len() < 100 { return 1 }
+    for i in 0u64..106 { plan[i] = 0 }
+    ensemble_parse(source, mut plan) catch {
+        Problem { at, message } => {
+            copy_text(message, mut text)
+            return at.to_u32()+1
+        }
+    }
+    0
+}
+
+// The first two tags are selector modes only. Evidence and destinations
+// must have resolved labels, in separate genre and section domains.
+fn context_label(mut p: Parser, genre: bool) -> u32 fails { Problem } {
+    let at = p.at
+    let token = p.identifier()?
+    if token == "audio" { return 0 }
+    if token == "manual" { return 1 }
+    if genre {
+        if token == "trance" { return 2 }
+        if token == "techno" { return 3 }
+        if token == "metal" { return 4 }
+        if token == "house" { return 5 }
+        if token == "ambient" { return 6 }
+        if token == "acoustic" { return 7 }
+        if token == "jazz" { return 8 }
+        if token == "rock" { return 9 }
+        if token == "pop" { return 10 }
+        if token == "classical" { return 11 }
+        if token == "hiphop" { return 12 }
+        if token == "drumandbass" { return 13 }
+        if token == "electronic" { return 14 }
+        if token == "other" { return 15 }
+        fail Problem { at, message: "Expected audio, manual or a Context genre" }
+    }
+    if token == "intro" { return 2 }
+    if token == "buildup" { return 3 }
+    if token == "drop" { return 4 }
+    if token == "breakdown" { return 5 }
+    if token == "verse" { return 6 }
+    if token == "chorus" { return 7 }
+    if token == "bridge" { return 8 }
+    if token == "outro" { return 9 }
+    if token == "cue" { return 10 }
+    fail Problem { at, message: "Expected audio, manual or a Context section" }
+}
+
+// Context reserves the first two identifiers for modes and the final
+// identifier for a listener label. Only acoustic labels belong in a mask.
+fn spectrum_mask(mut p: Parser, genre: bool) -> u32 fails { Problem } {
+    p.expect("[")?
+    let mask = 0u32
+    while !p.take("]")? {
+        let at = p.at
+        let id = context_label(mut p,genre)?
+        if id < 2 || (genre && id > 14) || (!genre && id > 9) {
+            fail Problem { at, message: "Select an acoustic label in the Spectrum list" }
+        }
+        let bit = 1u32 << (id-2)
+        if (mask & bit) != 0 { fail Problem { at, message: "Duplicate Spectrum label" } }
+        mask = mask | bit
+    }
+    if mask == 0 { fail Problem { at: p.at, message: "Spectrum requires at least one label" } }
+    mask
+}
+
+// Autonomy policy ABI: budget, calls, rounds, timeout, sharing, then
+// (role, fixed charge) for each configured slot. Zero means no permission.
+fn autonomy_parse(source: [u8], mut policy: [u32], memory: bool, cognition: bool, reasoning: bool, laboratory: bool, instruments: bool, reference: bool, alignment: bool, translation: bool, correction: bool, mastering: bool, adaptive: bool, precision: bool, judgement: bool, blindfold: bool, taste: bool, contextual: bool, discern: bool, spectrum: bool) fails { Problem } {
+    let code = std.text.from_utf8_slice(source) catch {
+        std.Malformed { at } => { fail Problem { at, message: "Invalid UTF-8" } }
+    }
+    let p = Parser { code }
+    p.next()?
+    p.expect("autonomy")?
+    p.expect("{")?
+    p.expect("budget")?
+    policy[0] = p.number(1.0,1000000.0,true)?.to_u32()
+    p.expect("credits")?
+    p.expect("calls")?
+    policy[1] = p.number(4.0,9.0,true)?.to_u32()
+    p.expect("iterations")?
+    policy[2] = p.number(1.0,3.0,true)?.to_u32()
+    p.expect("timeout")?
+    policy[3] = p.number(1.0,300.0,true)?.to_u32()
+    p.expect("s")?
+    p.expect("sharing")?
+    if p.take("team")? { policy[4] = 1 }
+    else { p.expect("isolated")? }
+    // Additional words are present only for the Memory console.
+    if memory {
+        p.expect("memory")?
+        p.expect("{")?
+        p.expect("retain")?
+        policy[17] = p.number(1.0,365.0,true)?.to_u32()
+        p.expect("days")?
+        p.expect("capacity")?
+        policy[18] = p.number(1.0,200.0,true)?.to_u32()
+        p.expect("access")?
+        if p.take("approved")? { policy[19] = 1 }
+        else { p.expect("local")? }
+        p.expect("recall")?
+        policy[20] = p.number(0.0,5.0,true)?.to_u32()
+        p.expect("}")?
+    }
+    if cognition {
+        p.expect("cognition")?
+        p.expect("{")?
+        p.expect("retrieval")?
+        if p.take("semantic")? { policy[21] = 1 }
+        else { p.expect("literal")? }
+        p.expect("similarity")?
+        policy[22] = p.number(1.0,100.0,true)?.to_u32()
+        p.expect("conflicts")?
+        if p.take("block")? { policy[23] = 1 }
+        else { p.expect("warn")? }
+        p.expect("confidence")?
+        policy[24] = p.number(0.0,100.0,true)?.to_u32()
+        p.expect("proposals")?
+        if p.take("team")? { policy[25] = 2 }
+        else if p.take("final")? { policy[25] = 1 }
+        else { p.expect("off")? }
+        p.expect("approval")?
+        p.expect("human")?
+        p.expect("}")?
+    }
+    if reasoning {
+        p.expect("reasoning")?
+        p.expect("{")?
+        p.expect("questions")?
+        if p.take("on")? { policy[26] = 1 }
+        else { p.expect("off")? }
+        p.expect("challenges")?
+        if p.take("on")? { policy[27] = 1 }
+        else { p.expect("off")? }
+        p.expect("experiments")?
+        if p.take("propose")? { policy[28] = 1 }
+        else { p.expect("off")? }
+        p.expect("evidence")?
+        policy[29] = p.number(1.0,20.0,true)?.to_u32()
+        p.expect("contested")?
+        if p.take("hold")? { policy[30] = 1 }
+        else { p.expect("allow")? }
+        p.expect("}")?
+    }
+    if laboratory {
+        p.expect("laboratory")?
+        p.expect("{")?
+        p.expect("stereo")?
+        if p.take("permit")? { policy[31] = 1 }
+        else { p.expect("off")? }
+        p.expect("runs")?
+        policy[32] = p.number(1.0,100.0,true)?.to_u32()
+        p.expect("frames")?
+        policy[33] = p.number(4800.0,196800.0,true)?.to_u32()
+        p.expect("approval")?
+        p.expect("human")?
+        p.expect("}")?
+    }
+    if instruments {
+        p.expect("instruments")?
+        p.expect("{")?
+        p.expect("taffeta")?
+        if p.take("permit")? { policy[34] = 1 }
+        else { p.expect("off")? }
+        p.expect("seconds")?
+        policy[35] = p.number(1.0,1800.0,true)?.to_u32()
+        p.expect("megabytes")?
+        policy[36] = p.number(1.0,256.0,true)?.to_u32()
+        p.expect("}")?
+    }
+    if reference {
+        p.expect("reference")?
+        p.expect("{")?
+        p.expect("compare")?
+        if p.take("permit")? { policy[37] = 1 }
+        else { p.expect("off")? }
+        p.expect("alignment")?
+        if p.take("relative")? { policy[38] = 1 }
+        else { p.expect("elapsed")? }
+        p.expect("window")?
+        policy[39] = p.number(1.0,20.0,true)?.to_u32()
+        p.expect("audition")?
+        if p.take("matched")? { policy[40] = 1 }
+        else { p.expect("original")? }
+        p.expect("}")?
+    }
+    if alignment {
+        p.expect("phrases")?
+        p.expect("{")?
+        p.expect("beats")?
+        policy[41] = p.number(4.0,32.0,true)?.to_u32()
+        p.expect("similarity")?
+        policy[42] = p.number(50.0,100.0,true)?.to_u32()
+        p.expect("order")?
+        if p.take("flexible")? { policy[43] = 1 }
+        else { p.expect("strict")? }
+        p.expect("}")?
+    }
+    if translation {
+        p.expect("translation")?
+        p.expect("{")?
+        p.expect("clock")?
+        if p.take("locked")? { policy[44] = 1 }
+        else { p.expect("original")? }
+        p.expect("band")?
+        if p.take("low")? { policy[45] = 1 }
+        else if p.take("mid")? { policy[45] = 2 }
+        else if p.take("high")? { policy[45] = 3 }
+        else { p.expect("full")? }
+        p.expect("monitor")?
+        if p.take("mono")? { policy[46] = 1 }
+        else { p.expect("stereo")? }
+        p.expect("}")?
+    }
+    if correction {
+        p.expect("correction")?
+        p.expect("{")?
+        p.expect("eq")?
+        policy[47] = p.number(0.0,6.0,true)?.to_u32()
+        p.expect("ratio")?
+        policy[48] = p.number(1.0,4.0,true)?.to_u32()
+        p.expect("width")?
+        policy[49] = p.number(0.0,50.0,true)?.to_u32()
+        p.expect("approval")?
+        p.expect("human")?
+        p.expect("}")?
+    }
+    if mastering {
+        p.expect("mastering")?
+        p.expect("{")?
+        p.expect("stages")?
+        policy[50] = p.number(1.0,8.0,true)?.to_u32()
+        p.expect("headroom")?
+        policy[51] = p.number(1.0,6.0,true)?.to_u32()
+        p.expect("wav")?
+        if p.take("permit")? { policy[52] = 1 }
+        else { p.expect("off")? }
+        p.expect("}")?
+    }
+    if adaptive { syn_automation(mut p, mut policy)? }
+    if precision {
+        p.expect("precision")?
+        p.expect("{")?
+        p.expect("points")?
+        policy[61] = p.number(2.0,16.0,true)?.to_u32()
+        p.expect("}")?
+    }
+    if judgement {
+        p.expect("judgement")?
+        p.expect("{")?
+        p.expect("renders")?
+        policy[62] = p.number(2.0,12.0,true)?.to_u32()
+        let at = p.at
+        p.expect("spectrum")?
+        policy[63] = p.number(0.0,100.0,true)?.to_u32()
+        p.expect("dynamics")?
+        policy[64] = p.number(0.0,100.0,true)?.to_u32()
+        p.expect("stereo")?
+        policy[65] = p.number(0.0,100.0,true)?.to_u32()
+        p.expect("loudness")?
+        policy[66] = p.number(0.0,100.0,true)?.to_u32()
+        p.expect("transitions")?
+        policy[67] = p.number(0.0,100.0,true)?.to_u32()
+        if policy[63]+policy[64]+policy[65]+policy[66]+policy[67] != 100 {
+            fail Problem { at, message: "Judgement weights must total 100" }
+        }
+        p.expect("approval")?
+        p.expect("human")?
+        p.expect("}")?
+    }
+    if blindfold {
+        p.expect("blindfold")?
+        p.expect("{")?
+        p.expect("trials")?
+        policy[68] = p.number(4.0,32.0,true)?.to_u32()
+        p.expect("listen")?
+        policy[69] = p.number(250.0,5000.0,true)?.to_u32()
+        p.expect("ms")?
+        p.expect("fade")?
+        policy[70] = p.number(5.0,50.0,true)?.to_u32()
+        p.expect("ms")?
+        p.expect("confidence")?
+        policy[71] = p.number(90.0,99.0,true)?.to_u32()
+        p.expect("match")?
+        p.expect("loudness")?
+        p.expect("reveal")?
+        p.expect("complete")?
+        p.expect("approval")?
+        p.expect("human")?
+        p.expect("}")?
+    }
+    if taste {
+        p.expect("taste")?
+        p.expect("{")?
+        p.expect("consent")?
+        if p.take("explicit")? { policy[77] = 1 }
+        else { p.expect("off")? }
+        p.expect("storage")?
+        p.expect("local")?
+        p.expect("retain")?
+        policy[72] = p.number(1.0,90.0,true)?.to_u32()
+        p.expect("days")?
+        p.expect("minimum")?
+        policy[73] = p.number(2.0,20.0,true)?.to_u32()
+        p.expect("tests")?
+        p.expect("confidence")?
+        policy[74] = p.number(90.0,99.0,true)?.to_u32()
+        p.expect("agreement")?
+        policy[75] = p.number(60.0,100.0,true)?.to_u32()
+        p.expect("influence")?
+        policy[76] = p.number(0.0,20.0,true)?.to_u32()
+        p.expect("approval")?
+        p.expect("human")?
+        p.expect("}")?
+    }
+    if contextual {
+        p.expect("context")?
+        p.expect("{")?
+        p.expect("genre")?
+        policy[78] = context_label(mut p,true)?
+        p.expect("section")?
+        policy[79] = context_label(mut p,false)?
+        p.expect("certainty")?
+        policy[80] = p.number(50.0,100.0,true)?.to_u32()
+        p.expect("scope")?
+        p.expect("exact")?
+        p.expect("metadata")?
+        p.expect("off")?
+        p.expect("}")?
+    }
+    if discern {
+        p.expect("discern")?
+        p.expect("{")?
+        if policy[47] == 0 || policy[48] < 2 || policy[49] == 0 {
+            fail Problem { at: p.at, message: "Discern requires correction limits of at least eq 1, ratio 2 and width 1" }
+        }
+        p.expect("eq")?
+        policy[81] = p.number(1.0,policy[47].to_f64(),true)?.to_u32()
+        p.expect("ratio")?
+        policy[82] = p.number(2.0,policy[48].to_f64(),true)?.to_u32()
+        p.expect("width")?
+        policy[83] = p.number(1.0,policy[49].to_f64(),true)?.to_u32()
+        p.expect("attribution")?
+        p.expect("isolated")?
+        p.expect("}")?
+    }
+    if spectrum {
+        p.expect("spectrum")?
+        p.expect("{")?
+        p.expect("genres")?
+        policy[84] = spectrum_mask(mut p,true)?
+        p.expect("sections")?
+        policy[85] = spectrum_mask(mut p,false)?
+        p.expect("margin")?
+        policy[86] = p.number(0.0,40.0,true)?.to_u32()
+        p.expect("}")?
+    }
+    let seen: [bool; 5] = [false; 5]
+    while p.take("allow")? {
+        let i = 5+(p.number(1.0,6.0,true)?.to_u64()-1)*2
+        if policy[i] != 0 { fail Problem { at: p.at, message: "Each slot has one permission" } }
+        p.expect(":")?
+        if p.take("Plan")? { policy[i] = 1 }
+        else if p.take("Draft")? { policy[i] = 2 }
+        else if p.take("Review")? { policy[i] = 3 }
+        else { p.expect("Final")?; policy[i] = 4 }
+        let role = policy[i].to_u64()
+        if seen[role] && role > 2 { fail Problem { at: p.at, message: "Review and Final require one slot each" } }
+        seen[role] = true
+        p.expect("cost")?
+        policy[i+1] = p.number(1.0,1000000.0,true)?.to_u32()
+        p.expect("credits")?
+    }
+    p.expect("}")?
+    if p.at != p.code.len() { fail Problem { at: p.at, message: "Unexpected trailing token" } }
+    for i in 1u64..5 {
+        if !seen[i] { fail Problem { at: p.at, message: "Require Plan, Draft, Review and Final slots" } }
+    }
+}
+
+@export("mleko_autonomy_compile")
+pub fn autonomy_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
+    if policy.len() < 17 || text.len() < 100 { return 1 }
+    for i in 0u64..17 { policy[i] = 0 }
+    autonomy_parse(source, mut policy, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false) catch {
+        Problem { at, message } => {
+            copy_text(message, mut text)
+            return at.to_u32()+1
+        }
+    }
+    0
+}
+
+@export("mleko_memory_compile")
+pub fn memory_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
+    if policy.len() < 21 || text.len() < 100 { return 1 }
+    for i in 0u64..21 { policy[i] = 0 }
+    autonomy_parse(source, mut policy, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false) catch {
+        Problem { at, message } => {
+            copy_text(message, mut text)
+            return at.to_u32()+1
+        }
+    }
+    0
+}
+
+@export("mleko_cognition_compile")
+pub fn cognition_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
+    if policy.len() < 26 || text.len() < 100 { return 1 }
+    for i in 0u64..26 { policy[i] = 0 }
+    autonomy_parse(source, mut policy, true, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false) catch {
+        Problem { at, message } => {
+            copy_text(message, mut text)
+            return at.to_u32()+1
+        }
+    }
+    0
+}
+
+@export("mleko_reasoning_compile")
+pub fn reasoning_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
+    if policy.len() < 31 || text.len() < 100 { return 1 }
+    for i in 0u64..31 { policy[i] = 0 }
+    autonomy_parse(source, mut policy, true, true, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false) catch {
+        Problem { at, message } => {
+            copy_text(message, mut text)
+            return at.to_u32()+1
+        }
+    }
+    0
+}
+
+@export("mleko_laboratory_compile")
+pub fn laboratory_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
+    if policy.len() < 34 || text.len() < 100 { return 1 }
+    for i in 0u64..34 { policy[i] = 0 }
+    autonomy_parse(source, mut policy, true, true, true, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false) catch {
+        Problem { at, message } => {
+            copy_text(message, mut text)
+            return at.to_u32()+1
+        }
+    }
+    0
+}
+
+@export("mleko_instruments_compile")
+pub fn instruments_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
+    if policy.len() < 37 || text.len() < 100 { return 1 }
+    for i in 0u64..37 { policy[i] = 0 }
+    autonomy_parse(source, mut policy, true, true, true, true, true, false, false, false, false, false, false, false, false, false, false, false, false, false) catch {
+        Problem { at, message } => {
+            copy_text(message, mut text)
+            return at.to_u32()+1
+        }
+    }
+    0
+}
+
+@export("mleko_reference_compile")
+pub fn reference_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
+    if policy.len() < 41 || text.len() < 100 { return 1 }
+    for i in 0u64..41 { policy[i] = 0 }
+    autonomy_parse(source, mut policy, true, true, true, true, true, true, false, false, false, false, false, false, false, false, false, false, false, false) catch {
+        Problem { at, message } => {
+            copy_text(message, mut text)
+            return at.to_u32()+1
+        }
+    }
+    0
+}
+
+@export("mleko_alignment_compile")
+pub fn alignment_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
+    if policy.len() < 44 || text.len() < 100 { return 1 }
+    for i in 0u64..44 { policy[i] = 0 }
+    autonomy_parse(source, mut policy, true, true, true, true, true, true, true, false, false, false, false, false, false, false, false, false, false, false) catch {
+        Problem { at, message } => {
+            copy_text(message, mut text)
+            return at.to_u32()+1
+        }
+    }
+    0
+}
+
+@export("mleko_translation_compile")
+pub fn translation_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
+    if policy.len() < 47 || text.len() < 100 { return 1 }
+    for i in 0u64..47 { policy[i] = 0 }
+    autonomy_parse(source, mut policy, true, true, true, true, true, true, true, true, false, false, false, false, false, false, false, false, false, false) catch {
+        Problem { at, message } => {
+            copy_text(message, mut text)
+            return at.to_u32()+1
+        }
+    }
+    0
+}
+
+@export("mleko_correction_compile")
+pub fn correction_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
+    if policy.len() < 50 || text.len() < 100 { return 1 }
+    for i in 0u64..50 { policy[i] = 0 }
+    autonomy_parse(source, mut policy, true, true, true, true, true, true, true, true, true, false, false, false, false, false, false, false, false, false) catch {
+        Problem { at, message } => {
+            copy_text(message, mut text)
+            return at.to_u32()+1
+        }
+    }
+    0
+}
+
+@export("mleko_mastering_compile")
+pub fn mastering_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
+    if policy.len() < 53 || text.len() < 100 { return 1 }
+    for i in 0u64..53 { policy[i] = 0 }
+    autonomy_parse(source, mut policy, true, true, true, true, true, true, true, true, true, true, false, false, false, false, false, false, false, false) catch {
+        Problem { at, message } => {
+            copy_text(message, mut text)
+            return at.to_u32()+1
+        }
+    }
+    0
+}
+
+@export("mleko_adaptive_compile")
+pub fn adaptive_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
+    if policy.len() < 61 || text.len() < 100 { return 1 }
+    for i in 0u64..61 { policy[i] = 0 }
+    autonomy_parse(source, mut policy, true, true, true, true, true, true, true, true, true, true, true, false, false, false, false, false, false, false) catch {
+        Problem { at, message } => {
+            copy_text(message, mut text)
+            return at.to_u32()+1
+        }
+    }
+    0
+}
+
+fn syn_automation(mut p: Parser, mut policy: [u32]) fails { Problem } {
+    p.expect("automation")?
+    p.expect("{")?
+    p.expect("fade")?
+    policy[53] = p.number(10.0,2000.0,true)?.to_u32()
+    p.expect("ms")?
+    p.expect("intro")?
+    policy[54] = p.number(0.0,100.0,true)?.to_u32()
+    p.expect("buildup")?
+    policy[55] = p.number(0.0,100.0,true)?.to_u32()
+    p.expect("drop")?
+    policy[56] = p.number(0.0,100.0,true)?.to_u32()
+    p.expect("breakdown")?
+    policy[57] = p.number(0.0,100.0,true)?.to_u32()
+    p.expect("verse")?
+    policy[58] = p.number(0.0,100.0,true)?.to_u32()
+    p.expect("chorus")?
+    policy[59] = p.number(0.0,100.0,true)?.to_u32()
+    p.expect("cue")?
+    policy[60] = p.number(0.0,100.0,true)?.to_u32()
+    p.expect("}")?
+}
+
+fn syn_envelope_parse(source: [u8], mut policy: [u32]) fails { Problem } {
+    let code = std.text.from_utf8_slice(source) catch {
+        std.Malformed { at } => { fail Problem { at, message: "Invalid UTF-8" } }
+    }
+    let p = Parser { code }
+    p.next()?
+    syn_automation(mut p, mut policy)?
+    if p.at != p.code.len() { fail Problem { at: p.at, message: "Unexpected trailing token" } }
+}
+
+@export("mleko_envelope_compile")
+pub fn envelope_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
+    if policy.len() < 61 || text.len() < 100 { return 1 }
+    syn_envelope_parse(source, mut policy) catch {
+        Problem { at, message } => {
+            copy_text(message, mut text)
+            return at.to_u32()+1
+        }
+    }
+    0
+}
+
+@export("mleko_precision_compile")
+pub fn precision_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
+    if policy.len() < 62 || text.len() < 100 { return 1 }
+    for i in 0u64..62 { policy[i] = 0 }
+    autonomy_parse(source, mut policy, true, true, true, true, true, true, true, true, true, true, true, true, false, false, false, false, false, false) catch {
+        Problem { at, message } => {
+            copy_text(message, mut text)
+            return at.to_u32()+1
+        }
+    }
+    0
+}
+
+@export("mleko_judgement_compile")
+pub fn judgement_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
+    if policy.len() < 68 || text.len() < 100 { return 1 }
+    for i in 0u64..68 { policy[i] = 0 }
+    autonomy_parse(source, mut policy, true, true, true, true, true, true, true, true, true, true, true, true, true, false, false, false, false, false) catch {
+        Problem { at, message } => {
+            copy_text(message, mut text)
+            return at.to_u32()+1
+        }
+    }
+    0
+}
+
+// Each measured discrepancy is normalized to 0..1. Keep full precision
+// until the weighted score is rounded to hundredths. Values above 10000
+// indicate a malformed policy or evidence, never a winning candidate.
+@export("mleko_judgement_score")
+pub fn judgement_score(weights: [u32], losses: [f64]) -> u32 {
+    if weights.len() != 5 || losses.len() != 5 { return 10001 }
+    let sum = 0u32
+    let penalty = 0.0
+    for i in 0u64..5 {
+        if weights[i] > 100 || !(losses[i] >= 0.0 && losses[i] <= 1.0) { return 10001 }
+        sum += weights[i]
+        penalty += weights[i].to_f64() * losses[i]
+    }
+    if sum != 100 { return 10001 }
+    ((100.0 - penalty) * 100.0 + 0.5).to_u32()
+}
+
+@export("mleko_blindfold_compile")
+pub fn blindfold_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
+    if policy.len() < 72 || text.len() < 100 { return 1 }
+    for i in 0u64..72 { policy[i] = 0 }
+    autonomy_parse(source, mut policy, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, false, false, false) catch {
+        Problem { at, message } => {
+            copy_text(message, mut text)
+            return at.to_u32()+1
+        }
+    }
+    0
+}
+
+@export("mleko_taste_compile")
+pub fn taste_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
+    if policy.len() < 78 || text.len() < 100 { return 1 }
+    for i in 0u64..78 { policy[i] = 0 }
+    autonomy_parse(source, mut policy, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, false, false) catch {
+        Problem { at, message } => {
+            copy_text(message, mut text)
+            return at.to_u32()+1
+        }
+    }
+    0
+}
+
+@export("mleko_context_compile")
+pub fn context_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
+    if policy.len() < 81 || text.len() < 100 { return 1 }
+    for i in 0u64..81 { policy[i] = 0 }
+    autonomy_parse(source, mut policy, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, false) catch {
+        Problem { at, message } => {
+            copy_text(message, mut text)
+            return at.to_u32()+1
+        }
+    }
+    0
+}
+
+@export("mleko_discern_compile")
+pub fn discern_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
+    if policy.len() < 84 || text.len() < 100 { return 1 }
+    for i in 0u64..84 { policy[i] = 0 }
+    autonomy_parse(source, mut policy, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false) catch {
+        Problem { at, message } => {
+            copy_text(message, mut text)
+            return at.to_u32()+1
+        }
+    }
+    0
+}
+
+@export("mleko_spectrum_compile")
+pub fn spectrum_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
+    if policy.len() < 87 || text.len() < 100 { return 1 }
+    for i in 0u64..87 { policy[i] = 0 }
+    autonomy_parse(source, mut policy, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true) catch {
+        Problem { at, message } => {
+            copy_text(message, mut text)
+            return at.to_u32()+1
+        }
+    }
+    0
+}
+
+// Rank *all* acoustic scores before considering the allow list. Excluding
+// a winner can withhold it but must never promote a weaker hypothesis.
+// Output holds the two 1-based indices, each followed by its score, then
+// a disposition. A zero index indicates that no such candidate was heard.
+@export("mleko_spectrum_select")
+pub fn spectrum_select(domain: u32, mask: u32, margin: u32, scores: [u32], mut out: [u32]) -> u32 {
+    if domain > 1 || margin > 40 || mask == 0 || out.len() != 5 { return 1 }
+    let count = if domain == 0 { 13u32 } else { 8u32 }
+    if scores.len() != count.to_u64() || mask >= (1u32 << count) { return 1 }
+    let winner = 0u32
+    let first = 0u32
+    let runner = 0u32
+    let second = 0u32
+    for i in 0u64..scores.len() {
+        let value = scores[i]
+        if value > 99 { return 1 }
+        if value > first {
+            second = first
+            runner = winner
+            first = value
+            winner = i.to_u32()+1
+        } else if value > second {
+            second = value
+            runner = i.to_u32()+1
+        }
+    }
+    let disposition = 0u32
+    if first == 0 { disposition = 1 }
+    else if first == second || first-second < margin { disposition = 2 }
+    else if (mask & (1u32 << (winner-1))) == 0 { disposition = 3 }
+    out[0] = winner
+    out[1] = first
+    out[2] = runner
+    out[3] = second
+    out[4] = disposition
+    0
+}
+
+// Contrast is measured from source one to source two after loudness
+// matching. Only the selected processor can vote. A change in a secondary
+// measurement (e.g. crest factor after EQ) cannot become another vote.
+@export("mleko_discern_direction")
+pub fn discern_direction(axis: u32, tone: f64, dynamics: f64, width: f64) -> i32 {
+    if !std.f64.is_finite(tone) || !std.f64.is_finite(dynamics) || !std.f64.is_finite(width) { return 0 }
+    if axis == 0 && tone >= 0.25 { return 1 }
+    if axis == 1 && dynamics <= -0.2 { return -1 }
+    if axis == 2 && width >= 0.012 { return 1 }
+    0
+}
+
+// Only explicitly chosen labels carry a score of 100 in manual or fixed
+// mode. Audio mode also accepts corrections. Recheck the original certainty
+// of each saved test without assuming the current mode was used to label it.
+fn context_axis(mode: u32, label: u32, score: u32) -> bool {
+    mode == 0 || (score == 100 && (mode == 1 || mode == label))
+}
+
+// Rules are the three compiled words at offset 78. Both tag and target
+// contain a genre, a section, then their two certainty percentages.
+@export("mleko_context_eligible")
+pub fn context_eligible(rules: [u32], tag: [u32], target: [u32]) -> u32 {
+    if rules.len() != 3 || tag.len() != 4 || target.len() != 4 { return 0 }
+    let minimum = rules[2]
+    if minimum < 50 || minimum > 100 || tag[0] < 2 || tag[0] > 15 ||
+       tag[1] < 2 || tag[1] > 10 || tag[0] != target[0] || tag[1] != target[1] { return 0 }
+    for i in 2u64..4 {
+        if tag[i] < minimum || tag[i] > 100 || target[i] < minimum || target[i] > 100 { return 0 }
+    }
+    if context_axis(rules[0],target[0],target[2]) && context_axis(rules[1],target[1],target[3]) { return 1 }
+    0
+}
+
+// The quieter passage sets the ceiling. Reserve 3 dB of true-peak
+// headroom, plus a small margin for rounding back to Float32.
+fn blindfold_ceiling(lufs: f64, peak: f64) -> f64 {
+    let limit = lufs - peak - 3.01
+    if limit < lufs { limit } else { lufs }
+}
+
+@export("mleko_blindfold_target")
+pub fn blindfold_target(a: f64, peak_a: f64, b: f64, peak_b: f64) -> f64 {
+    let left = blindfold_ceiling(a,peak_a)
+    let right = blindfold_ceiling(b,peak_b)
+    let quieter = if left < right { left } else { right }
+    if quieter < -18.0 { quieter } else { -18.0 }
+}
+
+// Both channels of a temporary monitor copy receive the same trim.
+// A positive gain is never permitted, even for a quiet source.
+@export("mleko_blindfold_trim")
+pub fn blindfold_trim(mut samples: [f32], gain_db: f64) -> u32 {
+    if !(gain_db >= -160.0 && gain_db <= 0.0) { return 1 }
+    let factor = std.f64.pow(10.0,gain_db/20.0)
+    for i in 0u64..samples.len() {
+        samples[i] = (samples[i].to_f64()*factor).to_f32()
+    }
+    0
+}
+
+// One fresh random word per trial. Swap A/B with the first fair bit.
+// The next independent bit selects the source for X. Pack A, B, X in
+// bits 0, 1 and 2 so the host has no second randomisation step.
+@export("mleko_blindfold_route")
+pub fn blindfold_route(entropy: u32) -> u32 {
+    let a = entropy & 1
+    let b = 1u32-a
+    let x = (entropy >> 1) & 1
+    a | (b << 1) | (x << 2)
+}
+
+// Exact upper binomial tail under independent 50:50 guesses. At n<=32
+// all counts and cross-products fit in u64. Compare the integer counts
+// before converting to a dyadic probability for display.
+fn blindfold_tail(trials: u32, correct: u32) -> (u64, u64) {
+    let n = trials.to_u64()
+    let total = 1u64
+    let combinations = 1u64
+    let tail = 0u64
+    for i in 0u64..n {
+        if i >= correct.to_u64() { tail += combinations }
+        combinations = combinations * (n-i) / (i+1)
+        total *= 2
+    }
+    tail += combinations
+    (tail,total)
+}
+
+@export("mleko_blindfold_verdict")
+pub fn blindfold_verdict(trials: u32, correct: u32, completed: u32, confidence: u32, mut probability: [f64]) -> u32 {
+    if probability.len() != 1 || trials < 4 || trials > 32 || completed != trials ||
+       correct > trials || confidence < 90 || confidence > 99 { return 2 }
+    let counts = blindfold_tail(trials,correct)
+    probability[0] = counts.0.to_f64() / counts.1.to_f64()
+    if counts.0*100 <= counts.1*(100-confidence.to_u64()) { return 1 }
+    0
+}
+
+// Consume the same six contiguous policy words as the Taste compiler.
+// These limits also apply to direct ABI callers and previously saved tests.
+fn taste_valid(rules: [u32]) -> bool {
+    if rules.len() != 6 { return false }
+    rules[0] >= 1 && rules[0] <= 90 && rules[1] >= 2 && rules[1] <= 20 &&
+        rules[2] >= 90 && rules[2] <= 99 && rules[3] >= 60 && rules[3] <= 100 &&
+        rules[4] <= 20 && rules[5] <= 1
+}
+
+// The listener can favour either source. Test both tails after excluding
+// neutral choices. Identification still needs to pass the original ABX
+// threshold as well as the current Taste threshold.
+@export("mleko_taste_qualify")
+pub fn taste_qualify(rules: [u32], trials: u32, confidence: u32, correct: u32,
+                     left: u32, right: u32, mut result: [f64]) -> u32 {
+    if !taste_valid(rules) || result.len() != 3 || trials < 4 || trials > 32 ||
+       confidence < 90 || confidence > 99 || correct > trials ||
+       left > trials || right > trials || left+right > trials { return 1 }
+    let id = blindfold_tail(trials,correct)
+    let votes = if left > right { left } else { right }
+    let pref = blindfold_tail(left+right,votes)
+    let both = if 2*pref.0 > pref.1 { pref.1 } else { 2*pref.0 }
+    result[0] = 0.0
+    result[1] = id.0.to_f64() / id.1.to_f64()
+    result[2] = both.to_f64() / pref.1.to_f64()
+    let cutoff = 100u64-rules[2].to_u64()
+    if rules[5] == 1 && id.0*100 <= id.1*(100-confidence.to_u64()) &&
+       id.0*100 <= id.1*cutoff && both*100 <= pref.1*cutoff {
+        result[0] = if left > right { -1.0 } else { 1.0 }
+    }
+    0
+}
+
+// One vote per qualifying test for each audible dimension. Return a signed
+// percentage attenuated by disagreement, never above the influence limit.
+@export("mleko_taste_weight")
+pub fn taste_weight(rules: [u32], negative: u32, positive: u32, mut result: [f64]) -> u32 {
+    if !taste_valid(rules) || result.len() != 1 || negative > 256 ||
+       positive > 256 || negative+positive > 256 { return 1 }
+    let total = negative+positive
+    let majority = if negative > positive { negative } else { positive }
+    result[0] = 0.0
+    if rules[5] == 1 && total >= rules[1] && majority*100 >= total*rules[3] && rules[4] != 0 {
+        result[0] = rules[4].to_f64()*(positive.to_f64()-negative.to_f64())/total.to_f64()
+    }
+    0
+}
+
+fn studio_value(mut p: Parser, key: u32, negative: bool) -> u32 fails { Problem } {
+    let at = p.at
+    let v = p.number(0.0,16000.0,false)?
+    if negative { v = 0.0-v }
+    if (key == 0 && (v < 40.0 || v > 16000.0)) ||
+       (key == 1 && (v < -6.0 || v > 6.0)) ||
+       (key == 2 && (v < -48.0 || v > -6.0)) ||
+       (key == 3 && (v < 1.0 || v > 4.0)) ||
+       (key == 4 && (v < 50.0 || v > 150.0)) {
+        fail Problem { at, message: "Parameter outside studio range" }
+    }
+    let packed = ((v+100.0)*100.0+0.5).to_u32()
+    let error = packed.to_f64()-(v+100.0)*100.0
+    if error > 0.000001 || error < -0.000001 {
+        fail Problem { at, message: "Use up to two decimal places" }
+    }
+    packed
+}
+
+fn precision_lane(mut p: Parser, mut out: [u32], base: u64) fails { Problem } {
+    p.expect("{")?
+    let count = 0u64
+    let prev = 0u32
+    while p.take("at")? {
+        if count >= 16 { fail Problem { at: p.at, message: "Maximum 16 points per lane" } }
+        let pos = p.number(0.0,100.0,true)?.to_u32()
+        if count == 0 && pos != 0 { fail Problem { at: p.at, message: "Begin at zero" } }
+        if count > 0 && pos <= prev { fail Problem { at: p.at, message: "Times must increase" } }
+        prev = pos
+        out[base+1+2*count] = pos
+        if base < 100 {
+            p.expect("wet")?
+            out[base+2+2*count] = p.number(0.0,100.0,true)?.to_u32()
+        } else {
+            p.expect("value")?
+            let negative = p.take("-")?
+            out[base+2+2*count] = studio_value(mut p, ((base-100)/33).to_u32(), negative)?
+        }
+        count += 1
+    }
+    if prev != 100 { fail Problem { at: p.at, message: "End at 100" } }
+    out[base] = count.to_u32()
+    p.expect("}")?
+}
+
+fn syn_curve_parse(source: [u8], mut out: [u32], studio: bool) fails { Problem } {
+    let code = std.text.from_utf8_slice(source) catch {
+        std.Malformed { at } => { fail Problem { at, message: "Invalid UTF-8" } }
+    }
+    let p = Parser { code }
+    p.next()?
+    p.expect("phrase")?
+    out[0] = p.number(1.0,65535.0,true)?.to_u32()
+    p.expect("{")?
+    p.expect("eq")?
+    precision_lane(mut p, mut out, 1)?
+    p.expect("dynamics")?
+    precision_lane(mut p, mut out, 34)?
+    p.expect("width")?
+    precision_lane(mut p, mut out, 67)?
+    if studio {
+        for i in 0u64..5 { out[100+33*i] = 0 }
+        if p.take("hz")? { precision_lane(mut p, mut out, 100)? }
+        if p.take("gain")? { precision_lane(mut p, mut out, 133)? }
+        if p.take("threshold")? { precision_lane(mut p, mut out, 166)? }
+        if p.take("ratio")? { precision_lane(mut p, mut out, 199)? }
+        if p.take("spread")? { precision_lane(mut p, mut out, 232)? }
+    }
+    p.expect("}")?
+    if p.at != p.code.len() { fail Problem { at: p.at, message: "Unexpected trailing token" } }
+}
+
+@export("mleko_curve_compile")
+pub fn curve_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
+    if policy.len() < 100 || text.len() < 100 { return 1 }
+    syn_curve_parse(source, mut policy, false) catch {
+        Problem { at, message } => {
+            copy_text(message, mut text)
+            return at.to_u32()+1
+        }
+    }
+    0
+}
+
+@export("mleko_studio_curve_compile")
+pub fn studio_curve_compile(source: [u8], mut policy: [u32], mut text: [u8]) -> u32 {
+    if policy.len() < 265 || text.len() < 100 { return 1 }
+    syn_curve_parse(source, mut policy, true) catch {
+        Problem { at, message } => {
+            copy_text(message, mut text)
+            return at.to_u32()+1
+        }
+    }
+    0
+}
+
+// Session accepts sample-clock changes in source order, including ties.
+// Words 0..10 persist across UTF-8 pages: grammar state, rate, duration,
+// five targets, last frame, key and sign. Each call emits a fresh count
+// followed by triples of (frame, key, fixed-point value) at word 12.
+fn session_key(mut p: Parser) -> u32 fails { Problem } {
+    if p.take("hz")? { return 0 }
+    if p.take("gain")? { return 1 }
+    if p.take("threshold")? { return 2 }
+    if p.take("ratio")? { return 3 }
+    if p.take("spread")? { return 4 }
+    fail Problem { at: p.at, message: "Expected hz, gain, threshold, ratio or spread" }
+}
+
+fn session_page(source: [u8], mut out: [u32], last: bool) fails { Problem } {
+    let code = std.text.from_utf8_slice(source) catch {
+        std.Malformed { at } => { fail Problem { at, message: "Invalid UTF-8" } }
+    }
+    let p = Parser { code }
+    p.next()?
+    let cursor = 12u64
+    while p.at < p.code.len() {
+        let state = out[0]
+        if state == 0 { p.expect("session")? }
+        else if state == 1 || state == 7 { p.expect("{")? }
+        else if state == 2 { p.expect("rate")? }
+        else if state == 3 { out[1] = p.number(8000.0,192000.0,true)?.to_u32() }
+        else if state == 4 { p.expect("frames")? }
+        else if state == 5 { out[2] = p.number(1.0,out[1].to_f64()*3600.0,true)?.to_u32() }
+        else if state == 6 { p.expect("base")? }
+        else if state < 18 && state%2 == 0 {
+            let at = p.at
+            out[9] = session_key(mut p)?
+            if out[9] != (state-8)/2 {
+                fail Problem { at, message: "Base order is hz, gain, threshold, ratio, spread" }
+            }
+        } else if state == 18 { p.expect("}")? }
+        else if state == 19 {
+            if p.take("}")? { out[0] = 23; continue }
+            p.expect("at")?
+        } else if state == 20 {
+            out[8] = p.number(out[8].to_f64(),out[2].to_f64()-1.0,true)?.to_u32()
+        } else if state == 21 { out[9] = session_key(mut p)? }
+        else if state >= 23 { fail Problem { at: p.at, message: "Unexpected trailing token" } }
+        else {
+            if out[10] == 0 && p.take("-")? { out[10] = 1; continue }
+            let value = studio_value(mut p, out[9], out[10] != 0)?
+            out[10] = 0
+            if state == 22 {
+                if cursor+3 > out.len() { fail Problem { at: p.at, message: "Session page too small" } }
+                out[cursor] = out[8]
+                out[cursor+1] = out[9]
+                out[cursor+2] = value
+                cursor += 3
+                out[0] = 19
+                continue
+            }
+            if out[9] > 4 { fail Problem { at: p.at, message: "Invalid base target" } }
+            out[3+out[9].to_u64()] = value
+        }
+        out[0] = state+1
+    }
+    if last && out[0] != 23 { fail Problem { at: p.at, message: "Incomplete session" } }
+    out[11] = ((cursor-12)/3).to_u32()
+}
+
+@export("mleko_session_compile")
+pub fn session_compile(source: [u8], mut out: [u32], mut text: [u8], last: u32) -> u32 {
+    if out.len() < 12 || text.len() < 100 { return 1 }
+    session_page(source, mut out, last != 0) catch {
+        Problem { at, message } => {
+            copy_text(message, mut text)
+            return at.to_u32()+1
+        }
+    }
+    0
+}

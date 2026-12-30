@@ -1,0 +1,18 @@
+#trail{line-height:1.5;font-size:13px;color:#b8c9df;margin:15px 0;overflow-wrap:anywhere}
+#trail .micro,#relation{color:#79e5d4}
+#trail button{display:block;width:100%;text-align:left;white-space:normal;height:auto;margin-top:6px}
+#trail .steps{max-height:265px;overflow:auto;margin-top:8px}
+#trail .steps button{--tint:#aeafff;display:grid;grid-template-columns:24% 1fr;gap:14px;align-items:stretch;margin:0;padding:0 8px;border-radius:2px}
+#trail button.support{--tint:#76eccf}
+#trail button.challenge{--tint:#ff927c}
+#trail button.experiment{--tint:#fac58a}
+#trail .steps span+span{padding:8px 0}
+#trail small{display:block;color:var(--tint);text-transform:uppercase;font:10px var(--mono);letter-spacing:.05em;margin-bottom:4px}
+.mark{position:relative;background:linear-gradient(90deg,transparent 49%,#36485e 49% 51%,transparent 51%)}
+.mark:before,.mark:after{content:'';position:absolute;top:50%;background:var(--tint)}
+.mark:before{left:min(50%,var(--point));right:calc(100% - max(50%,var(--point)));height:1px}
+.mark:after{left:var(--point);transform:translate(-50%,-50%);height:8px;width:8px;border-radius:50%;box-shadow:0 0 9px var(--tint)}
+#kind,#target{width:100%;font:14px var(--mono);background:#0b1629;color:#e4efff;border:1px solid #435069;border-radius:6px;padding:8px}
+#target:disabled{opacity:.45}
+#libraryGrid{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
+@media(max-width:800px){#libraryGrid{display:block}}

@@ -1,0 +1,253 @@
+namespace mleko
+
+// Gesture lanes are independent of their input device. Reuse the controller
+// parser so renamed decks, the sub stem and visual paths resolve identically.
+fn Parser.carbon_gesture_lane(mut p: Parser) -> u64 fails { Problem } {
+    let at = p.at
+    if p.names[0].name == "mix" || p.names[1].name == "mix" {
+        fail Problem { at, message: "Rename the deck mix before adding gestures" }
+    }
+    let target = p.carbon_control_target()?
+    if target < 2 { return target }
+    if target >= 14 && target <= 17 { return target-12 }
+    if target >= 29 && target <= 32 { return target-23 }
+    if target >= 35 { return target-25 }
+    fail Problem { at, message: "Use a mixer level, stem gain or visual control for a gesture" }
+}
+
+fn Parser.carbon_gesture_curve(mut p: Parser) -> f64 fails { Problem } {
+    let curve = if p.take("linear")? { 0.0 }
+        else if p.take("smooth")? { 1.0 }
+        else if p.take("hold")? { 2.0 }
+        else if p.take("release")? { 3.0 }
+        else { fail Problem { at: p.at, message: "Use linear, smooth, hold or release" } }
+    p.expect(")")?
+    curve
+}
+
+// Trace validates decimal bounds before conversion. Send the original byte
+// spans to the host for correctly rounded binary64 conversion, including
+// subnormals, with no intermediate fixed-point or base-ten float arithmetic.
+fn Parser.carbon_trace_decimal(mut p: Parser, high: u64, mut span: [u32]) fails { Problem } {
+    if p.at == p.end || !digit(p.code.byte(p.at)) {
+        fail Problem { at: p.at, message: "Expected a non-negative gesture number" }
+    }
+    let whole = 0u64
+    let fraction = false
+    for i in p.at..p.end {
+        let c = p.code.byte(i)
+        if c == '.' { fraction = true }
+        else if !fraction { whole = whole*10+(c-'0').to_u64() }
+        if whole > high || (whole == high && fraction && c != '.' && c != '0') {
+            fail Problem { at: p.at, message: if high == 1 { "Gesture value must be between 0 and 1" }
+                else { "Gesture beat must be between 0 and 1000000" } }
+        }
+    }
+    span[0] = p.at.to_u32()
+    span[1] = p.end.to_u32()
+    p.next()?
+}
+
+// marks[0] is the count, followed by (lane, curve, beat start/end, value start/end).
+fn Parser.carbon_trace_rule(mut p: Parser, mut marks: [u32]) -> u64 fails { Problem } {
+    p.expect("(")?
+    let lane = p.carbon_gesture_lane()?
+    let k = 1+marks[0].to_u64()*6
+    if k+6 > marks.len() { fail Problem { at: p.at, message: "Gesture buffer too small" } }
+    p.wide_decimal = true
+    p.expect(",")?
+    p.carbon_trace_decimal(1000000,mut marks[k+2..k+4])?
+    p.expect("beat")?
+    p.expect(",")?
+    p.carbon_trace_decimal(1,mut marks[k+4..k+6])?
+    p.wide_decimal = false
+    p.expect(",")?
+    marks[k] = lane.to_u32()
+    marks[k+1] = p.carbon_gesture_curve()?.to_u32()
+    marks[0] += 1
+    lane
+}
+
+// Each lane contains its point count and a page of (beat, value, curve)
+// triples. The next page's first key is an interpolation endpoint. The host
+// supplies the page containing this beat from the immutable per-score index.
+// Search within each page and evaluate in Blood without a playhead cursor.
+@export("mleko_carbon_trace_frame")
+pub fn carbon_trace_frame(pages: [f64], beat: f64, mut out: [f64]) -> u32 {
+    if pages.len() < 84 || pages.len()%21 != 0 || out.len() < 21 || !std.f64.is_finite(beat) { return 0 }
+    let stride = pages.len()/21
+    if (stride-1)%3 != 0 { return 0 }
+    let values: [f64;21] = [-1.0;21]
+    for lane in 0..21u64 {
+        let start = lane*stride
+        if !carbon_valid(pages[start],((stride-1)/3).to_f64()) { return 0 }
+        let count = pages[start].to_u64()
+        let lo = 0u64
+        let hi = count
+        while lo < hi {
+            let mid = lo+(hi-lo)/2
+            let time = pages[start+1+3*mid]
+            if !(time >= 0.0 && time <= 1000000.0) { return 0 }
+            if time <= beat { lo = mid+1 } else { hi = mid }
+        }
+        if lo > 0 {
+            let k = start+1+3*(lo-1)
+            let from = pages[k]
+            let value = pages[k+1]
+            let curve = pages[k+2]
+            if !(value >= 0.0 && value <= 1.0 && carbon_valid(curve,3.0) && from <= beat) { return 0 }
+            if curve != 3.0 { values[lane] = value }
+            if curve < 2.0 && lo < count && beat != from {
+                let to = pages[k+3]
+                let next = pages[k+4]
+                if !(to > beat && to <= 1000000.0 && next >= 0.0 && next <= 1.0) { return 0 }
+                let x = (beat-from)/(to-from)
+                let weight = if curve == 1.0 { smooth_step(x) } else { x }
+                values[lane] = value+(next-value)*weight
+            }
+        }
+    }
+    for i in 0..21u64 { out[i] = values[i] }
+    21
+}
+
+// Legacy fixed-size wire.
+// Rows are sorted by lane and beat at compile time. The last slot preserves
+// the source index for editing. This permits interleaved or reversed input
+// without sorting, allocating or maintaining mutable cursors during playback.
+fn Parser.carbon_gesture_rule(mut p: Parser, mut plan: [f64]) -> u64 fails { Problem } {
+    p.expect("(")?
+    let n = plan[1312].to_u64()
+    if n >= 128 { fail Problem { at: p.at, message: "Use at most 128 gesture points" } }
+    let lane = p.carbon_gesture_lane()?
+    p.expect(",")?
+    let at = p.at
+    let beat = p.beats(0.0,65535.0,false)?
+    p.expect(",")?
+    let value = p.number(0.0,1.0,false)?
+    p.expect(",")?
+    let curve = p.carbon_gesture_curve()?
+    let k = 1313+5*n
+    while k > 1313 {
+        let j = k-5
+        if plan[j] < lane.to_f64() || (plan[j] == lane.to_f64() && plan[j+1] < beat) { break }
+        if plan[j] == lane.to_f64() && plan[j+1] == beat {
+            fail Problem { at, message: "Use one gesture per destination at each beat" }
+        }
+        for col in 0..5u64 { plan[k+col] = plan[j+col] }
+        k = j
+    }
+    plan[k] = lane.to_f64()
+    plan[k+1] = beat
+    plan[k+2] = value
+    plan[k+3] = curve
+    plan[k+4] = n.to_f64()
+    plan[1312] += 1.0
+    lane
+}
+
+// A negative output restores the underlying score, including before the
+// first key. A release is an interpolation endpoint but owns no interval.
+// The frame is a pure function of the input beat, also when seeking backwards.
+@export("mleko_carbon_gesture_frame")
+pub fn carbon_gesture_frame(plan: [f64], beat: f64, mut out: [f64]) -> u32 {
+    if plan.len() < 1318 || plan[0] != 1.0 || !carbon_valid(plan[1312],128.0) ||
+       out.len() < 21 || !std.f64.is_finite(beat) { return 0 }
+    let n = plan[1312].to_u64()
+    if n == 0 || plan.len() < 1313+5*n { return 0 }
+    let seen: [bool;128] = [false;128]
+    let values: [f64;21] = [-1.0;21]
+    for i in 0..n {
+        let k = 1313+5*i
+        let t = plan[k+1]
+        let value = plan[k+2]
+        let curve = plan[k+3]
+        if !(carbon_valid(plan[k],20.0) && t >= 0.0 && t <= 65535.0 &&
+             value >= 0.0 && value <= 1.0 && carbon_valid(curve,3.0) &&
+             carbon_valid(plan[k+4],plan[1312]-1.0)) { return 0 }
+        let source = plan[k+4].to_u64()
+        if seen[source] { return 0 }
+        seen[source] = true
+        let lane = plan[k].to_u64()
+        if lane >= 2 && lane < 10 && plan[869] != 1.0 { return 0 }
+        let same = i > 0 && plan[k] == plan[k-5]
+        if i > 0 && (plan[k] < plan[k-5] || (same && t <= plan[k-4])) { return 0 }
+        if t <= beat {
+            values[lane] = if curve == 3.0 { -1.0 } else { value }
+        } else if same && plan[k-4] <= beat && plan[k-2] < 2.0 {
+            let from = plan[k-4]
+            let x = (beat-from)/(t-from)
+            let weight = if plan[k-2] == 1.0 { smooth_step(x) } else { x }
+            values[lane] = plan[k-3]+(value-plan[k-3])*weight
+        }
+    }
+    for i in 0..21u64 { out[i] = values[i] }
+    21
+}
+
+test "Trace publishes sorted rows atomically and leaves a release inactive" {
+    let src = b"score \"Test\" { source a : Deck = local(ink: ice, trim: 1) source b : Deck = local(ink: peach, trim: 1) carbon(master: a, cycle: 8beat) { gesture(mix.volume, 13beat, 1, release) gesture(mix.volume, 9beat, 0, smooth) at(0beat, mix: 0, pull: 0, scatter: 0) } }"
+    let plan: [f64;1323] = [77.0;1323]
+    let text: [u8;128] = [0;128]
+    let out: [f64;21] = [19.0;21]
+    assert carbon_compile(src,mut plan[0..1322],mut text) > 0
+    assert plan[0] == 77.0 && plan[1312] == 77.0
+    assert carbon_compile(src,mut plan,mut text) == 0
+    assert plan[1312] == 2.0 && plan[1313] == 1.0 && plan[1317] == 1.0
+    assert carbon_gesture_frame(plan,8.0,mut out) == 21 && out[1] == -1.0
+    assert carbon_gesture_frame(plan,10.0,mut out) == 21 && out[1] == 0.15625
+    assert carbon_gesture_frame(plan,13.0,mut out) == 21 && out[1] == -1.0
+    assert carbon_gesture_frame(plan,11.0,mut out) == 21 && out[1] == 0.5
+    plan[1319] = 9.0
+    assert carbon_gesture_frame(plan,8.0,mut out) == 0 && out[1] == 0.5
+}
+
+test "Trace rejects conflicting keys and live transport button automation" {
+    let codes = ["(mix.position, 0beat, 1, hold)","(b.loop, 0beat, 1, linear)","(mix.position, 4s, 1, linear)"]
+    let plan: [f64;1323] = [0.0;1323]
+    let p = Parser { code: "(mix.position, 0beat, 1, hold)" }
+    p.names.push(Binding { name: "a", kind: Kind.Deck })
+    p.names.push(Binding { name: "b", kind: Kind.Deck })
+    p.next()?
+    assert p.carbon_gesture_rule(mut plan)? == 0
+    for code in codes {
+        p.code = code.clone()
+        p.end = 0
+        p.next()?
+        let bad = try p.carbon_gesture_rule(mut plan)
+        assert bad.is_err()
+    }
+}
+
+test "Trace emits original decimal spans into caller-sized transaction scratch" {
+    let source = b"score \"Long\" { source a : Deck = local(ink: ice, trim: 1) source b : Deck = local(ink: peach, trim: 1) carbon(master: a, cycle: 8beat) { gesture(mix.volume, 999999.9999999999beat, 0.12345678901234567, smooth) at(0beat, mix: 0, pull: 0, scatter: 0) } }"
+    let plan: [f64;328] = [77.0;328]
+    let text: [u8;128] = [0;128]
+    let marks: [u32;7] = [0;7]
+    assert carbon_trace_compile(source,mut plan,mut text,mut marks[0..6]) > 0
+    assert plan[0] == 77.0
+    assert carbon_trace_compile(source,mut plan,mut text,mut marks) == 0
+    assert plan[0] == 1.0 && marks[0] == 1 && marks[1] == 1 && marks[2] == 1
+    assert marks[4]-marks[3] == 17 && marks[6]-marks[5] == 19
+    assert source[marks[3].to_u64()] == '9' && source[marks[4].to_u64()] == 'b'
+    assert source[marks[5].to_u64()] == '0' && source[marks[6].to_u64()] == ','
+}
+
+test "Trace seeks native pages and rejects malformed scratch without partial output" {
+    let pages: [f64;147] = [0.0;147]
+    let out: [f64;21] = [77.0;21]
+    pages[0] = 2.0
+    pages[1] = 999998.0
+    pages[2] = 1.0
+    pages[3] = 1.0
+    pages[4] = 1000000.0
+    pages[6] = 3.0
+    assert carbon_trace_frame(pages,1000000.0,mut out) == 21 && out[0] == -1.0
+    assert carbon_trace_frame(pages,999998.5,mut out) == 21 && out[0] == 0.84375
+    pages[140] = 3.0
+    assert carbon_trace_frame(pages,999999.0,mut out) == 0 && out[0] == 0.84375
+    pages[140] = 0.0
+    pages[4] = 1000001.0
+    assert carbon_trace_frame(pages,999999.0,mut out) == 0 && out[0] == 0.84375
+    assert carbon_trace_frame(pages[0..146],999999.0,mut out) == 0
+}

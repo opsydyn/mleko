@@ -1,0 +1,149 @@
+namespace mleko
+
+// A Rest score describes expectations and responses, never a stored
+// performance. Durations remain in beats until playback.
+struct Rest {
+    cycle: f64 = 0.0
+    step: f64 = 0.0
+    history: f64 = 0.0
+    threshold: f64 = 0.0
+    band: f64 = 0.0
+    over: f64 = 0.0
+    tension: f64 = 0.0
+    hold: f64 = 0.0
+    depth: f64 = 0.0
+    length: f64 = 0.0
+    gain: f64 = 0.0
+    release: f64 = 0.0
+}
+
+fn Parser.rest(mut p: Parser) -> Rest fails { Problem } {
+    let r = Rest {}
+    p.expect("(")?
+    p.ref_name(.Track)?
+    p.expect(",")?
+    p.argument("cycle")?
+    r.cycle = p.beats(1.0,16.0,true)?
+    p.expect(",")?
+    p.argument("step")?
+    let at = p.at
+    r.step = p.beats(0.25,1.0,false)?
+    if r.step != 0.25 && r.step != 0.5 && r.step != 1.0 {
+        fail Problem { at, message: "Choose 0.25beat, 0.5beat or 1beat for step" }
+    }
+    p.expect(",")?
+    p.argument("history")?
+    r.history = p.number(2.0,8.0,true)?
+    p.expect(",")?
+    p.argument("threshold")?
+    r.threshold = p.number(0.5,1.0,false)?
+    p.expect(")")?
+    p.expect("{")?
+    p.expect("listen")?
+    p.expect("(")?
+    p.argument("band")?
+    if p.take("all")? { r.band = 0.0 }
+    else if p.take("kick")? { r.band = 1.0 }
+    else if p.take("snare")? { r.band = 2.0 }
+    else if p.take("accent")? { r.band = 3.0 }
+    else { fail Problem { at: p.at, message: "Choose all, kick, snare or accent for band" } }
+    p.expect(")")?
+    p.expect("anticipate")?
+    p.expect("(")?
+    p.argument("over")?
+    r.over = p.beats(0.125,8.0,false)?
+    p.expect(",")?
+    p.argument("tension")?
+    r.tension = p.number(0.0,1.0,false)?
+    p.expect(")")?
+    p.expect("gap")?
+    p.expect("(")?
+    p.argument("hold")?
+    r.hold = p.beats(0.125,8.0,false)?
+    p.expect(",")?
+    p.argument("depth")?
+    r.depth = p.number(0.0,1.0,false)?
+    p.expect(")")?
+    p.expect("answer")?
+    p.expect("(")?
+    p.argument("length")?
+    r.length = p.beats(0.125,2.0,false)?
+    p.expect(",")?
+    p.argument("gain")?
+    r.gain = p.number(0.0,1.0,false)?
+    p.expect(",")?
+    p.argument("release")?
+    r.release = p.beats(0.125,8.0,false)?
+    p.expect(")")?
+    p.expect("}")?
+    r
+}
+
+fn write_rest(r: Rest, mut plan: [f64]) {
+    plan[2037] = 1.0
+    plan[2038] = r.cycle
+    plan[2039] = r.step
+    plan[2040] = r.history
+    plan[2041] = r.threshold
+    plan[2042] = r.band
+    plan[2043] = r.over
+    plan[2044] = r.tension
+    plan[2045] = r.hold
+    plan[2046] = r.depth
+    plan[2047] = r.length
+    plan[2048] = r.gain
+    plan[2049] = r.release
+}
+
+// Both inputs use the same musical clock. Delta is signed relative to
+// the expected hit. A negative answer age means no response has sounded.
+// The contours have zero slope at each join. They are evaluated directly
+// from time, so a seek and an uninterrupted performance give the same pose.
+@export("mleko_rest_pose")
+pub fn rest_pose(delta: f64, answer_age: f64, over: f64, tension: f64, hold: f64,
+                 depth: f64, release: f64, mut dst: [f64]) -> u32 {
+    if dst.len() < 3 || !(delta >= -1e9 && delta <= 1e9 && answer_age >= -1e9 && answer_age <= 1e9 &&
+       over >= 0.125 && over <= 8.0 && tension >= 0.0 && tension <= 1.0 &&
+       hold >= 0.125 && hold <= 8.0 && depth >= 0.0 && depth <= 1.0 &&
+       release >= 0.125 && release <= 8.0) { return 0 }
+    let settle = std.num.min(0.5,hold*0.5)
+    let rise = smooth_step(1.0+delta/over)
+    let open = smooth_step(1.0+delta/std.num.min(0.25,over))
+    // The gap closes as the answer blooms. If left unanswered the gap
+    // stays visible for the authored hold, then settles quietly.
+    let age = answer_age/release
+    let bloom = smooth_step(5.0*age)
+    dst[0] = tension*rise*(1.0-smooth_step(delta/settle))*(1.0-bloom)
+    dst[1] = depth*open*(1.0-smooth_step((delta-hold)/settle))*(1.0-bloom)
+    dst[2] = bloom*(1.0-smooth_step((age-0.2)/0.8))
+    3
+}
+
+test "Rest alone is a stage with an optional grid and an isolated trailer" {
+    let patch = parse(b"score \"R\" { source t : Track = local() styles { grid(beats: 3, bars: 4, origin: 0s, tempo: 122bpm) } rest(t, cycle: 3beat, step: 0.25beat, history: 2, threshold: 0.5) { listen(band: snare) anticipate(over: 0.125beat, tension: 1) gap(hold: 8beat, depth: 0.9) answer(length: 2beat, gain: 0, release: 1beat) } }")?
+    assert patch.stage && !patch.fabric && patch.style_grid.tempo == 122.0
+    let wire: [f64;2050] = [7.0;2050]
+    write_rest(patch.rest,mut wire)
+    assert wire[2036] == 7.0 && wire[2037] == 1.0
+    assert wire[2038] == 3.0 && wire[2039] == 0.25 && wire[2040] == 2.0
+    assert wire[2041] == 0.5 && wire[2042] == 2.0 && wire[2043] == 0.125
+    assert wire[2044] == 1.0 && wire[2045] == 8.0 && wire[2046] == 0.9
+    assert wire[2047] == 2.0 && wire[2048] == 0.0 && wire[2049] == 1.0
+}
+
+test "an unplayed Rest never creates an answer, and an answer closes its gap" {
+    let out: [f64;3] = [0.0;3]
+    for i in 0..1001 {
+        let t = i.to_f64()/200.0-2.0
+        assert rest_pose(t,-1.0,1.0,0.8,0.75,0.9,1.0,mut out) == 3
+        assert out[2] == 0.0
+        if t <= -1.0 || t >= 1.125 { assert out[0] == 0.0 && out[1] == 0.0 }
+        if t == 0.0 { assert out[0] == 0.8 && out[1] == 0.9 }
+        if t == -0.5 { assert out[0] == 0.4 && out[1] == 0.0 }
+        if t >= 0.0 && t <= 0.75 { assert out[1] == 0.9 }
+    }
+    assert rest_pose(0.2,0.2,1.0,1.0,1.0,1.0,1.0,mut out) == 3
+    assert out[0] == 0.0 && out[1] == 0.0 && out[2] == 1.0
+    assert rest_pose(1.0,1.0,1.0,1.0,1.0,1.0,1.0,mut out) == 3
+    assert out[0] == 0.0 && out[1] == 0.0 && out[2] == 0.0
+}

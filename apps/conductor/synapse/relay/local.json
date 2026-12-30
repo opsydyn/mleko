@@ -1,0 +1,4 @@
+[
+  {"name":"Scout","kind":"ollama","model":"llama3.2"},
+  {"name":"Scribe","kind":"ollama","model":"llama3.2"}
+]

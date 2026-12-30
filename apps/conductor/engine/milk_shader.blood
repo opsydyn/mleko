@@ -1,0 +1,242 @@
+namespace mleko
+
+// Straight-line, scalarized shader IR shared with the accelerated renderer.
+// Register 0/1 is the warped UV, 2/3 is the unwarped UV. Inputs and constants
+// are seeded once per draw. Each instruction is op,destination,a,b,c. Only
+// texture reads write four lanes. The last three words select the RGB result.
+// Two header words skip the frame and row invariant prefixes respectively.
+fn shader_sat(v: f32) -> f32 {
+    if v > 0.0 { std.num.min(1.0f32, v) } else { 0.0 }
+}
+
+// FC/PC clamp to the edge, FW/PW repeat. Fractional UVs are taken
+// before conversion to bounded texel indices, including for negative UVs.
+fn shader_texture(image: [u8], width: u64, height: u64, u: f32, v: f32,
+                  op: u32, plane: u64, display: bool, mut regs: [f32], dst: u64) {
+    let repeat = op == 27 || op == 28
+    let px = shader_sat(if repeat { u-u.floor() } else { u }) * width.to_f32()
+    let py = shader_sat(if repeat { v-v.floor() } else { v }) * height.to_f32()
+    if op == 26 || op == 27 {
+        let i = std.num.min(px.to_u64(), width-1)
+        let j = std.num.min(py.to_u64(), height-1)
+        for c in 0..4u64 {
+            regs[dst+c] = image[4*(plane+j*width+i)+c].to_f32()*(1.0f32/255.0f32)
+        }
+        return
+    }
+    // Bilinear sampling straddles the last and first texels at the seam.
+    let x = if repeat { px-0.5 } else { std.num.max(0.0f32, px-0.5) }
+    let y = if repeat { py-0.5 } else { std.num.max(0.0f32, py-0.5) }
+    let i = if x < 0.0 { width-1 } else { x.to_u64() }
+    let j = if y < 0.0 { height-1 } else { y.to_u64() }
+    let i1 = if repeat && i+1 == width { 0u64 } else { std.num.min(width-1, i+1) }
+    let j1 = if repeat && j+1 == height { 0u64 } else { std.num.min(height-1, j+1) }
+    let fx = x - x.floor()
+    let fy = y - y.floor()
+    for c in 0..4u64 {
+        let a = image[4*(plane+j*width+i)+c].to_f32()
+        let b = image[4*(plane+j*width+i1)+c].to_f32()
+        let d = image[4*(plane+j1*width+i)+c].to_f32()
+        let e = image[4*(plane+j1*width+i1)+c].to_f32()
+        // GL filters the two rows in byte space before applying the
+        // normalisation factor. Use the same sequence of f32 operations.
+        let top = a+(b-a)*fx
+        let bottom = d+(e-d)*fx
+        let filtered = if display { top+(bottom-top)*fy }
+                       else { top*(1.0-fy) + bottom*fy }
+        regs[dst+c] = filtered*(1.0f32/255.0f32)
+    }
+}
+
+// Fixed 2.25 MiB read-only texture atlas. Planes 0..3 are 256² noise
+// and the cells image. Two 32³ volumes follow in z-major slice order.
+// Planes 5..8 are the session image slots and use opcodes 52 through 67.
+fn shader_atlas(atlas: [u8], op: u32, x: f32, y: f32, z: f32, display: bool,
+                mut regs: [f32], dst: u64) {
+    if op < 47 || op >= 52 {
+        let slot = if op < 47 { (op-31).to_u64() } else { (op-52).to_u64()+20 }
+        let mode = match slot%4 {
+            0 => 28u32, // filtered wrap
+            1 => 27u32, // point wrap
+            2 => 24u32, // filtered clamp
+            _ => 26u32, // point clamp
+        }
+        shader_texture(atlas,256,256,x,y,mode,(slot/4)*65536,display,mut regs,dst)
+        return
+    }
+    let start = 262144 + ((op-47).to_u64()/2)*32768
+    let scaled = shader_sat(z-z.floor()) * 32.0
+    if op%2 == 0 {
+        shader_texture(atlas,32,32,x,y,27,start+std.num.min(31u64,scaled.to_u64())*1024,display,mut regs,dst)
+        return
+    }
+    // The volume wraps at the seam between slices 31 and 0.
+    let fz = scaled-0.5
+    let lo = if fz < 0.0 { 31u64 } else { fz.to_u64() }
+    let hi = (lo+1)%32
+    shader_texture(atlas,32,32,x,y,28,start+lo*1024,display,mut regs,dst)
+    let t = fz-fz.floor()
+    if t == 0.0 { return }
+    let first = [regs[dst],regs[dst+1],regs[dst+2],regs[dst+3]]
+    shader_texture(atlas,32,32,x,y,28,start+hi*1024,display,mut regs,dst)
+    for lane in 0..4u64 {
+        regs[dst+lane] = first[lane]+(regs[dst+lane]-first[lane])*t
+    }
+}
+
+// WebGL software trig uses a fifth-degree odd interpolant on a folded
+// quarter-turn. Solve P(1/12)=1/2, P(1/6)=sqrt(3)/2, P(1/4)=1. The
+// coefficients and non-fused f32 multiply/add boundaries matter in frac().
+fn shader_quarter(turn: f32) -> f32 {
+    let v = 0.25f32 - std.f32.abs(turn - turn.round())
+    let w = v*v
+    ((74.43889f32*w - 41.16937f32)*w + 6.2823086f32)*v
+}
+
+fn shader_trig(op: u32, radians: f32) -> f32 {
+    let turn = radians*0.15915494f32
+    if op == 13 { return shader_quarter(turn) }
+    let s = shader_quarter(0.25f32 - turn)
+    if op == 12 { s } else { s/shader_quarter(turn) }
+}
+
+fn shader_scalar(op: u32, a: f32, b: f32, c: f32) -> f32 {
+    match op {
+        0 => a+b,
+        1 => a-b,
+        2 => a*b,
+        3 => a/b,
+        4 => shader_sat(a),
+        5 => a + (b-a)*c,
+        6 => {
+            let t = shader_sat((c-a)/(b-a))
+            t*t*(3.0-2.0*t)
+        },
+        7 => if b < a { 0.0 } else { 1.0 },
+        8 => std.num.min(a,b),
+        9 => std.num.max(a,b),
+        10 => std.f32.pow(a,b),
+        11 => std.f32.abs(a),
+        12 => std.f32.sin(a),
+        13 => std.f32.cos(a),
+        14 => std.f32.exp(a),
+        15 => std.f32.sqrt(a),
+        16 => a - a.floor(),
+        17 => a.floor(),
+        18 => std.f32.atan2(a,b),
+        19 => if a < 0.0 { -1.0 } else if a > 0.0 { 1.0 } else { 0.0 },
+        20 => std.f32.ln(a),
+        21 => std.f32.tan(a),
+        22 => std.num.max(b, std.num.min(c, a)),
+        23 => -(-a).floor(),
+        51 => if c == 0.0 { a } else { b },
+        _ => 0.0,
+    }
+}
+
+@export("mleko_shader")
+pub fn milk_shader(code: [u32], mut regs: [f32], width: u32, height: u32,
+                   image: [u8], blur: [u8], uv: [f32], mut out: [u8]) -> u32 {
+    milk_shader_textures(code,mut regs,width,height,image,blur,uv,mut out,image[0..0])
+}
+
+// Keep the original eight-argument entry point for existing scores and
+// tools. Only this entry point permits the additional texture opcodes.
+@export("mleko_shader_textures")
+pub fn milk_shader_textures(code: [u32], mut regs: [f32], width: u32, height: u32,
+                            image: [u8], blur: [u8], uv: [f32], mut out: [u8], atlas: [u8]) -> u32 {
+    let w = width.to_u64()
+    let h = height.to_u64()
+    let count = w*h
+    if count == 0 || count > 262144 || regs.len() < 4 ||
+        code.len() < 5 || code.len() > 3845 || code.len()%5 != 0 ||
+        (code.len()/5-1)*count > 40000000 || image.len() < count*4 ||
+        blur.len() < count*4 || out.len() < count*4 ||
+        (uv.len() != 0 && uv.len() < count*2) { return 0 }
+    let end = code.len()-3
+    // Display programs select the WebGL software math profile with bit
+    // 31 of the row header. The remaining lengths are validated as usual.
+    let composite = (code[0] & 0x80000000u32) != 0
+    let row = (code[0] & 0x7fffffffu32).to_u64()
+    let column = code[1].to_u64()
+    if row%5 != 0 || column%5 != 0 || column+2 > end || row > column { return 0 }
+    for i in 2u64..code.len() {
+        let dst = code[i].to_u64()
+        if i < end && i%5 == 2 {
+            if dst > 67 || (dst >= 29 && dst <= 30 && blur.len() < (dst-27)*count*4) ||
+                (dst >= 31 && dst <= 50 && atlas.len() < 1310720) ||
+                (dst >= 52 && atlas.len() < 2359296) { return 0 }
+        } else {
+            if dst >= regs.len() { return 0 }
+            if i < end && i%5 == 3 && code[i-1] >= 24 && code[i-1] != 51 && dst+3 >= regs.len() { return 0 }
+        }
+    }
+    for y in 0..h {
+        for x in 0..w {
+            let pixel = y*w+x
+            regs[2] = (x.to_f32()+0.5)/w.to_f32()
+            regs[3] = (y.to_f32()+0.5)/h.to_f32()
+            regs[0] = if uv.len() > 0 { uv[2*pixel] } else { regs[2] }
+            regs[1] = if uv.len() > 0 { uv[2*pixel+1] } else { regs[3] }
+            let at = if x != 0 { column+2 } else if y != 0 { row+2 } else { 2u64 }
+            while at < end {
+                let op = code[at]
+                let dst = code[at+1].to_u64()
+                let a = regs[code[at+2].to_u64()]
+                let b = regs[code[at+3].to_u64()]
+                // The exact-centre VM keeps the source texel. The display
+                // VM also reproduces the sub-texel offset from a rounded
+                // normalised coordinate on non-power-of-two GL textures.
+                if op >= 31 && op != 51 {
+                    shader_atlas(atlas,op,a,b,regs[code[at+4].to_u64()],composite,mut regs,dst)
+                } else if !composite && op >= 24 && op <= 30 && code[at+2] == 0 && code[at+3] == 1 && uv.len() == 0 {
+                    let is_blur = op == 25 || op >= 29
+                    let plane = if op == 29 { count } else if op == 30 { 2*count } else { 0u64 }
+                    for c in 0..4u64 {
+                        let j = 4*(plane+pixel)+c
+                        let byte = if is_blur { blur[j] } else { image[j] }
+                        // Match the RGBA8 sampler's pre-rounded reciprocal.
+                        regs[dst+c] = byte.to_f32()*(1.0f32/255.0f32)
+                    }
+                } else if op >= 24 && op <= 28 && op != 25 {
+                    shader_texture(image,w,h,a,b,op,0,composite,mut regs,dst)
+                } else if op == 25 || op == 29 || op == 30 {
+                    let plane = if op == 29 { count } else if op == 30 { 2*count } else { 0u64 }
+                    shader_texture(blur,w,h,a,b,op,plane,composite,mut regs,dst)
+                } else if composite && (op == 12 || op == 13 || op == 21) {
+                    regs[dst] = shader_trig(op,a)
+                } else if composite && op == 18 {
+                    regs[dst] = shader_angle(a,b)
+                } else {
+                    regs[dst] = shader_scalar(op,a,b,regs[code[at+4].to_u64()])
+                }
+                at += 5
+            }
+            for c in 0..3u64 {
+                let val = regs[code[end+c].to_u64()]
+                out[4*pixel+c] = (shader_sat(val)*255.0+0.5).to_u8()
+            }
+            out[4*pixel+3] = 255
+        }
+    }
+    count.to_u32()
+}
+
+// Slow lanes for the live SIMD compiler, including unrestricted powers and
+// large-angle range reduction. This is a direct Wasm-to-Wasm call.
+@export("mleko_shader_math")
+pub fn milk_shader_math(op: u32, a: f32, b: f32) -> f32 {
+    shader_scalar(op, a, b, 0.0)
+}
+
+// Quantize a terminal pow(saturate(colour), gamma) only once, on output.
+// A 16-bit index is ample for display gamma. Intermediate powers keep f32.
+@export("mleko_shader_gamma")
+pub fn milk_shader_gamma(gamma: f32, mut curve: [u8]) -> u32 {
+    if !(gamma >= 0.75 && gamma <= 4.0) || curve.len() != 65536 { return 0 }
+    for i in 0..65536u64 {
+        let v = std.f32.pow(i.to_f32()/65535.0,gamma)
+        curve[i] = (shader_sat(v)*255.0+0.5).to_u8()
+    }
+    1
+}

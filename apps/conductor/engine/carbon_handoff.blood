@@ -1,0 +1,120 @@
+namespace mleko
+
+// Evaluate a full overlap at half-beat resolution. Compare every allowed
+// interval against the same set of observations. A key change does not
+// abruptly re-tune a voice in the middle of a crossfade.
+@export("mleko_carbon_offer")
+pub fn carbon_offer(rows: [f64], quality: f64, travel: f64, distance: f64,
+                    threshold: f64, limit: f64, exact: u32, mut out: [f64]) -> u32 {
+    if rows.len() < 14 || rows.len()%7 != 0 || rows.len() > 903 || out.len() < 5 ||
+       !(quality >= 0.0 && quality <= 1.0 && travel >= 0.0 && travel <= 1.0 &&
+         distance >= 0.0 && distance <= 1.0 && threshold >= 0.0 && threshold <= 1.0 &&
+         limit >= 0.0 && limit <= 6.0 && limit.round() == limit && exact <= 1) { return 0 }
+    let n = rows.len()/7
+    let votes: [f64;13] = [0.0;13]
+    let total: f64 = 0.0
+    let reliable: f64 = 0.0
+    let strain: f64 = 0.0
+    let protect = false
+    for i in 0..n {
+        let j = i*7
+        let a = rows[j]
+        let b = rows[j+1]
+        let ca = rows[j+2]
+        let cb = rows[j+3]
+        let u = rows[j+4]
+        let v = rows[j+5]
+        if !(a >= -1.0 && a <= 23.0 && a.round() == a &&
+             b >= -1.0 && b <= 23.0 && b.round() == b &&
+             ca >= 0.0 && ca <= 1.0 && cb >= 0.0 && cb <= 1.0 &&
+             u >= 20.0 && u <= 480.0 && v >= 20.0 && v <= 480.0) { return 0 }
+        let p = i.to_f64()/(n-1).to_f64()
+        let tempo = u+(v-u)*smooth_step(p)
+        let ratio = tempo/u
+        let other = tempo/v
+        if ratio < 0.5 || ratio > 2.0 || other < 0.5 || other > 2.0 { return 0 }
+        strain += std.num.min(1.0,std.f64.abs(u-v)/std.num.min(u,v))
+        // Most of the evidence comes from the audible overlap.
+        let w = 0.2+3.2*p*(1.0-p)
+        total += w
+        if rows[j+6] == 1.0 { protect = true }
+        if a < 0.0 || b < 0.0 || ca < threshold || cb < threshold { continue }
+        reliable += w
+        for k in 0..13u32 {
+            let cost = std.f64.abs(k.to_f64()-6.0)
+            if cost > limit { continue }
+            let key = (b.to_u32()+6+k)%12 + if b >= 12.0 { 12u32 } else { 0u32 }
+            let rel = carbon_harmonize(a,key.to_f64(),ca,cb,threshold,0.0,exact)
+            if rel >= 16 { votes[k] += w }
+        }
+    }
+    let amount = 0.0
+    let fit = votes[6]
+    let best = fit
+    // An explicit unpitched passage vetoes retuning for this overlap.
+    if !protect && reliable >= 0.25*total {
+        for k in 0..13u64 {
+            let change = k.to_f64()-6.0
+            let score = votes[k]-0.018*std.f64.abs(change)*total
+            if score > best && votes[k] >= 0.5*reliable {
+                amount = change
+                best = score
+                fit = votes[k]
+            }
+        }
+    }
+    let support = fit/total
+    let effort = strain/n.to_f64()
+    out[0] = 0.34*quality+0.4*support+0.12*(1.0-effort)+0.07*(1.0-travel)+
+             0.07*(1.0-distance)-0.009*std.f64.abs(amount)
+    out[1] = amount
+    out[2] = support
+    out[3] = reliable/total
+    out[4] = effort
+    5
+}
+
+// The leader and follower share one instantaneous BPM. Moving both pitches
+// by the same amount preserves their chosen interval until the old deck
+// reaches zero gain. Endpoints have zero glide velocity.
+@export("mleko_carbon_bridge")
+pub fn carbon_bridge(left: f64, duration: f64, u: f64, v: f64, interval: f64,
+                     from: u32, flags: u32, mut out: [f64]) -> u32 {
+    if out.len() < 11 || from > 1 || flags > 7 ||
+       !(duration >= 1.0 && duration <= 64.0 && left >= -1e8 && left <= 1e8 &&
+         interval >= -6.0 && interval <= 6.0 && u > 0.0 && v > 0.0) { return 0 }
+    let p = unit(1.0-left/duration)
+    let curve = smooth_step(p)
+    let mix = if flags%2 == 1 { curve } else { p }
+    let slide = if (flags/2)%2 == 1 { curve*interval } else { 0.0 }
+    let exchange = if flags >= 4 { 18.0 } else { 0.0 }
+    let cross = smooth_step((p-0.34)/0.32)
+    let i = from.to_u64()
+    out[0] = p
+    out[1] = if i == 0 { mix } else { 1.0-mix }
+    out[2] = u+(v-u)*curve
+    out[3] = if left > 0.0 { from.to_f64() } else { 1.0-from.to_f64() }
+    out[4+i] = -exchange*cross
+    out[5-i] = -exchange*(1.0-cross)
+    out[6+i] = -slide
+    out[7-i] = interval-slide
+    let resolve = smooth_step(1.0-left/std.num.min(1.0,duration/2.0))*(1.0-smooth_step(-left/2.0))
+    out[8] = mix*(1.0-smooth_step(1.0-left/std.num.min(1.0,duration/2.0)))
+    out[9] = resolve
+    out[10] = curve
+    11
+}
+
+test "Carbon transfers leadership and pitch without changing the relative interval" {
+    let result: [f64;11] = [0.0;11]
+    for i in 0..2u32 {
+        assert carbon_bridge(8.0,8.0,120.0,130.0,-2.0,i,7,mut result) == 11
+        assert result[3] == i.to_f64() && result[2] == 120.0
+        assert carbon_bridge(4.0,8.0,120.0,130.0,-2.0,i,7,mut result) == 11
+        assert result[1] == 0.5 && result[2] == 125.0
+        assert result[6+i] == 1.0 && result[7-i] == -1.0
+        assert carbon_bridge(0.0,8.0,120.0,130.0,-2.0,i,7,mut result) == 11
+        assert result[3] == 1.0-i.to_f64() && result[2] == 130.0
+        assert result[7-i] == 0.0 && result[9] == 1.0
+    }
+}

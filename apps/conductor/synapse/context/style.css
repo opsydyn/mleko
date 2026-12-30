@@ -1,0 +1,37 @@
+#cxPanel{padding:10px 0;margin-top:8px;border-block:1px solid #314762}
+.cxTop{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px}
+#cxTitle{font-size:15px;color:#ffdcaa;font-weight:bold}
+#cxPolicy,#cxState,#bfSetup #cxDestination{font:11px/1.6 var(--mono);color:#b1c8df}
+#cxState{margin:8px 0 0}
+#bfSetup #cxDestination{color:#ffdcaa;margin:5px 0}
+#cxStrip{display:flex;gap:5px;margin:8px 0;overflow:auto;padding:3px}
+#tsRack #cxStrip button{position:relative;flex:1 0 157px;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:5px;padding:8px 10px 6px;justify-content:stretch;text-align:left;color:#c4d5e9;background:linear-gradient(#16283b,#0a1827);border-color:#35495d;box-shadow:inset 0 1px #ffffff17,0 2px 2px #030911;font:11px/1.3 var(--mono)}
+#tsRack #cxStrip button[aria-pressed=true]{border-color:var(--tsMint);background:linear-gradient(#173c43,#0e2630);color:var(--tsMint)}
+#cxStrip button:focus-visible{outline:2px solid #ffdcaa}
+#cxStrip button[data-match]::before{content:"";position:absolute;right:9px;top:10px;width:5px;height:5px;border-radius:50%;background:#8ef1d5;box-shadow:0 0 7px #8ef1d5}
+#cxStrip .cxSignal{height:24px;display:flex;align-items:center;gap:2px;opacity:.7}
+#cxStrip [aria-pressed=true] .cxSignal{opacity:1}
+#cxStrip i{display:block;background:currentColor;flex:1;min-height:2px;border-radius:1px;box-shadow:none;width:auto;min-width:0}
+#cxStrip small{font:11px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cxControls{display:grid;align-items:end;grid-template-columns:1fr 1fr auto 1fr auto;gap:10px}
+#cxControls label{display:grid;gap:3px;color:#adc4dd;min-width:0;font-size:11px}
+#cxControls select{appearance:auto;padding:7px 9px;font:12px/1.4 var(--mono);color:#f5f9ff;background:#071524;border:1px solid #465f79;border-radius:5px;width:100%;box-sizing:border-box}
+#cxControls select:disabled{opacity:.8}
+#tsRows [data-context]{grid-template-columns:1.3fr 1fr 1.4fr 1fr auto}
+#tsRows .cxTag{display:block;font-size:11px;color:#a9c0db}
+#tsRows [data-context=active] .cxTag{color:var(--tsMint)}
+#cxStrip:empty,#cxControls[hidden],#cxPanel[hidden]{display:none}
+@media(max-width:970px){
+  #cxControls{grid-template-columns:1fr 1fr;gap:7px}
+  #cxControls label:first-child{grid-column:1/-1}
+  #cxControls label:last-of-type{grid-area:2/2}
+  #tsRack #cxControls button{font-size:11px;padding:8px 5px}
+  #tsRows [data-context]{grid-template-columns:1fr auto}
+}
+@media(max-width:520px){
+  #cxPanel{padding:6px 0}
+  #tsRack #cxStrip button{flex-basis:142px;padding:6px}
+  #cxStrip .cxSignal{height:16px}
+  #tsRack #cxControls button{white-space:normal;min-height:40px}
+  #cxControls select{font-size:11px;padding:7px 3px}
+}

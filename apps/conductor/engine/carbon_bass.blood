@@ -1,0 +1,176 @@
+namespace mleko
+
+// Sixth-order Butterworth split at 150 Hz, applied in both directions.
+// At 48 kHz this leaves the sub intact (within 0.1 dB at 100 Hz) without
+// delaying it against the original grain. Work on the whole neighbourhood
+// so each candidate reuses the same split. Keep the recursion in f64.
+fn bass_filter(mut state: [f32], first: u64, width: u64, reverse: bool) {
+    let k = 0.009817792466785694 // tan(pi * 150 / 48000)
+    for section in 0..3 {
+        let damping = if section == 0 { 1.9318516525781366 }
+            else if section == 1 { 1.4142135623730951 } else { 0.5176380902050415 }
+        let scale = 1.0/(1.0+damping*k+k*k)
+        let gain = k*k*scale
+        let a = 2.0*(1.0-k*k)*scale
+        let b = (damping*k-1.0-k*k)*scale
+        let seed = 0.0
+        for j in 0..128u64 {
+            let at = if reverse { width-1-j } else { j }
+            seed += state[first+at].to_f64()
+        }
+        let x1 = seed/128.0
+        let x2 = x1
+        let y1 = x1
+        let y2 = y1
+        for j in 0..width {
+            let at = first + if reverse { width-1-j } else { j }
+            let x = state[at].to_f64()
+            let y = gain*(x+2.0*x1+x2)+a*y1+b*y2
+            state[at] = y.to_f32()
+            x2 = x1
+            x1 = x
+            y2 = y1
+            y1 = y
+        }
+    }
+}
+
+// The same lag applies to both channels. Accumulate separately before
+// summing so side-only material contributes, even when mid is silent.
+fn bass_score(state: [f32], width: u64, at: u64, ideal: u64) -> f64 {
+    let dot = 0.0
+    let power = 1e-14
+    let j = 0u64
+    while j < 960 {
+        let a = state[1920+j].to_f64()
+        let b = state[2880+j].to_f64()
+        let c = state[3840+at+j].to_f64()
+        let d = state[3840+width+at+j].to_f64()
+        dot += a*c+b*d
+        power += a*a+b*b+c*c+d*d
+        j += 16
+    }
+    let offset = (at.to_f64()-ideal.to_f64())/960.0
+    2.0*dot/power-0.0004*offset*offset
+}
+
+fn bass_lag(state: [f32], width: u64, ideal: u64, dry: u64) -> u64 {
+    // Search relative to the clock on every hop. Never integrate offsets
+    // across hops or pull samples from outside the supplied neighbourhood.
+    // Leave 288 frames at either end for the low-pass filter to settle.
+    let lo = std.num.max(288u64+1536,ideal)-1536
+    let hi = std.num.min(width-1920-288,ideal+1536)
+    let best = dry
+    let score = bass_score(state,width,dry,ideal)
+    let at = lo
+    while at <= hi {
+        let s = bass_score(state,width,at,ideal)
+        if s > score { score = s; best = at }
+        at += 24
+    }
+    let start = std.num.max(24u64,best)-24
+    let end = std.num.min(width-1920,best+24)
+    for j in start..=end {
+        let s = bass_score(state,width,j,ideal)
+        if s > score { score = s; best = j }
+    }
+    // Poor similarity usually means a new note, an attack or silence.
+    if score < 0.94 { dry } else { best }
+}
+
+// Pass the unchanged 1-based result of carbon_stretch. State begins with
+// two stereo tails (dry low, independently aligned low) followed by scratch.
+// Replacing only the low-band *difference* leaves the main WSOLA tail,
+// attack positions and upper-band waveform available to the next hop.
+@export("mleko_carbon_bass")
+pub fn carbon_bass(src: [f32], speed: f64, mode: u32, pos: u32, amount: f64, mut state: [f32], mut dst: [f32]) -> u32 {
+    let ordinary = src.len() == 9600 && speed >= 0.25 && speed <= 2.25
+    let tuned = src.len() == 15360 && speed >= 0.17 && speed <= 3.19
+    if !(ordinary || tuned) || dst.len() != 1920 || state.len() != 20160 || mode > 4 ||
+       !(amount >= 0.0 && amount <= 1.0) || pos == 0 { return 0 }
+    let width = src.len()/2
+    let dry = pos.to_u64()-1
+    if dry > width-1920 { return 0 }
+    if amount == 0.0 { return 1 }
+
+    let power = 0.0
+    let peak = 0.0
+    let edges = 0.0
+    let sharpest = 0.0
+    let low = 0.0
+    let slope = 0.0
+    for lane in 0..2u64 {
+        let base = lane*width
+        let first = 3840+base
+        for j in 0..width {
+            let x = src[base+j]
+            state[first+j] = x
+            let p = x.to_f64()*x.to_f64()
+            power += p
+            peak = std.num.max(peak,p)
+            if j > 0 {
+                let dx = x.to_f64()-src[base+j-1].to_f64()
+                edges += dx*dx
+                sharpest = std.num.max(sharpest,dx*dx)
+            }
+        }
+        bass_filter(mut state,first,width,false)
+        bass_filter(mut state,first,width,true)
+        for j in 512..width-512 {
+            let x = state[first+j].to_f64()
+            low += x*x
+            let dx = x-state[first+j-1].to_f64()
+            slope += dx*dx
+        }
+    }
+    let wet = dry
+    // Avoid re-timing sparse attacks, very weak rumble or isolated sub
+    // tones that the existing wide-range match already handles.
+    // Slope/energy approximates the squared RMS angular frequency.
+    // Stay below ~127 Hz, away from the crossover where there would
+    // otherwise be two copies of comparable level at different phases.
+    let tonal = peak*180.0 < power && sharpest*100.0 < edges
+    let mixed = low > 0.001*power && low < 0.74*power
+    if mode == 1 && power > 1e-12 && tonal && mixed && slope < 0.000276*low {
+        let anchor = if tuned { 1440u64 } else { 960u64 }
+        let ideal = (960.0*speed).round().to_u64()+anchor-960
+        wet = bass_lag(state,width,ideal,dry)
+    }
+    // Expose the chosen start to the aligned component renderer. The
+    // filter occupies at most the first 19200 slots.
+    state[20159] = (wet+1).to_f64().to_f32()
+    // A return to exact continuation needs one release hop only when
+    // the previous grain had a correction. Steady unity stays bit exact.
+    let fade = if mode == 1 || mode == 3 { 959.0 }
+        else if mode == 4 { 575.0 } else if mode == 2 { 95.0 } else { 0.0 }
+    for j in 0..960u64 {
+        let t = if fade > 0.0 { std.num.min(1.0,j.to_f64()/fade) } else { 1.0 }
+        let mix = t*t*(3.0-2.0*t)
+        for lane in 0..2u64 {
+            let i = lane*960+j
+            let b = 3840+lane*width+j
+            let old = state[1920+i].to_f64()-state[i].to_f64()
+            let current = state[b+wet].to_f64()-state[b+dry].to_f64()
+            let delta = (1.0-mix)*old+mix*current
+            if delta != 0.0 { dst[i] = (dst[i].to_f64()+amount*delta).to_f32() }
+            state[i] = state[b+dry+960]
+            state[1920+i] = state[b+wet+960]
+        }
+    }
+    1
+}
+
+test "Carbon bass checks the WSOLA offset and retires an old correction on return to unity" {
+    let audio: [f32;9600] = [0.0;9600]
+    let state: [f32;20160] = [0.0;20160]
+    let dst: [f32;1920] = [0.0;1920]
+    state[1920] = 0.5
+    state[2879] = 0.5
+    assert carbon_bass(audio,1.0,1,0,1.0,mut state,mut dst) == 0
+    assert carbon_bass(audio,1.0,1,2882,1.0,mut state,mut dst) == 0
+    assert carbon_bass(audio,1.0,1,961,1.1,mut state,mut dst) == 0
+    assert carbon_bass(audio,1.0,1,961,0.0,mut state,mut dst) == 1
+    assert dst[0] == 0.0 && state[1920] == 0.5
+    assert carbon_bass(audio,1.0,3,961,0.5,mut state,mut dst) == 1
+    assert dst[0] == 0.25 && dst[959] == 0.0 && state[1920] == 0.0
+}

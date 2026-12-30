@@ -1,0 +1,10 @@
+#brief{height:130px;resize:vertical;white-space:pre-wrap;margin:8px 0}
+#provider,#notice,#details,#result{overflow-wrap:anywhere}
+#result{white-space:pre-wrap;max-height:42vh}
+#actions,#finished{display:flex;flex-wrap:wrap;gap:8px}
+#actions button{flex:auto}
+#actions #cancel{color:#ffafa2}
+#notice{color:#f3be80;line-height:1.55}
+#accept{background:#83ecd9;color:#0b1528}
+#mode{letter-spacing:.08em}
+@media(max-width:770px){#commandBar{grid-template-columns:1fr}#view{min-height:400px}}

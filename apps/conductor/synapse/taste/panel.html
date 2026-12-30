@@ -1,0 +1,30 @@
+<section id="tsRack" aria-label="Taste listening profile" hidden>
+  <div class="tsLine">
+    <strong>LISTENING PROFILE</strong>
+    <span id="tsCount"></span>
+    <div class="tsControls">
+      <button id="tsManage" aria-expanded="false" aria-controls="tsArchive">Review evidence</button>
+      <button id="tsEnable" aria-pressed="false" disabled>Use with local agents</button>
+    </div>
+  </div>
+  <div id="tsMeters"></div>
+  <div id="tsAdvice" hidden>
+    <b>TASTE PICK</b>
+    <span id="tsPick"></span>
+    <button id="tsInspect">Review pick</button>
+  </div>
+  <div id="tsStatus" role="status"></div>
+  <div id="tsArchive" hidden>
+    <div class="tsLine">
+      <strong>SAVED TESTS</strong>
+      <span id="tsPolicy"></span>
+      <button id="tsForget">Forget all</button>
+    </div>
+    <div id="tsConfirm" hidden>
+      <span>Erase every saved test in this browser and turn off personalised advice?</span>
+      <button id="tsKeep">Keep tests</button><button id="tsErase">Erase all tests</button>
+    </div>
+    <div id="tsRows"></div>
+    <p>One vote per distinct passage and attribute. Votes describe what changed together, so they cannot tell us which change you liked. Local agents can suggest an editable take and recommend a render. Reference scores and approvals stay independent.</p>
+  </div>
+</section>

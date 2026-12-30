@@ -1,0 +1,8 @@
+ensemble {
+  timeout 90s
+  # Agent slots follow the order in your provider configuration.
+  task 1 : Draft by 1 fallback 4 "Develop a concrete proposal for the objective."
+  task 2 : Draft by 2 fallback 4 "Explore alternatives, constraints and tradeoffs."
+  task 3 : Review by 3 after (1, 2) "Check both proposals for errors, omissions and weak assumptions."
+  task 4 : Final by 4 after (1, 2, 3) "Resolve the review findings and deliver one coherent answer."
+}

@@ -1,0 +1,214 @@
+namespace mleko
+
+// The compiler emits a forward-only register program. Every node consumes
+// earlier registers. A named Signal is a reference, never a second evaluation.
+@derive(Copy)
+struct Instruction { op: u64, a: f64, b: f64 }
+struct Routing {
+    code: Vec<Instruction> = []
+    destinations: [u64; 39] = [0; 39]
+    count: u64 = 0
+    release: f64 = 0.0
+    source: bool = false
+    timeline: bool = false
+    conductor: bool = false
+    morph: u64 = 0
+    scatter: u64 = 0
+    morph_at: u64 = 0
+    scatter_at: u64 = 0
+    timeline_at: u64 = 0
+    milk_at: u64 = 0
+}
+
+fn Routing.emit(mut r: Routing, op: u64, a: f64, b: f64, at: u64) -> u64 fails { Problem } {
+    if r.code.len() >= 192 { fail Problem { at, message: "Signal program exceeds 192 operations" } }
+    r.code.push(Instruction { op, a, b })
+    r.code.len()-1
+}
+
+fn Parser.signal_input(mut p: Parser, kind: Kind) -> f64 fails { Problem } {
+    let at = p.at
+    p.ref_name(kind)?
+    if kind == .Track {
+        if !p.take(".")? {
+            fail Problem { at, message: "Expected Signal, found Track. Use Track.genre or Track.audio" }
+        }
+        if p.take("audio")? {
+            p.expect(".")?
+            if p.take("pulse")? { return 24.0 }
+            if p.take("bass")? { return 25.0 }
+            if p.take("width")? { return 26.0 }
+            if p.take("brightness")? { return 27.0 }
+            fail Problem { at: p.at, message: "Track.audio offers pulse, bass, width or brightness" }
+        }
+        if !p.take("genre")? {
+            fail Problem { at, message: "Expected Signal, found Track. Use Track.genre or Track.audio" }
+        }
+        p.expect(".")?
+        if p.take("other")? { return 20.0 }
+        if p.take("trance")? { return 21.0 }
+        if p.take("techno")? { return 22.0 }
+        if p.take("metal")? { return 23.0 }
+        fail Problem { at: p.at, message: "Track.genre offers trance, techno, metal or other" }
+    }
+    if kind == .PassageBank && p.take("[")? {
+        let n = p.number(1.0, 9.0, true)?
+        for token in ["]", ".", "pulse"] { p.expect(token)? }
+        return 10.0+n
+    }
+    p.expect(".")?
+    if kind == .StereoField {
+        if p.take("sideEnergy")? { return 0.0 }
+        if p.take("midEnergy")? { return 1.0 }
+        if p.take("level")? { return 2.0 }
+        if p.take("correlation")? { return 3.0 }
+        fail Problem { at: p.at, message: "StereoField offers sideEnergy, midEnergy, level or correlation" }
+    }
+    if p.take("pulse")? { return 4.0 }
+    if p.take("beat")? { return 5.0 }
+    if p.take("transient")? { return 6.0 }
+    if p.take("widen")? { return 7.0 }
+    if p.take("narrow")? { return 8.0 }
+    if p.take("manual")? { return 9.0 }
+    if p.take("key")? { return 10.0 }
+    fail Problem { at: p.at, message: "Memory<Passage> offers pulse, beat, transient, widen, narrow, manual or key" }
+}
+
+// Precedence climbing. Unary minus and parentheses share a small nesting budget.
+fn Parser.expression(mut p: Parser, mut r: Routing, minimum: u64, depth: u64) -> u64 fails { Problem } {
+    let at = p.at
+    if depth > 16 { fail Problem { at, message: "Signal expression nested too deeply" } }
+    let left = 0u64
+    if p.take("(")? {
+        left = p.expression(mut r, 0, depth+1)?
+        p.expect(")")?
+    } else if p.take("-")? {
+        let value = p.expression(mut r, 3, depth+1)?
+        left = r.emit(5, value.to_f64(), 0.0, at)?
+    } else if p.at < p.end && digit(p.code.byte(p.at)) {
+        let value = p.number(0.0, 32.0, false)?
+        if p.word() == "beat" || p.word() == "s" || p.word() == "ms" || p.word() == "samples" {
+            fail Problem { at: p.at, message: "Signal coefficients must be unitless" }
+        }
+        left = r.emit(0, value, 0.0, at)?
+    } else {
+        let kind = p.lookup()?
+        if kind == .Signal {
+            let name = p.identifier()?
+            for binding in p.names {
+                if binding.name == name { left = binding.reg; break }
+            }
+        } else if kind == .StereoField || kind == .PassageBank || kind == .Track {
+            let index = p.signal_input(kind)?
+            r.source = true
+            left = r.emit(1, index, 0.0, at)?
+        } else {
+            fail Problem { at, message: "Expected Signal, StereoField, Memory<Passage> or Track input, found ${label(kind)}" }
+        }
+    }
+    loop {
+        let op = if p.word() == "+" { 2u64 }
+            else if p.word() == "-" { 3u64 }
+            else if p.word() == "*" { 4u64 }
+            else { break }
+        let precedence = if op == 4 { 2u64 } else { 1u64 }
+        if precedence < minimum { break }
+        let start = p.at
+        p.next()?
+        let right = p.expression(mut r, precedence+1, depth+1)?
+        left = r.emit(op, left.to_f64(), right.to_f64(), start)?
+    }
+    left
+}
+
+fn Parser.route_target(mut p: Parser, mut r: Routing) -> u64 fails { Problem } {
+    if p.lookup()? == .MilkPreset {
+        p.ref_name(.MilkPreset)?
+        p.expect(".")?
+        let at = p.at
+        let key = p.identifier()?
+        for i in 1..=32u64 {
+            if key == "q$i" { r.milk_at = at; return i+6 }
+        }
+        fail Problem { at, message: "Bind a Milk control from q1 through q32" }
+    }
+    p.ref_name(.Surface)?
+    p.expect(".")?
+    let at = p.at
+    if p.word() == "fold" || p.word() == "width" {
+        fail Problem { at, message: "Expected Fabric, found Surface" }
+    }
+    if p.take("bend")? { return 0 }
+    if p.take("twist")? { return 1 }
+    if p.take("ripple")? { return 2 }
+    if p.take("opacity")? { return 3 }
+    r.timeline_at = at
+    if p.take("abstract")? { return 4 }
+    let morph = p.take("morph")?
+    if !morph && !p.take("scatter")? {
+        fail Problem { at, message: "Choose bend, twist, ripple, opacity, abstract, morph or scatter" }
+    }
+    p.expect("(")?
+    let actor_at = p.at
+    let form = p.form_ref(.Entity)?
+    p.expect(")")?
+    if morph {
+        r.morph = form.id
+        r.morph_at = actor_at
+        return 5
+    }
+    r.scatter = form.id
+    r.scatter_at = actor_at
+    6
+}
+
+fn Parser.route(mut p: Parser, mut r: Routing) fails { Problem } {
+    let at = p.at
+    let dest = p.route_target(mut r)?
+    if r.destinations[dest] != 0 { fail Problem { at, message: "This control is already bound" } }
+    p.expect("<")?
+    p.expect("-")?
+    let value = p.expression(mut r, 0, 0)?
+    r.destinations[dest] = value+1
+    r.count += 1
+}
+
+fn Routing.resolve(mut r: Routing, forms: [Form], at: u64) fails { Problem } {
+    if r.count == 0 {
+        if r.code.len() > 0 || r.release > 0.0 {
+            fail Problem { at, message: "Add a bind from the signal to a stage control" }
+        }
+        return
+    }
+    if !r.source { fail Problem { at, message: "A stage binding needs a StereoField, Memory<Passage> or Track signal" } }
+    if r.timeline_at != 0 && !r.timeline {
+        fail Problem { at: r.timeline_at, message: "This control needs a choreograph block" }
+    }
+    if r.milk_at != 0 && !r.conductor {
+        fail Problem { at: r.milk_at, message: "A Milk control needs a conduct block" }
+    }
+    // Resolve actor identity only after choreography's synthetic solo slots
+    // are known. Distinct actors with identical colours and shapes stay distinct.
+    for i in 0..forms.len() {
+        if forms[i].id == r.morph && r.morph_at != 0 { r.morph = i; r.morph_at = 0 }
+        if forms[i].id == r.scatter && r.scatter_at != 0 { r.scatter = i; r.scatter_at = 0 }
+    }
+    if r.morph_at != 0 { fail Problem { at: r.morph_at, message: "Use the morph target in choreograph first" } }
+    if r.scatter_at != 0 { fail Problem { at: r.scatter_at, message: "Use the scatter member in choreograph first" } }
+}
+
+fn write_routes(r: Routing, bank: bool, mut plan: [f64]) {
+    plan[96] = 1.0
+    plan[97] = r.code.len().to_f64()
+    plan[98] = r.morph.to_f64()
+    plan[99] = r.scatter.to_f64()
+    plan[100] = if r.release > 0.0 { r.release } else { 0.85 }
+    plan[101] = if bank { 1.0 } else { 0.0 }
+    for i in 0..39 { plan[102+i] = r.destinations[i].to_f64() }
+    for i in 0..r.code.len() {
+        let j = 144+3*i
+        plan[j] = r.code[i].op.to_f64()
+        plan[j+1] = r.code[i].a
+        plan[j+2] = r.code[i].b
+    }
+}

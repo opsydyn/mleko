@@ -1,0 +1,31 @@
+.countertake .ctNav{display:flex;gap:7px;align-items:center;margin:7px 0}
+#compPanel.countertake #compTape{height:25px;margin:0;flex:1;background:#030817;align-items:stretch}
+#compPanel.countertake #compTape>div{display:grid;grid-template-rows:repeat(5,1fr);gap:1px;background:transparent;border-radius:0;opacity:.44}
+#compPanel.countertake #compTape>div.ctPage{opacity:1}
+#compTape span{background:var(--tint);box-shadow:inset -1px 0 #0b1426}
+#compPanel.countertake #compPassages{grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
+#compPanel.countertake article{border-left-width:1px;gap:4px;background:linear-gradient(150deg,#16263b,#0b1628)}
+#compPanel.countertake header{color:#ffddaa;gap:4px;padding-bottom:3px}
+.ctLane{display:grid;grid-template-columns:84px minmax(84px,1fr) 60px 24px;align-items:center;gap:6px}
+.ctLane>span{color:#9aabbf;font-size:11px}
+#compPassages .ctLane select{color:var(--tint);border-left:3px solid var(--tint);width:100%;text-overflow:ellipsis}
+#compPassages .ctLane input{width:100%;text-align:right}
+#compPassages .ctLane select,#compPassages .ctLane input{font-size:12px;padding:4px 5px}
+#reference #compPassages .ctLane label{color:#d2e1f1;cursor:pointer}
+#compPassages .ctLane:hover label{color:#fff}
+#compPanel .ctListen{gap:4px;border-top:1px solid #314056;padding-top:6px;margin-top:2px}
+#compPanel .ctListen span{font-size:10px;letter-spacing:1px;color:#a7b5cf}
+#reference #sessionPanel #compPassages .ctListen button{font-size:11px;padding:4px 6px}
+#compPassages .ctHint{min-height:2.8em;display:block}
+#compPassages .ctHint strong{font:inherit;color:#f9d49c}
+#reference #sessionPanel #compPassages header button{padding:4px 7px;color:#8de4d6}
+#reference #sessionPanel .countertake .ctNav button{padding:4px 9px}
+@media(max-width:1120px){
+  #compPanel.countertake #compPassages{grid-template-columns:none;grid-auto-columns:minmax(min(344px,100%),1fr);overflow-x:auto}
+}
+@media(max-width:520px){
+  #compPanel.countertake #compPassages{grid-auto-columns:100%}
+  .ctLane{grid-template-columns:69px minmax(60px,1fr) 50px 16px;gap:4px}
+  #compPanel.countertake article{padding:6px}
+  #reference #compPanel .ctLane label{font-size:11px}
+}

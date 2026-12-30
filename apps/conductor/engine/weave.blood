@@ -1,0 +1,109 @@
+namespace mleko
+
+// The two surfaces share the same 96-slice time axis. Each column has
+// precomputed harmonics, so the inner ring loop uses only arithmetic.
+// Input triples are the RMS fold and width bindings, then the local level.
+// The last values set overall width, motion amount and playback phase.
+@export("mleko_weave")
+pub fn weave(settings: [f64], threads: u32, mut axis: [f64], mut mesh: [f32]) -> u32 {
+    if threads < 24 || threads > 144 || settings.len() < 291 { return 0 }
+    let columns = 288u64
+    let size = columns * threads.to_u64()
+    if mesh.len() < size * 4 || axis.len() < columns * 16 { return 0 }
+    let spread = settings[288]
+    let motion = settings[289]
+    let phase = settings[290] * 6.283185307179586
+    let offset = 1.11 + 0.121 * motion * std.f64.sin(phase)
+    for i in 0..columns {
+        let a = 6.283185307179586 * i.to_f64() / 288.0
+        let j = 16 * i
+        let k = i / 3
+        let f = (i % 3).to_f64() / 3.0
+        let fold = 0.0
+        let width = 0.0
+        let level = 0.0
+        for n in 0..11u64 {
+            let at = (k + n + 91) % 96
+            let next = (at + 1) % 96
+            let w = (6.0 - std.f64.abs(n.to_f64() - 5.0)) / 36.0
+            let u = w * (1.0 - f)
+            let v = w * f
+            fold += settings[at * 3] * u + settings[next * 3] * v
+            width += settings[at * 3 + 1] * u + settings[next * 3 + 1] * v
+            level += settings[at * 3 + 2] * u + settings[next * 3 + 2] * v
+        }
+        let light = 0.5 + 0.5 * std.f64.cos(a - phase)
+        let fourth = light * light * light * light
+        let shine = motion * fourth * fourth * (0.32 + level * 1.45)
+        let p1 = std.f64.sin_cos(a)
+        let p2 = std.f64.sin_cos(2.0 * a)
+        let p3 = std.f64.sin_cos(3.0 * a + offset)
+        let p4 = std.f64.sin_cos(4.0 * a)
+        let p5 = std.f64.sin_cos(5.0 * a + offset)
+        let twist = std.f64.sin_cos(2.0 * a + offset + fold * 1.6 + 0.27 * shine)
+        axis[j] = p1.1
+        axis[j + 1] = p1.0
+        axis[j + 2] = p2.1
+        axis[j + 3] = p2.0
+        axis[j + 4] = p3.1
+        axis[j + 5] = p3.0
+        axis[j + 6] = p4.1
+        axis[j + 7] = p4.0
+        axis[j + 8] = p5.1
+        axis[j + 9] = p5.0
+        axis[j + 10] = twist.1
+        axis[j + 11] = twist.0
+        axis[j + 12] = 0.89 + 0.09 * fold + 0.043 * shine
+        axis[j + 13] = 0.058 * (fold + 0.22)
+        axis[j + 14] = spread * 0.31 + width * 0.25
+    }
+    for row in 0..threads.to_u64() {
+        let p = row.to_f64() / (threads.to_f64() - 1.0)
+        let r = 0.094 + 0.91 * p
+        let p2 = std.f64.sin_cos(2.0 * p)
+        let p3 = std.f64.sin_cos(3.0 * p)
+        let p4 = std.f64.sin_cos(4.0 * p)
+        let p5 = std.f64.sin_cos(5.0 * p)
+        let p11 = std.f64.sin_cos(11.0 * p)
+        let twist = std.f64.sin_cos(offset - 4.0 * p)
+        for i in 0..columns {
+            let j = 16 * i
+            let x = axis[j]
+            let y = axis[j+1]
+            let base = axis[j+12] + 0.068*(axis[j+6]*p4.1 - axis[j+7]*p4.0)
+                + 0.119*(axis[j+5]*p5.1 + axis[j+4]*p5.0)
+                + 0.043*(axis[j+8]*p3.1 + axis[j+9]*p3.0)
+            let up = 0.18*(axis[j+11]*p4.1 + axis[j+10]*p4.0)
+                + 0.116*(axis[j+7]*twist.1 + axis[j+6]*twist.0)
+            let px = (x*base + 0.043*(axis[j+3]*p5.1 - axis[j+2]*p5.0))*r
+            let py = (y*base + up + 0.14*x + axis[j+13]*(axis[j+9]*p11.1 + axis[j+8]*p11.0))*r
+            let swell = axis[j+14] * (0.42 + 0.64*(axis[j+4]*p3.1 + axis[j+5]*p3.0))
+            let t = (row*columns + i)*4
+            mesh[t] = px.to_f32()
+            mesh[t+1] = py.to_f32()
+            mesh[t+2] = (px + swell*x*r).to_f32()
+            mesh[t+3] = (py + swell*(y*r + 0.15*(axis[j+2]*p2.1 - axis[j+3]*p2.0))).to_f32()
+        }
+    }
+    size.to_u32()
+}
+
+// Apply a raised cosine only to a copied audition window. The analyser
+// reads the original, unfaded samples. Protect the middle of short clips.
+@export("mleko_fade")
+pub fn fade(mut samples: [f32], count: u32) -> u32 {
+    let n = std.num.min(count.to_u64(), samples.len() / 2)
+    for i in 0..n {
+        let gain = (0.5 - 0.5 * std.f64.cos(3.141592653589793 * i.to_f64()/n.to_f64())).to_f32()
+        samples[i] *= gain
+        samples[samples.len()-1-i] *= gain
+    }
+    n.to_u32()
+}
+
+test "non-overlapping edge fades preserve the centre" {
+    let samples: [f32; 5] = [1.0f32, 1.0f32, 1.0f32, 1.0f32, 1.0f32]
+    assert fade(mut samples, 10) == 2
+    assert samples[0] == 0.0f32 && samples[4] == 0.0f32
+    assert samples[2] == 1.0f32
+}

@@ -1,0 +1,85 @@
+autonomy {
+  budget 24 credits
+  calls 8
+  iterations 2
+  timeout 90s
+  sharing team
+
+  memory {
+    retain 30 days
+    capacity 100
+    access local
+    recall 3
+  }
+
+  cognition {
+    retrieval semantic
+    similarity 25
+    conflicts warn
+    confidence 60
+    proposals team
+    approval human
+  }
+
+  reasoning {
+    questions on
+    challenges on
+    experiments propose
+    evidence 2
+    contested hold
+  }
+
+  laboratory {
+    stereo permit
+    runs 8
+    frames 96000
+    approval human
+  }
+
+  instruments {
+    taffeta permit
+    seconds 600
+    megabytes 128
+  }
+
+  reference {
+    compare permit
+    alignment relative
+    window 5
+    audition matched
+  }
+
+  phrases {
+    beats 8
+    similarity 68
+    order flexible
+  }
+
+  translation {
+    clock locked
+    band full
+    monitor stereo
+  }
+
+  # Maximum gain change in dB, compression ratio and side gain deviation in percent
+  correction {
+    eq 4
+    ratio 3
+    width 25
+    approval human
+  }
+
+  # Whole-track processing, dB of true-peak headroom, manual export
+  mastering {
+    stages 6
+    headroom 1
+    wav permit
+  }
+
+  # Only Plan can propose work. The scheduler owns review and delivery.
+  allow 1 : Plan   cost 2 credits
+  allow 2 : Draft  cost 3 credits
+  allow 3 : Draft  cost 3 credits
+  allow 4 : Review cost 3 credits
+  allow 5 : Final  cost 4 credits
+}

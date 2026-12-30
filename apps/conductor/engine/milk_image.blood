@@ -1,0 +1,348 @@
+namespace mleko
+
+// 512 stereo samples at the playhead. Hann window, zero pad to 1024,
+// radix-2 FFT. Use separate envelopes so a quiet track still moves the score.
+@export("mleko_milk_audio")
+pub fn milk_audio(left: [f32], right: [f32], dt: f64, mut work: [f64],
+                  mut spectrum: [f32], mut bands: [f64]) -> u32 {
+    if left.len() != 512 || right.len() != 512 || work.len() < 2048 ||
+        spectrum.len() < 512 || bands.len() < 12 || !(dt >= 0.0 && dt <= 1.0) { return 0 }
+    let turn = 6.283185307179586
+    for i in 0..2048u64 { work[i] = 0.0 }
+    let index = 0u64
+    for i in 0..512u64 {
+        let window = 0.5 - 0.5 * std.f64.cos(turn * i.to_f64() / 511.0)
+        // Complex stereo input avoids a second FFT and cancellation in anti-phase mixes.
+        work[index] = left[i].to_f64() * window
+        work[index+1024] = right[i].to_f64() * window
+        let bit = 512u64
+        while index >= bit && index / bit % 2 == 1 {
+            index -= bit
+            bit /= 2
+        }
+        index += bit
+    }
+    let span = 1u64
+    while span < 1024 {
+        let step = std.f64.sin_cos(-turn / (2.0 * span.to_f64()))
+        let re = 1.0
+        let im = 0.0
+        for j in 0..span {
+            let at = j
+            while at < 1024 {
+                let b = at + span
+                let u = re*work[b] - im*work[b+1024]
+                let v = re*work[b+1024] + im*work[b]
+                work[b] = work[at] - u
+                work[b+1024] = work[at+1024] - v
+                work[at] += u
+                work[at+1024] += v
+                at += span*2
+            }
+            let r = re * step.1 - im * step.0
+            im = re * step.0 + im * step.1
+            re = r
+        }
+        span *= 2
+    }
+    for i in 0..3u64 { bands[i] = 0.0 }
+    for i in 0..512u64 {
+        let j = (1024 - i) % 1024
+        let power = work[i]*work[i]+work[i+1024]*work[i+1024]+work[j]*work[j]+work[j+1024]*work[j+1024]
+        let level = std.f64.sqrt(power) / 256.0
+        spectrum[i] = level.to_f32()
+        if i > 0 && i < 342 {
+            let k = if i < 6 { 0u64 } else if i < 60 { 1u64 } else { 2u64 }
+            bands[k] += level
+        }
+    }
+    for i in 0..3u64 {
+        let value = bands[i]
+        let avg = bands[i+6]
+        let smoothed = bands[i+9]
+        let mean = if avg < 0.00001 { value } else { value + (avg-value)*std.f64.exp(-dt*0.8) }
+        let rate = if value > smoothed { 42.0 } else { 14.0 }
+        let fast = value + (smoothed-value)*std.f64.exp(-dt*rate)
+        let divisor = std.num.max(0.0001,mean)
+        bands[i] = std.num.min(8.0,value/divisor)
+        bands[i+3] = std.num.min(8.0,fast/divisor)
+        bands[i+6] = mean
+        bands[i+9] = fast
+    }
+    1
+}
+
+// Evaluate the coarse per-pixel grid at texel centres. A custom warp needs
+// the dense UVs, the classic pass reads last frame directly with decay.
+@export("mleko_milk_warp")
+pub fn milk_warp(width: u32, height: u32, cols: u32, rows: u32, grid: [f32],
+                 decay: f32, wrap: u32, src: [u8], mut dst: [u8], mut uv: [f32]) -> u32 {
+    let w = width.to_u64()
+    let h = height.to_u64()
+    let nx = cols.to_u64()
+    let ny = rows.to_u64()
+    if w == 0 || h == 0 || w*h > 1048576 || nx == 0 || ny == 0 || nx > 512 || ny > 512 ||
+        grid.len() < (nx+1)*(ny+1)*2 || src.len() < w*h*4 || dst.len() < w*h*4 ||
+        (uv.len() != 0 && uv.len() < w*h*2) { return 0 }
+    let stride = 2*(nx+1)
+    let factor = shader_sat(decay)
+    // A clamped cell only samples its UV bounding box. Remember empty
+    // cells for one row of the mesh. Bound the total cost of scanning
+    // even if many cells stretch across the entire source texture.
+    let sparse = uv.len() == 0 && wrap == 0 && w <= 4096 && h <= 4096 && w >= nx*4 && h >= ny*4
+    let limit = 3*w*h/(nx*ny)
+    let previous = ny
+    let empty: [bool;512] = [false;512]
+    for y in 0..h {
+        let gy = (y.to_f32()+0.5)*ny.to_f32()/h.to_f32()
+        let row = std.num.min(ny-1,gy.to_u64())
+        let fy = gy - row.to_f32()
+        let x = 0u64
+        for col in 0..nx {
+            // Half-open texel-centre interval for a mesh cell. Load its
+            // corners once, retaining the exact original blend order.
+            let stop = ((col+1)*w*2 + nx-1)/(2*nx)
+            let k = row*stride + col*2
+            let l = k+stride
+            let u00 = grid[k]
+            let u10 = grid[k+2]
+            let u01 = grid[l]
+            let u11 = grid[l+2]
+            let v00 = grid[k+1]
+            let v10 = grid[k+3]
+            let v01 = grid[l+1]
+            let v11 = grid[l+3]
+            if sparse {
+                if row != previous {
+                    // Keep the 1-pixel halo for both bilinear taps. With
+                    // these finite coordinates and dimensions the f32
+                    // interpolation error is well below half a texel.
+                    let u0 = std.num.min(std.num.min(u00,u10),std.num.min(u01,u11))
+                    let u1 = std.num.max(std.num.max(u00,u10),std.num.max(u01,u11))
+                    let v0 = std.num.min(std.num.min(v00,v10),std.num.min(v01,v11))
+                    let v1 = std.num.max(std.num.max(v00,v10),std.num.max(v01,v11))
+                    empty[col] = false
+                    if u0 >= -1.0 && u1 <= 2.0 && v0 >= -1.0 && v1 <= 2.0 &&
+                        u00 == u00 && u01 == u01 && u10 == u10 && u11 == u11 &&
+                        v00 == v00 && v01 == v01 && v10 == v10 && v11 == v11 {
+                        let x0 = std.num.max(1u64,(shader_sat(u0)*w.to_f32()).to_u64())-1
+                        let x1 = std.num.min(w,(shader_sat(u1)*w.to_f32()).to_u64()+2)
+                        let y0 = std.num.max(1u64,(shader_sat(v0)*h.to_f32()).to_u64())-1
+                        let y1 = std.num.min(h,(shader_sat(v1)*h.to_f32()).to_u64()+2)
+                        if (x1-x0)*(y1-y0) <= limit {
+                            empty[col] = milk_black(src,w,x0,x1,y0,y1)
+                        }
+                    }
+                }
+                if empty[col] {
+                    let black = std.simd.u32x4.splat(0xff000000)
+                    while x+4 <= stop {
+                        std.simd.u32x4.store(black,mut dst,4*(y*w+x))
+                        x += 4
+                    }
+                    while x < stop {
+                        std.bytes.store_u32_le_slice(mut dst,4*(y*w+x),0xff000000)
+                        x += 1
+                    }
+                }
+            }
+            // Gentle transforms usually map four adjacent pixels onto
+            // consecutive source texels in one row. Check all fractions
+            // before loading. On a discontinuity, handle one pixel with
+            // the scalar path and try again at the next position.
+            while x < stop {
+                if uv.len() == 0 && wrap == 0 {
+                    let one = std.simd.f32x4.splat(1.0)
+                    let half = std.simd.f32x4.splat(0.5)
+                    let width4 = std.simd.f32x4.splat(width.to_f32())
+                    let height4 = std.simd.f32x4.splat(height.to_f32())
+                    let t = std.simd.f32x4.splat(fy)
+                    let lane = std.simd.f32x4.from_array([0.0,1.0,2.0,3.0])
+                    while x+4 <= stop {
+                        let centres = std.simd.f32x4.splat(x.to_u32().to_f32()+0.5)+lane
+                        let fx = centres*std.simd.f32x4.splat(cols.to_f32())/width4 -
+                            std.simd.f32x4.splat(col.to_f32())
+                        let u = (std.simd.f32x4.splat(u00)*(one-fx)+std.simd.f32x4.splat(u10)*fx)*(one-t) +
+                            (std.simd.f32x4.splat(u01)*(one-fx)+std.simd.f32x4.splat(u11)*fx)*t
+                        let v = (std.simd.f32x4.splat(v00)*(one-fx)+std.simd.f32x4.splat(v10)*fx)*(one-t) +
+                            (std.simd.f32x4.splat(v01)*(one-fx)+std.simd.f32x4.splat(v11)*fx)*t
+                        let sx = u*width4-half
+                        let sy = v*height4-half
+                        let lo = std.simd.f32x4.lane(sx,0)
+                        let top = std.simd.f32x4.lane(sy,0)
+                        if !(lo >= 0.0 && lo < width.to_f32()-4.0 && top >= 0.0 && top < height.to_f32()-1.0) { break }
+                        let a = lo.to_i32()
+                        let b = top.to_i32()
+                        let dx = sx - (std.simd.f32x4.splat(a.to_f32())+lane)
+                        let dy = sy - std.simd.f32x4.splat(b.to_f32())
+                        let zero = std.simd.f32x4.splat(0.0)
+                        if !std.simd.boolx4.all((dx >= zero) & (dx < one) & (dy >= zero) & (dy < one)) { break }
+                        let offset = 4*(b.to_u32()*width+a.to_u32()).to_u64()
+                        let p = std.simd.u32x4.load(src,offset)
+                        let q = std.simd.u32x4.load(src,offset+4)
+                        let r = std.simd.u32x4.load(src,offset+4*w)
+                        let s = std.simd.u32x4.load(src,offset+4*w+4)
+                        let value = std.simd.u32x4.splat(0xff000000)
+                        if std.simd.u32x4.reduce_add((p|q|r|s)&std.simd.u32x4.splat(0x00ffffff)) != 0 {
+                            value = value | milk_channel(p,q,r,s,dx,dy,factor,0)
+                            value = value | milk_channel(p,q,r,s,dx,dy,factor,8)
+                            value = value | milk_channel(p,q,r,s,dx,dy,factor,16)
+                        }
+                        std.simd.u32x4.store(value,mut dst,4*(y*w+x))
+                        x += 4
+                    }
+                }
+                if x >= stop { break }
+                let fx = (x.to_u32().to_f32()+0.5)*cols.to_f32()/width.to_f32() - col.to_f32()
+                let u = (u00*(1.0-fx)+u10*fx)*(1.0-fy) + (u01*(1.0-fx)+u11*fx)*fy
+                let v = (v00*(1.0-fx)+v10*fx)*(1.0-fy) + (v01*(1.0-fx)+v11*fx)*fy
+                let i = y*w+x
+                if uv.len() > 0 {
+                    uv[i*2] = u
+                    uv[i*2+1] = v
+                } else {
+                    if wrap != 0 {
+                        u -= u.floor()
+                        v -= v.floor()
+                    }
+                    let sx = std.num.max(0.0f32, shader_sat(u)*w.to_f32()-0.5)
+                    let sy = std.num.max(0.0f32, shader_sat(v)*h.to_f32()-0.5)
+                    let a = sx.to_u32()
+                    let b = sy.to_u32()
+                    let a1 = std.num.min(width-1,a+1)
+                    let b1 = std.num.min(height-1,b+1)
+                    let dx = sx-a.to_f32()
+                    let dy = sy-b.to_f32()
+                    let p = std.bytes.load_u32_le(src, 4*(b*width+a).to_u64())
+                    let q = std.bytes.load_u32_le(src, 4*(b*width+a1).to_u64())
+                    let r = std.bytes.load_u32_le(src, 4*(b1*width+a).to_u64())
+                    let s = std.bytes.load_u32_le(src, 4*(b1*width+a1).to_u64())
+                    let value = 0xff000000u32
+                    if ((p|q|r|s)&0x00ffffff) != 0 {
+                        for shift in [0u32,8u32,16u32] {
+                            let top = ((p >> shift)&255).to_f32()*(1.0-dx) + ((q >> shift)&255).to_f32()*dx
+                            let bottom = ((r >> shift)&255).to_f32()*(1.0-dx) + ((s >> shift)&255).to_f32()*dx
+                            value = value | (((top*(1.0-dy)+bottom*dy)*factor).to_u32() << shift)
+                        }
+                    }
+                    std.bytes.store_u32_le_slice(mut dst, 4*i, value)
+                }
+                x += 1
+            }
+        }
+        previous = row
+    }
+    1
+}
+
+// Alpha is always replaced. The sum of four masked 24-bit lanes
+// cannot overflow, so zero means every contributing RGB byte is zero.
+fn milk_black(src: [u8], w: u64, x0: u64, x1: u64, y0: u64, y1: u64) -> bool {
+    if x1-x0 < 4 { return false }
+    for y in y0..y1 {
+        let rgb = std.simd.u32x4.load(src,4*(y*w+x1-4))
+        let x = x0
+        while x+4 < x1 {
+            rgb = rgb | std.simd.u32x4.load(src,4*(y*w+x))
+            x += 4
+        }
+        if std.simd.u32x4.reduce_add(rgb&std.simd.u32x4.splat(0x00ffffff)) != 0 { return false }
+    }
+    true
+}
+
+// Keep byte conversions in SIMD lanes. A float at 2^23 has unit
+// spacing. Inserting a byte into its mantissa and subtracting the bias
+// gives the exact f32 value. Local byte arrays implement bit casts.
+fn milk_unpack(v: simd<u32,4>) -> simd<f32,4> {
+    let bytes: [u8;16] = [0;16]
+    std.simd.u32x4.store(v | std.simd.u32x4.splat(0x4b000000), mut bytes, 0)
+    std.simd.f32x4.load(bytes,0)-std.simd.f32x4.splat(8388608.0)
+}
+
+// Biasing back rounds to nearest. Subtract one when it rounded up to
+// reproduce the scalar nonnegative truncation used by feedback decay.
+fn milk_pack(v: simd<f32,4>) -> simd<u32,4> {
+    let bytes: [u8;16] = [0;16]
+    let bias = std.simd.f32x4.splat(8388608.0)
+    let rounded = v+bias
+    std.simd.f32x4.store(rounded,mut bytes,0)
+    let adjust = std.simd.u32x4.select(rounded-bias > v,std.simd.u32x4.splat(1),std.simd.u32x4.splat(0))
+    (std.simd.u32x4.load(bytes,0)-adjust) & std.simd.u32x4.splat(255)
+}
+
+fn milk_channel(p: simd<u32,4>, q: simd<u32,4>, r: simd<u32,4>, s: simd<u32,4>,
+                dx: simd<f32,4>, dy: simd<f32,4>, decay: f32, shift: u32) -> simd<u32,4> {
+    let mask = std.simd.u32x4.splat(255)
+    let one = std.simd.f32x4.splat(1.0)
+    let a = milk_unpack((p >> shift) & mask)
+    let b = milk_unpack((q >> shift) & mask)
+    let c = milk_unpack((r >> shift) & mask)
+    let d = milk_unpack((s >> shift) & mask)
+    let top = a*(one-dx)+b*dx
+    let bottom = c*(one-dx)+d*dx
+    return milk_pack((top*(one-dy)+bottom*dy)*std.simd.f32x4.splat(decay)) << shift
+}
+
+// A separable five-tap filter at three scales. The source is always the
+// uncomposited feedback texture, never the displayed image.
+@export("mleko_milk_blur")
+pub fn milk_blur(width: u32, height: u32, spacing: u32, src: [u8], mut temp: [u8], mut out: [u8]) -> u32 {
+    let w = width.to_u64()
+    let h = height.to_u64()
+    let n = w*h
+    if n == 0 || n > 1048576 || src.len() < n*4 || temp.len() < n*4 || out.len() < n*4 { return 0 }
+    if spacing < 1 || spacing > 4 { return 0 }
+    milk_filter(w,h,spacing.to_u64(),false,src,mut temp)
+    milk_filter(w,h,spacing.to_u64(),true,temp,mut out)
+    1
+}
+
+// Walk rows on both passes. Four adjacent destination pixels fit in a SIMD
+// register. Scalar tails handle arbitrary widths and horizontal clamp edges.
+fn milk_filter(w: u64, h: u64, radius: u64, vertical: bool, src: [u8], mut dst: [u8]) {
+    let edge = if vertical { 0u64 } else { radius*2 }
+    for y in 0..h {
+        let start = y*w
+        let up = if vertical { std.num.min(y,radius)*w } else { radius }
+        let far_up = if vertical { std.num.min(y,radius*2)*w } else { radius*2 }
+        let down = if vertical { std.num.min(h-y-1,radius)*w } else { radius }
+        let far_down = if vertical { std.num.min(h-y-1,radius*2)*w } else { radius*2 }
+        let x = 0u64
+        while x < w {
+            let idx = start + x
+            if x >= edge && x+4+edge <= w {
+                let b = std.simd.u32x4.load(src,4*(idx-far_up))
+                let a = std.simd.u32x4.load(src,4*(idx-up))
+                let c = std.simd.u32x4.load(src,4*idx)
+                let d = std.simd.u32x4.load(src,4*(idx+down))
+                let e = std.simd.u32x4.load(src,4*(idx+far_down))
+                let rb = milk_taps(b,a,c,d,e,std.simd.u32x4.splat(0x00ff00ff))
+                let green = milk_taps(b,a,c,d,e,std.simd.u32x4.splat(0x0000ff00))
+                std.simd.u32x4.store(rb | green | std.simd.u32x4.splat(0xff000000), mut dst,4*idx)
+                x += 4
+            } else {
+                let a = idx - if vertical { up } else { std.num.min(x,radius) }
+                let b = idx - if vertical { far_up } else { std.num.min(x,2*radius) }
+                let d = idx + if vertical { down } else { std.num.min(w-x-1,radius) }
+                let e = idx + if vertical { far_down } else { std.num.min(w-x-1,2*radius) }
+                for c in 0..3u64 {
+                    let centre = 6u32 * src[4*idx+c].to_u32()
+                    let sides = 4u32 * (src[4*a+c].to_u32() + src[4*d+c].to_u32())
+                    dst[4*idx+c] = ((centre+sides+src[4*b+c].to_u32()+src[4*e+c].to_u32()+8)/16).to_u8()
+                }
+                dst[4*idx+3] = 255
+                x += 1
+            }
+        }
+    }
+}
+
+// R and B each fit in 12 bits after the weighted sum. They can share a
+// 32-bit lane without carrying across channels. Green is computed separately.
+fn milk_taps(a: simd<u32,4>, b: simd<u32,4>, c: simd<u32,4>, d: simd<u32,4>, e: simd<u32,4>, mask: simd<u32,4>) -> simd<u32,4> {
+    let ends = (a & mask)+(e & mask)
+    let sides = (b & mask)+(d & mask)
+    let sum = ends + sides * std.simd.u32x4.splat(4) + (c & mask)*std.simd.u32x4.splat(6) + (mask & std.simd.u32x4.splat(0x00080808))
+    (sum >> 4) & mask
+}

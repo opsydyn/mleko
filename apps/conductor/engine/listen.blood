@@ -1,0 +1,238 @@
+namespace mleko
+
+// Local files are decoded to stereo or mono at 48 kHz. Each call consumes a
+// single 10 ms hop (or the final short block). There is no full-track beat pass.
+// 0..11: BPM, confidence, last pulse+1, pulse count, cut count, newest slot,
+// body, air, pulse strength, last cut+1, last onset+1, onset history size.
+// 12..25: filter, envelope and pending tempo memories. 32..127: 48 recent (time, weight) pairs.
+// 128..327: scratch histogram for the tempo vote. Times are sample indices.
+
+fn positive(x: f64) -> f64 { std.num.max(0.0, x) }
+fn unit(x: f64) -> f64 { std.num.min(1.0, positive(x)) }
+
+// A period that happens to match a few intervals can still be unrelated
+// to the rhythm. Check phase coherence across the recent onset history.
+fn phase_lock(s: [f64], time: f64, bpm: f64) -> f64 {
+    let best = 0.0
+    for harmonic in [1.0f64, 2.0, 4.0] {
+        let x: f64 = 0.0
+        let y: f64 = 0.0
+        let n: f64 = 0.0
+        for j in 0..s[11].to_u64() {
+            let age = (time - s[32+2*j]) / 48000.0
+            if age > 7.5 { break }
+            let pair = std.f64.sin_cos(6.283185307179586 * age * bpm * harmonic / 60.0)
+            x += pair.0
+            y += pair.1
+            n += 1.0
+        }
+        if n >= 5.0 {
+            let lock = std.f64.sqrt(x*x+y*y) / n
+            best = std.num.max(best, lock)
+        }
+    }
+    best
+}
+
+// Vote for beat periods shared by pairs of attacks. The same period can
+// explain missing kicks and subdivisions. Recent, bass-rich attacks have
+// more influence. Refine the winning 5 ms bin with measured intervals.
+fn track_tempo(mut s: [f64], time: f64, weight: f64) {
+    let count = std.num.min(48u64, s[11].to_u64() + 1)
+    let i = count - 1
+    while i > 0 {
+        s[32 + i*2] = s[30 + i*2]
+        s[33 + i*2] = s[31 + i*2]
+        i -= 1
+    }
+    s[32] = time
+    s[33] = weight
+    s[11] = count.to_f64()
+    if count < 5 { return }
+    for k in 128..328u64 { s[k] = 0.0 }
+    let mass = 0.0
+    for a in 0..count {
+        let age = (time - s[32 + 2*a]) / 48000.0
+        if age > 9.0 { break }
+        let emphasis = s[33 + 2*a] * (1.0 - age / 10.0)
+        mass += emphasis
+        for b in a+1..count {
+            let dt = (s[32 + 2*a] - s[32 + 2*b]) / 240.0
+            if dt > 960.0 { break }
+            let pair = emphasis * s[33 + 2*b]
+            // Sixteenth and eighth notes support a grid too, with less
+            // evidence than a full beat. This disambiguates dotted rhythms.
+            for q in 1..=24u64 {
+                let div = q.to_f64() * 0.25
+                let p = dt / div
+                if p < 59.0 { break }
+                if p > 190.0 { continue }
+                let bin = p.round().to_u64()
+                let share = if q%4 == 0 { 1.0 } else if q > 8 { 0.085 } else if q%2 == 0 { 0.36 } else { 0.24 }
+                let vote = pair * share / std.f64.sqrt(std.num.max(1.0,div))
+                for j in bin-4..=bin+4 {
+                    let dist = std.f64.abs(p - j.to_f64())
+                    s[128 + j] += vote * positive(1.0 - 0.24 * dist)
+                }
+            }
+        }
+    }
+    let best = 0.0
+    let win: u64 = 0
+    for j in 60..=188u64 {
+        let candidate = j.to_f64()
+        let bias = if j > 164 { 0.90 } else { 1.0 }
+        let steady = if s[0] > 0.0 && std.f64.abs(candidate - 12000.0/s[0]) < 3.0 { 1.21 } else { 1.0 }
+        // Normalising by the prior metre avoids counting a second set of
+        // half-beat votes as evidence for a sudden half-speed tempo.
+        let octave = if s[0] > 0.0 && std.f64.abs(candidate - 24000.0/s[0]) < 4.0 { 0.73 } else { 1.0 }
+        let score = s[128+j] * bias * steady * octave
+        if score > best { best = score; win = j }
+    }
+    if win == 0 { return }
+    let total = 0.0
+    let support = 0.0
+    let pairs: u64 = 0
+    for a in 0..count {
+        let age = (time - s[32 + 2*a]) / 48000.0
+        if age > 9.0 { break }
+        for b in a+1..count {
+            let dt = (s[32 + 2*a] - s[32 + 2*b]) / 240.0
+            let n = (4.0*dt / win.to_f64()).round() * 0.25
+            if n > 6.0 { break }
+            if n >= 0.25 && std.f64.abs(dt - win.to_f64()*n) < 4.0 {
+                let weight_grid = if n == n.round() { 1.0 } else { 0.25 }
+                let w = weight_grid * s[33 + 2*a] * s[33 + 2*b] * (1.0 - age/10.0)
+                total += dt * w
+                support += n * w
+                pairs += 1
+            }
+        }
+    }
+    let candidate = if support > 0.0 { 12000.0 * support / total } else { 0.0 }
+    let lock = phase_lock(s,time,candidate)
+    let confidence = lock * unit(best / (mass+0.001))
+    let locked = s[0] > 0.0 && std.f64.abs(candidate - s[0]) < 0.04 * s[0]
+    let minimum = if locked { if count < 14 { 0.50 } else { 0.32 } } else if count < 9 { 0.91 } else { 0.64 }
+    if pairs >= 3 && support > 0.0 && confidence > 0.20 && lock >= minimum {
+        let bpm = candidate
+        // Wait for repeated evidence before jumping to a different metre.
+        if s[0] > 0.0 && std.f64.abs(bpm - s[0]) > s[0] * 0.06 {
+            if std.f64.abs(s[24]-bpm) > 3.0 { s[25] = 0.0 }
+            s[24] = bpm
+            s[25] += 1.0
+            if s[25] < 4.0 { return }
+        }
+        s[25] = 0.0
+        s[0] = (bpm * 10.0).round() / 10.0
+        s[1] = confidence
+    } else {
+        s[1] *= 0.48
+        if s[1] < 0.14 { s[0] = 0.0 }
+    }
+}
+
+fn capture(mut s: [f64], mut slots: [u32], onset: u32, frames: u32, strength: f64, length: f64) {
+    // Reuse the authored instrument's six-word clip format. Offsets point
+    // directly into the user's decoded file. No audio is copied or retained.
+    let key = s[4].to_u64() % 9
+    let prev = ((key+8) % 9) * 6
+    if slots[prev+3] > 0 && onset > slots[prev] {
+        let span = onset - slots[prev]
+        slots[prev+3] = std.num.min(slots[prev+3], span)
+    }
+    let off = key*6
+    let bpm = if s[0] > 0.0 { s[0] } else { 120.0 }
+    let gate = (2880000.0 * length / bpm).round().to_u32()
+    slots[off] = onset
+    slots[off+1] = key.to_u32()
+    slots[off+2] = onset
+    slots[off+3] = std.num.min(frames-onset, gate + 2496)
+    slots[off+4] = (40.0 + strength * 87.0).to_u32()
+    slots[off+5] = gate
+    s[4] += 1.0
+    s[5] = key.to_f64()
+    s[9] = onset.to_f64()+1.0
+}
+
+@export("mleko_analyse")
+pub fn analyse(plan: [f64], left: [f32], right: [f32], at: u32, frames: u32, hold: u32,
+               mut s: [f64], mut slots: [u32], mut hit: [u32]) -> u32 {
+    if plan.len() < 17 || plan[0] != 1.0 || left.len() == 0 || left.len() > 480 || left.len() != right.len() ||
+       at >= frames || left.len() > (frames-at).to_u64() ||
+       s.len() < 328 || slots.len() != 54 || hit.len() != 2 { return 0 }
+    let bass = 0.0
+    let power = 0.0
+    let air = 0.0
+    let first = left.len()
+    let floor = std.num.max(0.00001, s[16]*1.4)
+    for i in 0..left.len() {
+        let l = left[i].to_f64()
+        let r = right[i].to_f64()
+        // Sum powers after filtering so out-of-phase stereo survives.
+        s[12] += 0.022 * (l - s[12])
+        s[13] += 0.022 * (r - s[13])
+        let dl = l - s[14]
+        let dr = r - s[15]
+        s[14] = l
+        s[15] = r
+        let e = l*l + r*r
+        if first == left.len() && e > 2.0 * floor * floor { first = i }
+        bass += s[12]*s[12] + s[13]*s[13]
+        air += dl*dl + dr*dr
+        power += e
+    }
+    let scale = 0.5 / left.len().to_f64()
+    let rms = std.f64.sqrt(power*scale)
+    let low = std.f64.sqrt(bass*scale)
+    let high = std.f64.sqrt(air*scale)
+    let rise = positive(rms-s[16]) / (0.00015 + s[19] + rms)
+    let thump = positive(low-s[17]) / (0.00012 + s[20] + low)
+    let edge = positive(high-s[18]) / (0.00005 + s[21] + high)
+    let flux = rise * 0.48 + thump * 0.34 + edge * 0.18
+    let strength = unit(0.65 * flux + 0.35 * low / (s[20]+0.0001))
+    let time = at.to_f64()+1.0
+    let threshold = std.num.max(0.126, 2.35*s[22]+0.047)
+    let attack = rms > 0.00006 && flux * plan[13] >= threshold && (s[10] == 0.0 || time-s[10] > 5280.0)
+    s[16] = rms
+    s[17] = low
+    s[18] = high
+    s[19] += 0.044*(rms-s[19])
+    s[20] += 0.044*(low-s[20])
+    s[21] += 0.044*(high-s[21])
+    s[22] += 0.052*(flux-s[22])
+    s[6] += 0.38*(unit(rms*3.1)-s[6])
+    s[7] += 0.36*(unit(high*9.0)-s[7])
+    if time-s[10] > 120000.0 { s[0] = 0.0; s[1] = 0.0; s[11] = 0.0 }
+    let onset = at
+    if first < left.len() { onset += first.to_u32() }
+    // Preserve the attack through the host's short de-click ramp.
+    if onset > 144 { onset -= 144 } else { onset = 0 }
+    if attack {
+        s[10] = time
+        let weight = 0.22 + 0.46*strength + 0.32*unit(low/(rms+0.0001))
+        track_tempo(mut s, onset.to_f64(), weight)
+        let gap = if s[0] > 0.0 { 0.72*2880000.0/s[0] } else { 12960.0 }
+        if s[2] == 0.0 || time-s[2] > gap {
+            s[2] = time
+            s[3] += 1.0
+            s[8] = strength
+            hit[0] = at
+            hit[1] = (strength*127.0).to_u32()
+        }
+    }
+    // A held tone still yields playable material. It never casts a tempo vote.
+    let sustained = rms > 0.00006 && (s[9] == 0.0 || time-s[9] > 46080.0)
+    if hold == 0 && (attack || sustained) && (s[9] == 0.0 || time-s[9] > 5280.0) {
+        capture(mut s, mut slots, onset, frames, strength, plan[14])
+    }
+    1
+}
+
+test "a regular train of attacks identifies 120 BPM" {
+    let state: [f64; 328] = [0.0; 328]
+    for i in 0..10u64 {
+        track_tempo(mut state, i.to_f64()*24000.0, 1.0)
+    }
+    assert state[0] == 120.0
+}

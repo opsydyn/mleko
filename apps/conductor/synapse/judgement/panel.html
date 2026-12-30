@@ -1,0 +1,49 @@
+<section id="jdLab" hidden aria-label="Judgement render comparison">
+  <div class="jdTop">
+    <strong>JUDGEMENT　/　RENDER LAB</strong>
+    <span id="jdLimits"></span>
+    <button id="jdRun">Render &amp; judge</button>
+    <button id="jdCancel" hidden>Cancel render</button>
+  </div>
+  <div id="jdStatus" role="status"></div>
+  <div id="jdResults" hidden>
+    <div id="jdReadout">
+      <div class="jdScroll">
+        <table aria-label="Measured errors against reference">
+          <thead><tr>
+            <th>Proposal</th><th>Fit / 100</th>
+            <th title="Spectral balance difference in percentage points">Bands<span>Δ pp</span></th>
+            <th title="Difference in crest factor">Crest<span>Δ dB</span></th>
+            <th title="Side energy difference in percentage points">Side<span>Δ pp</span></th>
+            <th title="Stereo correlation difference">Corr<span>Δ</span></th>
+            <th title="Difference in integrated loudness">Level<span>Δ LU</span></th>
+            <th title="Largest new transition step in percent of full scale">Step<span>% FS</span></th>
+            <th>Peak<span>dBTP</span></th>
+          </tr></thead>
+          <tbody id="jdRows"></tbody>
+        </table>
+      </div>
+      <div class="jdMonitor">
+        <div class="jdTop"><strong id="jdAgent"></strong><output id="jdDelta"></output></div>
+        <div id="jdDetail"></div>
+        <div id="jdReasons"></div>
+        <div id="jdSafety"></div>
+        <div class="jdTop">
+          <select id="jdCue" aria-label="Audition passage"></select>
+          <label><input type="checkbox" id="jdMatch" checked> Match level</label>
+        </div>
+        <div class="jdTop jdKeys">
+          <button id="jdMix" aria-pressed="false">▶ Mix</button>
+          <button id="jdWet" aria-pressed="false">▶ Render</button>
+          <button id="jdRef" aria-pressed="false">▶ Ref</button>
+          <button id="jdStop">■ Stop</button>
+        </div>
+        <div class="jdTop jdActions">
+          <button id="jdUse">Use lanes</button>
+          <button id="jdDownload">↓ .mleko</button>
+          <button id="jdReport">↓ Report</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
