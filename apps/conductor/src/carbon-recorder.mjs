@@ -267,7 +267,10 @@ export function createCarbonRecorder(context,source,onChange=()=>{},options={}){
     const cache=createCarbonRecorder.modules??=new WeakMap();
     if(!cache.has(context)){
       const text=writePCM.toString()+'\n('+registerRecorder.toString()+')();';
-      const url=URL.createObjectURL(new Blob([text],{type:'text/javascript'}));
+      // Chromium can reject blob:null worklet imports from a standalone file.
+      const url=globalThis.location?.protocol==='file:'?
+        'data:text/javascript;charset=utf-8,'+encodeURIComponent(text):
+        URL.createObjectURL(new Blob([text],{type:'text/javascript'}));
       cache.set(context,context.audioWorklet.addModule(url).finally(()=>URL.revokeObjectURL(url)));
     }
     try{await cache.get(context);}

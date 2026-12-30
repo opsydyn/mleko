@@ -9,6 +9,7 @@ from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser()
 parser.add_argument('--source',action='store_true',help='exercise the source module without writing release evidence')
+parser.add_argument('--file',action='store_true',help='exercise standalone file-origin AudioWorklets')
 args=parser.parse_args()
 if not args.source:
     player=(root/'dist/Carbon-Take.html').read_bytes()
@@ -28,7 +29,7 @@ with sync_playwright() as pw,pw.chromium.launch(executable_path=shutil.which('ch
     url='https://conductor.test/take-render'
     page.on('request',lambda r: errors.append(r.url[:80]) if r.url.startswith('http') and r.url!=url else None)
     page.route(url,lambda r:r.fulfill(body='<!doctype html>',content_type='text/html'))
-    page.goto(url)
+    page.goto((root/'src/carbon-recorder.mjs').as_uri() if args.file else url)
     page.add_script_tag(content='\n'.join(scripts))
     report=page.evaluate(r"""async ()=>{
       const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -132,7 +133,7 @@ with sync_playwright() as pw,pw.chromium.launch(executable_path=shutil.which('ch
       const renders=[];
       for(const [rate,mono] of [[44100,true],[48000,false],[96000,false]])renders.push(await offline(rate,mono));
       const liveRenders=await live();
-      const unavailable=createCarbonRecorder({sampleRate:48000},{});
+      const unavailable=createCarbonRecorder({sampleRate:48000,state:'running'},{});
       let message;
       try{await unavailable.start();}catch(e){message=e.message;}
       check(unavailable.state.status==='error'&&message.includes('AudioWorklet'),'unsupported mode');

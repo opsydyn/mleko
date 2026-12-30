@@ -208,7 +208,10 @@ export function createCarbonMeter(context,source,offlinePublish){
       const registry=createCarbonMeter.modules??=new WeakMap();
       if(!registry.has(context)){
         const module=meterKernel.toString()+'\n('+registerMeter.toString()+')();';
-        const url=URL.createObjectURL(new Blob([module],{type:'text/javascript'}));
+        // Chromium can reject blob:null worklet imports from a standalone file.
+        const url=globalThis.location?.protocol==='file:'?
+          'data:text/javascript;charset=utf-8,'+encodeURIComponent(module):
+          URL.createObjectURL(new Blob([module],{type:'text/javascript'}));
         registry.set(context,context.audioWorklet.addModule(url).finally(()=>URL.revokeObjectURL(url)));
       }
       await registry.get(context);
