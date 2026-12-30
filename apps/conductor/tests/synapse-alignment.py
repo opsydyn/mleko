@@ -48,6 +48,13 @@ with tempfile.TemporaryDirectory() as tmp:
             proto.start=function(...args){window.starts.push([args[0],this.buffer.sampleRate,this.buffer.duration]);return start.apply(this,args)};
             proto.stop=function(...args){window.stops++;return stop.apply(this,args)};''')
             page.goto(private)
+            # Poll from the host. In-page polling can hit the application's CSP.
+            def wait_counter(expression):
+                deadline=time.monotonic()+15
+                while not page.evaluate(expression):
+                    if time.monotonic()>=deadline:
+                        raise AssertionError((expression,page.evaluate('[starts.length,stops]')))
+                    page.wait_for_timeout(25)
             def status(id,text):
                 page.locator('#'+id).filter(has_text=text).wait_for(state='visible')
             click=page.click
@@ -79,20 +86,20 @@ with tempfile.TemporaryDirectory() as tmp:
             assert page.locator('#findingList button').count()==5
             assert page.evaluate('starts.length')==0
             click('#listenA');status('cueStatus','Looping A')
-            page.wait_for_function('starts.length===2')
+            wait_counter('starts.length===2')
             click('#listenB');status('cueStatus','Looping B')
             a,b=page.evaluate('starts')
             assert a[0]==b[0] and a[1]==44100 and b[1]==48000 and a[2]==b[2]==4
             rect=page.locator('#pairGraph').bounding_box()
             page.mouse.click(rect['x']+rect['width']*.207,rect['y']+rect['height']*.32)
-            page.wait_for_function('starts.length===4')
+            wait_counter('starts.length===4')
             page.mouse.move(1,1)
             page.wait_for_timeout(300)
             page.screenshot(path=root/'dist/Synapse-Alignment.png')
             click('.phraseRows button:nth-child(3)')
             status('pairTimes','00:08.000')
             status('pairTimes','00:04.800')
-            page.wait_for_function('starts.length===6')
+            wait_counter('starts.length===6')
             click('#stopPair');click('#savePair')
             status('pairStatus','Report saved')
             page.check('#attachPair')
@@ -105,9 +112,9 @@ with tempfile.TemporaryDirectory() as tmp:
             assert all('private-mix' not in b and 'secret-ref' not in b and len(b)<16000 for b in bodies)
             click('#citations button')
             status('cueStatus','Looping A')
-            page.wait_for_function('starts.length===8')
+            wait_counter('starts.length===8')
             click('#leavePair')
-            page.wait_for_function('stops===8')
+            wait_counter('stops===8')
             click('#compare')
             page.set_viewport_size(dict(width=390,height=844))
             assert page.evaluate('document.querySelector("#reference").scrollWidth <= document.querySelector("#reference").clientWidth+1')
