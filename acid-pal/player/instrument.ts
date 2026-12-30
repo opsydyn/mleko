@@ -2,7 +2,7 @@
 // one-based. Only the session adapter translates the native pad identifiers.
 import { channels } from './channels.ts'
 
-export type Note = Readonly<{ pitch: number; gate: number; accent: boolean; slide: boolean }>
+type Note = Readonly<{ pitch: number; gate: number; accent: boolean; slide: boolean }>
 export type Step = 'tie' | 'rest' | { readonly note: Note }
 export type Wave = 'saw' | 'square'
 export type Gesture = { _tag: 'Hold'; index: number } | { _tag: 'Turn'; index: number; value: number }
@@ -21,7 +21,7 @@ export function voiceChange(gesture: Gesture, current: number, held: boolean): V
 export type Button = { disabled: boolean; on: boolean }
 export const button = (disabled = false, on = false): Button => ({ disabled: !!disabled, on: !!on })
 
-export type Transport = {
+type Transport = {
   mode: '' | 'play' | 'record' | 'replay' | 'stopping' | 'loop' | 'buffer' | 'punch'
   loading: boolean
   exporting: boolean
@@ -50,8 +50,8 @@ export function transport(m: Transport, host: 'session' | 'chain') {
   }
 }
 
-export const stepKeys = ['lower', 'raise', 'shorter', 'longer', 'accent', 'slide', 'tie', 'rest'] as const
-export type StepKey = (typeof stepKeys)[number]
+const stepKeys = ['lower', 'raise', 'shorter', 'longer', 'accent', 'slide', 'tie', 'rest'] as const
+type StepKey = (typeof stepKeys)[number]
 export function isStepKey(id: string): id is StepKey {
   return stepKeys.some((k) => k === id)
 }

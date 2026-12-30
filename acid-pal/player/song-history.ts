@@ -12,7 +12,7 @@ export type Answer = {
   packet: number[]
 }
 export type SavedFigure = { bar: number; packet: number[] }
-export type Version = {
+type Version = {
   seed?: SavedFigure | null
   rate?: number
   moment?: { first: number; last: number }
@@ -51,7 +51,7 @@ export type Proposal = {
   reviewer: string
   render: Audition | null
 }
-export type Impact = {
+type Impact = {
   route?: readonly string[]
   names?: string[]
   sources?: Array<{ proposal: string; first: number }>

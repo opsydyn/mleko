@@ -1,6 +1,33 @@
 {
   "$schema": "./node_modules/fallow/schema.json",
+  "entry": [
+    "acid-pal/player/native/dials.ts",
+    "acid-pal/player/{main,check,chain,studio,evolution,audition,variations}.ts",
+    "acid-pal/player/{panel,brand,chain,studio,variations}.css",
+    "acid-pal/player/{solo,processor,worker,chain-worklet,chain-worker,variation-worker}.js",
+    "apps/conductor/hardware/{controls.ts,controls.js,synapse.ts}",
+    "apps/conductor/src/carbon-{app,audience,conduct-ui,continuous,counterpoint,cue,handoff-ui,keys,matches,perform,port,safety-desk,stage,stems,trace}.js",
+    "apps/conductor/src/carbon-{assist,banks,cinema,conductor,counterpoint,cue,editor,handoff,hardware,inspector,keys,matches,panel,patch,perform}.css",
+    "apps/conductor/src/carbon-{monitor,rehearsal,patch,assist,stage-patch}.mjs",
+    "apps/conductor/src/carbon-{port,rehearsal,routing-hardware,safeguard,scene-tools,selector,stage-patch,stage,stems,studio,take,timbre,trace}.css",
+    "apps/conductor/src/{anchors,blend-studio,blend,carbon,milk/panel,motion,patch,pearls,rest,scene,style-mixer,style,takes,unified}.css",
+    "apps/conductor/src/{choreography,dance,milk,swarm}/renderer.js",
+    "apps/conductor/src/{dance/concert,dance/machine,milk/editor,milk/feedback,milk/paint,milk/parallel,swarm/geometry}.js",
+    "apps/conductor/src/{editor,input,membrane,pcm,pearls,player,rest-app,sculpture,signals,stage,unified}.js",
+    "apps/conductor/synapse/**/style.css",
+    "apps/conductor/synapse/{app,relay/app,ensemble/app,session/worklet,touch/worklet}.mjs",
+    "apps/conductor/weave/src/style.css"
+  ],
   "supportEntry": [
+    "acid-pal/player/lookahead/{build,consumer,producer,bench}.mjs",
+    "acid-pal/player/{*-demo,chain-export,parity-trace,compare-engine,*-timing,*-test,verify-*,verify,demo,evolution,record-live,render-live,render-jam,motion-ab,timing}.mjs",
+    "acid-pal/tools/probe-renderers.mjs",
+    "apps/conductor/tests/conductor-observer.js",
+    "apps/conductor/tests/{adaptive-excerpts,cinema-example,cinema-long,conductor-laps,conductor-longplay-overflow,conductor-longplay-stress,conductor-memory,continuous-stream-bench,duplex-recorder-stream,duplex-session-rf64,live-example,parity,synapse-session-stress}.mjs",
+    "apps/conductor/tools/*-report.mjs",
+    "apps/conductor/tools/check*.{mjs,cjs}",
+    "apps/conductor/tools/pack*.mjs",
+    "apps/conductor/tools/{rehearse,report,timbre-measure}.mjs",
     "infra/*.mjs",
     "verification/social/*.mjs",
     "infra/mleko/worker.ts",
@@ -64,7 +91,7 @@
     "verification/classic/tiling-frame-39/*.spec.js"
   ],
   "workspaces": {
-    "patterns": ["packages/*", "apps/playground", "apps/showcase", "apps/promo", "infra/*"]
+    "patterns": ["packages/*", "apps/playground", "apps/showcase", "apps/promo", "infra/*", "acid-pal/tools", "acid-pal/player", "acid-pal/player/native", "apps/conductor", "apps/conductor/hardware"]
   },
   "rules": {
     "duplicate-exports": "off"

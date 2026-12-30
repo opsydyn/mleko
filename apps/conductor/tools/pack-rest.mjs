@@ -50,7 +50,7 @@ const parts={
     createStyleClock,readEntityScore,detectStructure,arrangeSections,createMilkCatalogue,
     createMilkSource,createMilkCore,'const milkCore=createMilkCore();',createScoreLinker,
     makeEngine].join('\n'),
-  APP:text('src/rest-app.js').replace('{{DEMO}}',()=>inline(readFileSync('assets/loop.mp3').toString('base64'))),
+  APP:text('src/rest-app.js').replace('"__REST_DEMO__"',()=>inline(readFileSync('assets/loop.mp3').toString('base64'))),
 };
 const notices=['LICENSE','licenses/blood/LICENSE','licenses/blood/THIRD-PARTY-NOTICES.md']
   .map(text).join('\n').replaceAll('--','- -');

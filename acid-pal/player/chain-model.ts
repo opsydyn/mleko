@@ -93,7 +93,7 @@ export const controlFields = {
   alternateUnsaved: bool,
   confirm: str,
 }
-export const ChainState = Schema.Struct(controlFields)
+const ChainState = Schema.Struct(controlFields)
 export type ChainState = typeof ChainState.Type
 
 // Subviews can derive their own flags from stable inputs without receiving

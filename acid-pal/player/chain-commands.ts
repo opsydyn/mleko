@@ -30,7 +30,7 @@ export type Edit =
 type Key = keyof ReturnType<typeof chainKeys>['keys']
 type Cursor = Pick<ChainState, 'bar' | 'pattern' | 'step' | 'seed'>
 type Selection = Pick<ChainState, 'first' | 'last'>
-export type EditPlan = {
+type EditPlan = {
   kind: 'edit'
   revision: string
   pin?: Pin
@@ -47,7 +47,7 @@ export type Start = {
   jamKeys?: true
   punch?: Selection & { lane: number }
 }
-export type ChainCommand =
+type ChainCommand =
   | HistoryCommand
   | EditPlan
   | Start

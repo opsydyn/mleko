@@ -1,9 +1,9 @@
 import {parameters,score,valueAt} from '../precision/curves.mjs';
 const round=x=>Math.round(x*100)/100;
-export const target=k=>k==='spread'?'width':k;
+const target=k=>k==='spread'?'width':k;
 
 // Keep both endpoints, then split at the greatest remaining playback error.
-export function fit(samples,limit){
+function fit(samples,limit){
   const line=[[0,samples[0]],[100,samples[100]]];
   while(line.length<limit){
     let best=0,error=.005;

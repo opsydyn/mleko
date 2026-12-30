@@ -1,6 +1,7 @@
 export const kinds=['spawn','think','tool','result','context','error','complete','wait','handoff'];
-export const inks=['#77ddff','#ff72a7','#7ef6cb','#b69aff','#ff8662','#ffd380'];
-export const limit=20000, maxAgents=32;
+const inks=['#77ddff','#ff72a7','#7ef6cb','#b69aff','#ff8662','#ffd380'];
+export const limit=20000;
+const maxAgents=32;
 export const bytes=8*1024*1024;
 export const format=ms=>[Math.floor(ms/60000),Math.floor(ms/1000)%60].map(x=>String(x).padStart(2,'0')).join(':');
 export async function makeSynapse(binary){

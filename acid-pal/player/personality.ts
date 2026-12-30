@@ -24,7 +24,7 @@ export const personalities = [
 
 type Style = (typeof personalities)[number]['value']
 export const stages = ['from', 'via', 'to'] as const
-export type Route = Record<(typeof stages)[number], Style>
+type Route = Record<(typeof stages)[number], Style>
 export const initialRoute: Route = { from: 'industrial', via: 'psychedelic', to: 'hypnotic' }
 
 export type PersonalityDraft = Pin & {

@@ -19,7 +19,7 @@ export const Pass = Schema.Struct({
   rendered: Schema.Number, contextSeconds: Schema.Number, hidden: Schema.Boolean,
   underruns: optional, missedMs: optional,
 })
-export type Pass = typeof Pass.Type
+type Pass = typeof Pass.Type
 
 function stats(audio: AudioContext): Stats | undefined {
   const p = (audio as AudioContext & { playbackStats?: Stats }).playbackStats

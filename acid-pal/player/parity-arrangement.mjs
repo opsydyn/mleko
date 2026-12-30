@@ -9,7 +9,7 @@ import { songHistory } from './song-history.ts'
 import assert from 'node:assert/strict'
 
 const dist = process.env.ACID_PAL_DIST || 'dist'
-export const send = runInNewContext(
+const send = runInNewContext(
   readFileSync(join(dist, 'Dials.js'), 'utf8') + '\nAcidDials.arrangement',
   {},
 )

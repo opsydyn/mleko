@@ -16,9 +16,16 @@ const modules=Object.keys(built.metafile.inputs);
 for(const name of ["knob","fader","button","jog","meter","screw","led","lcd","pad"]){
   if(!modules.includes("node_modules/@opsydyn/effect-knobs/src/"+name+".ts"))throw Error("Missing control "+name);
 }
-const notices=["@opsydyn/effect-knobs/LICENSE","@pleat/core/LICENSE","@pleat/ui/LICENSE","effect/LICENSE",
-  "effect/THIRD_PARTY_NOTICES.md","@opsydyn/foldkit-viz/THIRD-PARTY-NOTICES.md"]
-  .map(f=>f+"\n"+readFileSync("node_modules/"+f,"utf8")).join("\n\n");
+// Read notices from the dependencies resolved by the isolated hardware build.
+const notices=[
+  ["@opsydyn/effect-knobs/LICENSE"],
+  ["@pleat/core/LICENSE", new URL("../LICENSE", import.meta.resolve("@pleat/core"))],
+  ["@pleat/ui/LICENSE", new URL("../LICENSE", import.meta.resolve("@pleat/ui"))],
+  ["effect/LICENSE"],
+  ["effect/THIRD_PARTY_NOTICES.md"],
+  ["@opsydyn/foldkit-viz/THIRD-PARTY-NOTICES.md",
+    new URL("../THIRD-PARTY-NOTICES.md", import.meta.resolve("@opsydyn/foldkit-viz"))]
+].map(([name, path])=>name+"\n"+readFileSync(path ?? "node_modules/"+name,"utf8")).join("\n\n");
 const js=built.outputFiles[0].text;
 writeFileSync("controls.js","/*!\n"+notices.replaceAll("*/","* /")+"\n*/\n"+js);
 console.log("Effect UI controls bundled", js.length, "bytes");

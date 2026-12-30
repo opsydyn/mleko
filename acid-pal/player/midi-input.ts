@@ -4,7 +4,7 @@ import { nativeMidi, portsBridge, type Source } from './chain-ports.ts'
 // attached ports. Here only the device explicitly selected by the player opens.
 type InputMode = 'off' | 'asking' | 'select' | 'opening' | 'port' | 'keys' | 'error'
 type Routing = { direct: boolean; space: boolean; memory: boolean; develop: boolean }
-export type InputView = Routing & { mode: InputMode; label: string; count: number }
+type InputView = Routing & { mode: InputMode; label: string; count: number }
 export const inputOff: InputView = {
   mode: 'off', label: 'CALL + RESPONSE', count: 0, direct: true, space: false, memory: false, develop: false,
 }

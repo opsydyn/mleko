@@ -2,11 +2,11 @@ import { engine } from './chain-engine.ts'
 import { channels } from './channels.ts'
 
 export const format = 'acid-pal/chain-project/1'
-export const limit = 24 * 1024 * 1024
+const limit = 24 * 1024 * 1024
 export const curves = ['linear', 'ease_in', 'ease_out', 'smooth']
 const encode = (value: string) => new TextEncoder().encode(value)
 const decode = (bytes: Uint8Array) => new TextDecoder().decode(bytes)
-export type Project = {
+type Project = {
   format: string
   name: string
   score: string

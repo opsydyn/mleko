@@ -176,7 +176,7 @@ async function analyse(file){
   syncUi();pulse();
   notify(file?'Reading '+file.name:'Listening to Night Current…',0);
   try{
-    const bytesIn=file?await file.arrayBuffer():bytes({{DEMO}}).buffer;
+    const bytesIn=file?await file.arrayBuffer():bytes("__REST_DEMO__").buffer;
     if(version!==loading)return;
     const buffer=await new OfflineAudioContext(2,1,48000).decodeAudioData(bytesIn);
     if(version!==loading)return;

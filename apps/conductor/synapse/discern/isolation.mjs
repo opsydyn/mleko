@@ -9,17 +9,17 @@ const controls={
   dynamics:{key:'ratio',min:2,max:4,sign:-1,name:'Dynamics',setting:n=>n+':1 compression',hint:'Choose a passage with clear peaks.'},
   width:{key:'width',min:1,max:50,sign:1,name:'Stereo width',setting:n=>'+'+n+'% side',hint:'Choose a passage with a stereo image.'}
 };
-export const tested=Object.freeze(Object.fromEntries(axes.map(k=>[k,controls[k].sign])));
+const tested=Object.freeze(Object.fromEntries(axes.map(k=>[k,controls[k].sign])));
 
 // Stay on the tested side of neutral. Discern only tested a high shelf,
 // compression and widening. A low bell or a narrowing is a different test.
-export function adjust(key,value,hz,weights,limits,changes){
+function adjust(key,value,hz,weights,limits,changes){
   const neutral={gain:0,ratio:1,spread:100}[key];
   if(key==='gain'&&hz<2000||value<=neutral||value>limits[key][1])return value;
   return nudge(key,value,hz,weights,limits,changes);
 }
 
-export function setting({axis,amount}){
+function setting({axis,amount}){
   const control=controls[axis];
   return control.name+' · '+control.setting(amount);
 }

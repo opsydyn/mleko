@@ -1,0 +1,10 @@
+{
+  "name": "acid-pal-renderer-probe",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@effect/ui-native": "4.2.1",
+    "effect-gpui": "0.5.1",
+    "effect-swiftui": "0.8.5"
+  }
+}

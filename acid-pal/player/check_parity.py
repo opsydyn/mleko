@@ -177,8 +177,7 @@ with sync_playwright() as pw:
         # replay the same gestures in the real offline Chain Studio page and
         # compare both the visible controls and the exact saved score bytes.
         trace = json.loads(subprocess.check_output(
-            ["node", "--input-type=module", "-e",
-             "import { trace } from './parity-arrangement.mjs'; process.stdout.write(JSON.stringify(trace()))"],
+            ["node", "parity-trace.mjs"],
             cwd=Path(__file__).parent, env={**os.environ, "ACID_PAL_DIST": str(dist)}))
         page = browser.new_page(viewport={"width": 1180, "height": 1130}, accept_downloads=True)
         page.on("pageerror", lambda error: errors.append(str(error)))

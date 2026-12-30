@@ -1,7 +1,7 @@
 import {consolePanel} from './console.mjs';
 import {lanes} from './flow.mjs';
 import {transport} from '../hardware/synapse.ts';
-import {Timeline,readTrace,format,inks,kinds,upper,makeSynapse,bytes} from './model.mjs';
+import {Timeline,readTrace,format,kinds,upper,makeSynapse,bytes} from './model.mjs';
 import {stage} from './stage.mjs';
 const $=id=>document.getElementById(id);
 const labels=['Spawn','Think','Tool','Result','Context','Error','Done','Wait','Handoff'];
