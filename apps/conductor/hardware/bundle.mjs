@@ -9,10 +9,21 @@ if(realpathSync(linked)!==realpathSync(knobs)){
 const built=await build({
   entryPoints:["controls.ts"], bundle:true, format:"iife", globalName:"ConductorHardware",
   target:"es2022", preserveSymlinks:true, platform:"browser", conditions:["@effect-knobs/source","@pleat/source","production"],
+  // Resolve Knobs' shared dependencies from the isolated npm lockfile.
+  plugins:[{name:"hardware-peers",setup(builder){
+    builder.onResolve({filter:/^(effect|@opsydyn\/foldkit-viz|@pleat\/(core|ui))(\/|$)/},args=>{
+      if(args.importer.replaceAll("\\","/").includes("/"+linked+"/src/")){
+        return builder.resolve(args.path,{kind:args.kind,resolveDir:process.cwd()});
+      }
+    });
+  }}],
   minify:true, write:false, legalComments:"inline", metafile:true,
   define:{"process.env.NODE_ENV":'"production"'}
 });
 const modules=Object.keys(built.metafile.inputs);
+// A root Bun install must not add another Effect or Pleat runtime via the linked package.
+const nested=modules.find(path=>path.startsWith(linked+"/node_modules/"));
+if(nested)throw Error("Unexpected workspace dependency in hardware bundle: "+nested);
 for(const name of ["knob","fader","button","jog","meter","screw","led","lcd","pad"]){
   if(!modules.includes("node_modules/@opsydyn/effect-knobs/src/"+name+".ts"))throw Error("Missing control "+name);
 }
