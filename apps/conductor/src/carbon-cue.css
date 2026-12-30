@@ -1,0 +1,148 @@
+/* The controls are Effect Knobs. This plate sizes the hosts and sets the
+   printed legends, readouts and spacing between groups. */
+.cueDeck,#cueMonitor{display:none}
+.withHardware .cueDeck,.withHardware #cueMonitor{
+ display:grid;--cueInk:#89edd2;--cueAmber:#ffc46d;--cueHot:#ff866c;
+ font:10px/1.22 var(--mono);color:var(--muted);font-variant-numeric:tabular-nums;
+}
+.cueLabel{
+ display:flex;align-items:baseline;justify-content:space-between;
+ text-transform:uppercase;letter-spacing:.08em;white-space:nowrap;
+}
+.cueKeys{display:grid;gap:4px;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.cueKey{height:var(--cueHeight,32px);min-width:0}
+.cueDeck{
+ --cueHeight:clamp(31px,7cqi,40px);grid-template-columns:5fr 3.3fr minmax(45px,1.15fr);
+ gap:clamp(10px,3.2cqi,21px);padding-block:9px 11px;border-top:1px solid var(--line);
+}
+.cueDeck>div{display:grid;gap:5px;min-width:0}
+.cueBeat{color:var(--deck);letter-spacing:0}
+.clearing .cueBeat{color:var(--cueHot)}
+.cueDeck .cueLoop .cueKeys{grid-template-columns:1fr 1.3fr 1fr}
+.cuePfl .cueLabel{justify-content:center}
+@container deck (max-width:325px){
+ .cueDeck{grid-template-columns:3.5fr minmax(50px,1fr);gap:9px 12px}
+ .cuePads{grid-column:1/-1}
+}
+@container deck (max-width:202px){
+ .cueDeck{grid-template-columns:1fr;gap:8px}
+ .cueKeys{gap:2px}
+ .cueDeck .cuePfl{grid-template-columns:1fr 1fr;align-items:center}
+ .cueDeck .cuePads .cueKeys{grid-template-columns:repeat(4,1fr) 1.47fr}
+}
+@container deck (max-width:151px){
+ .cueDeck .cuePads .cueKeys{grid-template-columns:repeat(4,1fr);grid-auto-flow:row}
+ .cuePads [data-cue=clear]{grid-column:1/-1;--cueHeight:26px}
+}
+#cueMonitor{
+ --cueHeight:29px;gap:9px;width:100%;min-width:0;container:monitor / inline-size;
+}
+#cuePhones,#cueMeters{
+ display:grid;gap:6px;align-content:center;min-width:0;
+ border-top:1px solid var(--line);padding-top:9px;
+}
+#cueMonitor b{color:var(--ink);font-size:11px;letter-spacing:-.04em;font-weight:normal}
+#cueMonitor .over{color:var(--cueHot)}
+#cueRoute{color:var(--cueInk);letter-spacing:0;text-transform:none}
+#cueMonitor:is([data-route=split],[data-route=cue],[data-route=four]) #cueRoute{color:var(--cueAmber)}
+.cueDials{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.cueDial{
+ display:flex;align-items:center;justify-content:center;gap:6px;--diameter:38px;
+ --part:var(--cueAmber);text-transform:uppercase;white-space:nowrap;
+}
+.cueDial b{display:block;margin-top:2px}
+#cueMeters .cueLabel{gap:6px}
+#cueMeterMode{color:var(--cueAmber);margin-right:auto}
+.cueChannels{display:grid;gap:3px}
+.cueChannel{
+ display:grid;align-items:center;grid-template-columns:7px minmax(0,1fr) 33px;gap:5px;
+}
+.cueChannel .hw{height:13px}
+.cueChannel b{text-align:right}
+.cueStats{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) minmax(46px,.7fr);gap:3px 9px;
+ text-transform:uppercase;
+}
+.cueStats>span{display:flex;align-items:baseline;justify-content:space-between;white-space:nowrap}
+.cueStats [data-cue=reset]{grid-area:1/3/3/4;align-self:center}
+@container monitor (max-width:225px){
+ .cueStats{grid-template-columns:repeat(4,1fr) minmax(44px,.95fr);gap:4px}
+ .cueStats [data-cue=reset]{grid-area:auto}
+ .cueStats>span{display:grid;justify-content:center;text-align:center;font-size:9px;gap:2px}
+}
+@container monitor (max-width:198px){
+ .cueStats{grid-template-columns:repeat(2,1fr) minmax(44px,.9fr);gap:3px 7px}
+ .cueStats [data-cue=reset]{grid-area:1/3/3/4}
+ .cueStats>span{display:flex;justify-content:space-between;gap:2px}
+ .cueDial{--diameter:33px;gap:3px;font-size:9px}
+ #cuePhones .cueKeys{gap:2px}
+ #cuePhones .cueKey{--cueHeight:25px}
+ #cuePhones .cueLabel{letter-spacing:0}
+}
+@container monitor (max-width:184px){
+ .cueStats{grid-template-columns:repeat(2,1fr)}
+ .cueStats [data-cue=reset]{grid-area:3/1/4/3;--cueHeight:25px}
+ #cuePhones .cueLabel{font-size:9px}
+ #cuePhones .cueKeys{grid-template-columns:1.12fr 1fr 1.16fr 1fr}
+}
+@media(min-width:941px){
+ .withHardware #master:has(#cueMonitor){gap:clamp(6px,1vh,13px);padding-top:0}
+}
+@media(min-width:941px) and (max-height:900px){
+ .withHardware #master:has(#cueMonitor){gap:5px}
+ #cuePhones,#cueMeters{gap:4px;padding-top:6px}
+ #cueMonitor{gap:6px}
+ .cueDeck{padding-block:6px 8px;--cueHeight:30px}
+}
+@media(max-width:940px){
+ .withHardware #master:has(#cueMonitor){flex-wrap:wrap;row-gap:12px}
+ .withHardware #cueMonitor{flex:0 0 100%;grid-template-columns:1fr 1fr;gap:5vw}
+ .cueDeck{--cueHeight:34px}
+}
+@media(max-width:520px){
+ .withHardware #cueMonitor{grid-template-columns:minmax(0,1fr);gap:7px}
+ #cuePhones{grid-template-columns:minmax(0,1fr) minmax(98px,.7fr);column-gap:10px}
+ .cueDials{grid-area:1/2/3/3}
+ .cueDial{flex-direction:column;gap:3px;--diameter:34px;text-align:center}
+ #cuePhones .cueLabel{letter-spacing:0}
+ #cuePhones .cueKeys{gap:2px}
+ #cuePhones .cueKey{--cueHeight:27px}
+ #cueMeters{grid-template-columns:1fr 1.1fr;column-gap:9px}
+ .cueStats{grid-area:1/2/3/3;grid-template-columns:1fr 1fr}
+ .cueStats [data-cue=reset]{grid-area:3/1/4/3;--cueHeight:25px}
+ .cueStats>span{font-size:9px}
+}
+
+/* Keep the new row on the same faceplate as the four stems on laptops.
+   Leave the visualiser flexible once the deck hardware fits. */
+@media(min-width:941px) and (max-height:1050px){
+ .withHardware.expandedStems:has(#cueMonitor) #console{padding-block:7px}
+ .withHardware.expandedStems:has(#cueMonitor) .deckSurface{--wheel:clamp(98px,23cqi,117px)}
+ .withHardware.expandedStems:has(#cueMonitor) .stemRow{min-height:36px;--diameter:32px}
+ .withHardware.expandedStems:has(#cueMonitor) .cueDeck{--cueHeight:31px;padding-block:7px 8px}
+}
+@media(min-width:941px) and (max-height:965px){
+ .withHardware.expandedStems:has(#cueMonitor) .deckSurface{--wheel:clamp(94px,23cqi,106px)}
+ .withHardware.expandedStems:has(#cueMonitor) .stemRow{min-height:33px;--diameter:30px}
+ .withHardware.expandedStems:has(#cueMonitor) #sceneRack button.choice{grid-template-rows:18px 30px 13px;padding-block:5px}
+ .withHardware.expandedStems:has(#cueMonitor) .choice canvas{height:30px}
+}
+@media(min-width:941px) and (max-height:910px){
+ .withHardware.expandedStems:has(#cueMonitor) #stage{min-height:clamp(142px,calc(100svh - 671px),185px)}
+ .withHardware.expandedStems:has(#cueMonitor) #console{padding-block:6px}
+ .withHardware.expandedStems:has(#cueMonitor) .deckSurface{--wheel:clamp(92px,22cqi,98px);margin-block:5px 6px}
+ .withHardware.expandedStems:has(#cueMonitor) .strip{height:25px;margin-top:4px}
+ .withHardware.expandedStems:has(#cueMonitor) .cueDeck{--cueHeight:29px;padding-block:5px 6px}
+}
+@media(min-width:941px) and (max-height:796px){
+ .withHardware.expandedStems:has(#cueMonitor) #console{padding-block:4px}
+ .withHardware.expandedStems:has(#cueMonitor) #performancePanel{padding-block:5px}
+ .withHardware.expandedStems:has(#cueMonitor) .toneWheel{width:35px}
+ .withHardware.expandedStems:has(#cueMonitor) #sceneRack button.choice{grid-template-rows:17px 26px 12px;row-gap:3px}
+ .withHardware.expandedStems:has(#cueMonitor) .choice canvas{height:26px}
+ .withHardware.expandedStems:has(#cueMonitor) .stemRow{min-height:31px}
+ .withHardware.expandedStems:has(#cueMonitor) .cueDeck{padding-block:4px 5px;--cueHeight:28px}
+ .withHardware #master:has(#cueMonitor){gap:4px}
+ .withHardware #master:has(#cueMonitor) [data-action=together]{height:40px}
+ .withHardware #master:has(#cueMonitor) :is([data-action=stemToggle],[data-action=auto]){height:30px}
+}

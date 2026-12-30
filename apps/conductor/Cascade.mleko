@@ -1,0 +1,40 @@
+# Prism / Cascade • A slow colour arc with three reactions to the recording.
+score "Cascade" {
+  import stage from "./Ice.mleko" with (lines: 62)
+  import weave from "./Taffeta.mleko"
+  import scene from "./Spectrum.mleko"
+
+  styles {
+    # These keys use seconds. Any unclaimed amount follows the sound.
+    at 0s mix(trance: 12, techno: 9, metal: 0, neutral: 79, amount: 0.9, curve: smooth)
+    at 6s mix(trance: 85, techno: 15, metal: 0, neutral: 0, amount: 0.85, curve: linear)
+    at 13s mix(trance: 12, techno: 73, metal: 15, neutral: 0, amount: 0.9, curve: smooth)
+    at 20s mix(trance: 21, techno: 7, metal: 65, neutral: 7, amount: 0.85, curve: smooth)
+    at 28s mix(trance: 12, techno: 9, metal: 0, neutral: 79, amount: 0.9, curve: smooth)
+
+    # Reactions follow the recording, even beyond the last key.
+    on buildup mix(trance: 90, techno: 10, metal: 0, neutral: 0, amount: 0.56, attack: 8beat, release: 5beat)
+    on drop mix(trance: 0, techno: 28, metal: 72, neutral: 0, amount: 0.9, attack: 0beat, release: 25beat)
+    on breakdown mix(trance: 20, techno: 0, metal: 0, neutral: 80, amount: 0.9, attack: 2beat, release: 4beat)
+  }
+
+  envelope(pearls, release: 0.84s)
+  let width : Signal = field.sideEnergy * 2.6 + song.audio.width * 0.9
+  let strike : Signal = pearls.transient + pearls.manual + pearls.beat * (0.8 + song.audio.pulse * 0.5)
+  let lift : Signal = width + field.level + pearls.widen + song.audio.brightness * 0.72
+
+  bind backdrop.q10 <- song.genre.trance
+  bind backdrop.q11 <- song.genre.techno
+  bind backdrop.q12 <- song.genre.metal
+  bind backdrop.q13 <- song.genre.other
+  bind backdrop.q14 <- lift
+  bind backdrop.q15 <- strike + song.audio.bass * 0.36
+
+  bind ring.bend <- width * 0.6 + song.genre.trance * lift
+  bind ring.twist <- song.genre.metal * strike - song.genre.techno * 0.75
+  bind ring.ripple <- pearls.pulse + song.genre.techno * field.level
+  bind ring.opacity <- 0.24 + song.genre.other * 0.52 + song.genre.trance * 0.16 + field.level * 0.42
+  bind ring.morph(bloom) <- song.genre.trance * (0.8 + lift) + song.genre.other * width
+  bind ring.scatter(shards) <- song.genre.metal * (0.4 + strike + field.level) + pearls.manual * 0.66
+  bind ring.abstract <- song.genre.trance * 0.6 + song.genre.techno * pearls.beat + width * 0.21
+}

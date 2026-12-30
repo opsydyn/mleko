@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conductor · Front panel review</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--line:#30394a;--paper:#fff0de;--dim:#b2bdcf;--mint:#91efdc;--mono:ui-monospace,'Liberation Mono',monospace}
+body{background:#070d19;color:var(--paper);margin:0;font-family:Arial,sans-serif}
+main{margin:0 auto;width:min(1240px,91vw);padding:25px 0}
+header{display:flex;align-items:center;gap:24px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+header svg{width:104px}
+header span,figcaption,footer{font:12px/1.5 var(--mono);letter-spacing:.075em;color:var(--dim);text-transform:uppercase}
+h1{font-size:clamp(32px,4.1vw,56px);letter-spacing:-.055em;line-height:1.05;margin:28px 0 10px}
+p{font-size:clamp(15px,1.26vw,18px);color:var(--dim);line-height:1.5;margin:0;max-width:76ch}
+.overview{width:100%;display:block;margin:16px 0}
+nav{border-bottom:1px solid var(--line);display:flex;gap:clamp(14px,2.5vw,38px);flex-wrap:wrap;row-gap:3px}
+button{font:600 15px/1.4 Arial,sans-serif;color:var(--dim);background:transparent;border:0;border-bottom:3px solid transparent;padding:14px 0;cursor:pointer}
+button[aria-pressed=true]{color:var(--mint);border-color:var(--mint)}
+button:focus-visible{outline:2px solid #fda77f;outline-offset:4px}
+button:hover{color:var(--paper)}
+section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(25px,4vw,60px);margin:24px 0}
+figure{margin:0}
+figure+figure figcaption{color:var(--mint)}
+figure svg{display:block;width:100%;margin:12px auto;border:1px solid var(--line);border-radius:6px;background:#070d19}
+figure p{font-size:16px}
+footer{border-top:1px solid var(--line);padding:15px 0;letter-spacing:0;text-transform:none}
+@media(max-width:760px){
+ main{width:92%;padding-top:16px}header{gap:12px}header svg{width:76px}header span{font-size:10px}
+ .overview{display:none}section{grid-template-columns:1fr}nav{margin-top:15px;gap:0 16px}
+ button{font-size:14px;padding-block:10px}figure p{font-size:15px}
+}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<image id="previous" width="1512" height="982" href="{{PREVIOUS}}"/>
+<image id="revision" width="1512" height="982" href="{{PANEL}}"/>
+</defs></svg>
+<main>
+<header>{{MARK}}<span>Conductor &nbsp; / &nbsp; Design review</span></header>
+<h1>One panel for both decks</h1>
+<p>Check the sync lamp, read the clock and turn the three Timbre knobs without leaving the decks.</p>
+<svg class="overview" viewBox="49 280 1414 124" role="img" aria-label="Conductor front panel with four sync keys, clock and three Timbre knobs"><use href="#revision"/></svg>
+<nav aria-label="Compare controls">
+<button aria-pressed="true">Beat Lock</button><button>Clock</button><button>Timbre</button><button>Routing</button><button>Mixer</button><button>Full console</button>
+</nav>
+<section aria-live="polite">
+<figure><figcaption>Previous &nbsp; / &nbsp; Decks</figcaption><svg role="img"><use href="#previous"/></svg><p></p></figure>
+<figure><figcaption>Current &nbsp; / &nbsp; Front panel</figcaption><svg role="img"><use href="#revision"/></svg><p></p></figure>
+</section>
+<footer>Two playback captures of the same drop, taken at slightly different beats. The meters, tempo and artwork vary with the music.</footer>
+</main>
+<script>
+const views=[
+  ['396 101 720 84','95 302 535 78',
+  'Four switches sat over the artwork. Beat Lock showed that the player had requested synchronisation.',
+  'Four illuminated keys keep their positions. The separate lamp reads Armed before playback and Locked when the decks share the grid.'],
+  ['1238 88 240 102','640 289 286 110',
+  'Tempo, beat and progress sat at the edge of the stage, away from the lock switches.',
+  'The LCD sits beside Beat Lock. It shows who leads, the effective BPM and the beat within the cycle. The strip below follows the cycle.'],
+  ['42 174 197 72','926 277 519 133',
+  'You could bypass Timbre here. Changing the sound meant opening the score editor.',
+  'Adjust Formants, Bass and Transients as the decks play. Press Timbre to compare the result, or Edit to set precise values and see the score.'],
+  ['48 401 507 147','48 401 507 147',
+  'The section editor and phrase map used different button styles beside the stem displays.',
+  'Rules and Phrases share a bank of keys. Each pad still shows both tracks and lets you change the source for that part.'],
+  ['616 637 280 259','616 637 280 259',
+  'Stems, transport and automatic balance each had a different shape. The two-deck transport sat below the Stems button.',
+  'The largest key at the top operates both decks. Auto lights when the score controls balance. The physical fader stays in its original position.'],
+  ['0 0 1512 982','0 0 1512 982',
+  'The jog wheels, pitch faders, level meters and stem controls already shared a hardware design.',
+  'The same hardware now carries through the performance controls. Loading files, reducing motion and editing text remain ordinary utilities.']
+];
+const tabs=[...document.querySelectorAll('nav button')];
+function display(n){
+  const view=views[n];
+  tabs.forEach((el,i)=>el.setAttribute('aria-pressed',i===n));
+  document.querySelectorAll('figure').forEach((figure,i)=>{
+    const svg=figure.querySelector('svg');
+    const rect=view[i].split(' ').map(Number);
+    svg.setAttribute('viewBox',view[i]);
+    svg.setAttribute('aria-label',tabs[n].textContent+(i?' on the new panel':' on the previous console'));
+    svg.style.maxWidth=n===4?'280px':n===1?'355px':'100%';
+    svg.style.aspectRatio=n===5?'1512 / 982':n===4?'280 / 259':n===1?'2.3':n===0?'6':'3.3';
+    const use=svg.querySelector('use');
+    use.setAttribute('clip-path','inset('+rect[1]+'px '+(1512-rect[0]-rect[2])+'px '+(982-rect[1]-rect[3])+'px '+rect[0]+'px) fill-box');
+    figure.querySelector('p').textContent=view[i+2];
+  });
+}
+tabs.forEach((button,i)=>button.onclick=()=>display(i));
+display(0);
+</script></body></html>

@@ -1,0 +1,29 @@
+# Prism / The recording colours the mix. You choose the palette.
+score "Prism" {
+  import stage from "./Ice.mleko" with (lines: 62)
+  import weave from "./Taffeta.mleko"
+  import scene from "./Spectrum.mleko"
+
+  envelope(pearls, release: 0.84s)
+  let width : Signal = field.sideEnergy * 2.6 + song.audio.width * 0.9
+  let attack : Signal = pearls.transient + pearls.manual + pearls.beat * (0.8 + song.audio.pulse * 0.5)
+  let surge : Signal = width + field.level + pearls.widen + song.audio.brightness * 0.72
+
+  # These visual weights sum to one. The mixer can hold any style on any sound.
+  bind backdrop.q10 <- song.genre.trance
+  bind backdrop.q11 <- song.genre.techno
+  bind backdrop.q12 <- song.genre.metal
+  bind backdrop.q13 <- song.genre.other
+  bind backdrop.q14 <- surge
+  bind backdrop.q15 <- attack + song.audio.bass * 0.36
+
+  # Trance opens a luminous flower as the stereo field widens.
+  # Techno snaps to the pulse. Metal breaks the blades into prisms.
+  bind ring.bend <- width * 0.6 + song.genre.trance * surge
+  bind ring.twist <- song.genre.metal * attack - song.genre.techno * 0.6
+  bind ring.ripple <- pearls.pulse + song.genre.techno * field.level
+  bind ring.opacity <- 0.18 + song.genre.other * 0.48 + song.genre.trance * 0.16 + field.level * 0.42
+  bind ring.morph(bloom) <- song.genre.trance * (0.72 + surge) + song.genre.other * width
+  bind ring.scatter(shards) <- song.genre.metal * (0.25 + attack + field.level) + pearls.manual * 0.66
+  bind ring.abstract <- song.genre.trance * 0.54 + song.genre.techno * pearls.beat + width * 0.21
+}

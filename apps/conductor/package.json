@@ -2,14 +2,13 @@
   "name": "@mleko/conductor",
   "private": true,
   "type": "module",
-  "engines": {
-    "node": ">=24"
-  },
+  "engines": { "node": ">=24" },
   "scripts": {
     "setup": "npm ci --prefix hardware --ignore-scripts --no-fund --no-audit",
-    "build": "npm run synapse:build",
-    "test": "node --test --test-isolation=none tests/*.test.mjs",
-    "verify": "npm test && npm run synapse:spectrum:test",
+    "build": "node tools/build-perform.mjs",
+    "build:lab": "npm run build && node tools/pack.mjs && node tools/pack-rest.mjs && node tools/pack-carbon.mjs && npm run synapse:build",
+    "test": "sh test.sh",
+    "verify": "sh verify-perform.sh",
     "synapse:build": "node synapse/build.mjs",
     "synapse:engine": "sh synapse/build-engine.sh",
     "synapse:test": "node --test --test-isolation=none tests/synapse.test.mjs && python3 -B tests/synapse.py",
@@ -66,6 +65,6 @@
     "synapse:autonomy:test": "node --test --test-isolation=none tests/synapse-autonomy.test.mjs && python3 -B tests/synapse-autonomy.py",
     "synapse:ensemble": "node synapse/ensemble/server.mjs",
     "synapse:ensemble:test": "node --test --test-isolation=none tests/synapse-ensemble.test.mjs && python3 -B tests/synapse-ensemble.py",
-    "start": "npm run synapse:spectrum"
+    "start": "python3 -m http.server 8765 --bind 127.0.0.1 --directory dist"
   }
 }

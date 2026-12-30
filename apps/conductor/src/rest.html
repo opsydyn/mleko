@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rest · Mleko</title>
+<style>{{CSS}}</style>
+</head>
+<body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute">
+ <defs>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 3v12m-5-7 5-5 5 5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 3v12m-5-5 5 5 5-5"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m7 6-5 6 5 6m10-12 5 6-5 6M14 3l-4 18"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M2 10v4m4-8v12m4-15v18m4-14v10m4-12v14m4-9v4"/></symbol>
+  <symbol id="i-cue" viewBox="0 0 24 24"><path d="M3 13a9 9 0 1 0 2-7L2 9m0-5v5h5"/><path fill="currentColor" stroke="none" d="M10 8v8l6-4z"/></symbol>
+  <symbol id="i-yes" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  <symbol id="i-add" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6.5 4.6c0-1 .8-1.4 1.6-.9L21 11.2q1 .7 0 1.6L8.1 20.3c-.8.5-1.6.1-1.6-.9z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path stroke-width="4" stroke-linecap="butt" d="M8 4v16m8-16v16"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q3 4 0 8M19 5q5 7 0 14"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5"/></symbol>
+ </defs>
+</svg>
+<header>
+ <div class="identity">{{WORDMARK}}<span class="micro">Blood &nbsp;/&nbsp; Wasm</span></div>
+ <div class="actions">
+  <button id="motion" aria-pressed="false" aria-label="Reduce motion" title="Reduce motion"><svg><use href="#i-wave"/></svg><span>Reduce motion</span></button>
+  <button id="edit"><svg><use href="#i-code"/></svg>Edit score</button>
+  <button id="open" class="outline" title="Open audio or drop a file anywhere"><svg><use href="#i-open"/></svg>Open audio</button>
+ </div>
+</header>
+<main>
+ <section id="stage" aria-label="Rest instrument">
+  <canvas id="field" aria-hidden="true"></canvas>
+  <div id="intro"><h1 id="title">Rest</h1><p id="hint">Listening for patterns…</p></div>
+  <div id="selection">
+    <div class="line">
+     <button class="circle" id="prev" aria-label="Previous gap" title="Previous gap ["><svg style="transform:rotate(180deg)"><use href="#i-next"/></svg></button>
+     <output id="counter" class="micro">GAP – / –</output>
+     <button class="circle" id="next" aria-label="Next gap" title="Next gap ]"><svg><use href="#i-next"/></svg></button>
+    </div>
+    <div id="detail"></div>
+    <div id="confidence" class="micro"></div>
+  </div>
+  <button id="heart" aria-label="Play the remembered hit now" aria-keyshortcuts="F" disabled>
+    <canvas id="grain" width="240" height="88"></canvas>
+    <span class="micro" id="call">Play hit</span>
+  </button>
+  <div class="bottom">
+   <div id="memory">
+    <div class="micro" id="historyLabel">Previous cycles</div>
+    <div id="imprints"></div>
+   </div>
+   <div id="answers">
+    <div class="line">
+     <button id="cue" class="outline" title="Play from just before this gap (C)"><svg><use href="#i-cue"/></svg>Hear lead-in</button>
+     <button id="arm" class="primary" aria-pressed="false" title="Replay the remembered sound at this gap (A)"><svg><use href="#i-add"/></svg><span>Fill gap</span></button>
+    </div>
+    <div id="answerStatus"><span id="armCount">No fills</span><button id="clear" hidden>Clear all</button></div>
+   </div>
+  </div>
+  <div id="notice" role="status"></div>
+ </section>
+ <section id="dock" aria-label="Audio transport">
+  <div class="track line">
+   <button id="play" class="circle primary" aria-label="Play recording" aria-keyshortcuts="Space" title="Play or pause (Space)" disabled><svg><use href="#i-play"/></svg></button>
+   <div class="meta"><strong id="trackName">Night Current</strong><div class="micro" id="tempo">Analysing</div></div>
+  </div>
+  <div class="scrub">
+   <div id="rail">
+    <canvas id="signal" aria-hidden="true"></canvas>
+    <input type="range" id="position" aria-label="Playback position" min="0" max="1" step="0.001" value="0">
+    <div id="marks"></div>
+   </div>
+   <div class="times"><span id="elapsed">0:00</span><span id="duration">0:00</span></div>
+  </div>
+  <div class="level line"><button id="mute" aria-label="Mute recording and fills"><svg><use href="#i-volume"/></svg></button><input type="range" id="volume" aria-label="Volume" min="0" max="100" value="65"></div>
+ </section>
+</main>
+<input type="file" hidden id="audioFile" accept="audio/*,.wav,.flac,.m4a,.ogg,.mp3,.aac,.opus">
+<input type="file" hidden id="scoreFile" accept=".mleko,text/plain">
+<div id="drop" hidden>Drop audio or a Rest score</div>
+<dialog id="studio" aria-labelledby="studioTitle">
+ <div class="editorHeader"><h2 id="studioTitle">Edit score</h2>
+ <button id="import"><svg><use href="#i-open"/></svg>Open score</button>
+ <button id="save"><svg><use href="#i-down"/></svg>Save .mleko</button>
+ <button id="close" class="circle" aria-label="Close editor"><svg><use href="#i-close"/></svg></button></div>
+ <div id="workspace">
+  <div id="settings"></div>
+  <div class="source">
+   <div class="codeTitle micro"><span>Rest.mleko</span><span id="diagnostic" aria-live="polite"></span></div>
+   <div class="stack"><pre aria-hidden="true" id="highlight"></pre><textarea wrap="off" autocorrect="off" spellcheck="false" autocapitalize="off" id="code" aria-label="Mleko source code"></textarea></div>
+   <div id="message"></div>
+  </div>
+ </div>
+ <div class="editorFooter"><button id="reset">Restore example</button><div class="line"><button id="back" aria-label="Undo edit">Undo</button><button id="forward" aria-label="Redo edit">Redo</button><button class="primary" id="apply">Apply score</button></div></div>
+</dialog>
+<script type="module">
+{{LIB}}
+const restDemo = {{SCORE}};
+const restEngine = await makeEngine(bytes({{WASM}}), {{TRACK}});
+function bytes(str){ return Uint8Array.from(atob(str),ch=>ch.charCodeAt(0)); }
+{{APP}}
+</script>
+</body></html>

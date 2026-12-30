@@ -1,0 +1,46 @@
+# Prism / Relay • Relative cues travel with the pulse and the section map.
+score "Relay" {
+  import stage from "./Ice.mleko" with (lines: 62)
+  import weave from "./Taffeta.mleko"
+  import scene from "./Spectrum.mleko"
+
+  styles {
+    grid(beats: 4, bars: 4, origin: auto)
+
+    # Coordinates count from beat zero. One phrase here spans sixteen beats.
+    at 0beat mix(trance: 8, techno: 8, metal: 0, neutral: 84, amount: 0.96, curve: smooth)
+    at 6beat mix(trance: 15, techno: 72, metal: 0, neutral: 13, amount: 0.95, curve: smooth)
+    at 3bar mix(trance: 78, techno: 22, metal: 0, neutral: 0, amount: 0.9, curve: smooth)
+    at 1phrase mix(trance: 95, techno: 0, metal: 0, neutral: 5, amount: 1, curve: linear)
+
+    # Pull back before the impact. Follow the first drop and the last one.
+    before drop(1) by 4beat mix(trance: 12, techno: 6, metal: 0, neutral: 82, amount: 1, curve: hold)
+    at drop(1) mix(trance: 0, techno: 20, metal: 80, neutral: 0, amount: 1, curve: smooth)
+    after drop(last) by 8beat mix(trance: 0, techno: 95, metal: 5, neutral: 0, amount: 0.98, curve: smooth)
+    after drop(last) by 22beat mix(trance: 65, techno: 5, metal: 15, neutral: 15, amount: 0.88, curve: smooth)
+    at breakdown(last) mix(trance: 10, techno: 0, metal: 0, neutral: 90, amount: 0.95, curve: smooth)
+
+    on buildup mix(trance: 85, techno: 15, metal: 0, neutral: 0, amount: 0.42, attack: 6beat, release: 4beat)
+    on breakdown mix(trance: 22, techno: 0, metal: 0, neutral: 78, amount: 0.8, attack: 1beat, release: 3beat)
+  }
+
+  envelope(pearls, release: 0.84s)
+  let width : Signal = field.sideEnergy * 2.6 + song.audio.width * 0.9
+  let strike : Signal = pearls.transient + pearls.manual + pearls.beat * (0.8 + song.audio.pulse * 0.5)
+  let lift : Signal = width + field.level + pearls.widen + song.audio.brightness * 0.72
+
+  bind backdrop.q10 <- song.genre.trance
+  bind backdrop.q11 <- song.genre.techno
+  bind backdrop.q12 <- song.genre.metal
+  bind backdrop.q13 <- song.genre.other
+  bind backdrop.q14 <- lift
+  bind backdrop.q15 <- strike + song.audio.bass * 0.36
+
+  bind ring.bend <- width * 0.6 + song.genre.trance * lift
+  bind ring.twist <- song.genre.metal * strike - song.genre.techno * 0.75
+  bind ring.ripple <- pearls.pulse + song.genre.techno * field.level
+  bind ring.opacity <- 0.24 + song.genre.other * 0.52 + song.genre.trance * 0.16 + field.level * 0.42
+  bind ring.morph(bloom) <- song.genre.trance * (0.8 + lift) + song.genre.other * width
+  bind ring.scatter(shards) <- song.genre.metal * (0.4 + strike + field.level) + pearls.manual * 0.66
+  bind ring.abstract <- song.genre.trance * 0.6 + song.genre.techno * pearls.beat + width * 0.21
+}

@@ -1,0 +1,158 @@
+/* Only the standalone Conductor target embeds this sheet. The hidden
+   fields retain their editor handlers and the normal text-only fallback. */
+.withHardware #studio{
+ --st-line:#364159;--st-label:#c6cfe0;--st-mint:#86e8cf;--st-pink:#ffb0d3;
+ border-radius:12px;background:#101623;box-shadow:0 32px 100px #000b,inset 0 1px #ffffff15;
+}
+.withHardware #studio .ce-bar,.withHardware #studio .ce-footer{background:#0e1521}
+.withHardware #studio .ce-bar{padding-block:10px}
+.withHardware #studio .ce-footer{padding-block:11px}
+.withHardware #studio h2{font-weight:650;letter-spacing:-.04em}
+.withHardware #studio #ce-apply,.withHardware #studio #ce-close{border-radius:5px}
+.withHardware #studio .ce-controls{background:linear-gradient(132deg,#192233 0,#111927 48%,#101623);scrollbar-width:thin}
+.withHardware #studio .ce-source{min-width:0}
+.withHardware #studio .ce-source-title{min-height:43px;background:#0d1421}
+.withHardware #studio .ce-tabs{background:#0d1421;column-gap:8px;z-index:2}
+.withHardware #studio .ce-tabs button:not(:where(.hw *)){min-width:0;font-size:12px;min-height:34px}
+.withHardware #studio .ce-tabs button:not(:where(.hw *))[aria-pressed=true]{background:linear-gradient(transparent,#ffffff07)}
+.withHardware #studio :is(#ce-stems>.ce-fields,#ce-stem-settings,#ce-stem-empty,#ce-scene-settings,#ce-conduct-settings,.ce-values){display:none!important}
+.withHardware #studio :is(#ce-stems,#ce-scenes,#ce-conduct){container-type:inline-size;padding:17px 20px}
+.withHardware #studio :is(#ce-scene-status,#ce-conduct-status){font:12px/1.4 var(--ce-mono);color:var(--ce-dim);margin:0 0 12px}
+.withHardware #studio :is(#ce-scenes,#ce-conduct) .ce-lock-bar strong,.withHardware #studio .stTitle{font:600 18px/1.2 var(--ce-ui);letter-spacing:-.035em}
+.withHardware #studio .stRack{min-width:0;--st-space:13px}
+.withHardware #studio .stRack[inert],.withHardware #studio .stRack .fixedDial{opacity:.52}
+.withHardware #studio .stLine{display:flex;align-items:center;gap:8px;min-height:32px}
+.stLine .stAddress{margin-left:auto;min-width:0;font:600 12px var(--ce-mono);color:var(--st-mint);letter-spacing:.018em}
+.stRack .stKey{min-width:0;height:37px}
+.stRack .stNote{color:#b5c1d4;font:13px/1.48 var(--ce-ui);margin:10px 0 0}
+.stRack .stLabel,.stRack .stRole span,.stRack .stSendGrid b{font:600 11px/1.3 var(--ce-mono);color:var(--st-label);letter-spacing:.035em;text-transform:uppercase}
+.stRack :is(.stChannels,.stSections,.stSceneKeys,.stMotion){display:grid;align-items:center;gap:6px}
+.stRack .stChannels{grid-template-columns:repeat(2,.6fr) repeat(4,1fr);margin-top:9px}
+.stRack .stSections{grid-template-columns:repeat(4,minmax(0,1fr))}
+.stRack .stMotion{grid-template-columns:62px repeat(5,minmax(0,1fr));padding:13px 0;border-bottom:1px solid var(--st-line)}
+.stRack .stMotion .stKey{height:31px}
+.stRack .stGates{display:grid;gap:9px;width:100%;align-self:center}
+.stRack .stGates .stKey{height:34px}
+.stRack .stPatch{padding-top:12px}
+.stRack .stPatch .stLine .stKey{width:62px;height:32px}
+.stRack .stEmpty p{margin:15px 0}
+.stRack .stEmpty .stKey{width:118px}
+.stRack .stKnobRow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;
+ background:linear-gradient(165deg,#202a3a,#111827 87%);border:1px solid var(--st-line);
+ border-radius:7px;box-shadow:inset 0 1px #f4f6ff0c,0 2px 6px #0004;
+ padding:12px 14px;margin-top:var(--st-space)}
+.stRack .stDial{display:grid;justify-items:center;min-width:0;gap:5px}
+.withHardware #studio .stDial label{display:block;font:600 11px/1.3 var(--ce-mono);color:var(--st-label);letter-spacing:.045em;text-transform:uppercase;white-space:nowrap}
+.stWheel{width:55px;aspect-ratio:1;--knob-track:#434f65;--knob-accent:var(--dial)}
+.stWheel[data-knob-material=Matte]{--knob-indicator:var(--dial)}
+.withHardware #studio .stRack .stDial input{appearance:textfield;max-width:86px;background:#080f19;
+ font:600 13px/1 var(--ce-mono);font-variant-numeric:tabular-nums;color:var(--dial);height:25px;text-align:center;
+ border-radius:3px;border:1px solid #080c15;box-shadow:inset 0 2px 4px #000a,0 1px #ffffff18;padding:1px 2px}
+.stRack .stDial input::-webkit-inner-spin-button,.stRack .stDial input::-webkit-outer-spin-button{appearance:none}
+.stRack :is(.stMatrix,.stSendGrid){display:grid;align-items:center;justify-items:center;justify-content:space-between;
+ gap:6px;background:#090f1b;border-radius:7px;box-shadow:inset 0 2px 7px #000c,0 1px #fff2;
+ padding:12px;margin-top:var(--st-space);border:1px solid #060a11}
+.stRack .stMatrix{grid-template-columns:minmax(84px,1.6fr) repeat(8,minmax(0,1fr))}
+.stRack :is(.stMatrix,.stSendGrid)>:first-child,.stRack .stRole{justify-self:start}
+.stRack .stMatrix>:first-child{color:var(--st-pink)}
+.stRack .stRole{display:grid;gap:2px}
+.stRack .stRole strong{font:600 13px/1.15 var(--ce-ui)}
+.stRack .stRole span{font-size:10px}
+.stRack .stPad{width:100%;max-width:50px;aspect-ratio:1;min-width:0}
+.stRack .stPad[inert]{opacity:.26}
+.stRack .stPad [role=button]:focus-visible{outline:2px solid #fff2df;outline-offset:2px}
+.stRack .stSendGrid{grid-template-columns:72px repeat(4,minmax(0,1fr));gap:5px}
+.stRack .stSendGrid .stPad{width:min(100%,44px)}
+.stRack .stSendGrid b{justify-self:start}
+.stRack .stMemories .stLine .stAddress{margin-left:0;margin-right:auto}
+.stRack .stMemories .stLine .stKey{width:76px;height:31px}
+.stRack .stSceneKeys{margin-top:9px;grid-template-columns:repeat(auto-fit,minmax(53px,1fr));gap:5px}
+.stRack .stSceneKeys .stKey{height:34px}
+.withHardware #studio .stMemories #ce-scene-strip{border-radius:3px;margin:11px 0 17px}
+.stRack .stScenePatch{display:grid;grid-template-columns:minmax(0,1fr) minmax(85px,21%);gap:15px}
+.stRack .stScenePatch .stMatrix{grid-template-columns:minmax(78px,1.4fr) repeat(4,minmax(0,1fr));margin-top:0}
+.stRack .stScenePatch .stMatrix>:first-child{color:var(--st-mint)}
+.stRack .stTiming{border-left:1px solid var(--st-line);display:grid;align-items:center;gap:9px;padding-left:12px}
+@media(min-width:836px){
+ .withHardware #studio{width:min(1420px,96vw)}
+ .withHardware #studio .ce-body{grid-template-columns:clamp(392px,45%,630px) minmax(0,1fr);height:clamp(475px,calc(94svh - 127px),785px)}
+ .withHardware #studio :is(#ce-code,#ce-highlight){font-size:clamp(12px,.9vw,14px)}
+}
+@media(max-width:835px){
+ .withHardware #studio .ce-bar{height:55px;padding-block:7px}
+ .withHardware #studio .ce-tabs{top:54px}
+ .withHardware #studio .ce-footer{padding-block:8px}
+ .withHardware #studio .ce-tabs button:not(:where(.hw *)){font-size:11px}
+}
+@media(max-width:540px),(min-width:836px) and (max-width:1060px){
+ .withHardware #studio :is(#ce-stems,#ce-scenes,#ce-conduct){padding:12px}
+ .withHardware #studio .stRack{--st-space:10px}
+ .stRack .stKnobRow{padding:10px 6px;gap:5px}
+ .withHardware #studio .stDial label{font-size:9px;letter-spacing:0}
+ .stWheel{width:43px}
+}
+@container (max-width:485px){
+ .stRack .stChannels{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .stRack .stChannels .stKey:nth-child(-n+2){grid-column:span 2}
+ .stRack .stChannels .stKey{height:32px}
+ .stRack .stMotion{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+ .stRack .stMotion .stLabel{grid-column:1/-1}
+ .stRack :is(.stMatrix,.stSendGrid){gap:4px;padding:9px}
+ .stRack .stLabel{font-size:10px;letter-spacing:0}
+ .stRack .stSections{gap:3px}
+ .stRack .stScenePatch{display:block}
+ .stRack .stScenePatch .stMatrix{grid-template-columns:minmax(68px,1.3fr) repeat(4,minmax(0,1fr))}
+ .stRack .stTiming{grid-template-columns:1fr 1fr;border:0;padding:10px 0 0}
+ .stRack .stLine .stAddress{font-size:11px}
+ /* Put long policy names down the side on smaller control surfaces. */
+ .stRack[data-rack=conduct] .stMatrix{grid-template-columns:minmax(62px,1.5fr) repeat(4,minmax(0,1fr));grid-template-rows:34px repeat(8,1fr);grid-auto-flow:column;gap:3px 5px}
+ .stRack[data-rack=conduct] .stMatrix .stRole{justify-self:center;text-align:center}
+ .stRack[data-rack=conduct] .stMatrix .stRole strong{font-size:11px}
+ .stRack[data-rack=conduct] .stMatrix .stLabel{justify-self:start}
+ .stRack[data-rack=conduct] .stPad{max-width:32px}
+}
+@container (max-width:340px){
+ .stRack .stSections{grid-template-columns:1fr 1fr}
+ .stRack .stSections .stKey{height:31px}
+ .stRack .stMotion{grid-template-columns:repeat(3,1fr)}
+ .stRack .stMotion .stLabel{grid-column:auto}
+ .stRack .stSendGrid{grid-template-columns:42px repeat(4,minmax(0,1fr))}
+ .stRack .stLine .stAddress{font-size:10px}
+ .stRack .stLine{gap:4px}
+ .stRack .stMemories .stLine .stKey{width:60px}
+ .stRack .stRole strong{font-size:11px}
+ .stRack .stLabel{font-size:9px}
+ .stRack[data-rack=conduct] .stMatrix .stRole strong{font-size:10px}
+ .stRack[data-rack=conduct] .stMatrix{grid-template-columns:56px repeat(4,minmax(0,1fr));gap:4px 2px;padding:7px 5px}
+}
+.withHardware #studio #ce-timeline>:is(.ce-fields,.ce-lanes,.ce-caption,.ce-row){display:none}
+.stRack .stClock,.stRack .stNavigation,.stRack .stLanes{display:grid;gap:6px;align-items:center}
+.stRack .stClock{grid-template-columns:auto 1fr 1fr auto 72px}
+.stRack .stClock label.stLabel{font:600 11px var(--ce-mono)!important;margin-left:10px}
+.withHardware #studio .stClock input{color:#92eaff;border-radius:4px;font-weight:600;text-align:center}
+.stRack .stLanes{grid-template-columns:repeat(3,1fr);margin:14px 0 9px}
+.stRack .stNavigation{grid-template-columns:1.2fr repeat(4,1fr);margin-top:10px}
+.stRack .stNavigation output{margin-left:0}
+.stRack :is(.stClock,.stNavigation,.stLanes) .stKey{height:34px}
+.withHardware #studio .stRack #ce-plot{max-height:245px;border-radius:6px}
+.stRack .stRuler{display:flex;justify-content:space-between;margin-top:-6px;margin-bottom:13px}
+.stRack .stRuler .stLabel{font-size:10px;color:#9eafc7}
+.stRack .stLegend{font-size:12px;color:#97a9c4;padding-top:10px;border-top:1px solid #2c394d}
+.stRack .stGlyph{display:grid;gap:3px}
+.stRack .stGlyph svg{width:44px;height:18px;stroke:#d8bdff;stroke-width:1.6;stroke-linecap:round;fill:none}
+.stRack .stPad{position:static}
+.stRack :is(.stMatrix,.stSendGrid){position:relative}
+.stRack :is(.stKey,.stPad,.stWheel,input){scroll-margin-block:130px 65px}
+@media(max-width:420px){
+ .stRack .stClock{grid-template-columns:auto 1fr 1fr auto 60px}
+ .stRack .stNavigation{grid-template-columns:1.22fr repeat(4,1fr);gap:3px}
+ .stRack .stNavigation .stAddress{font-size:10px;letter-spacing:-.04em}
+ .stRack .stClock label.stLabel{margin-left:0}
+}
+@media(max-width:360px){
+ .stRack .stNavigation{grid-template-columns:repeat(4,1fr)}
+ .stRack .stNavigation .stAddress{grid-column:1/-1;justify-self:center}
+}
+@container (min-width:341px) and (max-width:485px){
+ .stRack .stGlyph{grid-column:1/-1;display:flex;align-items:center;gap:10px}
+}

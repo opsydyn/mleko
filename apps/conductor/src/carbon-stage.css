@@ -1,0 +1,20 @@
+body.withHardware main #stage:has(#stageExpand),body.withHardware.expandedStems main #stage:has(#stageExpand){min-height:clamp(270px,32svh,530px)}
+#stage #intro p{display:none}
+#stage #intro #stageCaption{display:block;font:10px/1.4 var(--mono);letter-spacing:.14em;color:#aab9d5;margin:9px 0}
+#stageExpand{position:absolute;left:0;bottom:18px;z-index:3}
+#stage :is(#intro,#link){text-shadow:0 1px 5px var(--bg),0 1px 11px var(--bg)}
+#stage #notice{max-width:55%;text-align:center;pointer-events:none}
+#stageMonitor #carbon, #projector #carbon{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+#stageMonitor{position:relative;isolation:isolate;overflow:hidden}
+body.projecting{overflow:hidden}
+#projector{position:fixed;inset:0;outline:0;width:100%;height:100%;z-index:1000;background:var(--bg);touch-action:manipulation}
+#projectorBack{position:absolute;top:max(18px,env(safe-area-inset-top));right:22px;border-radius:5px;background:#0a0f1cda;border:1px solid #657184;padding:10px 16px;color:#fff1da;font:600 12px var(--mono);transition:opacity .25s}
+#projector.quiet{cursor:none}
+#projector.quiet #projectorBack:not(:focus-visible){opacity:0}
+@media(prefers-reduced-motion:reduce){#projectorBack{transition:none}}
+@media(max-width:730px){
+ body.withHardware main #stage:has(#stageExpand),body.withHardware.expandedStems main #stage:has(#stageExpand){min-height:285px}
+ #stageExpand{bottom:8px}
+ #stage #notice{font:11px/1.25 var(--mono);bottom:50px;max-width:90%}
+ #stage #intro #stageCaption{font-size:9px;margin:5px 0}
+}

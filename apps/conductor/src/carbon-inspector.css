@@ -1,0 +1,38 @@
+/* Inspectors keep the timing maps at their true source widths. */
+.withHardware :is(#tonality,#alignment){
+ border-radius:10px;background:linear-gradient(155deg,#171f30,#101724 65%);
+ box-shadow:inset 0 1px #ffffff0c,0 20px 70px #01050bd9;
+}
+.withHardware :is(#tonality,#alignment) :is(#toneClose,#toneEdit,#editMatches,#mapClose){border-radius:5px}
+.withHardware :is(#mapTitle,#toneTitle){font-weight:600;font-size:clamp(22px,2.1vw,30px)}
+.withHardware :is(#mapPlot,#bridgeCurve){border-radius:5px;box-shadow:inset 0 2px 5px #000b,0 1px #ffffff19}
+.withHardware .inspectorCue{height:38px;width:100px}
+.withHardware #toneTracks section{
+ display:grid;align-items:center;gap:12px;
+ grid-template-columns:minmax(0,1fr) auto;
+}
+.withHardware #toneTracks section>div:first-child,.withHardware .toneStrip{grid-column:1/-1}
+.withHardware .toneStrip{margin:0}
+.withHardware .toneReadout{grid-row:3;min-width:0}
+.inspectKeys{display:flex;align-items:center;gap:6px}
+.inspectKeys output{
+ color:var(--tone);font:600 11px/1.4 var(--mono);letter-spacing:.03em;
+ margin-right:4px;white-space:nowrap;
+}
+.inspectorStep{height:32px;width:58px}
+@media(max-width:700px){
+ .withHardware .pairLine{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:7px}
+ .withHardware .inspectorCue{grid-column:3;grid-row:1/3;width:82px;height:39px}
+ .withHardware #toneTracks section{grid-template-columns:minmax(0,1fr);gap:9px}
+ .withHardware .inspectKeys output{margin-right:auto}
+ .inspectorStep{height:37px;width:66px}
+ .withHardware #bridgePlot .tag span{white-space:normal}
+ .withHardware #bridgePlot .tag span:last-child{text-align:right}
+}
+@media(max-width:389px){
+ .withHardware .pairLine{grid-template-columns:minmax(0,1fr) auto}
+ .withHardware .pairLine small{grid-column:1}
+ .withHardware .inspectorCue{grid-column:2;grid-row:1/4}
+ .withHardware :is(#alignment,#tonality) footer{flex-wrap:wrap}
+ .withHardware :is(#toneEdit,#editMatches){width:100%;min-height:38px}
+}

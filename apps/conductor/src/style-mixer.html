@@ -1,0 +1,40 @@
+<section id="genreBar" aria-label="Visual styles" hidden>
+  <div id="mixTools">
+  <button id="mixOpen" aria-expanded="false" aria-controls="styleMixer" title="Blend or exclude visual styles">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" width="17" height="17"><path d="M4 3v10m0 4v4m8-18v4m0 4v10m8-18v10m0 4v4"/><circle cx="4" cy="15" r="2"/><circle cx="12" cy="9" r="2"/><circle cx="20" cy="15" r="2"/></svg>
+    <span>Style mixer</span><span id="mixBadge"></span>
+  </button>
+  <button id="blendOpen" hidden aria-haspopup="dialog" aria-controls="modules" aria-expanded="false" title="Choreograph style blends">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><path d="M2 5h20M2 19h20M2 15h4l3-6h5l4 4h4"/><path fill="currentColor" d="M12 5l4 4-4 4-4-4z"/></svg>Timeline
+  </button>
+  <button id="motionOpen" hidden aria-controls="modules" title="Arrange 3D motion on the recording">Motion</button>
+  </div>
+  <div id="genreChoices" role="group" aria-label="Visual style">
+    <button data-genre="auto" title="Let the sound blend the styles">Follow audio</button>
+    <button data-genre="trance" title="Lock the visual style to Trance">Trance <span></span></button>
+    <button data-genre="techno" title="Lock the visual style to Techno">Techno <span></span></button>
+    <button data-genre="metal" title="Lock the visual style to Metal">Metal <span></span></button>
+    <button data-genre="other" title="Lock the visual style to Neutral">Neutral <span></span></button>
+  </div>
+  <div id="tagBox">
+    <label title="Optional hint for the current file only"><input type="checkbox" id="useTags">Use genre tag</label>
+    <bdi id="tagValue" dir="auto" hidden></bdi>
+  </div>
+  <div id="mixMap">
+    <canvas id="styleMap" aria-hidden="true" width="1440" height="42"></canvas>
+    <input id="styleSeek" type="range" min="0" max="10000" value="0" aria-label="Seek by visual mix" title="Drag to explore the mix over time">
+  </div>
+  <aside id="styleMixer" aria-label="Style mixer" hidden>
+    <div class="mixLine"><h2>Style mixer</h2><button id="mixClose" aria-label="Close style mixer">×</button></div>
+    <div class="mixLine"><label for="mixFollow">Audio influence</label><output id="followAmount" for="mixFollow"></output></div>
+    <input id="mixFollow" type="range" min="0" max="100" step="1" value="100">
+    <div class="mixLine scale"><span>My blend</span><span>Follow audio</span></div>
+    <div class="mixLine"><h3>My blend</h3><span class="scale">Relative amounts</span></div>
+    <div id="mixFaders"></div>
+    <p>Move a fader to blend your palette with the sound. Switch off a style to exclude it from both.</p>
+    <div class="mixLine"><h3>Audio analysis</h3><span class="scale">Local · 6 s windows</span></div>
+    <div id="mixMetrics"></div>
+    <p id="tagNote"></p>
+    <button id="mixReset">Reset mixer</button>
+  </aside>
+</section>

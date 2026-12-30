@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Mleko • Stage</title>
+    <style>
+      {{CSS}}
+    </style>
+  </head>
+  <body>
+    <main id="stage" inert>
+      <header>
+        <div class="word">
+          {{LOGO}}<span class="micro"><i class="led"></i> Blood &nbsp;/&nbsp; Wasm</span>
+        </div>
+        <nav class="nav">
+          <div class="scene" role="group" aria-label="Visual mode">
+            <button type="button" id="milkMode" aria-pressed="false" hidden>Milk</button>
+            <button type="button" id="swarm" aria-pressed="true">Swarm</button>
+            <button type="button" id="dance" aria-pressed="false">Dance</button>
+            <button type="button" id="objects" aria-pressed="false">Objects</button>
+            <button type="button" id="grooves" aria-pressed="false">Grooves</button>
+          </div>
+          <button class="cta" id="project" title="Fullscreen stage (V) · Click stage to exit" aria-label="Fullscreen stage (V)" aria-pressed="false">
+            <svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
+          </button>
+          <button
+            class="cta"
+            id="motion"
+            aria-pressed="false"
+            aria-label="Reduce motion"
+            title="Reduce motion"
+          >
+            <svg viewBox="0 0 24 24">
+              <path d="M2 12c4-17 7 17 11 0s6 9 9 0M2 18c4-17 7 17 11 0s6 9 9 0" /></svg
+            ><span>Reduce motion</span>
+          </button>
+          <button id="score" class="cta" aria-label="Edit score" title="Edit score">
+            <svg viewBox="0 0 24 24"><path d="M8 5 1 12l7 7M16 5l7 7-7 7M14 3l-4 18" /></svg><span>Edit score</span>
+          </button>
+          <input type="file" id="audioFile" accept="audio/*,.wav,.mp3,.ogg,.flac,.m4a,.aac,.aif,.aiff,.opus,.webm" hidden>
+          <button type="button" class="cta" id="openAudio" title="Open a local audio file">
+            <svg viewBox="0 0 24 24"><path d="M12 16V3m-6 6 6-6 6 6M4 15v5h16v-5"/></svg>Open audio
+          </button>
+        </nav>
+      </header>
+      <section id="view" aria-label="Nine playable notes">
+        <canvas id="groove" aria-hidden="true"></canvas>
+        <canvas id="model" aria-hidden="true"></canvas>
+        <canvas id="milkStage" aria-hidden="true" hidden></canvas>
+        <canvas id="milkGPU" aria-hidden="true" hidden></canvas>
+        <canvas id="theatre" aria-hidden="true"></canvas>
+        <canvas id="membrane" aria-hidden="true" hidden></canvas>
+        <canvas id="shine" aria-hidden="true"></canvas>
+        <button id="hitObject" aria-label="Shatter object" title="Shatter object (B)"></button>
+        <div id="intro">
+          <h1 id="title">Lacquer</h1>
+          <div class="micro" id="formation" hidden></div>
+          <p id="help">Drop audio here or play<br />Night Current.</p>
+          <button id="restore" hidden>↶ Back to Night Current</button>
+        </div>
+        <div id="abstraction" hidden>
+          <div class="level">
+            <label for="veil">Abstract <output id="percent" for="veil">0%</output></label>
+            <button type="button" id="follow" aria-pressed="true" title="Follow the score's abstraction curve">Auto</button>
+          </div>
+          <input id="veil" type="range" min="0" max="100" step="1" value="0" />
+        </div>
+        <div id="section">
+          <div id="bar" class="count">BAR 089</div>
+          <div class="meter"><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div id="caption">
+          <div id="keys"><kbd>1</kbd> – <kbd>9</kbd></div>
+          <span id="hint">Play the dots</span>
+          <button id="hold" aria-pressed="false" title="Keep the current cuts (F)" hidden>Hold cuts</button>
+          <button id="export" aria-pressed="false" title="Save one cut as a WAV (Shift + 1–9)" hidden>Save cut</button>
+        </div>
+        <output id="stageStats" hidden></output>
+        <div id="milkQuality" role="group" aria-label="Composite shader" hidden>
+          <button type="button" id="milkNative" aria-pressed="true" title="Run the composite in WebAssembly without WebGL">Wasm</button>
+          <button type="button" id="milkFast" aria-pressed="false" title="Use WebGL 2 for the final composite">GPU</button>
+          <button type="button" id="milkGraph" aria-pressed="false" title="Keep warp, feedback, blur and composite in WebGL 2">Graph</button>
+          <button type="button" id="stage60" title="Play at fixed 1920 × 1080, target 60 fps (L) · I for timing · T for a 30-second test" hidden>1080p60</button>
+        </div>
+        <button type="button" id="burst" title="Shatter the object (B)">
+          <svg viewBox="0 0 24 24"><path d="M12 1v6m0 10v6M1 12h6m10 0h6M4 4l5 5m6 6 5 5M4 20l5-5m6-6 5-5"/></svg>
+          <span id="action">Shatter skull</span><kbd>B</kbd>
+        </button>
+        <div id="active"><span class="micro" id="voice">Arc</span><br /><b id="pitch">F3</b></div>
+      </section>
+      <footer>
+        <div class="identity">
+          <button id="play" aria-pressed="false" aria-label="Play Night Current">
+            <svg viewBox="0 0 24 24">
+              <path class="playing" d="M5 2.4 22 12 5 21.6Z" />
+              <path class="paused" d="M5 3h5v18H5zM14 3h5v18h-5z" />
+            </svg>
+          </button>
+          <div>
+            <div class="track" id="track">Night Current</div>
+            <div class="micro" id="tempo">134 BPM &nbsp;·&nbsp; F minor</div>
+          </div>
+        </div>
+        <div id="scrubber">
+          <canvas id="strip"></canvas>
+          <div id="markers" aria-label="Musical changes" role="group" hidden></div>
+          <div id="drop">Drop</div>
+          <input
+            id="seek"
+            type="range"
+            min="0"
+            max="1000"
+            value="0"
+            step="1"
+            aria-label="Seek through Night Current"
+          />
+        </div>
+        <div class="timer"><strong id="elapsed">0:00</strong><br /><span id="duration">0:29</span></div>
+        <div class="side">
+          <button id="take" aria-pressed="false" title="Hear an example performance over Night Current">
+            <span class="micro" id="takeName">Demo take</span
+            ><span class="switch"><i></i><span id="auto">Off</span></span>
+          </button>
+          <div class="control">
+            <label for="dub">Dub <span id="amount" class="micro">62%</span></label
+            ><input
+              id="dub"
+              type="range"
+              value="62"
+              min="0"
+              max="82"
+              step="any"
+              aria-label="Echo decay"
+            />
+          </div>
+        </div>
+      </footer>
+    </main>
+    <div id="drag" hidden><div>Drop audio or a preset<span>Analysed locally · No upload</span></div></div>
+    <div role="status" id="notice" hidden></div>
+    <p id="boot" role="status">Starting the Blood engine…</p>
+    <dialog id="sheet" aria-label="Score editor">
+      <section>
+        <div class="row">
+          <h2>Score editor</h2>
+          <button id="milkToggle" aria-pressed="false">Milk core</button>
+          <span class="small">.mleko &nbsp; / &nbsp; Blood → Wasm</span>
+        </div>
+        <button id="close" aria-label="Close score editor">Close ✕</button>
+      </section>
+      <section class="tools">
+        <div class="row">
+          <button id="presetMidway" title="Combine musical sections, entities and Milk">Midway</button>
+          <button id="presetIbiza" title="Run a typed MilkDrop preset">Ibiza</button>
+          <button id="presetSeed" title="Start with a small editable entity">New entity</button>
+          <button id="presetSurge" title="Follow the music’s structure">Surge</button>
+          <button id="presetVeil" title="Morph, scatter and return">Veil</button>
+          <button id="presetFlux" title="Short choreography example">Flux</button>
+          <button id="presetAtlas" title="Try the jellyfish and orrery">Atlas</button>
+          <button id="presetIris" title="Try a custom mesh and blooming petals">Iris</button>
+          <button id="presetSwarm" title="Load the composite score">Swarm</button>
+          <button id="reset" title="Load the original Lacquer score in the editor">Lacquer</button>
+          <button id="ice" title="Try five faster echoes with the stereo field reversed">Ice</button>
+        </div>
+        <div class="row">
+          <input id="upload" type="file" accept=".mleko,.milk,text/plain" hidden />
+          <button id="findShader" hidden>Shader ↓</button>
+          <button id="findCues" title="Jump to the choreography">Cues ↓</button>
+          <button id="findConduct" hidden>Conduct ↓</button>
+          <input id="images" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden />
+          <button id="addImages" hidden>Textures…</button>
+          <button id="clearImages" hidden>Clear textures</button>
+          <button id="open" title="Open a .mleko score or attach a .milk preset">Open file</button>
+          <button id="save">Save file ↓</button>
+        </div>
+      </section>
+      <details class="guide">
+        <summary>Score reference <span>Apply with Ctrl / ⌘ + Enter</span></summary>
+        <div>
+          <p>Choose <b>Midway</b> to layer a choreographed entity over a Milk preset.
+            <b>Cues ↓</b> jumps to the musical responses. <b>Conduct ↓</b> connects them to Milk.
+            Try <code>q25 : Number = flight</code> inside <code>conduct</code>.
+            Drop a different recording to move the cues to its detected sections.</p>
+          <p><b>Textures…</b> loads up to four local images at 256 × 256 for this session.
+            A file named <code>marble.png</code> supplies <code>sampler_marble</code>.
+            Press Apply and keep the images beside your score for reloading.</p>
+          <p>Choose <b>Ibiza → Apply score</b> for MilkDrop playback. Edit <code>frame</code> to change how the audio drives the scene.
+            Choose <b>Shader ↓</b> to edit the sky and sun. <b>Wasm</b> renders Ibiza locally at up to 1080p.
+            <b>GPU</b> draws the same composite in WebGL 2. Press V for a clean stage.</p>
+          <p>Choose <b>Surge</b> and <b>Cues ↓</b> to follow the track. Inside <code>choreograph</code>, write
+            <code>on buildup { morph(tide, over: 4beat) }</code>, <code>on drop { … }</code> or <code>on breakdown { … }</code>.
+            Raise <code>sensitivity: 1</code> toward 1.5 for more changes, or lower it toward 0.6 for fewer.
+            Try <code>abstract: 0.2 + 0.8 * tension</code>. B skips to the next detected section.</p>
+          <p>Choose <b>Flux</b> for a short performance. <code>choreograph(ring, start: dancer, loop: true)</code> replaces <code>swarm</code>. Use
+            <code>hold(2beat)</code>, <code>morph(wings, over: 2beat)</code>, <code>explode(into: crystal, count: 160, over: 1beat)</code>
+            and <code>reassemble(dancer, over: 3beat)</code>. Add <code>abstract: 1</code> to any cue to fade to light, or <code>abstract: 0</code> to return to solid form.</p>
+          <p>Choose <b>New entity</b> for a starter. Define a shape with <code>entity Seed(speed: Number) { … }</code>.
+            Bind it with <code>let seed : Entity = Seed(ink: ice, speed: 15)</code>.
+            Display it with <code>solo(seed)</code> or <code>assemble(torus, from: seed, count: 128)</code>.</p>
+          <p>Build with <code>sphere</code>, <code>box</code>, <code>cone</code>, <code>tube</code>,
+            <code>gem</code>, <code>ring</code> and <code>petal</code>. Atlas shows <code>link</code> and <code>lathe</code>.
+            Iris shows <code>mesh</code> with vertices and triangle indices.</p>
+          <p>Place parts with <code>at: [x,y,z]</code>, <code>turn: [x,y,z]</code> in degrees,
+            <code>size: [w,h,d]</code> or <code>scale: 1</code>. Try <code>color: "#06caff"</code>, <code>glow: kick</code>
+            and a finish of <code>pearl</code>, <code>neon</code>, <code>metal</code>, <code>matte</code> or <code>enamel</code>.</p>
+          <p>Animate <code>group(turn: [0,beat * 45,0]) { … }</code>. Reuse earlier parts with <code>use(Seed, speed: 10)</code>.
+            Build patterns with <code>repeat 8 as i { … }</code>. The index starts at zero.</p>
+          <p>Use <code>beat time bass kick air touch pan flight energy tension strength</code> with
+            <code>+ - * / sin cos abs min max mix clamp</code>. Write decimals like <code>0.5</code>.
+            Each entity can have up to 256 parts. Invalid edits leave the current performance running.</p>
+        </div>
+      </details>
+      {{MILK_PANEL}}
+      <textarea
+        id="source"
+        aria-label="Score source"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        wrap="off"
+      ></textarea>
+      <section>
+        <span role="status" id="status" aria-live="polite"></span>
+        <button id="apply">Apply score</button>
+      </section>
+    </dialog>
+    <script type="module">
+      const data={{DATA}};
+      const music=window.parent.mleko.music,bank='{{NOTES}}';
+      const scores={{SCORES}};
+      const models='{{MODELS}}';
+      {{ENGINE}}
+      {{SCULPTURE}}
+      const shaders={{SHADERS}};
+      {{MACHINE}}
+      {{SWARM}}
+      {{THEATRE}}
+      async function main(){
+      {{PCM}}
+      {{INPUT}}
+      {{CONCERT}}
+      {{STAGE}}
+      {{PLAYER}}
+      {{EDITOR}}
+      {{MILK_EDITOR}}
+      window.instrument = { activate, suspend, loadAudio, installSignals, refreshGenre,
+        stylePlay: () => document.getElementById('play').click(),
+        get playing(){return playing;}, get position(){return now();}, get recordingTitle(){return by('track').textContent;},
+        seekSeconds: (seconds) => seekTo(min(seconds, max(0,period - 1/data.sr))),
+        styleSeek: (fraction) => seekTo(fraction * max(0, period - 1 / data.sr)),
+        get modulation(){return modulation;}, get points(){return provider?.points??[];} };
+      window.parent.mleko.ready(window.instrument);
+      }
+      main().catch(error=>{
+        document.getElementById('boot').textContent='The stage could not start. '+error.message;
+        window.parent.mleko.fail(error);
+      });
+    </script>
+    <!-- {{NOTICES}} -->
+  </body>
+</html>

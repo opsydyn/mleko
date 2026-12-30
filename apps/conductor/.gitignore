@@ -3,4 +3,7 @@ __pycache__/
 *.pyc
 hardware/node_modules/
 evidence/
-dist/
+dist/*
+!dist/mleko.wasm
+!dist/live-raster.wasm
+*.mleko-session

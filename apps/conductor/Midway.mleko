@@ -1,0 +1,471 @@
+# PHANTOM MIDWAY    /    Live score
+# Drop a track. Its detected musical sections conduct the lights and the swarm.
+# The native and Milk layers share a single flight envelope. See conduct below.
+score "Phantom Midway Live" {
+  source backdrop : Milk.Preset = milk("Phantom Midway Live.milk") {
+    version.preset : Milk.PresetVersion = 201
+    version.warp : Milk.ShaderVersion = 0
+    version.composite : Milk.ShaderVersion = 4
+    display.gamma : Milk.Gamma = 1.0
+    wave.opacity : Milk.WaveOpacity = 0
+    wave.scale : Milk.WaveScale = 1
+    feedback.decay : Milk.Decay = 0.83
+    transform.centre.x : Milk.Coordinate = 0.5
+    transform.centre.y : Milk.Coordinate = 0.443
+    texture.wrap : Milk.WrapMode = 0
+    warp.speed : Milk.WarpSpeed = 0.42
+    warp.scale : Milk.WarpScale = 1.0
+
+    # q25 through q32 arrive from the typed conductor below.
+    # q1-3 transient, bass and treble. q4 wheel angle in radians.
+    # q5 spell, q6 dispersion, q7 expanding wavefront, q8 camera, q9 horizon.
+    # q10-11 aspect, q12 rim, q13 sparkle, q14 beat clock, q15 beats since drop.
+    # q16 chase, q17 eye radius, q18 daylight, q19 flash, q20 lid, q21 gaze.
+    # q22 procession, q23 rotation after the break, q24 midrange response.
+    init : Milk.Init = """
+      hit=0; low=0; air=0; flash=0;
+    """
+    frame : Milk.Frame = """
+      hit=max(hit*0.81,min(1,max(0,bass-bass_att)*1.7));
+      low=0.87*low+0.13*min(1.7,bass_att);
+      air=0.82*air+0.18*min(1.8,treb_att);
+      flash=max(flash*0.72,min(1,max(0,treb-treb_att)*1.9));
+      q1=hit; q2=low; q3=air; q13=flash;
+      // Only periodic motion uses a free clock. Flight follows the same
+      // explode / hold / reassemble curve as the three-dimensional entities.
+      q14=q29; q15=q31*q28;
+      q4=q29*0.145+0.18*sin(q29*0.392699)+0.14*q27;
+      q6=q25; q5=min(1,max(0,(q26-0.065)*1.12))*(1-q6);
+      q7=q31*sin(min(3.141593,q15*1.5707963));
+      q16=q27*(1-q6);
+      q8=1+0.012*hit+0.021*sin(q29*0.19635)+0.19*q16+0.86*q5+0.12*q7;
+      q9=0.443+0.057*q5+0.051*q6+0.034*q16;
+      q10=pixelsy/pixelsx; q11=min(1,q10);
+      q12=0.338+0.004*low+0.0017*hit;
+      q17=0.060+0.074*q5+0.006*hit-0.03*q6;
+      q18=1-0.77*q5-0.89*q6;
+      q19=q31*min(1,q15*18)*max(0,1-q15*1.32);
+      blink=min(1,abs(sin(0.392699*q29+0.63))*12);
+      q20=blink*(0.277+0.69*q5+0.23*q16+0.07*hit)*(1-q6);
+      q21=0.29*sin(1.89*time)*sin(0.58*time)*q5;
+      q22=min(1,q28*1.6)*(q30+q32)*(1-q6);
+      q18=q18*(1-0.31*q22);
+      q23=0.47*q15;
+      q24=min(1.7,0.64*mid+0.36*mid_att);
+      // feedback.decay and transform.rotation are typed native connections.
+      zoom=1.001+0.003*hit+0.0029*q6+0.026*q7;
+      warp=0.047+0.046*air+0.24*q6;
+      cy=q9;
+    """
+    pixel : Milk.Pixel = """
+      dx=dx+(0.00046+0.0029*q6)*sin(25*y+time*1.97);
+      dy=dy+(0.00042+0.0028*q6)*sin(21*x-time*1.84);
+    """
+
+    # Starlight over the midway. The lower rows trace the eaves in bulbs.
+    shapes[0].frame : Milk.ShapeProgram = """
+      i=instance; roof=above(i,95.5);
+      z=i*0.618034; h=i*0.456789+0.053*sin(0.31*time+7*i);
+      px=(z-floor(z)-0.5)*1.95; py=(h-floor(h))*0.84-0.04;
+      blink=0.56+0.44*sin(33*i+time*(2+sin(i)));
+      u=((i-96)%36)/35-0.5;
+      px=if(roof,if(i<132,-1,1)*(0.65+0.644*u),px);
+      py=if(roof,0.716+0.026*abs(cos(21.99115*u)),py);
+      x=0.5+q10*px*q8; y=1-q9-q8*(py-0.443);
+      rad=q8*if(roof,0.015,0.0015+0.005*blink+0.002*q13);
+      ang=0.785398;
+      r=if(roof,1,0.64);g=if(roof,0.55,0.96);b=if(roof,0.16,1);
+      a=q18*if(roof,0.94+0.3*sin(i*1.25+time*6.702),blink*0.61);
+      // A row of pennants hanging from the big tops.
+      flag=above(i,167.5);top=above(i,197.5);
+      j=(i-168)%15; u=j/14; side=if(i<183,-1,1);
+      fx=side*(0.383+0.53*u); fy=0.356+0.086*sin(6.283185*u+0.02)*sin(6.283185*u)+0.006*sin(3*time+i);
+      fx=if(top,if(i<201,-1,1)*(0.672+0.023*(i%3)),fx);
+      fy=if(top,0.354+0.006*sin(time*4+i),fy);
+      x=if(flag,0.5+q10*q8*fx,x);y=if(flag,1-q9-q8*(fy-0.443),y);
+      sides=if(flag,3,4);ang=if(flag,if(top,if(i<201,2.3562,-0.785398),0.785398)+0.17*sin(5*time+i),ang);
+      rad=if(flag,q8*if(top,0.044-0.009*(i%3),0.032),rad);
+      r=if(flag,0.96-0.76*(i%2)*(1-top),r);g=if(flag,0.06+0.68*(i%2)*(1-top),g);b=if(flag,0.2+0.67*(i%2)*(1-top),b);
+      a=if(flag,0.15*q18,a);r2=r;g2=g;b2=b;a2=if(flag,a,0);
+      // The lamps reflected in shallow water in front of the boardwalk.
+      pond=above(i,203.5); px=(i-252)*0.0185;
+      py=0.911-0.051*abs(px)+0.012*sin(i*0.52+time*3.351)+0.008*cos(i*5.54+time*1.67);
+      f=0.5+0.5*sin(i*0.63-time*1.6755);
+      x=if(pond,0.5+q10*q8*px,x); y=if(pond,1-q9-q8*(py-0.443),y);
+      rad=if(pond,q8*(0.006+0.018*f+0.007*q24),rad); sides=if(pond,5,sides);
+      r=if(pond,1-f,r);g=if(pond,0.13+0.62*f,g);b=if(pond,0.3+0.7*f,b);
+      a=if(pond,q18*(0.089+0.062*q2+0.044*sin(61*i)),a);a2=if(pond,0,a2);
+    """
+
+    # Chasing lights on two concentric rims.
+    # Each filament draws out into a different orbit when the axle snaps.
+    shapes[1].frame : Milk.ShapeProgram = """
+      i=instance; lane=floor(i/96); n=i-96*lane;
+      w=6.2831853*n/96;
+      chase=0.5+0.5*cos(w*8-q14*3.14159265);
+      blue=0.5+0.5*cos(4*w+lane*3.14159+q16*q14);
+      p=0.5+0.5*sin(62.13*i+1.2*q15);
+      d=q12-0.054*lane+q6*(0.69*p-0.16)+q7*0.16;
+      t=q4+w+q6*(9*d-4*q23+0.065*i);
+      x=0.5+q10*q8*d*cos(t); y=1-q9-q8*d*sin(t);
+      rad=q8*(0.009+0.006*chase+0.003*q13+q6*(0.004*p+0.004*q1));
+      ang=t;
+      r=1-0.76*blue;g=0.26+0.68*blue;b=0.13+0.87*blue;
+      a=(0.33+0.55*chase+0.21*q1-0.16*q6)*(1-0.44*q5);
+      r2=r;g2=g;b2=b;a2=0.046;
+      // A compass rose of gilded points emerging from the iris.
+      ray=above(i,191.5); k=i-192;
+      sa=0.130899694*k-0.38*q4;
+      reach=0.052+0.053*(k%2)+0.016*q1+0.022*q5;
+      x=if(ray,0.5+q10*q8*q17*1.046*cos(sa),x);
+      y=if(ray,1-q9-q8*q17*1.046*sin(sa),y);
+      ang=if(ray,sa-0.785398,ang);rad=if(ray,q8*q17*reach*2,rad);
+      r=if(ray,1,r); g=if(ray,0.58,g); b=if(ray,0.21,b);
+      a=if(ray,(0.44+0.13*q13)*(1-q6),a);a2=if(ray,0.34*(1-q6),a2);sides=if(ray,3,6);
+    """
+
+    # Sixteen hanging cars. Each has a gilded axle, a lantern cabin,
+    # three panes, a peaked canopy and three lights across the footboard.
+    shapes[2].frame : Milk.ShapeProgram = """
+      i=floor(instance/12); piece=instance%12; j=if(equal(piece,2),7,if(equal(piece,7),2,piece));
+      t=q4+i*0.39269908;
+      swing=0.09*sin(time*2.513+i*2)+0.08*cos(t)*q16;
+      s=sin(swing); c=cos(swing);
+      // Build the cabin in its own swinging coordinate system.
+      dx=0;dy=0.038; span=0.069; corner=0;
+      sides=4; r=0.035;g=0.014;b=0.086;shine=0.82;
+      axle=equal(j,1); cap=equal(j,2); pane=above(j,2.5)*below(j,5.5);
+      rail=equal(j,6); skirt=equal(j,7); foot=above(j,7.5)*below(j,10.5);
+      tip=equal(j,11);
+      sides=if(axle,8,if(cap,3,if(skirt,6,if(tip,5,4))));
+      corner=if(cap,-0.261799,if(skirt,0.785398,0));
+      dx=if(pane,0.0147*(j-4),if(foot,(j-9)*0.016,0));
+      dy=if(axle,0,if(cap,0.014,if(pane,0.035,if(rail,0.047,if(skirt,0.053,if(foot,0.054,if(tip,0.068,dy)))))));
+      span=if(axle,0.014,if(cap,0.049,if(pane,0.016,if(rail,0.008,if(skirt,0.039,if(foot,0.006,if(tip,0.009,span)))))));
+      channel=if(i%2,if(j%2,q2,q24),if(j%2,q3,q24));
+      hot=if(pane,0.32+0.39*channel+0.17*sin(i*1.9+time*3.35)+0.27*q1,if(axle,0.85,if(foot,1,if(tip,0.93,0))));
+      alt=i%2;
+      r=r+hot+cap*(0.69-0.69*alt)+0.23*skirt;
+      g=g+hot*0.69+cap*(0.13+0.48*alt)+0.015*skirt;
+      b=b+hot*0.23+cap*(0.35+0.39*alt)+0.082*skirt;
+      shine=if(pane,0.19,if(foot,0.67,if(rail,0,shine)));
+      // Unpin the pieces. Each retains its own colour as it tumbles.
+      seed=0.5+0.5*sin(73.73*instance+q15*0.91);
+      d=q12+q6*(0.79*seed-0.20)+q7*(0.11+0.26*seed);
+      t=t+q6*(d*6+0.43*j-q23*3.35);
+      px=d*cos(t)+c*dx-s*dy; py=d*sin(t)+s*dx+c*dy;
+      x=0.5+q10*q8*px; y=1-q9-q8*py;
+      ang=corner+swing+q6*t; rad=span*q8*(1-0.66*q6);
+      a=1-0.16*q6;
+      r=r+q6*0.39; b=b+q6*0.25; r2=r*0.57; g2=g*0.61; b2=b*0.89; a2=a;
+      border_r=1; border_g=0.52; border_b=0.14+0.21*q6; border_a=shine*(1-0.66*q6);
+
+      // Six souls rise out of the stalls and get pulled into the watching eye.
+      ghost=above(instance,191.5); gk=instance-192;
+      who=floor(gk/16); side=if(who<3,-1,1); j=who%3; part=gk%16;
+      beat=who*2.07+q14*1.570796;
+      appear=min(1,max(0,(q28-0.33*j)/2.33));
+      pull=min(1,max(0,(q5+q27-0.56-0.05*j)*2.45));
+      pull=pull*pull*(3-2*pull);
+      base=0.413+0.117*j+0.022*cos(1.7*q14+who);
+      rise=0.749-appear*(0.696+0.195*cos(1.12*q14+1.72*who))+0.032*sin(beat);
+      gx=side*base*(1-pull);
+      gy=rise*(1-pull)-0.21*sin(pull*6.283185+who*0.4)*pull;
+      span=(0.042+0.017*sin(1.27*who+0.7*time)+0.008*q1)*(1-0.51*pull);
+      // A translucent train, two hands, a head, eye sockets and a singing mouth.
+      head=equal(part,12); eye=above(part,12.5)*below(part,14.5); mouth=equal(part,15);
+      arm=equal(part,10)+equal(part,11);
+      k=1-0.098*part;
+      dx=if(part<10,k*(0.77*cos(beat-k*3)+side*0.54),if(arm,(2*part-21)*1.02,if(eye,0.344*(2*part-27)-0.19*side,if(mouth,-0.12*side,0))));
+      dy=if(part<10,k*2.36,if(arm,0.26+0.42*cos(beat+part),if(mouth,0.54,0)));
+      sz=if(part<10,0.20+0.83*(1-k),if(arm,0.31,if(head,1,if(eye,0.202,0.086+0.151*q24))));
+      px=gx+span*dx; py=gy+span*dy;
+      x=if(ghost,0.5+q10*q8*px,x); y=if(ghost,1-q9-q8*py,y);
+      rad=if(ghost,2*sz*span*q8*q22,rad);sides=if(ghost,16,sides);
+      light=1-eye-mouth;
+      r=if(ghost,0.47*light,r); g=if(ghost,0.99*light,g); b=if(ghost,0.99*light,b);
+      r2=if(ghost,0.062*light,r2); g2=if(ghost,0.64*light,g2); b2=if(ghost,0.94*light,b2);
+      a=if(ghost,if(part<10,0.41+0.48*(1-k),0.99)*q22,a);
+      a2=if(ghost,if(part<10,0,if(light,0.52,1))*q22,a2); border_a=if(ghost,0,border_a);
+    """
+
+    # Running bulbs on the spokes. These become the heads of six comets.
+    shapes[3].frame : Milk.ShapeProgram = """
+      i=floor(instance/6); arm=instance%6;
+      f=i/20; s=instance%16;
+      t=q4+0.39269908*s;
+      d=0.075+0.028*floor(instance/16);
+      v=0.13+0.65*f+0.043*sin(arm*5+time*3.35);
+      t=t+q6*(1.04719755*arm-0.39269908*s+v*8-q23*3.35);
+      d=d+q6*(v-d)+0.21*q7;
+      x=0.5+q10*q8*d*cos(t);y=1-q9-q8*d*sin(t);
+      rad=q8*(0.006+0.004*q1+q6*(0.022+0.015*q2)*(1-f));
+      a=(0.45+0.39*sin(34*d-time*6.702064)+q6*0.004)*(1-0.42*q5);
+      r=0.021+0.93*(s%2);g=0.94-0.88*(s%2);b=0.97-0.54*(s%2);a2=0;
+      r2=r;g2=g;b2=b;
+    """
+
+    # The rim is a pair of stereo traces. On the downbeat they wind into coils.
+    waves[0].point : Milk.WaveProgram = """
+      f=sample*2; i=above(f,1); u=f-i;
+      t=q4+6.2831853*u;
+      d=q12-0.054*i+value1*0.008;
+      t=t+q6*(u*13.9-4.1*q23+3.141593*i);
+      d=d+q6*(0.08+0.94*u-d+0.045*value2)+0.12*q7;
+      x=0.5+q11*q8*d*cos(t);y=0.5+q11*(0.5-q9-q8*d*sin(t));
+      r=1;g=0.25+0.44*i;b=0.19+0.61*i;a=(0.26+0.11*q3-0.106*q6)*above(u,0.004);
+    """
+
+    # Sixteen steel spokes flex in toward the pupil. Bend the steel into plasma.
+    waves[1].point : Milk.WaveProgram = """
+      f=sample*511; i=floor((f+0.1)/32); p=f-32*i;
+      u=p/31;
+      d=0.052+(q12-0.052)*u+q6*(0.51*u+0.035*value1);
+      t=q4+0.39269908*i+q6*(d*7.3-4*q23+0.046*sin(u*37+time*5));
+      x=0.5+q11*q8*d*cos(t);y=0.5+q11*(0.5-q9-q8*d*sin(t));
+      r=0.045;g=0.83;b=0.91;a=(0.25+0.085*q2-0.162*q6)*above(p,0.5);
+    """
+
+    # A counter-rotating rose window with waveform-driven scallops.
+    waves[2].point : Milk.WaveProgram = """
+      t=6.2831853*sample;
+      d=0.213+0.080*cos(t*16)+0.025*value2;
+      u=q4+t;
+      d=d+q6*(0.115+0.55*sample+0.085*sin(5*t+time*6.702)+0.07*value1-d);
+      u=u+q6*(10*sample+2.68*q15);
+      x=0.5+q11*q8*d*cos(u);y=0.5+q11*(0.5-q9-q8*d*sin(u));
+      r=1;g=0.12;b=0.53;a=0.204+0.12*q1+0.084*q16+0.043*q6;
+    """
+
+    # Double-braced rim. Six streamers peel off in the drop.
+    waves[3].point : Milk.WaveProgram = """
+      t=sample*6.2831853;
+      d=q12-0.054*abs(2*(sample*32-floor(sample*32))-1);
+      u=q4+t;
+      arm=floor(sample*6); p=sample*6-arm;
+      v=0.069+0.84*p+0.036*sin(5*t+time*4)+0.012*value2;
+      d=d+q6*(v-d);
+      u=u+q6*(1.04719755*arm-t+v*8-3.35*q23);
+      x=0.5+q11*q8*d*cos(u);y=0.5+q11*(0.5-q9-q8*d*sin(u));
+      r=1;g=0.58;b=0.12;a=(0.29+0.087*q3-0.129*q6)*(1-q6*below(p,0.02));
+    """
+
+    shapes[0].enabled : Milk.Flag = 1
+    shapes[0].instances : Milk.InstanceCount = 300
+    shapes[0].sides : Milk.SideCount = 4
+    shapes[0].additive : Milk.Flag = 1
+    shapes[0].border.opacity : Milk.Alpha = 0
+
+    shapes[1].enabled : Milk.Flag = 1
+    shapes[1].instances : Milk.InstanceCount = 240
+    shapes[1].sides : Milk.SideCount = 6
+    shapes[1].additive : Milk.Flag = 1
+    shapes[1].border.opacity : Milk.Alpha = 0
+
+    shapes[2].enabled : Milk.Flag = 1
+    shapes[2].instances : Milk.InstanceCount = 288
+    shapes[2].sides : Milk.SideCount = 4
+    shapes[2].additive : Milk.Flag = 0
+    shapes[2].border.opacity : Milk.Alpha = 0
+
+    shapes[3].enabled : Milk.Flag = 1
+    shapes[3].instances : Milk.InstanceCount = 120
+    shapes[3].sides : Milk.SideCount = 5
+    shapes[3].additive : Milk.Flag = 1
+    shapes[3].border.opacity : Milk.Alpha = 0
+
+    waves[0].enabled : Milk.Flag = 1
+    waves[0].samples : Milk.SampleCount = 512
+    waves[0].dots : Milk.Flag = 0
+    waves[0].thick : Milk.Flag = 0
+    waves[0].additive : Milk.Flag = 1
+    waves[0].smoothing : Milk.Smoothing = 0.79
+    waves[0].scale : Milk.WaveScale = 1
+
+    waves[1].enabled : Milk.Flag = 1
+    waves[1].samples : Milk.SampleCount = 512
+    waves[1].dots : Milk.Flag = 0
+    waves[1].thick : Milk.Flag = 0
+    waves[1].additive : Milk.Flag = 1
+    waves[1].smoothing : Milk.Smoothing = 0.79
+    waves[1].scale : Milk.WaveScale = 1
+
+    waves[2].enabled : Milk.Flag = 1
+    waves[2].samples : Milk.SampleCount = 512
+    waves[2].dots : Milk.Flag = 0
+    waves[2].thick : Milk.Flag = 0
+    waves[2].additive : Milk.Flag = 1
+    waves[2].smoothing : Milk.Smoothing = 0.79
+    waves[2].scale : Milk.WaveScale = 1
+
+    waves[3].enabled : Milk.Flag = 1
+    waves[3].samples : Milk.SampleCount = 512
+    waves[3].dots : Milk.Flag = 0
+    waves[3].thick : Milk.Flag = 0
+    waves[3].additive : Milk.Flag = 1
+    waves[3].smoothing : Milk.Smoothing = 0.79
+    waves[3].scale : Milk.WaveScale = 1
+
+    # A painted night sky, two striped big tops and the thing inside the axle.
+    composite.shader : Milk.CompositeShader = """
+      shader_body
+      {
+          float3 ink = GetMain(uv);
+          float3 fog = GetBlur1(uv);
+          float x = (uv.x-0.5)*texsize.x/texsize.y/q8;
+          float v = (uv.y-q9)/q8;
+          float y = v+0.443;
+          float ax = abs(x);
+          float d = sqrt(x*x+v*v);
+          float2 cell = floor(uv*texsize.xy);
+          float grain = frac(52.982*frac(cell.x*0.06711+cell.y*0.005837));
+          float cloth = 0.072*grain;
+
+          // Cobalt dusk, rose cloud banks, a luminous ring of mist.
+          float wind = sin(14.0*x+time*0.65);
+          float cloud = 0.78+0.2*sin(34.0*y+2.0*wind-time*0.78);
+          float sunset = saturate(1.0-abs(y-0.77)*1.38);
+          float3 sky = float3(0.026,0.013,0.085)+float3(0.41,0.025,0.22)*sunset*sunset;
+          sky += float3(0.032,0.18,0.37)*exp(-abs(d-0.314)*6.3)*cloud;
+          float3 bg = sky*q18;
+          bg += float3(0.07,0.11,0.22)*exp(-d*4.0)*(q6+q1);
+
+          // Tent stripes widen as they fall from each spire.
+          float u = abs(ax-0.65);
+          float h = y-0.407;
+          float roof = 0.825*u+0.072*sqrt(u)-h;
+          float stripe = u*4.05/max(0.01,min(0.31,h));
+          float fold = cos(6.2831853*stripe);
+          float hem = 0.716+0.026*abs(cos(u*33.8325));
+          float3 silk = lerp(float3(0.53,0.025,0.13),float3(0.90,0.62,0.37),step(0.0,fold));
+          silk *= (0.85-0.33*fold+cloth)*saturate(h*3.7)*q18;
+          silk *= 1.0-0.79*step(hem,y);
+          float pole = max(u-0.003,0.34-y);
+          float tent = min(pole,max(roof,u-0.335));
+          bg = lerp(silk,bg,smoothstep(0.0,0.003,tent));
+
+          // Paired wrought-iron struts and the dark lip of the boardwalk.
+          float leg = abs(ax-0.43*v);
+          float iron = max(leg-0.016,-v);
+          float deck = 0.875-y-0.056*ax;
+          float3 metal = float3(0.024,0.01,0.051)+float3(0.84,0.24,0.14)*step(0.0125,leg)*step(0.002,deck);
+          bg = lerp(bg,metal,(1.0-smoothstep(0.0,0.002,min(deck,iron)))*q18);
+
+          // Accumulate warm and cold lamps together. Keep the black of the axle.
+          bg += ink + fog*0.49;
+          float s = d/q17;
+          float ring = abs(s-1.0);
+          float3 gold = float3(1.0,0.49,0.12);
+          bg += gold*exp(-ring*6.2);
+          float3 hub = float3(0.055,0.022,0.102)+gold*step(0.947,s);
+          float2 pupil = float2(x/q17-q21,v/q17);
+          float dist = length(pupil);
+          float lid = abs(pupil.y)-q20*(0.495-0.718*x*x/(q17*q17));
+          float3 iris = float3(0.025,0.91,0.77)*(1.29-1.87*dist+cloth+0.14*sin(102.0*dist));
+          iris = lerp(iris,float3(1.0,0.87,0.58),smoothstep(0.372,0.4,dist));
+          iris *= smoothstep(0.20,0.22,dist);
+          iris += step(length(pupil+float2(0.14,0.14)),0.064);
+          hub = lerp(iris,hub,smoothstep(-0.007,0.014,lid));
+          bg = lerp(hub,bg,smoothstep(0.985,1.0,s));
+          float dim = 1.0-0.49*smoothstep(0.41,1.04,d*q8);
+          ret = saturate((bg+0.44*cloth+0.38*q19)*dim);
+      }
+    """
+  }
+  source song : Track = local("Night Current")
+  # A dropped file replaces the demo. Capture its attacks in slots 1 to 9.
+  listen(song, sensitivity: 1.0, length: 0.68beat)
+  source arc  : Stem  = song.stem("Arc")
+  let notes : Event<Note> = song.part("Arc").notes
+  let kick  : Event<Hit>  = song.part("Kick").hits
+  let ring  : Surface = grooves(ink: cream, ground: black, lines: 108)
+
+  # Two original kinetic sculptures share the axle with the wheel.
+  entity Orrery {
+    group(at: [0,0.12,0], turn: [8*sin(beat*30),12*cos(time*20),-beat*13]) {
+      repeat 16 as i {
+        group(turn: [0,0,i*22.5]) {
+          let span : Number = 0.55 + 0.074*sin(beat*90+i*45) + 0.09*tension
+          sphere(at: [0,span,0], scale: 0.036 + kick*0.018, color: ink, finish: pearl)
+          box(at: [0,span-0.075,0], size: [0.006,0.079,0.009], color: gold, finish: neon)
+        }
+      }
+    }
+  }
+  entity Corona {
+    group(turn: [0,0,beat*11]) {
+      repeat 12 as i {
+        group(turn: [0,0,i*30]) {
+          petal(at: [0,0.805,0], size: [0.093,0.16+0.095*bass,0.08], color: ink, finish: pearl)
+          sphere(at: [0,0.97,0], scale: 0.035, color: ice, finish: neon)
+        }
+      }
+    }
+  }
+  let halo : Entity = Orrery(ink: ice)
+  let bloom : Entity = Corona(ink: rose)
+  let shards : Entity = prism(ink: gold, spin: 0.86)
+
+  choreograph(ring, start: halo, sensitivity: 1.32, abstract: 0.055, folds: 5) {
+    on buildup {
+      morph(bloom, over: 3beat, twist: 0.24, abstract: 0.15 + 0.25 * tension)
+      hold(2beat, abstract: 0.38 + 0.27 * tension)
+    }
+    on breakdown {
+      morph(bloom, over: 4beat, twist: -0.37, abstract: 0.96)
+      hold(2beat)
+    }
+    on drop {
+      explode(into: shards, count: 96, spread: 1.14, over: 1.5beat, abstract: 0.06)
+      hold(6beat)
+      reassemble(halo, over: 4beat, abstract: 0.055)
+    }
+  }
+
+  # This block is part of .mleko only. The original .milk data stays editable.
+  conduct(backdrop, layer: true, scale: 1, opacity: 0.72) {
+    q25 : Number = flight
+    q26 : Number = abstract
+    q27 : Number = tension
+    q28 : Number = sectionBeat
+    q29 : Number = beat
+    q30 : Number = buildup
+    q31 : Number = drop
+    q32 : Number = breakdown
+    feedback.decay : Milk.Decay = 0.748 + 0.024 * energy
+    transform.rotation : Milk.Radians = 0.0014 + 0.012 * flight
+    on buildup {
+      feedback.decay : Milk.Decay = 0.748 - 0.065 * tension
+    }
+    on breakdown {
+      feedback.decay : Milk.Decay = 0.758 - 0.122 * abstract
+    }
+    on drop {
+      feedback.decay : Milk.Decay = 0.74 + 0.026 * strength
+    }
+  }
+
+  on kick as k {
+    ring.press(k.velocity * 1.0)
+  }
+
+  # Each pitch keeps its most recent sound and mark together.
+  let dots : Memory<Pitch, Mark<Clip>> = remember(keys: 9, replace: oldest)
+  on notes as n {
+    let clip : Clip = arc.slice(n.onset, until: min(n.next, n.end + 52ms))
+    dots[n.pitch] = ring.pin(n.pitch, ink: rose, holding: clip)
+  }
+
+  # Each repeat sends the captured sound through the return bus.
+  on pluck(dots) as mark {
+    let taps : Event<Return> = echo(mark, every: 0.375beat,
+                                   repeats: 4, decay: 0.54, pan: alternate)
+    on taps as t {
+      send(t.clip, to: returnBus, gain: t.level, pan: t.pan)
+      ring.ripple(t.origin, energy: t.level, side: t.pan)
+    }
+  }
+
+  dance(ring, cast: 1, feedback: 0.64, phrase: 8beat)
+  show(ring)
+}

@@ -1,0 +1,49 @@
+score "Kites" {
+  entity Sail {
+    mesh(vertices: [[0,0.3,0],[-0.22,0,0],[0,-0.36,0],[0.22,0,0],[0,0,0.09]],
+         faces: [[0,1,4],[1,2,4],[2,3,4],[3,0,4]], finish: pearl)
+  }
+  entity KiteArray(span: Number) {
+    repeat 5 as i {
+      group(turn: [0,0,72 * i + time * 35]) {
+        use(Sail, at: [0,span + touch * 0.1,0])
+      }
+    }
+  }
+  let seed : Entity = KiteArray(ink: lime, span: 0.49 + 0.1 * bass)
+  let centre : Composite = solo(seed)
+  let loop : Composite = assemble(torus, from: seed, count: 81)
+  source song : Track = local("Night Current")
+  # A dropped file replaces the demo. Capture its attacks in slots 1 to 9.
+  listen(song, sensitivity: 1.0, length: 0.55beat)
+  source arc  : Stem  = song.stem("Arc")
+  let notes : Event<Note> = song.part("Arc").notes
+  let kick  : Event<Hit>  = song.part("Kick").hits
+  let ring  : Surface = grooves(ink: cream, ground: black, lines: 108)
+
+  swarm(ring, forms: [centre, loop], every: 0beat, scatter: 1beat)
+
+  on kick as k {
+    ring.press(k.velocity * 1.0)
+  }
+
+  # Each pitch keeps its most recent sound and mark together.
+  let dots : Memory<Pitch, Mark<Clip>> = remember(keys: 9, replace: oldest)
+  on notes as n {
+    let clip : Clip = arc.slice(n.onset, until: min(n.next, n.end + 52ms))
+    dots[n.pitch] = ring.pin(n.pitch, ink: orange, holding: clip)
+  }
+
+  # Each repeat drives an audible return and a visible ring.
+  on pluck(dots) as mark {
+    let taps : Event<Return> = echo(mark, every: 0.75beat,
+                                   repeats: 3, decay: 0.62, pan: alternate)
+    on taps as t {
+      send(t.clip, to: returnBus, gain: t.level, pan: t.pan)
+      ring.ripple(t.origin, energy: t.level, side: t.pan)
+    }
+  }
+
+  dance(ring, cast: 3, feedback: 0.78, phrase: 8beat)
+  show(ring, object: skull, shatter: 8beat)
+}

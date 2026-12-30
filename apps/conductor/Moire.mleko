@@ -1,0 +1,42 @@
+# Moiré / one recording, two memories, one performance
+# Press 1–9 or let the transport cross a pearl.
+score "Moiré" {
+  # The scene uses the stage surface. Both memories follow its track.
+  import stage from "./Ice.mleko" with (lines: 64)
+  import weave from "./Taffeta.mleko"
+  import scene from "./Midway.mleko" with (buildup: spindle)
+
+  envelope(pearls, release: 1.15s)
+
+  # Keep a distinct shape on the buildup so a widening pearl can
+  # open the petals even during a long hold.
+  entity Spindle {
+    group(turn: [0,0,-beat*8]) {
+      repeat 18 as i {
+        group(turn: [0,0,i*20]) {
+          let sweep : Number = 0.62 + 0.12*sin(i*60+beat*60)
+          box(at: [0,sweep,0], turn: [0,0,42], size: [0.012,0.12+air*0.06,0.011], color: ink, finish: neon)
+          sphere(at: [0.09,sweep-0.085,0], scale: 0.024, color: rose, finish: pearl)
+        }
+      }
+    }
+  }
+  let spindle : Entity = Spindle(ink: ice)
+
+  # These expressions run in Blood every frame, on the audio clock.
+  let width : Signal = field.sideEnergy * 2.4
+  let lift : Signal = width + field.level * 0.75
+  let strike : Signal = pearls.transient + pearls.beat * 0.7 + pearls.manual
+
+  # Ice rides above the wheel, sharing the same event with the actors.
+  bind ring.bend <- lift * 0.85 + pearls.pulse * 0.42
+  bind ring.twist <- (1 - field.correlation) * 0.8 - pearls.narrow
+  bind ring.ripple <- pearls.pulse
+  bind ring.opacity <- 0.76 + field.level * 0.7 + pearls.pulse * 0.22
+
+  # A wide image opens the petals. Attacks launch the prisms.
+  bind ring.morph(bloom) <- width * 0.44 + pearls.widen * 0.65
+  bind ring.scatter(shards) <- strike * 0.85
+  bind ring.abstract <- lift * 0.28 + pearls.narrow * 0.72
+  bind backdrop.q13 <- 0.08 + field.level + pearls.pulse * 1.6
+}

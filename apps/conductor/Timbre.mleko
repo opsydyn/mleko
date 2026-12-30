@@ -1,0 +1,56 @@
+score "Carbon" {
+  source dawn : Deck = local(ink: ice, trim: 0.92, tempo: auto, origin: auto)
+  source dusk : Deck = local(ink: peach, trim: 0.92, tempo: auto, origin: auto)
+
+  carbon(master: dawn, cycle: 16beat) {
+    # Follow the lead deck. Tempo changes preserve pitch.
+    lock(dusk, to: dawn, pitch: preserve, offset: 0beat, enabled: true)
+    pace(0beat, speed: 1)
+    pace(6beat, speed: 1.04)
+    pace(12beat, speed: 0.98)
+
+    # Set the confidence and pitch limits for the overlap.
+    harmony(mode: compatible, limit: 3st, confidence: 0.55, change: 4beat, enabled: true)
+
+    # Keep resonances and bass steady. Ease off on sharp attacks.
+    timbre(formants: 0.85, bass: 0.9, transients: 0.8, enabled: true)
+
+    # Match like sections across both recordings. Give drops first priority.
+    phrase(length: 16beat, search: 32beat, confidence: 0.65, enabled: true)
+    pair(buildup, weight: 0.8)
+    pair(drop, weight: 1)
+    pair(breakdown, weight: 0.75)
+
+    # Transfer the clock when the matched drops arrive.
+    transition(dawn, to: dusk) {
+      anticipate: 32beat
+      duration: 16beat
+      arrive: drop
+      harmony: compatible
+      tension: gradual
+      bass: exchange
+      resolve: native_key
+      enabled: true
+    }
+
+    on transition.tension { scatter: 0.85, pull: 0.92 }
+    on transition.resolve { flash: 1, merge: 0.98 }
+
+    # The last key flows back to the first.
+    at(0beat, mix: 0.5, pull: 0.54, scatter: 0.12)
+    at(4beat, mix: 0.2, pull: 0.24, scatter: 0.34)
+    at(8beat, mix: 0.5, pull: 0.96, scatter: 0.08)
+    at(12beat, mix: 0.8, pull: 0.38, scatter: 0.57)
+
+    # The other deck opens an echo or makes room in the mix.
+    duck(dusk, by: dawn.bass, depth: 0.42)
+    duck(dawn, by: dusk.bass, depth: 0.28)
+    echo(dawn, by: dusk.hit, delay: 0.75beat, send: 0.4)
+    echo(dusk, by: dawn.air, delay: 0.5beat, send: 0.32)
+
+    on dawn.drop { pull: 0.92, scatter: 0.76, flash: 0.94 }
+    on dawn.buildup { pull: 0.83, scatter: 0.41, flash: 0.5 }
+    # Bring A forward while B breaks down.
+    on dusk.breakdown { pull: 0.28, scatter: 0.8, flash: 0.12, mix: 0.15 }
+  }
+}

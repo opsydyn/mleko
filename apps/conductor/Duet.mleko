@@ -1,0 +1,53 @@
+# Two views share one source and distinct typed memories.
+score "Duet" {
+  source song : Track = local("Night Current")
+  listen(song, sensitivity: 1.2, length: 0.375beat)
+  source arc  : Stem  = song.stem("Arc")
+  let notes : Event<Note> = song.part("Arc").notes
+  let kick  : Event<Hit>  = song.part("Kick").hits
+  let ring  : Surface = grooves(ink: ice, ground: midnight, lines: 52)
+
+  on kick as k {
+    ring.press(k.velocity * 0.5)
+  }
+
+  # Each pitch keeps its most recent sound and mark together.
+  let dots : Memory<Pitch, Mark<Clip>> = remember(keys: 9, replace: oldest)
+  on notes as n {
+    let clip : Clip = arc.slice(n.onset, until: min(n.next, n.end + 17ms))
+    dots[n.pitch] = ring.pin(n.pitch, ink: rose, holding: clip)
+  }
+
+  # Each repeat drives an audible return and a visible ring.
+  on pluck(dots) as mark {
+    let taps : Event<Return> = echo(mark, every: 0.5beat,
+                                   repeats: 5, decay: 0.74, pan: reverse)
+    on taps as t {
+      send(t.clip, to: returnBus, gain: t.level, pan: t.pan)
+      ring.ripple(t.origin, energy: t.level, side: t.pan)
+    }
+  }
+
+  dance(ring, cast: 1, feedback: 0.92, phrase: 12beat)
+  show(ring, object: mirrorball, shatter: 12beat)
+
+  let field : StereoField = analyse(song)
+
+  # Thread count and light on the fabric
+  let silk : Fabric = weave(threads: 92, material: iridescent)
+  bind silk.width <- field.sideEnergy
+  bind silk.fold <- field.midEnergy
+
+  # Nine independent windows into the decoded recording
+  let pearls : Memory<Passage> = remember(song, keys: 9, length: 2s, fade: 5ms)
+
+  # Weights 0–4. Set all three to 0 for even spacing.
+  discover(pearls, beats: 1, transients: 1, width: 1)
+
+  on pluck(pearls) {
+    monitor(pearls, mode: stereo, loop: true)
+  }
+  on hold(pearls) {
+    monitor(pearls, mode: mono, ramp: 12ms)
+  }
+}

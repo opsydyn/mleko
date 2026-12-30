@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Carbon · Beat lock measurements</title>
+<style>
+:root{color-scheme:dark;--a:#7adffc;--b:#ff976f;--c:#99f3da;--line:#29354a;--muted:#b2bed1;--paper:#fff2df;--mono:ui-monospace,Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+body{margin:auto;background:#070c18;color:var(--paper);max-width:1240px;padding:0 5%;font:15px/1.5 Arial,sans-serif}
+header,.row,nav,.readings{display:flex;gap:12px;align-items:center;justify-content:space-between}
+header{height:72px;border-bottom:1px solid var(--line)}
+header svg{width:102px}
+header small,.readings span,.ticks{font:11px/1.35 var(--mono);color:var(--muted);letter-spacing:.07em;text-transform:uppercase}
+h1{font-size:clamp(38px,4.9vw,64px);letter-spacing:-.065em;margin:26px 0 0;line-height:1.1}
+p{color:var(--muted);max-width:75ch;margin:11px 0 17px}
+h2{font-size:19px;letter-spacing:-.025em;margin:0;font-weight:500}
+b,.a{color:var(--a)}.b{color:var(--b)}.c{color:var(--c)}
+section{border-top:1px solid var(--line);padding:16px 0 12px}
+.readings{display:grid;grid-template-columns:repeat(3,1fr);margin:26px 0;gap:16px}
+.readings div+div{border-left:1px solid var(--line);padding-left:7%}
+strong{display:block;font-size:clamp(23px,3vw,39px);letter-spacing:-.055em;font-weight:500;line-height:1.24}
+aside,output,button{font:12px/1.5 var(--mono);color:var(--muted)}
+aside{margin-top:6px}output{color:var(--paper);font-variant-numeric:tabular-nums}
+button{border:1px solid #465776;background:transparent;border-radius:20px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--c)}button[aria-pressed=true]{color:var(--c);border-color:#588678;background:#10272c}
+nav{gap:4px}
+canvas{display:block;height:104px;width:100%;margin-top:10px;cursor:crosshair;touch-action:pan-y}
+#tempo{height:133px}
+.ticks{margin:0 8px 10px 49px;display:flex;justify-content:space-between;letter-spacing:0;text-transform:none}
+input{display:block;width:calc(100% - 44px);margin:0 0 9px 44px;accent-color:var(--c)}
+details{border-top:1px solid var(--line);padding:19px 0 34px}
+summary{cursor:pointer}
+@media(max-width:710px){
+header{height:56px}header svg{width:72px}header small{font-size:9px}
+.readings{gap:7px}.readings span{font-size:9px;display:block;min-height:25px;letter-spacing:0}
+.row{align-items:start;flex-wrap:wrap;gap:7px}
+output,button,aside{font-size:11px}
+strong{font-size:clamp(17px,4.7vw,25px)}
+.ticks span:nth-child(even){display:none}
+}
+</style>
+<header>{{MARK}}<small>Carbon &nbsp; / &nbsp; Blood + WASM &nbsp; / &nbsp; 48 kHz</small></header>
+<h1>Beat lock under drift</h1>
+<p>Deck A accelerates as B slows down. Both play through Carbon’s repeating 16-beat tempo curve. Move the pointer across a plot or use the slider to inspect the rendered audio.</p>
+<div class="readings">
+<div><span>Max click gap</span><strong class="c" id="clean"></strong></div>
+<div><span>Max noisy gap</span><strong id="rough"></strong></div>
+<div><span>Max pitch error</span><strong id="worst"></strong></div>
+</div>
+<section>
+<div class="row"><h2>Tempo · BPM</h2><output id="tempoValue"></output></div>
+<aside><b>A source</b> &nbsp; <b class="b">B source</b> &nbsp; <b class="c">A + B output</b> · measured between clicks</aside>
+<canvas id="tempo" role="img" aria-label="Opposing source tempo ramps and the measured output tempo"></canvas>
+<div class="ticks" id="labels"></div>
+<input id="seek" type="range" min="0" max="96" value="31" aria-label="Inspect beat">
+</section>
+<section>
+<div class="row"><h2>Beat gap · ms</h2><nav><button id="clicks" aria-pressed="false">Clean clicks</button><button id="noise" aria-pressed="true">Noise + rest</button></nav></div>
+<div class="row"><aside id="caption"></aside><output id="gapValue"></output></div>
+<canvas id="gap" role="img" aria-label="Signed gap between right and left attacks in milliseconds"></canvas>
+</section>
+<section>
+<div class="row"><h2>Pitch error · cents</h2><output id="pitchValue"></output></div>
+<aside><b>A · 440 Hz</b> &nbsp; <b class="b">B · 997 Hz</b> &nbsp; 400 ms windows</aside>
+<canvas id="pitch" role="img" aria-label="Pitch deviation of two steady test tones"></canvas>
+</section>
+<details open><summary>How to read the measurements</summary>
+<p>Offline Chromium rendered two independent 48 kHz channels with automatic beat detection, the example pace keys, a centred fader and effects off. Each input was routed to its own channel. The upper plot shows tempo for the interval following each attack. The two output lines overlap at this scale.</p>
+<p>A positive gap means B arrived later. The clean run uses 97 clicks on each channel. The second run scans 89 ringing pulses per channel with varying levels, deterministic background noise and eight beats of rest. Shading marks the rest. No attack was measured there.</p>
+<p>Pitch uses 119 windows from a separate render with the clean run’s detected beat grids. One cent is a hundredth of a semitone. These tests measure timing and pitch on controlled inputs. They cannot establish musical beat accuracy on an arbitrary recording or rule out audible changes in timbre.</p>
+<button id="export">Save measurements · JSON</button>
+</details>
+<script>
+const data={{DATA}};
+const $=id=>document.getElementById(id);
+const {summary:s,beats,windows,noisy}=data;
+const a='#7adffc',b='#ff976f',c='#99f3da';
+const ms=x=>x.toFixed(3)+' ms';
+$('clean').textContent=ms(s.maxAbsMs);
+$('rough').textContent=ms(s.noisyMaxMs);
+$('worst').textContent=Math.max(s.maxAbsCentsA,s.maxAbsCentsB).toFixed(3)+' ct';
+const tempos=beats.slice(0,-1).map((r,i)=>({...r,outA:60/(beats[i+1].outputA-r.outputA),outB:60/(beats[i+1].outputB-r.outputB)}));
+const end=beats.at(-1).beat;
+$('seek').max=end;
+for(let i=0;i<=end;i+=12){
+ const item=document.createElement('span');
+ item.textContent=i===0?'Beat 0':i;
+ $('labels').append(item);
+}
+const pitch=windows.map(r=>{
+ let i=beats.findIndex(t=>t.outputA>=r.time);
+ if(i<=0)return {...r,beat:i<0?end:0};
+ const lo=beats[i-1].outputA;
+ return {...r,beat:i-1+(r.time-lo)/(beats[i].outputA-lo)};
+});
+let rough=true;
+function plot(id,rows,lines,lo,hi,digits){
+ const el=$(id),w=el.clientWidth,h=el.clientHeight,ctx=el.getContext('2d'),scale=Math.min(3,devicePixelRatio);
+ el.width=Math.round(w*scale);el.height=Math.round(h*scale);
+ ctx.scale(scale,scale);
+ const x=t=>49+t/end*(w-57),y=v=>9+(hi-v)/(hi-lo)*(h-18);
+ ctx.font='11px monospace';ctx.textAlign='right';ctx.textBaseline='middle';
+ for(const v of [lo,(lo+hi)/2,hi]){
+   ctx.fillStyle='#aebcd2';ctx.fillText(v.toFixed(digits),39,y(v));
+   ctx.fillStyle=v===0?'#455875':'#263043';ctx.fillRect(49,y(v),w-57,1);
+ }
+ for(let i=0;i<=end;i+=12){ctx.fillStyle='#263043';ctx.fillRect(x(i),8,1,h-16)}
+ if(id==='gap'&&rough){ctx.fillStyle='#eff6ff10';ctx.fillRect(x(44.5),5,x(8)-49,h-10)}
+ for(const [key,colour] of lines){
+   ctx.lineWidth=1.75;ctx.fillStyle=ctx.strokeStyle=colour;
+   ctx.beginPath();
+   for(const row of rows){
+     const px=x(row.beat),py=y(row[key]);
+     if(id==='gap'){
+       ctx.moveTo(px,y(0));ctx.lineTo(px,py);
+       ctx.fillRect(px-1.5,py-1.5,3,3);
+     }else ctx.lineTo(px,py);
+   }
+   ctx.stroke();
+ }
+ ctx.fillStyle='#fff2df';ctx.fillRect(x(+$('seek').value),1,1.4,h-2);
+}
+function show(){
+ const i=+$('seek').value,r=tempos[Math.min(i,end-1)],list=rough?noisy:beats;
+ const pair=list.find(t=>t.beat===i),nearest=pitch.reduce((p,q)=>Math.abs(q.beat-i)<Math.abs(p.beat-i)?q:p);
+ $('tempoValue').textContent='Beat '+i+' · '+r.bpmA.toFixed(1)+' / '+r.bpmB.toFixed(1)+' → '+r.outA.toFixed(1)+(i===end?' (prior)':'');
+ $('caption').textContent=list.length+' pairs · B minus A';
+ $('gapValue').textContent=pair?ms(pair.deltaMs):'Rest';
+ $('pitchValue').textContent=nearest.centsA.toFixed(3)+' / '+nearest.centsB.toFixed(3);
+ $('noise').setAttribute('aria-pressed',rough);$('clicks').setAttribute('aria-pressed',!rough);
+ plot('tempo',tempos,[['bpmA',a],['bpmB',b],['outA',c],['outB',c]],90,150,0);
+ plot('gap',list,[['deltaMs',c]],rough?-.15:-.03,rough?.15:.03,2);
+ plot('pitch',pitch,[['centsA',a],['centsB',b]],-.5,.5,1);
+}
+$('clicks').onclick=()=>{rough=false;show()};
+$('noise').onclick=()=>{rough=true;show()};
+$('seek').oninput=show;
+for(const el of document.querySelectorAll('canvas')){
+ el.onpointerdown=el.onpointermove=e=>{
+   $('seek').value=Math.round((e.clientX-el.getBoundingClientRect().left-49)/(el.clientWidth-57)*end);
+   show();
+ };
+}
+$('export').onclick=()=>{
+ const el=document.createElement('a');
+ el.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+ el.download='Carbon-Lock.json';el.click();setTimeout(()=>URL.revokeObjectURL(el.href),1000);
+};
+window.addEventListener('resize',show);show();
+</script>
+</html>

@@ -1,0 +1,33 @@
+# Ice 01  /  Night Current, bars 89–104
+score "Ice" {
+  source song : Track = local("Night Current")
+  listen(song, sensitivity: 1.2, length: 0.375beat)
+  source arc  : Stem  = song.stem("Arc")
+  let notes : Event<Note> = song.part("Arc").notes
+  let kick  : Event<Hit>  = song.part("Kick").hits
+  let ring  : Surface = grooves(ink: ice, ground: midnight, lines: 52)
+
+  on kick as k {
+    ring.press(k.velocity * 0.5)
+  }
+
+  # Each pitch keeps its most recent sound and mark together.
+  let dots : Memory<Pitch, Mark<Clip>> = remember(keys: 9, replace: oldest)
+  on notes as n {
+    let clip : Clip = arc.slice(n.onset, until: min(n.next, n.end + 17ms))
+    dots[n.pitch] = ring.pin(n.pitch, ink: rose, holding: clip)
+  }
+
+  # Each repeat drives an audible return and a visible ring.
+  on pluck(dots) as mark {
+    let taps : Event<Return> = echo(mark, every: 0.5beat,
+                                   repeats: 5, decay: 0.74, pan: reverse)
+    on taps as t {
+      send(t.clip, to: returnBus, gain: t.level, pan: t.pan)
+      ring.ripple(t.origin, energy: t.level, side: t.pan)
+    }
+  }
+
+  dance(ring, cast: 1, feedback: 0.92, phrase: 12beat)
+  show(ring, object: mirrorball, shatter: 12beat)
+}

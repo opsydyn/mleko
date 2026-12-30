@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Carbon · Handoff measurements</title>
+<style>
+:root{
+ color-scheme:dark;
+ --bg:#070d1b;--ink:#fff1df;--label:#afbdd2;--line:#2a384f;--panel:#0e1729;
+ --a:#75ddf6;--b:#ff9a74;--c:#d3b4ff;--mint:#8deacb;
+ --mono:ui-monospace,"Liberation Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:auto;max-width:1280px;padding:0 5% 32px;background:var(--bg);color:var(--ink);font:16px/1.5 Arial,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(48px,5.4vw,76px);letter-spacing:-.065em;line-height:1}
+h2{font-size:26px;font-weight:500;letter-spacing:-.04em;line-height:1.22}
+h3{font-size:20px;font-weight:500;letter-spacing:-.035em}
+p,small{color:var(--label)}
+button{background:none;border:none;color:inherit;cursor:pointer;font:600 14px Arial}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--a);outline-offset:3px}
+.row,.cluster,header,footer,.pill{display:flex;align-items:center;gap:14px}
+.row,header,footer{justify-content:space-between}
+.label,th,footer{font:11px/1.45 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--label)}
+.a{color:var(--a)}.b{color:var(--b)}.c{color:var(--c)}.mint{color:var(--mint)}
+header{height:68px;border-bottom:1px solid var(--line)}
+header .cluster svg{width:96px}
+header .label{border-left:1px solid #47556d;padding-left:15px}
+#save{display:flex;gap:8px;align-items:center;color:var(--label);font-weight:400}
+#save:hover{color:var(--ink)}
+#intro,.split,#checks{display:grid;grid-template-columns:minmax(0,1fr) 306px;gap:clamp(22px,3.3vw,44px)}
+#intro{padding:32px 0;align-items:center;grid-template-columns:1.1fr 1fr}
+#intro p{margin-top:12px;max-width:51ch;font-size:17px}
+#intro strong{color:var(--c);font-weight:500;white-space:nowrap}
+table{width:100%;border-collapse:collapse;text-align:right}
+th,td{padding:7px 0}
+th:first-child,td:first-child{text-align:left}
+td{font:14px/1.4 var(--mono)}
+td:first-child{font:15px Arial}
+tbody tr{border-top:1px solid var(--line)}
+section{border-top:1px solid var(--line);padding:24px 0}
+.row p{margin-top:5px;font-size:15px}
+.pill{border:1px solid #354259;padding:4px;border-radius:30px;gap:2px;background:#0c1424}
+.pill button{border-radius:26px;padding:10px 15px;white-space:nowrap;color:var(--label)}
+.pill button:hover{color:var(--ink);background:#1e2a42}
+.pill button[aria-pressed=true]{background:var(--c);color:#130d1e}
+.split{margin-top:22px}
+#legend{font-size:13px;align-items:center}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px;background:currentColor}
+#traces{position:relative;height:294px;margin:4px 0 7px}
+#plot{display:block;width:100%;height:100%;overflow:visible}
+#pick button{position:absolute;top:0;bottom:0;border-radius:8px;padding:0}
+#pick button:hover{background:#ffffff08}
+aside{border:1px solid #283651;background:var(--panel);border-radius:16px;padding:20px}
+#time{font:13px var(--mono);color:var(--c);background:#352950;border-radius:25px;min-width:63px;text-align:center;padding:6px 10px}
+#meter{margin:12px 0 21px}
+#meter td{font-size:14px}
+#meter tr:last-child{border-bottom:1px solid var(--line)}
+#meter td:first-child{font-weight:600}
+.readout{font-size:34px;letter-spacing:-.05em;line-height:1.3;margin:4px 0}
+.readout span{font-size:18px;letter-spacing:0}
+#scope{display:block;min-height:42px}
+#landing{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:14px}
+#checks{grid-template-columns:1fr 1fr;gap:6%}
+#checks p{font-size:14px;margin:8px 0 10px}
+#checks table{margin-bottom:7px}
+#checks small{display:block}
+.strong{font-weight:600}
+details{border-block:1px solid var(--line);padding:16px 0}
+summary{cursor:pointer;font-weight:600}
+details p{font-size:14px;max-width:102ch;margin:10px 0}
+footer{margin-top:18px;flex-wrap:wrap;gap:8px}
+@media(max-width:1050px){
+ .split{grid-template-columns:minmax(0,1fr) 268px;gap:22px}
+ #intro{grid-template-columns:1fr 1fr;gap:22px}
+ .pill button{padding:9px 12px}
+ aside{padding:16px}
+ .row p{max-width:34ch}
+ #checks{gap:4%}
+ th{letter-spacing:.04em}
+}
+@media(max-width:890px){
+ #intro,.split,#checks{grid-template-columns:minmax(0,1fr);gap:16px}
+ #intro{padding:22px 0}
+ .row{flex-wrap:wrap}
+ .row p{max-width:none}
+ .pill{margin-left:auto}
+ #checks>div+div{border-top:1px solid var(--line);padding-top:22px}
+ #scope{min-height:auto}
+ .split aside{display:grid;grid-template-columns:1fr 1fr;gap:7px 25px}
+ #meter{margin:0}
+ #detail{grid-column:2;grid-row:1/3;align-self:center}
+ #landing{grid-column:1/-1;margin-top:6px}
+}
+@media(max-width:610px){
+ body{font-size:14px}
+ #intro p,.row p{font-size:15px}
+ header{height:58px}
+ header .cluster svg{width:72px}
+ header .label{padding-left:10px}
+ header .cluster,.cluster{gap:9px}
+ .label,th,footer{font-size:10px;letter-spacing:.025em}
+ td,td:first-child{font-size:12px}
+ #save{font-size:12px;gap:5px;padding:0}
+ #pick button{border-radius:0}
+ .pill{width:100%;border-radius:17px}
+ .pill button{flex:1;padding:6px 4px;font-size:13px;border-radius:13px}
+ .pill button span{display:block;font-size:11px;font-weight:400}
+ .split aside{display:block;padding:14px 17px}
+ #meter{margin:10px 0 14px}
+ .readout{font-size:29px;margin:2px 0}
+ #landing{margin-top:12px}
+ #traces{height:270px}
+ #legend{font-size:12px}
+ .dot{margin-right:4px}
+}
+</style>
+<header>
+ <div class="cluster">{{MARK}}<span class="label">Carbon</span></div>
+ <button id="save"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 1v10M4.5 7 9 11.5 13.5 7M2 12v4h14v-4"/></svg>Export JSON</button>
+</header>
+<main>
+ <div id="intro">
+  <div><h1>Handoff</h1><p id="finding"></p></div>
+  <table id="results" aria-label="Comparison of the three tone renders">
+   <thead><tr><th>Transfer</th><th>Target Hz</th><th>Final Hz</th><th>Error · ¢</th></tr></thead>
+   <tbody></tbody>
+  </table>
+ </div>
+ <section>
+  <div class="row">
+   <div><h2>Level and pitch</h2><p id="explain"></p></div>
+   <div role="group" aria-label="Compare Handoff renders" class="pill">
+    <button id="forward" aria-pressed="true">A → B <span>Native</span></button>
+    <button id="reverse" aria-pressed="false">B → A <span>Native</span></button>
+    <button id="matched" aria-pressed="false">A → B <span>Matched</span></button>
+   </div>
+  </div>
+  <div class="split">
+   <div>
+    <div id="legend" class="row">
+     <div class="cluster"><span class="a"><i class="dot"></i>Deck A</span><span class="b"><i class="dot"></i>Deck B</span></div>
+     <span class="label" id="duration"></span>
+    </div>
+    <div id="traces">
+     <svg id="plot" role="img"></svg>
+     <div id="pick" role="group" aria-label="Select a measured time"></div>
+    </div>
+    <small>Select a point or use the arrow keys to inspect a 200 ms window.</small>
+   </div>
+   <aside aria-live="polite">
+    <div class="row"><h3 id="stage"></h3><span id="time"></span></div>
+    <table id="meter" aria-label="Deck measurements at the selected time">
+     <thead><tr><th>Deck</th><th>Level</th><th>Pitch · Hz</th></tr></thead>
+     <tbody></tbody>
+    </table>
+    <div id="detail">
+     <div class="label">Pitch gap · B − A</div>
+     <div class="readout c"><bdi id="gap"></bdi> <span id="unit">cents</span></div>
+     <small id="scope"></small>
+    </div>
+    <p id="landing"></p>
+   </aside>
+  </div>
+ </section>
+ <section id="checks">
+  <div>
+   <h2>Beat alignment</h2>
+   <p id="timingNote"></p>
+   <table id="timing" aria-label="Pulse timing in two separate A to B renders">
+    <thead><tr><th>Tempo · BPM</th><th>Pairs</th><th>Max gap · ms</th></tr></thead>
+    <tbody></tbody>
+   </table>
+   <small id="crest"></small>
+  </div>
+  <div>
+   <h2>Bass exchange</h2>
+   <p id="bassNote"></p>
+   <table id="bass" aria-label="Low-frequency level change relative to a blend, in dB">
+    <thead><tr><th>Through fade</th><th class="a">Deck A · dB</th><th class="b">Deck B · dB</th></tr></thead>
+    <tbody></tbody>
+   </table>
+   <small>Negative readings indicate attenuation relative to a full-band blend.</small>
+  </div>
+ </section>
+ <details open>
+  <summary>Measurement notes</summary>
+  <p id="method"></p>
+  <p>Each level is the root mean square of one channel relative to the outgoing deck before the fade. Carbon’s test meter estimates pitch from positive zero crossings. A dash marks a missing pitch estimate. A cent is one hundredth of a semitone. Lines connect measured windows.</p>
+  <p id="minimum"></p>
+  <p>The score supplies the tempo, keys and drop positions. These checks isolate the render path. They cannot establish detection accuracy on music, listening quality or device latency.</p>
+ </details>
+</main>
+<footer><span>Carbon &nbsp; / &nbsp; Blood + WASM</span><span id="engine"></span></footer>
+<script>
+const data={{DATA}}, {runs,pulses,transfer,bass,summary}=data;
+const $=id=>document.getElementById(id);
+const modes=['forward','reverse','matched'],decks=['A','B'];
+const fmt=(n,d=2)=>n.toFixed(d);
+const signed=(n,d=2)=>Math.abs(n)<.5*10**-d?fmt(0,d):(n<0?'−':'+')+fmt(Math.abs(n),d);
+const color=['#75ddf6','#ff9a74'];
+let mode='forward',selected=runs.forward.windows.findIndex(w=>w.progress===.5);
+
+function tableRow(id,values){
+ const row=$(id).tBodies[0].insertRow();
+ for(const v of values)row.insertCell().textContent=v;
+ return row;
+}
+$('finding').innerHTML='In three tone tests, the new lead finished within <strong>'+
+ fmt(Math.ceil(100*summary.maxLandingCents)/100)+' cents</strong> of its target. The largest gap during the fade was <strong>'+
+ fmt(summary.maxGapCents)+' cents</strong>.';
+for(const id of modes){
+ const r=runs[id],native=r.resolve==='native_key';
+ const input=data.inputHz[native?r.to:r.from],final=r.windows.at(-1)['hz'+decks[r.to]];
+ const row=tableRow('results',[
+  decks[r.from]+' → '+decks[r.to]+(native?' · Native':' · Matched'),fmt(input),fmt(final),signed(r.landingErrorCents,3)]);
+ row.cells[0].className=r.to?'b':'a';
+}
+const beats=data.durationSeconds*data.bpm/60;
+$('duration').textContent=beats+' beats · '+data.bpm+' BPM';
+$('timingNote').textContent='The measured pulse moved from '+
+ fmt(transfer.firstBpm)+' BPM on A to '+fmt(transfer.lastBpm)+' BPM on B.';
+for(const [tempo,check] of [[data.bpm+' steady',pulses],[transfer.sourceBpm+' → '+transfer.targetBpm,transfer]]){
+ const row=tableRow('timing',[tempo,check.pairs.length,fmt(check.maxGapMs,3)]);
+ row.cells[2].className='mint';
+}
+$('crest').textContent='At steady tempo, B’s drop landed '+fmt(Math.abs(pulses.landingErrorMs),3)+
+ ' ms from its cue after delay correction.';
+$('bassNote').textContent='A separate '+bass.hz+' Hz test compared bass exchange with a blend. A carried the low end first, then B took over.';
+for(const [label,a,b] of [['25%',bass.earlyLeadDb,bass.incomingDb],['75%',bass.outgoingDb,bass.lateLeadDb]]){
+ const row=tableRow('bass',[label,signed(a),signed(b)]);
+ row.cells[a>b?1:2].className=(a>b?'a':'b')+' strong';
+}
+$('method').textContent='The diagnostic fade spans '+beats+' beats in '+data.durationSeconds+' seconds. Deck A plays a '+
+ fmt(data.inputHz[0])+' Hz tone and deck B a '+fmt(data.inputHz[1])+' Hz tone. Each has a separate output channel. Native returns the incoming deck to its source pitch. Matched leaves it tuned to the outgoing deck.';
+$('minimum').textContent='The deepest combined level dip across renders was '+signed(summary.minJointDb)+
+ ' dB. The largest offset between the level crossover and the midpoint was '+fmt(summary.maxCrossoverMs,1)+
+ ' ms. These checks use 20 ms windows every 10 ms. The beat tests compare paired impulse peaks. The bass test compares 250 ms windows.';
+$('engine').textContent='Offline Chromium '+data.chromium+' · '+data.sampleRate/1000+' kHz';
+
+function plot(){
+ const run=runs[mode],windows=run.windows;
+ const svg=$('plot'),width=svg.clientWidth,height=svg.clientHeight;
+ const left=57,right=width-17,top=32,mid=(height-64)/2,bottom=height-32;
+ const lo=windows[0].time,hi=windows.at(-1).time;
+ const x=t=>left+(right-left)*(t-lo)/(hi-lo);
+ const yLevel=v=>mid-v*(mid-top);
+ const yPitch=f=>bottom-(f-255)*(bottom-mid-49)/45;
+ const start=x(run.landingSeconds-data.durationSeconds),end=x(run.landingSeconds);
+ const cursor=x(windows[selected].time),parts=[];
+ function line(x1,y1,x2,y2,stroke,style=''){
+  parts.push('<line x1="'+x1+'" x2="'+x2+'" y1="'+y1+'" y2="'+y2+'" stroke="'+stroke+'" '+style+'/>');
+ }
+ function text(px,py,str,anchor='middle',fill='#aab8cf'){
+  parts.push('<text x="'+px+'" y="'+py+'" text-anchor="'+anchor+'" fill="'+fill+'" font-family="monospace" font-size="11">'+str+'</text>');
+ }
+ parts.push('<rect x="'+start+'" y="21" width="'+(end-start)+'" height="'+(bottom-13)+'" fill="#bca6ff" opacity=".04"/>');
+ for(const [pos,label] of [[start,'Fade in'],[end,'Drop']]){
+  line(pos,21,pos,bottom+7,'#6e7f9c','stroke-dasharray="3 4"');
+  text(pos,13,label,'middle','#d3b4ff');
+ }
+ for(const [y,label] of [[yLevel(1),'100%'],[yLevel(.5),'50%'],[mid,'0%'],
+                       [yPitch(300),'300 Hz'],[yPitch(280),'280 Hz'],[yPitch(260),'260 Hz']]){
+  line(left,y,right,y,'#293851');text(left-12,y+3.5,label,'end');
+ }
+ line(cursor,21,cursor,bottom+7,'#d3b4ff');
+ const near=width<530;
+ for(const [i,w] of windows.entries()){
+  const px=x(w.time),nx=i+1<windows.length?x(windows[i+1].time):right+28;
+  const prev=i?x(windows[i-1].time):left-28;
+  const button=$('pick').children[i];
+  button.style.left=(prev+px)/2+'px';
+  button.style.width=(nx-prev)/2+'px';
+  if(i===selected || (Number.isInteger(w.time) && (!near || i===0 || i===windows.length-1 || w.progress===.5) &&
+    Math.abs(px-cursor)>(near?37:33)))
+   text(px,height-4,w.time+'s','middle',i===selected?'#fff1df':'#aab8cf');
+ }
+ // Draw the two channel observations separately even when pitches coincide.
+ // The larger hollow circle on A leaves the B point visible inside it.
+ for(const [axis,y] of [['level',yLevel],['hz',yPitch]])for(const [d,letter] of decks.entries()){
+  const key=axis+letter;
+  let previous;
+  for(const w of windows){
+   if(w[key]===null){previous=undefined;continue;}
+   const px=x(w.time),py=y(w[key]);
+   if(previous)line(previous.x,previous.y,px,py,color[d],d?'stroke-width="2" stroke-dasharray="5 3"':'stroke-width="2"');
+   previous={x:px,y:py};
+  }
+  for(const [i,w] of windows.entries()){
+   if(w[key]===null)continue;
+   const radius=(d?2.5:4.5)+(i===selected?1.8:0);
+   parts.push('<circle cx="'+x(w.time)+'" cy="'+y(w[key])+'" r="'+radius+'" fill="'+
+    (d?color[d]:'#0a101e')+'" stroke="'+color[d]+'" stroke-width="'+(d ? .5 : 1.8)+'"/>');
+  }
+ }
+ svg.innerHTML=parts.join('');
+ svg.setAttribute('aria-label','Level and frequency over time for the transfer from '+decks[run.from]+' to '+decks[run.to]+'. The drop is at '+run.landingSeconds+' seconds.');
+}
+function inspect(index){
+ selected=index;
+ const run=runs[mode],w=run.windows[index];
+ for(const [i,b] of [...$('pick').children].entries()){
+  b.setAttribute('aria-pressed',i===selected);
+  b.tabIndex=i===selected?0:-1;
+  b.setAttribute('aria-label','Inspect '+run.windows[i].time+' seconds');
+ }
+ $('meter').tBodies[0].replaceChildren();
+ for(const letter of decks){
+  const level=w['level'+letter],hz=w['hz'+letter];
+  const row=tableRow('meter',[letter,fmt(100*level,1)+'%',hz===null?'—':fmt(hz)]);
+  row.cells[0].className=letter.toLowerCase();
+ }
+ $('stage').textContent=w.progress<0?'Before fade':w.progress>1?'After drop':
+   w.progress===1?'Drop':w.progress===0?'Fade in':w.progress===.5?'Midpoint':'Beat '+w.progress*beats+' of '+beats;
+ $('time').textContent=w.time+' s';
+ $('gap').textContent=w.gapCents===null?'—':signed(w.gapCents,3);
+ $('unit').hidden=w.gapCents===null;
+ $('scope').textContent=w.gapCents===null?'Both pitches must be audible to measure a gap.':
+    'Largest gap in this render was '+fmt(run.maxGapCents,3)+' cents.';
+ $('landing').textContent='Deck '+decks[run.to]+' takes the lead at '+run.landingSeconds+' s. The levels crossed '+
+   (Math.abs(run.crossoverMs)<.01?'at the midpoint.':fmt(Math.abs(run.crossoverMs),1)+' ms '+(run.crossoverMs<0?'early.':'late.'));
+ plot();
+}
+for(const i of runs.forward.windows.keys()){
+ const button=document.createElement('button');
+ button.onclick=()=>inspect(i);
+ button.onkeydown=e=>{
+  const last=$('pick').children.length-1;
+  const next={ArrowRight:Math.min(last,i+1),ArrowLeft:Math.max(0,i-1),Home:0,End:last}[e.key];
+  if(next===undefined)return;
+  e.preventDefault();
+  inspect(next);$('pick').children[next].focus();
+ };
+ $('pick').append(button);
+}
+function selectMode(id){
+ mode=id;
+ for(const key of modes)$(key).setAttribute('aria-pressed',id===key);
+ const r=runs[id],native=r.resolve==='native_key';
+ $('explain').textContent='Deck '+decks[r.to]+(native?' returns to its original pitch.':' keeps the outgoing deck’s pitch.');
+ inspect(selected);
+}
+for(const id of modes)$(id).onclick=()=>selectMode(id);
+$('save').onclick=()=>{
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+ a.download='Carbon-Handoff.json';a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+window.addEventListener('resize',plot);
+selectMode(mode);
+</script>
+</html>

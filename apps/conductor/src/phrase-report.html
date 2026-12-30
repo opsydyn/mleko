@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Carbon · Phrase lock measurements</title>
+<style>
+:root{color-scheme:dark;--a:#7adffc;--b:#ff976f;--c:#dbc0ff;--line:#2a3549;--muted:#b1bdd2;--paper:#fff2df;--mono:ui-monospace,Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+body{margin:auto;background:#070c18;color:var(--paper);max-width:1220px;padding:0 5% 40px;font:16px/1.5 Arial,sans-serif}
+header,.row,nav,.key{display:flex;gap:14px;align-items:center;justify-content:space-between}
+header{height:72px;border-bottom:1px solid var(--line)}
+header svg{width:102px}
+header small,.tag,th{font:11px/1.35 var(--mono);color:var(--muted);letter-spacing:.075em;text-transform:uppercase}
+h1{font-size:clamp(39px,5.2vw,68px);letter-spacing:-.066em;margin:32px 0 6px;line-height:1.1}
+h2{font-size:22px;letter-spacing:-.035em;margin:0;font-weight:500}
+p{color:var(--muted);max-width:83ch;margin:10px 0 18px}
+.a{color:var(--a)}.b{color:var(--b)}.c{color:var(--c)}
+section{border-top:1px solid var(--line);padding:18px 0 22px}
+nav{gap:5px}
+button,select{font:600 14px Arial;color:var(--paper);border:1px solid #3d4b61;background:#0e1627;border-radius:22px;padding:11px 17px;cursor:pointer}
+button:hover{border-color:var(--c)}button[aria-pressed=true]{color:var(--c);border-color:#9b80c2;background:#2c2344}
+select{padding-right:10px}
+#result{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin:24px 0}
+#result div+div{border-left:1px solid var(--line);padding-left:12%}
+strong{display:block;font-size:clamp(23px,3.3vw,46px);font-weight:500;letter-spacing:-.055em;line-height:1.24}
+#plot{width:100%;height:196px;display:block;margin:16px 0 3px}
+.key{justify-content:flex-start;font:13px var(--mono);gap:21px}
+table{border-collapse:collapse;text-align:left;width:100%;margin-top:16px}
+td,th{border-bottom:1px solid #202b40;padding:13px 5px}
+td{font:14px var(--mono)}
+td:first-child{font:500 16px Arial}
+td:last-child,th:last-child{text-align:right}
+small{color:var(--muted);font-size:13px}
+summary{cursor:pointer}
+details{margin:16px 0}
+details p{font-size:15px}
+#save{margin-top:10px}
+@media(max-width:780px){
+header{height:55px}header svg{width:72px}header small{font-size:9px}
+#result{gap:6px}#result div+div{padding-left:7%}.tag{font-size:10px;min-height:28px;display:block}
+.row{align-items:start;flex-wrap:wrap;gap:10px}button,select{font-size:12px;padding:9px 11px}
+body{font-size:14px}strong{font-size:clamp(18px,5.2vw,27px)}
+td,th,td:first-child{font-size:11px;padding:12px 3px;letter-spacing:0}
+td:nth-child(3),td:nth-child(4),th:nth-child(3),th:nth-child(4){display:none}
+.key{font-size:11px;flex-wrap:wrap;gap:10px}
+}
+</style>
+<header>{{MARK}}<small>Carbon &nbsp; / &nbsp; Blood + WASM &nbsp; / &nbsp; 48 kHz</small></header>
+<h1>Phrase lock</h1>
+<p>Two recordings can share a pulse while their drops land seconds apart. Switch between the two renders to see where each section arrived at the output.</p>
+<div class="row">
+ <select id="experiment" aria-label="Test signals">
+  <option value="automatic">Automatic detection · A leads</option>
+  <option value="forward">Score cues · A leads</option>
+  <option value="reverse">Score cues · B leads</option>
+ </select>
+ <nav><button id="before" aria-pressed="false">Beat only</button><button id="after" aria-pressed="true">Phrase lock</button></nav>
+</div>
+<div id="result" aria-live="polite">
+ <div><span class="tag">Drop gap</span><strong class="c" id="drop"></strong></div>
+ <div><span class="tag">Breakdown gap</span><strong id="breakdown"></strong></div>
+ <div><span class="tag">Follower edits</span><strong id="changes"></strong></div>
+</div>
+<section>
+<h2>Output time</h2>
+<canvas id="plot" role="img" aria-label="Rendered section times in seconds on decks A and B"></canvas>
+<div class="key"><span id="a" class="a"></span><span id="b" class="b"></span><span id="duration"></span></div>
+</section>
+<section>
+<h2>Section timing</h2>
+<table><thead><tr><th>Section</th><th>Beats A / B</th><th class="a">Output A</th><th class="b">Output B</th><th>Abs. gap</th></tr></thead>
+<tbody id="rows"></tbody></table>
+<p id="notes"></p>
+<small id="edits"></small>
+</section>
+<details open><summary>Measurement method</summary>
+<p>Chromium rendered a dry, centred mix at 48 kHz. Each input occupied one stereo channel. The same 16-beat pace curve ran in both modes. The meters analysed output samples independently of the planner.</p>
+<p>For automatic detection, the inputs were pulsed noise with different tempos and intensity changes. The measured drop is the first 20 ms RMS window above 0.05 and the breakdown is the last one above 0.009, at 1 ms intervals. A gradual buildup has no single hard edge. The table gives its estimated beat locations only.</p>
+<p>For the score cue checks, three click amplitudes identified the sections. A separate run through those edits measured pitch at 440 and 997 Hz in 67 windows of 400 ms. The largest deviations were 0.066 and 2.188 cents. No listening test or hardware latency measurement is implied.</p>
+</details>
+<button id="save">Save measurements · JSON</button>
+<script>
+const data={{DATA}}, $=id=>document.getElementById(id);
+const colors=['#7adffc','#ff976f'];
+const title=kind=>kind[0].toUpperCase()+kind.slice(1);
+const gap=x=>Math.abs(x)>=1000?(Math.abs(x)/1000).toFixed(3)+' s':Number(Math.abs(x).toFixed(3))+' ms';
+let locked=true;
+function plot(edges,duration){
+ const el=$('plot'),ctx=el.getContext('2d'),w=el.clientWidth,h=el.clientHeight,s=Math.min(devicePixelRatio||1,2);
+ el.width=Math.round(w*s);el.height=Math.round(h*s);ctx.scale(s,s);
+ const x=t=>30+(w-47)*t/duration,y=[44,132];
+ ctx.textBaseline='middle';ctx.font='12px monospace';ctx.textAlign='center';
+ for(let i=0;i<=duration;i+=w>460?4:8){
+   ctx.fillStyle='#222f45';ctx.fillRect(x(i),26,1,126);
+   ctx.fillStyle='#a2aec4';ctx.fillText(i+'s',x(i),179);
+ }
+ for(const e of edges){
+   const a=x(e.outputA),b=x(e.outputB);
+   const g=ctx.createLinearGradient(a,y[0],b,y[1]);
+   g.addColorStop(0,colors[0]);g.addColorStop(.5,'#dfc7ff');g.addColorStop(1,colors[1]);
+   ctx.lineWidth=2.5;ctx.strokeStyle=g;
+   ctx.beginPath();ctx.moveTo(a,y[0]);ctx.bezierCurveTo(a,94,b,82,b,y[1]);ctx.stroke();
+   ctx.fillStyle='#f5e7ff';ctx.font=w<480?'11px Arial':'14px Arial';
+   ctx.fillText(title(e.kind),Math.max(41,Math.min(w-36,a)),12);
+ }
+ for(const i of [0,1]){
+   ctx.fillStyle=colors[i];ctx.font='bold 14px monospace';ctx.fillText(i?'B':'A',9,y[i]);
+   ctx.globalAlpha=.45;ctx.fillRect(30,y[i],w-47,1);
+   for(let u=0;u<duration;u+=.5)ctx.fillRect(x(u),y[i]-(u%1?2:4),1,u%1?4:8);
+   ctx.globalAlpha=1;
+   for(const e of edges){
+     const at=x(i?e.outputB:e.outputA);
+     ctx.beginPath();ctx.moveTo(at,y[i]-7);ctx.lineTo(at+7,y[i]);ctx.lineTo(at,y[i]+7);ctx.lineTo(at-7,y[i]);ctx.fill();
+   }
+ }
+}
+function render(){
+ const mode=$('experiment').value,auto=mode==='automatic',reverse=mode==='reverse';
+ if(reverse)locked=true;
+ $('before').disabled=reverse;$('before').style.opacity=reverse?.38:1;
+ $('before').setAttribute('aria-pressed',!locked);$('after').setAttribute('aria-pressed',locked);
+ const run=auto?data.automatic[locked?'forward':'control']:data[locked?mode:'control'];
+ const edges=run.edges??run.accents;
+ for(const kind of ['drop','breakdown'])$(kind).textContent=gap(edges.find(e=>e.kind===kind).deltaMs);
+ $('changes').textContent=run.edits.length;
+ $('a').textContent='A · '+Math.round(run.bpm[0])+' BPM';
+ $('b').textContent='B · '+Math.round(run.bpm[1])+' BPM';
+ $('duration').textContent=run.duration.toFixed(2)+' s';
+ plot(edges,run.duration);
+ $('rows').replaceChildren();
+ for(const [i,kind] of ['buildup','drop','breakdown'].entries()){
+   const e=edges.find(edge=>edge.kind===kind);
+   const beats=auto?run.detected.map(list=>list[i].beat):[e.beatA,e.beatB];
+   const row=document.createElement('tr');
+   const values=[title(kind),beats.join(' / '),e?e.outputA.toFixed(5)+' s':'—',e?e.outputB.toFixed(5)+' s':'—',e?gap(e.deltaMs):'Gradual'];
+   for(const v of values){const col=row.insertCell();col.textContent=v}
+   $('rows').append(row);
+ }
+ $('notes').textContent=auto?'Both rises were detected two beats early, at beats 14 and 18. Their relative spacing was correct. Both sharp changes were detected on the intended source beats.':'The score supplies all six markers. The detector measured both tempos from the audio. All 53 pulses per channel survived, with one accent for each section.';
+ $('edits').textContent=run.edits.length?run.edits.map(e=>'At beat '+e.at+', '+(reverse?'A':'B')+' '+(e.by>0?'skips ':'repeats ')+Math.abs(e.by)+' beats').join('  ·  '):'The follower stays on the original beat count.';
+}
+$('before').onclick=()=>{locked=false;render()};
+$('after').onclick=()=>{locked=true;render()};
+$('experiment').onchange=render;
+$('save').onclick=()=>{
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+ a.download='Carbon-Phrase.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+window.addEventListener('resize',render);render();
+</script>
+</html>

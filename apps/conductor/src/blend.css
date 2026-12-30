@@ -1,0 +1,596 @@
+#mixTools,
+#blendOpen:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#mixTools {
+  gap: 16px;
+}
+#blendOpen {
+  color: #91e6ea;
+}
+#blendOpen[aria-expanded='true'],
+#blendOpen:hover {
+  color: #ff81ae;
+}
+@media (min-width: 951px) and (max-width: 1180px), (max-width: 525px) {
+  #mixTools {
+    gap: 10px;
+  }
+  #mixBadge:not(:empty),
+  #mixTools svg {
+    display: none;
+  }
+  #genreBar #mixTools button {
+    font-size: 11px;
+  }
+}
+@media (max-width: 400px) {
+  #genreBar:not([hidden]) {
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+  #genreBar #tagBox {
+    font-size: 10px;
+    min-width: 0;
+  }
+}
+@media (min-width: 846px) and (max-width: 940px) {
+  nav [data-score] {
+    font-size: 11px;
+  }
+}
+@media (max-width: 510px) {
+  nav {
+    gap: 0;
+    padding-inline: 8px;
+  }
+  nav [data-score] {
+    font-size: clamp(8px, 2.52vw, 11px);
+  }
+}
+
+#blendWorkspace {
+  --ink: #fcefdc;
+  --soft: #abb8cd;
+  --hair: 1px solid #fff2;
+  --accent2: #fe78aa;
+  --small: 11px/1.35 Consolas, 'Liberation Mono', monospace;
+  color: var(--ink);
+  font-size: 13px;
+  min-height: 0;
+  overflow: auto;
+  background: #0b101e;
+  padding: 0 var(--space) 15px;
+  outline: none;
+  container-type: inline-size;
+  scrollbar-color: #485272 transparent;
+}
+#blendWorkspace [hidden] {
+  display: none !important;
+}
+#blendBody {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+#blendWorkspace button,
+#blendWorkspace select,
+#blendWorkspace input[type='number'] {
+  background: #161e30;
+  color: var(--ink);
+  border: var(--hair);
+  font:
+    600 12px Arial,
+    sans-serif;
+  padding: 0 10px;
+  height: 32px;
+  border-radius: 7px;
+  min-width: 0;
+}
+#blendWorkspace button[aria-pressed='true']:not(.blPin) {
+  color: var(--accent2);
+  background: #fa78aa14;
+  border-color: #fa78aa80;
+}
+#blendWorkspace label,
+.blTools,
+.blPair {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.blTools {
+  flex-wrap: wrap;
+}
+#blendBody > .blTools:first-child {
+  padding: 10px 0 12px;
+  gap: 8px;
+}
+.blSpace {
+  flex: 1;
+}
+.blPair {
+  gap: 0;
+}
+#blendWorkspace .blPair button {
+  font: 18px Arial;
+  width: 32px;
+  padding: 0;
+  border-radius: 6px 0 0 6px;
+}
+#blendWorkspace .blPair button + button {
+  border-radius: 0 6px 6px 0;
+  border-left: none;
+}
+#blendWorkspace #blendPlay {
+  width: 32px;
+  border-radius: 50%;
+  background: var(--accent2);
+  color: #071120;
+  font-size: 12px;
+  padding: 0 0 0 2px;
+}
+#blendTime {
+  font:
+    600 17px/1.1 Consolas,
+    monospace;
+  letter-spacing: -0.7px;
+}
+#blendDuration {
+  font: var(--small);
+  color: var(--soft);
+  margin-right: 6px;
+}
+#blendWorkspace #blendAdd {
+  color: #8fe8ef;
+  border-color: #76e6f757;
+  background: #73e8ff0a;
+}
+#blPlot {
+  position: relative;
+  margin: 0 9px;
+  flex: 1 0 clamp(175px, 25vh, 245px);
+  max-height: 430px;
+  -webkit-user-select: none;
+  user-select: none;
+}
+#blChart,
+#blLens,
+#blSeek,
+#blPins,
+#blSpans {
+  position: absolute;
+  width: 100%;
+  left: 0;
+  margin: 0;
+}
+#blChart {
+  top: 0;
+  height: 100%;
+  pointer-events: none;
+}
+#blLens {
+  top: 28px;
+  bottom: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+#blPlayhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: #fff9ed;
+  width: 2px;
+  box-shadow: 0 0 5px #000b;
+}
+#blPlayhead::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: -4px;
+  border: 5px solid transparent;
+  border-top: 8px solid #fff9ed;
+}
+#blSeek {
+  opacity: 0;
+  cursor: crosshair;
+  top: 16px;
+  height: calc(100% - 45px);
+  touch-action: none;
+}
+#blPlot:has(#blSeek:focus-visible) {
+  outline: 1px solid #fff6;
+  outline-offset: 3px;
+}
+#blPan {
+  width: 100%;
+  height: 10px;
+  margin: 6px 0 0;
+  accent-color: #91e6ea;
+}
+#blPins {
+  height: 29px;
+  top: 16px;
+  pointer-events: none;
+  z-index: 4;
+}
+#blendWorkspace .blPin {
+  pointer-events: auto;
+  position: absolute;
+  top: 1px;
+  transform: translateX(-50%);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  cursor: grab;
+  width: 22px;
+  height: 26px;
+  touch-action: none;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+.blPin::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  transform: rotate(45deg);
+  background: #172337;
+  border: 2px solid currentColor;
+  border-radius: 2px;
+  box-shadow: 0 1px 5px #080917ae;
+}
+#blendWorkspace .blPin[aria-pressed='true'] {
+  z-index: 1;
+}
+.blPin[aria-pressed='true']::before {
+  background: var(--accent2);
+  border-color: #ffe8f0;
+  width: 12px;
+  height: 12px;
+}
+#blSpans {
+  bottom: 0;
+  height: 25px;
+  border-radius: 4px;
+  background: #141d2e;
+  overflow: hidden;
+}
+#blendWorkspace #blSpans button {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  text-align: left;
+  font: var(--small);
+  padding: 0;
+  text-indent: 6px;
+  border: 0;
+  border-left: 2px solid currentColor;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: 0;
+  color: var(--kind);
+  background: color-mix(in srgb, var(--kind) 11%, transparent);
+}
+#blendWorkspace #blSpans button:hover,
+#blendWorkspace #blSpans button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--kind) 24%, transparent);
+}
+[data-bl-kind='buildup'],
+[data-bl-rule='buildup'] {
+  --kind: #89dcff;
+}
+[data-bl-kind='drop'],
+[data-bl-rule='drop'] {
+  --kind: #ff8c70;
+}
+[data-bl-kind='breakdown'],
+[data-bl-rule='breakdown'] {
+  --kind: #e0bbfb;
+}
+#blReadout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 3cqw, 38px);
+  padding: 13px 0 14px;
+}
+#blReadout span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+#blReadout span::before {
+  content: '';
+  background: var(--tint);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+#blReadout b {
+  font: var(--small);
+  color: var(--tint);
+  width: 4ch;
+}
+#blRules {
+  padding: 12px 0;
+  border-block: var(--hair);
+  margin: 0 0 14px;
+}
+#blRules > b {
+  margin-right: 5px;
+}
+#blRules i {
+  color: var(--kind);
+  font: 17px/1 Arial;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+#blRules small {
+  color: var(--soft);
+  font: var(--small);
+  margin-left: 6px;
+}
+#blRuleNote,
+#blHint,
+#blNote,
+#blEmpty {
+  font: 12px/1.5 Arial;
+  color: var(--soft);
+}
+#blRuleNote {
+  margin-left: auto;
+}
+#blEmpty {
+  padding: 18px 0;
+}
+#blNote {
+  color: #fed093;
+}
+#blNote:not(:empty),
+#blHint {
+  padding-top: 9px;
+}
+#blendWorkspace #blSelect {
+  font-size: 14px;
+  color: var(--accent2);
+  max-width: 100%;
+}
+#blendWorkspace label {
+  color: var(--soft);
+  font-size: 12px;
+  white-space: nowrap;
+  gap: 7px;
+}
+#blendWorkspace select {
+  cursor: pointer;
+}
+#blendWorkspace input[type='number'] {
+  font: var(--mono);
+  padding: 0 6px;
+  width: 75px;
+}
+#blendWorkspace #blTime {
+  width: 94px;
+}
+#blendWorkspace #blRemove {
+  color: #ff997e;
+}
+#blWeights {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px 5%;
+  margin: 16px 0;
+}
+#blendWorkspace #blWeights label {
+  color: var(--tint);
+  font-weight: bold;
+  gap: 11px;
+}
+#blWeights span {
+  min-width: 47px;
+}
+#blendWorkspace #blWeights input[type='number'] {
+  width: 62px;
+  height: 28px;
+  text-align: right;
+}
+#blendWorkspace label input[type='range'] {
+  flex: 1;
+  min-width: 35px;
+  height: 24px;
+  padding: 0;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+#blendWorkspace label input[type='range']::-webkit-slider-runnable-track {
+  background: linear-gradient(to right, var(--tint) var(--pct), #29354b var(--pct));
+  height: 5px;
+  border-radius: 5px;
+}
+#blendWorkspace label input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  border-radius: 50%;
+  background: var(--tint);
+  border: 1.5px solid #11162a;
+  width: 15px;
+  height: 15px;
+  margin-top: -5px;
+}
+#blendWorkspace label input[type='range']::-moz-range-track {
+  background: #29354b;
+  height: 5px;
+}
+#blendWorkspace label input[type='range']::-moz-range-progress,
+#blendWorkspace label input[type='range']::-moz-range-thumb {
+  background: var(--tint);
+}
+#blendWorkspace #blPower {
+  --tint: var(--accent2);
+  color: var(--ink);
+  font-weight: bold;
+  gap: 12px;
+}
+#blPower output {
+  font: var(--mono);
+  text-align: right;
+  width: 58px;
+  color: var(--tint);
+}
+#blendFault {
+  padding: 24px 0;
+  color: #ffaf93;
+}
+@container (max-width:730px) {
+  #blRuleNote {
+    display: none;
+  }
+  #blendWorkspace .blTools {
+    gap: 6px;
+  }
+  .blSelection #blAt,
+  .blSelection #blOn {
+    order: 4;
+    flex-basis: 100%;
+  }
+  #blendDuration {
+    display: none;
+  }
+}
+@container (max-width:575px) {
+  #blWeights {
+    grid-template-columns: 1fr;
+  }
+  #blReadout span {
+    flex-direction: column;
+    font-size: 11px;
+  }
+  #blReadout span::before,
+  #blRules b {
+    display: none;
+  }
+  #blReadout b {
+    text-align: center;
+  }
+  #blReadout {
+    justify-content: space-around;
+  }
+  #blendBody .blTools {
+    gap: 5px;
+  }
+  #blendWorkspace button {
+    font-size: 11px;
+    padding: 0 6px;
+  }
+  #blendWorkspace #blSelect {
+    font-size: 12px;
+    padding: 0 5px;
+  }
+  #blRules i {
+    display: none;
+  }
+  #blRules small {
+    margin-left: 3px;
+  }
+  #blPlot {
+    flex-basis: 180px;
+  }
+  #blendBody > .blTools:first-child {
+    row-gap: 6px;
+  }
+  #blendTime {
+    font-size: 14px;
+  }
+  #blendWorkspace label {
+    gap: 4px;
+  }
+  #blendWorkspace #blTime {
+    width: 80px;
+  }
+  #blendWorkspace #blAt,
+  #blendWorkspace #blOn {
+    gap: 12px;
+  }
+}
+@container (max-width:355px) {
+  #blendWorkspace button {
+    padding: 0 4px;
+  }
+  #blendWorkspace #blSelect {
+    max-width: 134px;
+  }
+  #blRules {
+    justify-content: space-between;
+  }
+  #blendWorkspace select {
+    padding: 0 4px;
+  }
+  #blendWorkspace #blOn input {
+    width: 55px;
+  }
+}
+#blendPlay svg {
+  vertical-align: middle;
+}
+#blendPlay:not(.running) path + path,
+#blendPlay.running path:first-child {
+  display: none;
+}
+#blWarning:not(:empty) {
+  font-size: 12px;
+  color: #fed093;
+  margin: 0 0 10px;
+}
+#blRules i svg {
+  vertical-align: baseline;
+}
+@container (max-width:455px) {
+  #blendBody .blPair button {
+    width: 27px;
+  }
+  #blendBody > .blTools:first-child {
+    justify-content: space-between;
+  }
+  #blendBody > .blTools:first-child .blSpace {
+    display: none;
+  }
+  #blendBody #blendAudition {
+    order: 1;
+  }
+}
+/* A small screen has no room for side-by-side rehearsal. Show the real
+   Stage and keep a way back to the uncommitted timeline within reach. */
+@media (max-width: 1199px) {
+  main:has(#modules.blending[open] #blendAudition[aria-pressed='true']) iframe:not([inert]) {
+    visibility: visible;
+    height: calc(100% - 55px);
+  }
+  #modules.blending[open]:has(#blendAudition[aria-pressed='true']) {
+    inset: auto 0 0;
+    height: 55px;
+    grid-template-rows: 1fr;
+    border-top: var(--rule);
+  }
+  #modules.blending[open]:has(#blendAudition[aria-pressed='true']) > :not(#blendWorkspace),
+  #blendBody:has(#blendAudition[aria-pressed='true']) > :not(:first-child),
+  #blendBody:has(#blendAudition[aria-pressed='true']) :is(.blPair, #blendAdd) {
+    display: none;
+  }
+  #blendWorkspace:has(#blendAudition[aria-pressed='true']) {
+    padding-bottom: 0;
+  }
+  #blendBody:has(#blendAudition[aria-pressed='true']) .blTools {
+    justify-content: center;
+    gap: 12px;
+  }
+}
+@media (max-width: 1199px) and (max-height: 884px) {
+  /* Borrow the score-switcher row so the stage transport stays in reach. */
+  body:has(#modules.blending[open] #blendAudition[aria-pressed='true']) > header nav {
+    display: none;
+  }
+}

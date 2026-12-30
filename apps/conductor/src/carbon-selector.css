@@ -1,0 +1,50 @@
+/* Score bank selector. All cap geometry, lettering, press travel, lamps and
+   focus outlines are the library's own PushButton Key and Screw faces. */
+#studio #scoreSelect{
+ display:grid;grid-template-columns:11px minmax(0,1fr) 11px;gap:9px;
+ padding:7px 9px 8px;z-index:2;
+ background:linear-gradient(#202b3c,#151e2d 65%,#131c2b);
+ border-bottom:1px solid #060b14;
+ box-shadow:inset 0 1px #ffffff12,inset 0 -1px #ffffff0a,0 3px 6px #04071360;
+}
+#scoreSelect .panelEnd{padding-block:2px}
+#scoreSelect .selectKeys{
+ display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;
+ border-radius:8px;background:#080d16;
+ padding:4px;box-shadow:inset 0 2px 5px #000b,0 1px #ffffff20;
+}
+#studio #scoreSelect .selectKey{height:34px;min-width:0;grid-column:auto!important}
+#studio #scoreSelect .selectKey:focus-within{z-index:1}
+#studio #scoreSelect [data-view=source]{display:none}
+@media(min-width:836px) and (max-width:1240px){
+ #studio #scoreSelect{grid-template-columns:minmax(0,1fr);padding:6px 5px}
+ #scoreSelect .panelEnd{display:none}
+ #scoreSelect .selectKeys{gap:5px 4px;grid-template-columns:1.04fr 1fr .8fr 1fr 1.3fr}
+}
+@media(max-width:835px){
+ #studio #scoreSelect{grid-template-columns:1fr;top:54px;padding:6px 7px 7px}
+ #scoreSelect .panelEnd{display:none}
+ #scoreSelect .selectKeys{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+ #studio #scoreSelect .selectKey{height:40px}
+ #studio #scoreSelect [data-view=source]{display:block}
+ #studio #scoreSelect [data-view=conduct]{grid-column:span 2!important}
+}
+@media(max-width:380px){
+ #scoreSelect .selectKeys{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #studio #scoreSelect [data-view=conduct]{grid-column:auto!important}
+ #studio #scoreSelect [data-view=source]{grid-column:span 2!important}
+}
+@media(max-height:580px){
+ #studio #scoreSelect{position:relative;top:auto}
+}
+/* Honour the key's supplied ink in the presence of the page-wide button
+   reset. The physical lamp also distinguishes selection without colour. */
+@media(forced-colors:none){
+ #scoreSelect button{color:var(--button-ink)}
+}
+@media(max-width:835px) and (min-height:581px){
+ #studio:has(#scoreSelect){scroll-padding-block:210px 66px}
+}
+@media(max-width:380px) and (min-height:581px){
+ #studio:has(#scoreSelect){scroll-padding-top:255px}
+}

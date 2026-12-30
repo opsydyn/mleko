@@ -1,0 +1,52 @@
+/* Scene transport and the two control-voltage rows share the studio panel. */
+.stRack .scTools{
+  display:grid;grid-template-columns:.8fr .85fr 1.25fr 1fr 1fr 1.15fr;gap:5px;
+  padding-top:10px;border-top:1px solid var(--st-line)
+}
+.stRack .scTools .stKey{height:34px}
+.stRack .scInfo{
+  display:block;font:12px/1.4 var(--ce-ui);color:#afbed4;
+  margin:6px 0 10px;min-height:1.4em;letter-spacing:0;white-space:normal
+}
+.stRack .scInfo.hearing{color:var(--st-pink)}
+.stRack .scPatch{margin-top:9px}
+.stRack .scBoard{
+  position:relative;isolation:isolate;display:grid;gap:clamp(30px,8cqi,50px);
+  padding:9px 10px 10px;border:1px solid #2d394f;border-radius:7px;
+  background:linear-gradient(90deg,#65baf008,transparent 49.8%,#465269 50%,transparent 50.2%,#ed8c5708),
+    linear-gradient(#121d2d,#080f1d 48%,#101928);
+  box-shadow:inset 0 3px 7px #0007,0 1px #ffffff0c
+}
+.stRack .scBoard .scLabels,.stRack .scBoard .scSockets{display:grid;align-items:center;gap:2px}
+.stRack .scBoard .scLabels{grid-template-columns:1fr 1fr}
+.stRack .scBoard .scSockets{grid-template-columns:repeat(8,minmax(0,1fr))}
+.stRack .scLabels b,.stRack .scCell > span{
+  font:600 10px/1.3 var(--ce-mono);color:var(--st-label);
+  text-align:center;letter-spacing:.05em;text-transform:uppercase
+}
+.stRack .scLabels b{font-size:11px;color:var(--a)}
+.stRack .scLabels b+b{color:var(--b)}
+.stRack .scCell{display:grid;justify-items:center;gap:4px;margin:5px 0}
+.stRack .scCell.scCurrent > span{color:var(--st-mint);box-shadow:0 1.5px currentColor}
+.stRack .scSocket{width:clamp(26px,6.5cqi,37px);aspect-ratio:1;scroll-margin-block:130px 65px}
+.stRack .scSocket[inert]{opacity:.26}
+.stRack .scBoard .scSocket [data-held]{outline:2px solid #fff6de;outline-offset:2px}
+.stRack .scBoard .scSocket [data-port]:focus-visible{outline:2px solid #80f4dc;outline-offset:3px}
+@container (max-width:532px){
+  .stRack .scTools{grid-template-columns:1fr 1fr 1.2fr;gap:5px}
+  .stRack .scBoard{padding-inline:5px}
+}
+@container (max-width:375px){
+  .stRack .scLabels b{font-size:10px}
+  .stRack .scCell > span{font-size:9px;letter-spacing:0}
+}
+/* Leave a cable trough under the input sockets and print the legends below
+   its edge, where a long hanging connection can never obscure them. */
+.stRack .scBoard{margin-bottom:41px;padding-bottom:23px}
+.stRack .scBoard .scLane:last-child .scCell{position:relative}
+.stRack .scBoard .scLane:last-child .scCell > span{
+  position:absolute;top:calc(100% + 32px);left:50%;transform:translateX(-50%)
+}
+.stRack .scBoard .scLane:last-child .scLabels{
+  position:absolute;top:calc(100% + 20px);left:0;right:0
+}

@@ -1,0 +1,130 @@
+# Prism / Refrain • Variations
+# The iris remembers the phrase and changes with the music on each visit.
+score "Variations" {
+  import stage from "./Ice.mleko" with (lines: 62)
+  import weave from "./Taffeta.mleko"
+  import scene from "./Spectrum.mleko"
+
+  # A double iris, rigged entirely in the score.
+  entity Orrery {
+    group(turn: [26*sin(beat*13), 25*cos(beat*9), beat*5]) {
+      sphere(scale: 0.195 + kick*0.058, color: gold, finish: metal)
+      repeat 2 as j {
+        group(turn: [j*53 - 23, 18 - 34*j, (1 - 2*j)*beat*12]) {
+          repeat 24 as i {
+            group(turn: [0,0,i*15]) {
+              let reach : Number = 0.61 + 0.048*sin(beat*70 + i*30) + 0.075*bass
+              petal(at: [0,reach,0], turn: [28,20,36], size: [0.072,0.31,0.065], color: ink, finish: pearl)
+              sphere(at: [0,reach + 0.245,0.08], scale: 0.032, color: ice, finish: neon)
+              box(at: [0,reach - 0.14,0.035], turn: [0,12,43], size: [0.012,0.125,0.008], color: gold, finish: neon)
+            }
+          }
+        }
+      }
+    }
+  }
+  let iris : Entity = Orrery(ink: rose)
+
+  motion(ring) {
+    dynamics(inertia: 0.76, damping: 0.32, spring: 0.82, acceleration: continuous)
+    at 0beat show(halo)
+    at 1beat morph(bloom, over: 6beat, twist: 0.62)
+    at 1phrase morph(iris, over: 2bar, twist: -0.78, momentum: carry)
+    before drop(1) by 4beat morph(halo, over: 4beat, twist: 1.2, momentum: carry)
+    at drop(1) explode(into: shards, count: 144, spread: 1.32, over: 2beat)
+    after drop(1) by 2beat reassemble(iris, over: 2beat)
+
+    # Two quick turns after the return. Four surfaces share the last arc.
+    after drop(last) by 16beat morph(bloom, over: 2bar, twist: 0.65, momentum: carry)
+    after drop(last) by 19beat morph(shards, over: 2bar, twist: -0.56, momentum: carry)
+    after drop(last) by 22beat morph(halo, over: 2bar, twist: 0.44, momentum: carry)
+
+    # Abstraction runs independently, including while the swarm is in flight.
+    at 0beat abstract(to: 0.08, over: 1bar)
+    at 1phrase abstract(to: 0.42, over: 1bar)
+    before drop(1) by 4beat abstract(to: 0.97, over: 3beat)
+    at drop(1) abstract(to: 0.04, over: 1beat)
+    after drop(1) by 6beat abstract(to: 0.46, over: 3beat)
+    after drop(1) by 10beat abstract(to: 0.02, over: 1bar)
+    at breakdown(last) abstract(to: 0.94, over: 2bar)
+  }
+
+  # Two independent strands share the clock. Positive coupling pulls
+  # towards the lead and negative coupling pushes away during each turn.
+  voice(luna, x: -0.74, y: 0.27, size: 0.35, coupling: 0.48) {
+    dynamics(inertia: 0.35, damping: 0.24, spring: 0.95, acceleration: continuous)
+    at 0s show(iris)
+    at 2beat morph(shards, over: 6beat, twist: -0.7)
+    at 2bar morph(bloom, over: 2bar, twist: 1.4)
+    at 4bar morph(halo, over: 3bar, twist: -1.2)
+    at drop(1) explode(into: iris, count: 48, spread: 0.95, over: 1bar)
+    after drop(1) by 4beat reassemble(bloom, over: 3bar)
+    after drop(last) by 15beat morph(iris, over: 4bar, twist: -1.72)
+    at 0s abstract(to: 0.2, over: 2bar)
+  }
+
+  voice(sol, x: 0.62, y: -0.22, size: 0.35, coupling: -0.48) {
+    dynamics(inertia: 0.89, damping: 0.67, spring: 0.26, acceleration: continuous)
+    at 0s show(bloom)
+    at 2bar morph(halo, over: 3bar, twist: 0.96)
+    at 3bar morph(iris, over: 2bar, twist: -0.83)
+    before drop(1) by 2beat morph(shards, over: 2beat, twist: 1.24)
+    at drop(1) explode(into: bloom, count: 84, spread: 0.85, over: 2beat)
+    after drop(1) by 2beat reassemble(halo, over: 2bar)
+    after drop(last) by 16beat morph(bloom, over: 3bar, twist: 0.55)
+    at 0s abstract(to: 0.15, over: 1bar)
+  }
+
+  # Each original phrase has its own visit count, starting at its first return.
+  # Signed changes compare that return with the original sound.
+  refrain(song, span: 6beat, step: 4beat, threshold: 0.75) {
+    visuals(mix: 1, fade: 1beat)
+    gestures(mode: recorded, gain: 0.8)
+    evolve {
+      turn <- visits * 0.095turn + bass * 0.18turn
+      hue <- visits * 0.21turn + brightness * 0.4turn
+      spread <- energy * 0.7 - visits * 0.06
+      abstract <- visits * 0.13 + contrast * 0.55
+      shift <- visits * 1pad + bass * 2pad
+      swing <- visits * 0.04beat + brightness * 0.1beat
+      pressure <- energy * 0.75 - visits * 0.08
+    }
+  }
+
+  styles {
+    grid(beats: 4, bars: 4, origin: auto)
+
+    # Coordinates count from beat zero. One phrase here spans sixteen beats.
+    at 0beat mix(trance: 8, techno: 8, metal: 0, neutral: 84, amount: 0.96, curve: smooth)
+    at 6beat mix(trance: 15, techno: 72, metal: 0, neutral: 13, amount: 0.95, curve: smooth)
+    at 3bar mix(trance: 78, techno: 22, metal: 0, neutral: 0, amount: 0.9, curve: smooth)
+    at 1phrase mix(trance: 95, techno: 0, metal: 0, neutral: 5, amount: 1, curve: linear)
+
+    # Pull back before the impact. Follow the first drop and the last one.
+    before drop(1) by 4beat mix(trance: 12, techno: 6, metal: 0, neutral: 82, amount: 1, curve: hold)
+    at drop(1) mix(trance: 0, techno: 20, metal: 80, neutral: 0, amount: 1, curve: smooth)
+    after drop(last) by 8beat mix(trance: 0, techno: 95, metal: 5, neutral: 0, amount: 0.98, curve: smooth)
+    after drop(last) by 22beat mix(trance: 65, techno: 5, metal: 15, neutral: 15, amount: 0.88, curve: smooth)
+    at breakdown(last) mix(trance: 10, techno: 0, metal: 0, neutral: 90, amount: 0.95, curve: smooth)
+
+    on buildup mix(trance: 85, techno: 15, metal: 0, neutral: 0, amount: 0.42, attack: 6beat, release: 4beat)
+    on breakdown mix(trance: 22, techno: 0, metal: 0, neutral: 78, amount: 0.8, attack: 1beat, release: 3beat)
+  }
+
+  envelope(pearls, release: 0.84s)
+  let width : Signal = field.sideEnergy * 2.6 + song.audio.width * 0.9
+  let strike : Signal = pearls.transient + pearls.manual + pearls.beat * (0.8 + song.audio.pulse * 0.5)
+  let lift : Signal = width + field.level + pearls.widen + song.audio.brightness * 0.72
+
+  bind backdrop.q10 <- song.genre.trance
+  bind backdrop.q11 <- song.genre.techno
+  bind backdrop.q12 <- song.genre.metal
+  bind backdrop.q13 <- song.genre.other
+  bind backdrop.q14 <- lift
+  bind backdrop.q15 <- strike + song.audio.bass * 0.36
+
+  bind ring.bend <- width * 0.6 + song.genre.trance * lift
+  bind ring.twist <- song.genre.metal * strike - song.genre.techno * 0.75
+  bind ring.ripple <- pearls.pulse + song.genre.techno * field.level
+  bind ring.opacity <- 0.24 + song.genre.other * 0.52 + song.genre.trance * 0.16 + field.level * 0.42
+}

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mleko · Instruments</title>
+  <style>{{CSS}}</style>
+</head>
+<body>
+  <header>
+    <nav aria-label="Instrument scores" inert>
+      <span class="label">Scores</span>
+      <button data-score="{{MOTION_DEMO}}" title="Adaptive 3D motion">{{MOTION_DEMO}}</button>
+      <button data-score="Relay" title="Prism with musical anchors">Relay</button>
+      <button data-score="Cascade" title="Prism with a choreographed style timeline">Cascade</button>
+      <button data-score="Prism">Prism</button>
+      <button data-score="Moire">Moiré</button>
+      <button data-score="Ice">Ice</button>
+      <button data-score="Lacquer">Lacquer</button>
+      <button data-score="Midway">Phantom Midway</button>
+      <button data-score="Taffeta">Taffeta</button>
+      <button data-score="Duet" title="Play one score in Stage and Weave">Duet</button>
+      <div id="tools">
+        <div id="view" role="group" aria-label="Performance view" hidden>
+          <button data-view="stage">Stage</button>
+          <button data-view="weave">Weave</button>
+        </div>
+        <button id="patchOpen" title="Open visual patch canvas" aria-haspopup="dialog" aria-controls="modules" aria-expanded="false" hidden>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="3" width="6" height="6" rx="1.5"/><rect x="16" y="15" width="6" height="6" rx="1.5"/><path d="M8 6c9 0-1 12 8 12"/></svg>
+          Patch
+        </button>
+        <button id="imports" aria-haspopup="dialog" aria-controls="modules" aria-expanded="false" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="m2 8 10-5 10 5-10 5L2 8ZM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>
+          <span id="importCount"></span>
+        </button>
+        <div id="openGroup" role="group" aria-label="Open local scores">
+          <button id="open" title="Select a project ZIP or .mleko files together" aria-label="Open score">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M5 21V3h9l5 5v13zM14 3v6h5M8 14h8m-8 3h5"/></svg>
+            <span>Open score</span>
+          </button>
+          <button id="openFolder" title="Open a folder with one .mleko project, including subfolders" aria-label="Open project folder" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 19V5h7l2 3h7v3M3 19h16l3-8H6z"/></svg>
+          </button>
+        </div>
+        <input id="file" type="file" accept=".mleko,.zip" multiple hidden>
+        <input id="folder" type="file" webkitdirectory multiple hidden>
+      </div>
+    </nav>
+    {{MIXER}}
+  </header>
+  <main>
+    <iframe id="stage" title="Stage instrument" allow="fullscreen" inert></iframe>
+    <iframe id="weave" title="Weave instrument" inert></iframe>
+    <dialog id="modules" aria-labelledby="moduleTitle">
+      <header>
+        <h2 id="moduleTitle">Score studio</h2>
+        <div class="patchSwitch" id="studioMode" role="group" aria-label="Score editor view">
+          <button id="patchCode" aria-pressed="true">Code</button>
+          <button id="patchMode" aria-pressed="false">Canvas</button>
+          <button id="sceneMode" aria-pressed="false" title="3D entities and choreography">Scene</button>
+          <button id="blendMode" aria-pressed="false" aria-controls="blendWorkspace" title="Choreograph style blends" hidden>Blends</button>
+        </div>
+        <button id="projectSave" title="Save the checked draft and its imports as a ZIP (Ctrl or ⌘ S)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3v13m-5-5 5 5 5-5M4 15v6h16v-6"/></svg>
+          Save project
+        </button>
+        <button id="moduleClose" aria-label="Close score files" title="Close studio (Escape)" autofocus>
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4l12 12M4 16 16 4"/></svg>
+        </button>
+      </header>
+      <div id="moduleList" role="group" aria-label="Files in this score"></div>
+      <div class="module-bar">
+        <b id="moduleName" aria-live="polite"></b>
+        <span id="moduleInfo"></span>
+        <select id="moduleSwap" title="Replace this import in the draft" aria-label="Swap instrument" hidden></select>
+        <button id="moduleSave" title="Download this source file only">Save file</button>
+      </div>
+      <div id="sourcePane">
+        <pre id="lineNumbers" aria-hidden="true"></pre>
+        <div class="codePane">
+          <pre id="moduleCode" aria-hidden="true"></pre>
+          <textarea id="moduleEditor" wrap="off" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-labelledby="moduleName" aria-describedby="moduleStatus"></textarea>
+        </div>
+      </div>
+      <section id="patchWorkspace" aria-label="Visual patch editor">
+        <div class="patchTools">
+          <button id="patchNew" title="Add a named Signal">＋ Signal</button>
+          <div class="patchSwitch" role="group" aria-label="New connection">
+            <button id="patchReplace" aria-pressed="true" title="Replace the whole expression">Replace</button>
+            <button id="patchMix" aria-pressed="false" title="Add a source to the current expression">Mix</button>
+          </div>
+          <span class="patchSpace"></span>
+          <button id="patchBack" title="Undo patch (Ctrl or ⌘ Z)" aria-label="Undo patch" disabled>↶</button>
+          <button id="patchForward" title="Redo patch (Ctrl or ⌘ Shift Z)" aria-label="Redo patch" disabled>↷</button>
+          <button id="patchArrange" title="Restore node layout and fit">Arrange</button>
+          <button id="patchMinus" aria-label="Zoom out">−</button>
+          <button id="patchFit" title="Fit all nodes">100%</button>
+          <button id="patchPlus" aria-label="Zoom in">+</button>
+          <button id="patchExpand" aria-pressed="false" aria-label="Expand canvas" title="Expand canvas">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
+          </button>
+        </div>
+        <div id="patchJump" role="group" aria-label="Move to patch column">
+          <button data-jump="0">Inputs</button>
+          <button data-jump="1">Signals &amp; cast</button>
+          <button data-jump="2">Outputs</button>
+          <button id="patchAll">Fit all</button>
+        </div>
+        <div id="patchCanvas" tabindex="0" role="group" aria-label="Score signal routing. Select an output, then an input. Drag the background to pan.">
+          <div id="patchWorld">
+            <svg id="patchCables" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+            <div id="patchNodes"></div>
+          </div>
+        </div>
+        <div id="patchBlocked" role="alert" hidden>
+          <strong>Check the score</strong>
+          <span></span>
+          <button id="patchRepair">Go to code</button>
+        </div>
+        <div id="patchHint" role="status"></div>
+        <div id="patchDetails" aria-label="Patch inspector"></div>
+      </section>
+      {{SCENE}}
+      {{BLENDS}}
+      <div role="status" id="studioCheck">
+        <button id="moduleStatus" type="button" disabled></button>
+      </div>
+      <footer>
+        <button id="moduleUndo" title="Return to the previous applied project" disabled>Undo apply</button>
+        <button id="moduleReset" title="Discard unapplied changes" disabled>Reset draft</button>
+        <button id="moduleApply" title="Apply all edited files (Ctrl or ⌘ Enter)">
+          <span>Apply project</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 5v10H4m5-5-5 5 5 5"/></svg>
+        </button>
+      </footer>
+    </dialog>
+  </main>
+  <div id="notice" role="status">Loading instruments…</div>
+  <script type="module">
+    {{LIBRARY}}
+    const pages = { stage: {{STAGE}}, weave: {{WEAVE}} };
+    const track = {{TRACK}}, music = {{SONG}}, binary = {{WASM}};
+    const scores = Object.freeze({{SCORES}});
+    const initialScore = {{START}};
+    {{APP}}
+  </script>
+  <!-- {{LICENSES}} -->
+</body>
+</html>

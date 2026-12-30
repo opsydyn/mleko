@@ -1,0 +1,865 @@
+/* Scene uses the same Code / Canvas draft and the same project footer. */
+#sceneWorkspace,
+#modules.scening #patchWorkspace,
+#sceneWorkspace [hidden] {
+  display: none;
+}
+#modules.scening {
+  width: 100%;
+  border: 0;
+}
+main:has(#modules.scening[open]) iframe {
+  visibility: hidden;
+}
+#modules.scening #sceneWorkspace {
+  --sea: #83e5dd;
+  --pink: #ff80aa;
+  --ice: #aebbce;
+  --gold: #ffd185;
+  --lilac: #b8a2ff;
+  --hair: 1px solid #fff2;
+  --pane: #101625;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(310px, 1fr) 49px auto auto;
+  min-height: 0;
+  overflow: auto;
+  background: #090e1b;
+  border-top: var(--hair);
+  scrollbar-color: #394259 transparent;
+  scrollbar-width: thin;
+}
+#sceneStage {
+  display: grid;
+  grid-template-columns: clamp(205px, 17vw, 310px) minmax(0, 1fr) clamp(258px, 21vw, 370px);
+  min-height: 0;
+}
+#sceneLibrary,
+#sceneInspector {
+  background: var(--pane);
+  min-width: 0;
+  min-height: 0;
+}
+#sceneLibrary {
+  border-right: var(--hair);
+  display: grid;
+  grid-template-rows: 44px minmax(72px, auto) 44px minmax(72px, 1fr);
+}
+#sceneInspector {
+  border-left: var(--hair);
+  overflow: auto;
+  padding: 0 18px 18px;
+}
+#sceneInspector h3 {
+  margin: 0 0 15px;
+  font-size: clamp(22px, 1.9vw, 35px);
+  letter-spacing: -0.05em;
+  overflow-wrap: anywhere;
+}
+#sceneWorkspace * {
+  scrollbar-color: #394259 transparent;
+  scrollbar-width: thin;
+}
+#sceneWorkspace button {
+  color: inherit;
+  min-width: 0;
+  height: auto;
+}
+#sceneWorkspace button:not(:disabled):hover {
+  background-color: #ffffff0b;
+  color: #fff1dc;
+}
+#sceneWorkspace button:focus-visible,
+#sceneWorkspace input:focus-visible,
+#sceneWorkspace select:focus-visible {
+  outline: 1px solid var(--sea);
+  outline-offset: -1px;
+}
+.scIcon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.55;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  flex: none;
+  width: 17px;
+  height: 17px;
+}
+.scRow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.scTitle {
+  justify-content: space-between;
+  font-size: 14px;
+  letter-spacing: -0.02em;
+  min-height: 44px;
+}
+#sceneLibrary .scTitle {
+  padding: 0 14px 0 18px;
+}
+#sceneLibrary .scTitle:nth-child(3) {
+  border-top: var(--hair);
+}
+#sceneWorkspace :is(.scAdd, .scSoft, .scDanger) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid #fff2;
+  color: #e5e6f4;
+  border-radius: 20px;
+  min-height: 29px;
+  font-size: 12px;
+  padding: 4px 11px;
+}
+#sceneWorkspace .scAdd {
+  color: var(--sea);
+  border-color: #80ded763;
+}
+#sceneWorkspace .scDanger {
+  color: var(--pink);
+  border-color: #ff94b73b;
+}
+#sceneWorkspace .scLink {
+  font: 600 16px monospace;
+  color: var(--sea);
+  padding: 3px;
+}
+#sceneWorkspace .scPath {
+  display: block;
+  color: var(--ice);
+  overflow-wrap: anywhere;
+  text-align: left;
+  font: var(--mono);
+  font-size: 11px;
+  margin: 10px 0;
+}
+.scActions {
+  padding: 12px 0 4px;
+  flex-wrap: wrap;
+}
+.scOver,
+#sceneStats,
+#sceneOrbit {
+  font: var(--mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1.45px;
+  color: var(--ice);
+  overflow-wrap: anywhere;
+}
+.scNote {
+  color: var(--ice);
+  font:
+    13px/1.53 Arial,
+    sans-serif;
+  margin: 12px 0;
+}
+#sceneCast,
+#sceneTree {
+  overflow: auto;
+  padding: 0 9px 10px;
+}
+#sceneCast {
+  max-height: 23vh;
+}
+#sceneTree .scNote {
+  margin: 0 10px;
+}
+#sceneWorkspace .scActor,
+#sceneWorkspace .scPart {
+  display: flex;
+  align-items: center;
+  position: relative;
+  text-align: left;
+  gap: 10px;
+  width: 100%;
+  border: 1px solid transparent;
+  height: 37px;
+  border-radius: 7px;
+  color: #e7e8f4;
+  font: var(--mono);
+  padding: 0 9px;
+}
+#sceneWorkspace .scActor {
+  cursor: grab;
+  height: 39px;
+}
+.scActor svg {
+  color: var(--ink);
+  width: 18px;
+  height: 18px;
+}
+.scActor span,
+.scActor b,
+.scPart span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.scActor span {
+  font-size: 11px;
+  color: var(--ice);
+  margin-left: auto;
+}
+#sceneWorkspace .scPart {
+  padding-left: calc(10px + var(--level) * 13px);
+  height: 30px;
+  color: #cad2e4;
+  gap: 7px;
+}
+.scPart svg {
+  width: 14px;
+  color: #a49dd4;
+}
+#sceneWorkspace :is(.scActor, .scPart, .scEvent)[aria-pressed='true'] {
+  color: #fff3e1;
+  background: #202940;
+  border-color: #455371;
+}
+#sceneWorkspace .scActor[aria-pressed='true'] b {
+  color: var(--ink);
+}
+.scGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin: 16px 0;
+}
+#sceneView {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  isolation: isolate;
+  overflow: hidden;
+  background: #070c1a;
+}
+#scenePreview {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+#scenePreview:active {
+  cursor: grabbing;
+}
+.scTop {
+  position: absolute;
+  inset: 14px 16px auto;
+  pointer-events: none;
+}
+.scTop > * {
+  pointer-events: all;
+}
+.scTop .patchSwitch {
+  background: #0d1426d9;
+}
+.scPush {
+  flex: 1;
+}
+#sceneCamera {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: var(--ice);
+}
+#sceneReadout {
+  position: absolute;
+  left: 20px;
+  bottom: 15px;
+  right: 17px;
+  pointer-events: none;
+  text-shadow: 0 1px 5px #020413;
+}
+#sceneReadout strong {
+  font-size: 18px;
+  letter-spacing: -0.035em;
+  display: block;
+  margin-bottom: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#sceneStats {
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: var(--sea);
+}
+#sceneOrbit {
+  position: absolute;
+  right: 19px;
+  bottom: 17px;
+  pointer-events: none;
+  letter-spacing: 0.6px;
+}
+#sceneGlError {
+  position: absolute;
+  inset: 60px 10% 12%;
+  display: grid;
+  place-items: center;
+  color: #ffb29c;
+  text-align: center;
+  overflow: auto;
+}
+.scField {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 34% minmax(0, 1fr);
+  gap: 4px;
+  font-size: 12px;
+  color: #c3cbde;
+  margin: 9px 0 5px;
+}
+.scField span {
+  overflow-wrap: anywhere;
+}
+#sceneWorkspace input:not([type='range'], [type='color']),
+#sceneWorkspace select {
+  font: var(--mono);
+  width: 100%;
+  height: 31px;
+  min-width: 0;
+  background: #0a101f;
+  color: #ffefdb;
+  border: 1px solid #fff3;
+  border-radius: 6px;
+  padding: 4px 7px;
+}
+#sceneWorkspace input.scDefault {
+  color: #92a3bd;
+}
+#sceneWorkspace input[type='range'] {
+  accent-color: var(--sea);
+  width: 100%;
+  margin: 1px 0 7px;
+  height: 12px;
+  cursor: pointer;
+}
+.scPalette {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  margin: 14px 2px 20px;
+}
+#sceneWorkspace .scPalette button {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--swatch) 12%, transparent);
+}
+#sceneWorkspace .scPalette button:is(:hover, [aria-pressed='true']) {
+  background: var(--swatch);
+  outline: 1px solid #fff;
+  outline-offset: 3px;
+}
+.scPalette input {
+  border: 0;
+  width: 25px;
+  height: 23px;
+  background: none;
+  padding: 0;
+}
+.scEvents {
+  overflow: auto;
+  max-height: 180px;
+  margin: 10px 0 2px;
+}
+#sceneWorkspace .scEvent {
+  font: var(--mono);
+  height: 34px;
+  width: 100%;
+  display: grid;
+  gap: 8px;
+  align-items: center;
+  text-align: left;
+  grid-template-columns: 28px 1fr auto;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+}
+.scEvent b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scEvent span:first-child {
+  color: var(--ice);
+}
+.scEvent span:last-child {
+  color: var(--gold);
+}
+#agentNow {
+  color: var(--sea);
+}
+#sceneTransport {
+  padding: 0 17px;
+  border-block: var(--hair);
+  background: var(--pane);
+  gap: 14px;
+  font: var(--mono);
+}
+#sceneWorkspace #scenePlay {
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  background: var(--pink);
+  color: #110f1e;
+  font-size: 12px;
+  flex: none;
+}
+#sceneBack,
+#sceneForward {
+  font-size: 19px;
+}
+#sceneSettings {
+  font-size: 12px;
+}
+#sceneWorkspace #sceneSeek {
+  margin: 0 6px;
+  flex: 1;
+  min-width: 30px;
+  accent-color: var(--pink);
+}
+#sceneWorkspace #sceneBpm {
+  width: 48px;
+  height: 26px;
+  padding: 1px 0 1px 5px;
+}
+#sceneTime {
+  min-width: 93px;
+  text-align: right;
+  font-size: 12px;
+  white-space: nowrap;
+  color: #f8e7d2;
+}
+.scTempo {
+  font-size: 11px;
+  color: var(--ice);
+}
+#sceneTimeline {
+  overflow: auto;
+  overscroll-behavior-x: contain;
+}
+.scChart {
+  display: grid;
+  grid-template-columns: 106px 1fr;
+  gap: 5px 12px;
+  align-items: center;
+  padding: 8px 18px;
+}
+.scRuler,
+.scLane {
+  position: relative;
+  background-image: linear-gradient(to right, #ffffff16 1px, transparent 1px);
+  background-size: var(--tick) 100%;
+}
+.scRuler {
+  height: 16px;
+}
+.scRuler span {
+  position: absolute;
+  top: 0;
+  padding-left: 4px;
+  font: var(--mono);
+  font-size: 10px;
+  color: #a6b0c7;
+}
+#sceneWorkspace .scLaneTitle {
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 100%;
+  color: #e0e0ec;
+}
+#sceneWorkspace .scLaneTitle[aria-pressed='true'] {
+  color: var(--pink);
+}
+.scLaneTitle small {
+  color: #9eabc7;
+  font: var(--mono);
+  font-size: 10px;
+}
+.scLane {
+  height: clamp(30px, 4vh, 43px);
+  background-color: #12192c;
+  border-radius: 5px;
+}
+#sceneWorkspace .scClip {
+  container-type: inline-size;
+  --tint: var(--sea);
+  position: absolute;
+  inset-block: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 9px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-align: left;
+  border-radius: 6px;
+  min-width: 5px;
+  color: var(--tint);
+  background: color-mix(in srgb, var(--tint) 13%, #0b1021);
+  border: 1px solid color-mix(in srgb, var(--tint) 40%, transparent);
+}
+#sceneWorkspace .scClip[data-kind='explode'] {
+  --tint: var(--pink);
+}
+#sceneWorkspace .scClip[data-kind='reassemble'] {
+  --tint: var(--gold);
+}
+#sceneWorkspace .scClip[data-kind='hold'] {
+  --tint: var(--lilac);
+}
+#sceneWorkspace .scClip:is(:hover, [aria-pressed='true'], .scDrop) {
+  background: color-mix(in srgb, var(--tint) 24%, #0b1021);
+  color: var(--tint);
+  border-color: var(--tint);
+}
+.scClip em {
+  font-style: normal;
+}
+@container (max-width: 165px) {
+  .scClip span {
+    display: none;
+  }
+}
+@container (max-width: 111px) {
+  .scClip em {
+    display: none;
+  }
+}
+@container (max-width: 87px) {
+  .scClip svg {
+    display: none;
+  }
+}
+#scenePlay,
+#sceneRewind {
+  display: grid;
+  place-items: center;
+}
+#scenePlay svg,
+#sceneRewind svg {
+  fill: currentColor;
+}
+#sceneWorkspace .scPath {
+  white-space: normal;
+}
+#sceneWorkspace :is(#sceneBack, #sceneForward, #sceneSettings) {
+  height: 30px;
+}
+#sceneWorkspace .scLaneTitle {
+  height: 100%;
+}
+.scClip b {
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.scClip span {
+  font: var(--mono);
+  font-size: 11px;
+  margin-left: auto;
+}
+.scHandle {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 10px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.scHandle::after {
+  content: '';
+  position: absolute;
+  right: 3px;
+  top: 27%;
+  bottom: 27%;
+  width: 2px;
+  background: currentColor;
+  opacity: 0.5;
+  border-radius: 3px;
+}
+.scNeedle {
+  position: absolute;
+  inset-block: -3px;
+  background: #ffeacd;
+  width: 2px;
+  box-shadow: 0 0 5px #000;
+  pointer-events: none;
+}
+.scNeedle::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: -4px;
+  border: 5px solid transparent;
+  border-top-color: #ffeacd;
+}
+#sceneHint {
+  padding: 4px 18px 7px;
+  font: var(--mono);
+  font-size: 11px;
+  color: var(--ice);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+#sceneHint.scError {
+  color: #ffac9e;
+}
+#sceneBlocked {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 18px;
+  padding: 20px;
+  background: #090f1d;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+@media (max-width: 1130px) {
+  #sceneStage {
+    grid-template-columns: 190px minmax(0, 1fr) 247px;
+  }
+  #sceneOrbit {
+    display: none;
+  }
+  #sceneInspector {
+    padding-inline: 13px;
+  }
+}
+@media (max-width: 880px) {
+  #sceneStage {
+    grid-template-columns: 168px minmax(0, 1fr) 214px;
+  }
+  #sceneWorkspace .scTop .patchSwitch button {
+    padding-inline: 7px;
+  }
+  .scPalette {
+    gap: 7px;
+  }
+  #sceneWorkspace .scPalette button {
+    width: 16px;
+    height: 16px;
+  }
+  #sceneLibrary .scTitle {
+    padding-inline: 10px;
+  }
+  #sceneTransport {
+    gap: 8px;
+  }
+}
+@media (max-width: 735px) {
+  #modules.scening #sceneWorkspace {
+    grid-template-rows: calc(clamp(250px, 36vh, 365px) + 310px) 47px auto auto;
+  }
+  #sceneStage {
+    grid-template-columns: 41% 59%;
+    grid-template-rows: clamp(250px, 36vh, 365px) 310px;
+  }
+  #sceneView {
+    grid-area: 1/1/2/-1;
+  }
+  #sceneInspector,
+  #sceneLibrary {
+    grid-row: 2;
+    border-top: var(--hair);
+  }
+  #sceneLibrary {
+    grid-template-rows: 40px 115px 38px 1fr;
+  }
+  #sceneCast {
+    max-height: none;
+  }
+  #sceneInspector {
+    padding-inline: 10px;
+  }
+  #sceneWorkspace .scActor,
+  #sceneWorkspace .scPart {
+    gap: 5px;
+    font-size: 11px;
+    padding-inline: 5px;
+  }
+  #sceneWorkspace .scPart {
+    padding-left: calc(5px + var(--level) * 7px);
+  }
+  #sceneWorkspace .scActor span {
+    display: none;
+  }
+  #sceneWorkspace .scTitle {
+    font-size: 12px;
+  }
+  #sceneWorkspace .scAdd,
+  #sceneWorkspace .scDanger,
+  #sceneWorkspace .scSoft {
+    font-size: 11px;
+    padding-inline: 6px;
+  }
+  #sceneWorkspace .scField {
+    font-size: 11px;
+    grid-template-columns: 36% minmax(0, 1fr);
+  }
+  #sceneTransport {
+    gap: 7px;
+    padding: 0 9px;
+  }
+  #sceneTime {
+    min-width: 0;
+    font-size: 10px;
+  }
+  .scTempo {
+    font-size: 0;
+  }
+  #sceneRewind {
+    display: none;
+  }
+  #sceneHint {
+    padding: 6px 10px;
+    font-size: 10px;
+  }
+  .scPalette {
+    flex-wrap: wrap;
+  }
+  #sceneWorkspace .scTitle {
+    gap: 2px;
+  }
+  .scChart {
+    grid-template-columns: 87px 1fr;
+    gap: 4px;
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 580px) {
+  #modules #studioMode button {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 450px) {
+  #sceneWorkspace #sceneTime {
+    position: absolute;
+    top: 47px;
+    left: 17px;
+    pointer-events: none;
+  }
+  #sceneSettings {
+    font-size: 10px;
+  }
+  #sceneTransport {
+    gap: 5px;
+  }
+  #sceneLibrary .scTitle {
+    padding-inline: 5px;
+  }
+  #modules #studioMode button {
+    padding-inline: 5px;
+  }
+  #projectSave {
+    padding-inline: 6px;
+  }
+  #modules header {
+    gap: 3px;
+    padding-inline: 7px;
+  }
+}
+@media (max-width: 355px) {
+  #sceneWorkspace .scTitle {
+    font-size: 10px;
+  }
+  #modules #studioMode button {
+    font-size: 10px;
+  }
+  #projectSave {
+    font-size: 10px;
+  }
+}
+@media (max-height: 770px) and (min-width: 736px) {
+  #modules.scening header,
+  #modules.scening footer {
+    height: 44px;
+  }
+  .scChart {
+    padding-block: 3px;
+    gap: 3px 12px;
+  }
+  #modules.scening #moduleStatus {
+    padding-block: 4px;
+  }
+  #modules.scening #sceneWorkspace {
+    grid-template-rows: minmax(295px, 1fr) 42px auto auto;
+  }
+  #sceneCast {
+    max-height: 19vh;
+  }
+  #sceneHint {
+    padding-block: 3px;
+  }
+}
+@media (max-width: 735px) {
+  #modules.scening #sceneWorkspace {
+    grid-template-columns: 41% 59%;
+    grid-template-rows: clamp(235px, 34vh, 335px) 45px 300px auto auto;
+  }
+  #sceneStage {
+    display: contents;
+  }
+  #sceneLibrary,
+  #sceneInspector {
+    grid-row: 3;
+  }
+  #sceneTransport {
+    grid-area: 2/1/3/-1;
+  }
+  #sceneTimeline,
+  #sceneHint {
+    grid-column: 1/-1;
+  }
+  #sceneWorkspace .scTitle {
+    font-size: 11px;
+  }
+  #sceneWorkspace .scPart {
+    padding-left: calc(4px + var(--level) * 5px);
+  }
+}
+.voiceBar {
+  padding: 11px 0;
+  border-bottom: var(--hair);
+  flex-wrap: wrap;
+  gap: 5px;
+}
+#sceneWorkspace .voiceTab {
+  font: 600 12px Arial,sans-serif;
+  padding: 6px 9px;
+  max-width: 100%;
+  border-radius: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #b7bfd1;
+  background: #ffffff08;
+}
+#sceneWorkspace .voiceTab[aria-pressed=true] {
+  background:#284348;
+  color:#90f4e3;
+  box-shadow:inset 0 0 0 1px #8aebda52;
+}
+#voicePlace {margin-left:auto}
+@media (max-width: 1170px) {
+  #sceneWorkspace .voiceTab {font-size:11px;padding:5px}
+}
