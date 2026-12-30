@@ -98,6 +98,8 @@ with sync_playwright() as pw, pw.chromium.launch(
             const controls = panel.querySelectorAll('button:not([hidden]),input:not([hidden]),select');
             return {left: box.left, right:box.right, width:box.width,
               inside: [...controls].every(c => {
+                if(c.matches('#takeRecall,#takeRecallSource') && c.closest('#takeRefrain[hidden]'))
+                  return c.getClientRects().length===0;
                 const b = c.getBoundingClientRect();
                 return b.x>=0 && b.right<=innerWidth+1 && b.bottom<=box.bottom && b.y>=box.y;
               })};

@@ -60,7 +60,12 @@ with sync_playwright() as pw, pw.chromium.launch(
         p.wait_for_timeout(80)
         size=js("""()=> {
           const out=[];
+          // These scores have no stem routes. Check the dormant controls separately.
+          const dormant=document.querySelectorAll('#stemToggle,.stemRack button');
+          if(dormant.length!==33||[...dormant].some(e=>!e.closest('[hidden]')||e.getClientRects().length))
+            throw Error('Expected the stem toggle and both complete racks to be hidden');
           for(const e of document.querySelectorAll('#console button,#top button,.strip,.track,#mix')){
+            if(e.matches('#stemToggle,.stemRack button'))continue;
             const r=e.getBoundingClientRect(),b=e.closest('.deck,#master,#top').getBoundingClientRect();
             if(r.left<b.left-1||r.right>b.right+1||r.width<1||r.height<1)out.push(e.className||e.id);
           }
@@ -91,6 +96,7 @@ with sync_playwright() as pw, pw.chromium.launch(
     click('#ce-reset')
     invalid=source.replace('by: dawn.bass','by: dusk.bass')
     p.fill('#ce-code',invalid)
+    p.wait_for_selector('#ce-apply:disabled',state='attached')
     assert p.is_disabled('#ce-apply') and p.is_disabled('#ce-save')
     assert js('mleko.source')==source
     diagnostic=p.inner_text('#ce-message')

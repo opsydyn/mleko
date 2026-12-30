@@ -52,8 +52,9 @@ with sync_playwright() as pw, pw.chromium.launch(
         expect(page.locator('.deckSurface [role=meter]')).to_have_count(4)
         expect(page.locator('.deckSurface button')).to_have_count(10)
         assert not page.locator('.deckControls button:visible').count()
-        assert js('''hwAudit.initial.length===44 && hwAudit.initial.every(el=>el.isConnected)
-          && document.querySelectorAll('.hw:not(.panelPart)').length===44''')
+        assert js('''hwAudit.initial.filter(el=>!el.matches('.selectKey')).length===44
+          && hwAudit.initial.filter(el=>el.matches('.selectKey')).length===11 && hwAudit.initial.every(el=>el.isConnected)
+          && document.querySelectorAll('.hw:not(.panelPart)').length===55''')
         assert js('''[...document.querySelectorAll('#mix,#volume,.stemRow>input,.stemMute,.stemSolo')]
           .every(el=>!el.getClientRects().length)'''), 'Duplicate native controls'
         for item in [master, fader, *knobs]:

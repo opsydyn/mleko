@@ -82,7 +82,12 @@ with sync_playwright() as pw, pw.chromium.launch(
         size=js("""()=>{
           const rect=s=>document.querySelector(s).getBoundingClientRect();
           const outside=[];
+          // These scores have no stem routes. Check the dormant controls separately.
+          const dormant=document.querySelectorAll('#stemToggle,.stemRack button');
+          if(dormant.length!==33||[...dormant].some(e=>!e.closest('[hidden]')||e.getClientRects().length))
+            throw Error('Expected the stem toggle and both complete racks to be hidden');
           for(const e of document.querySelectorAll('main button,#top button,.strip,.track,#mix')){
+            if(e.matches('#stemToggle,.stemRack button'))continue;
             if(e.hidden)continue;
             const r=e.getBoundingClientRect(),b=e.closest('.deck,#master,#top,#stage,main').getBoundingClientRect();
             if(r.left<b.left-1||r.right>b.right+1||r.width<1||r.height<1)outside.push(e.className||e.id);
@@ -122,6 +127,7 @@ with sync_playwright() as pw, pw.chromium.launch(
     assert 'cue(dusk.buildup, at: 14beat)' in edited and 'pair(drop, weight: 0.95)' in edited,edited
     assert 'length: 8beat, search: 24beat, confidence: 0.72' in edited
     p.fill('#ce-code',edited.replace('confidence: 0.72','confidence: 0.1'))
+    p.wait_for_selector('#ce-apply:disabled',state='attached')
     assert p.is_disabled('#ce-apply') and js('mleko.source')==source
     click('#ce-undo')
     assert p.input_value('#ce-code')==edited

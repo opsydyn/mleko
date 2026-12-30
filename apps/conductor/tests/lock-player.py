@@ -75,7 +75,12 @@ with sync_playwright() as pw, pw.chromium.launch(
         size=js("""()=>{
           const rect=s=>document.querySelector(s).getBoundingClientRect();
           const outside=[];
+          // These scores have no stem routes. Check the dormant controls separately.
+          const dormant=document.querySelectorAll('#stemToggle,.stemRack button');
+          if(dormant.length!==33||[...dormant].some(e=>!e.closest('[hidden]')||e.getClientRects().length))
+            throw Error('Expected the stem toggle and both complete racks to be hidden');
           for(const e of document.querySelectorAll('main button,#top button,.strip,.track,#mix')){
+            if(e.matches('#stemToggle,.stemRack button'))continue;
             if(e.hidden)continue;
             const r=e.getBoundingClientRect(),b=e.closest('.deck,#master,#top,#stage').getBoundingClientRect();
             if(r.left<b.left-1||r.right>b.right+1||r.width<1||r.height<1)outside.push(e.className||e.id);

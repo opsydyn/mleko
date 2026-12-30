@@ -79,7 +79,12 @@ with sync_playwright() as pw, pw.chromium.launch(
         size=js("""()=>{
           const rect=s=>document.querySelector(s).getBoundingClientRect();
           const outside=[];
+          // These scores have no stem routes. Check the dormant controls separately.
+          const dormant=document.querySelectorAll('#stemToggle,.stemRack button');
+          if(dormant.length!==33||[...dormant].some(e=>!e.closest('[hidden]')||e.getClientRects().length))
+            throw Error('Expected the stem toggle and both complete racks to be hidden');
           for(const e of document.querySelectorAll('main button,#top button,.strip,.track,#mix')){
+            if(e.matches('#stemToggle,.stemRack button'))continue;
             if(e.hidden)continue;
             const r=e.getBoundingClientRect(),b=e.closest('.deck,#master,#top,#stage,main').getBoundingClientRect();
             if(r.left<b.left-1||r.right>b.right+1||r.width<1||r.height<1)outside.push(e.className||e.id);
@@ -121,10 +126,15 @@ with sync_playwright() as pw, pw.chromium.launch(
         click('[data-view=timbre]')
         shot('TimbreEditor')
         edit_number('#ce-timbre-formants',.43)
-        p.locator('#ce-timbre-bass-range').press('ArrowLeft')
+        bass=p.locator('#ce-timbre-bass-range')
+        bass.press('ArrowLeft')
+        assert bass.input_value()=='0.899'
+        for _ in range(9):
+            bass.press('ArrowLeft')
         edited=p.input_value('#ce-code')
-        assert 'formants: 0.43, bass: 0.89' in edited
+        assert 'formants: 0.43, bass: 0.89,' in edited
         p.fill('#ce-code',edited.replace('transients: 0.8','transients: 1.1'))
+        p.wait_for_selector('#ce-apply:disabled',state='attached')
         assert p.is_disabled('#ce-apply') and js('mleko.source')==source
         p.fill('#ce-code',edited.replace('transients: 0.8','transients: 0.66'))
         assert p.input_value('#ce-timbre-transients')=='0.66'
@@ -143,6 +153,7 @@ with sync_playwright() as pw, pw.chromium.launch(
                                       'resolve: matched_key','bass: blend','merge: 0.7'])
     assert js('mleko.source')==source
     p.fill('#ce-code',edited.replace('duration: 8beat','duration: 92beat'))
+    p.wait_for_selector('#ce-apply:disabled',state='attached')
     assert p.is_disabled('#ce-apply') and js('mleko.source')==source
     click('#ce-undo')
     assert p.input_value('#ce-code')==edited
