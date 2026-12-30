@@ -19,6 +19,7 @@ export async function prepareContext(bytes,discern){
 // Listening evidence belongs to the actual dry interval. The highlighted
 // passage only selects the scope of advice, never the identity of a ballot.
 function editor({choosePassage,changed},kernel,discern){
+  const spectrum=discern?.spectrum;
   let policy,mix,map,mode,selection=0,current,windows=[],cue,settings;
   function drawStrip(){
     $('Passage').replaceChildren();
@@ -29,7 +30,7 @@ function editor({choosePassage,changed},kernel,discern){
       const n=two(index+1),time=stamp(start/map.rate);
       const button=el('button'),signal=el('span'),name=el('small');
       signal.className='cxSignal';signal.setAttribute('aria-hidden','true');
-      const {shape}=mix.profiles[0][index],peak=Math.max(...shape,.001);
+      const {shape}=(mix.spectrum?.track??mix.profiles[0])[index],peak=Math.max(...shape,.001);
       for(const value of shape){
         const bar=el('i');bar.style.height=Math.round(100*value/peak)+'%';signal.append(bar);
       }
@@ -70,7 +71,7 @@ function editor({choosePassage,changed},kernel,discern){
     windows=current?map.windows(current):[];
     $('Panel').hidden=!current;
     destination();
-    if(!current)return;
+    if(!current){spectrum?.reset();return}
     $('Passage').value=String(selection);
     selector('Genre','genre',genres);selector('Section','section',sections);
     $('All').disabled=fixed(mode.genre)||!map.spans[selection].manual.genre;
@@ -89,6 +90,7 @@ function editor({choosePassage,changed},kernel,discern){
       button.lastElementChild.textContent=label(tag)+(map.ready(tag)?'':' ?');
       button.title=summary(tag);
     }
+    spectrum?.display(mix,map,selection,policy,i=>select(i,true));
     centreSelection();
   }
   function centreSelection(){
@@ -117,12 +119,17 @@ function editor({choosePassage,changed},kernel,discern){
     policy=p;
     const stale=pair&&JSON.stringify(pair.analysisPolicy)!==JSON.stringify([p?.reference,p?.instruments,p?.phrases]);
     const next=!stale&&p?.taste?.consent==='explicit'?p.context:null;
-    const key=JSON.stringify(next);
+    const key=JSON.stringify([next,p?.spectrum]);
     if(!next)pair=null;
     if(mix===pair&&settings===key)return false;
+    const preserve=mix&&pair===mix&&JSON.stringify(mode)===JSON.stringify(next)?map:null;
     settings=key;mode=next;mix=pair;
+    if(mix?.spectrum&&mode)mix.contexts=spectrum.resolve(mix.spectrum,p);
     map=mix&&mode?passageMap(mix,mode,kernel):null;
-    selection=map&&cue?Math.max(0,map.find(cue.start)):0;
+    if(preserve&&map){
+      for(const span of map.spans)span.manual=preserve.spans[span.index].manual;
+    }
+    selection=preserve?selection:map&&cue?Math.max(0,map.find(cue.start)):0;
     drawStrip();paint();
     return true;
   }

@@ -9,7 +9,7 @@ const $=id=>document.getElementById(id);
 const text=(id,value)=>$(id).textContent=value;
 const el=(tag,value)=>{const n=document.createElement(tag);n.textContent=value;return n};
 const signed=v=>(v>0?'+':'')+v.toFixed(1);
-export function reference({studio,session,blindfold,preferences,binary,envelope,curve,engine,palette,context,request,sync}){
+export function reference({studio,session,blindfold,preferences,spectrum,binary,envelope,curve,engine,palette,context,request,sync}){
   const translation=$('monitorRack');
   const dialog=$('reference'),files=[null,null],audio=player(translation?binary:null,studio);
   let settings,reviewPolicy,playTicket=0,prepared=false;
@@ -56,6 +56,7 @@ export function reference({studio,session,blindfold,preferences,binary,envelope,
   const booth=blindfold?.({taste,context,request,stop,sync:async()=>{await sync();status()},
     pair:()=>pair,master:()=>master.song,results:()=>deck.judgement(),
     pending:()=>working||master.busy||deck.pending()});
+  spectrum?.connect({stop,pending:()=>working||master.busy||deck.pending()});
   const draw=stage($('pairGraph'),engine,id=>{
     const item=pair?.rows.find(f=>f.id===id);
     if(item)select(item,true);
@@ -65,7 +66,7 @@ export function reference({studio,session,blindfold,preferences,binary,envelope,
     }
   });
   function paint(now){
-    if(!dialog.open||!pair)return;
+    if(!dialog.open||!pair||pair.solo)return;
     studio?.tick(deck?.time()??audio.time());
     const shift=pair.rows.find(f=>f.slot===6);
     const nodes=[{agent:'pair',type:'think',caption:shift?'Energy shift':'A / B'},...pair.rows.filter(f=>f.slot!==6).map(f=>({
@@ -78,9 +79,15 @@ export function reference({studio,session,blindfold,preferences,binary,envelope,
     const {policy:p,state,lab}=context();
     const allowed=p?.reference.permit&&p.instruments.taffeta&&p.reasoning.experiments;
     const idle=!['Running','Paused'].includes(state);
+    const solo=spectrum&&!files[1];
+    if(spectrum){
+      text('measurePair',solo?'Approve & analyse':'Approve & compare');
+      $('spRelease').hidden=!files.some(Boolean);
+      $('pairFiles').classList.toggle('spLoaded',files.some(Boolean));
+    }
     $('measurePair').disabled=working||!idle||!allowed||!!lab.result||lab.used>=p.laboratory.runs||
-      files.some(f=>!f||f.size<12||f.size>p.instruments.megabytes*1e6);
-    $('attachPair').disabled=!p?.approved||!allowed||state!=='Ready';
+      (solo?files.slice(0,1):files).some(f=>!f||f.size<12||f.size>p.instruments.megabytes*1e6);
+    $('attachPair').disabled=!!solo||!p?.approved||!allowed||state!=='Ready';
     if($('attachPair').disabled)$('attachPair').checked=false;
     $('savePair').disabled=working||saved||!idle;
     text('pairPrivacy',!p?.approved?'Local only. To attach a report set memory access to approved in Edit score.':
@@ -88,13 +95,14 @@ export function reference({studio,session,blindfold,preferences,binary,envelope,
     const mapping=p?.phrases?p.phrases.beats+' beats · '+(p.phrases.flexible?'flexible':'strict')+' · '+p.phrases.similarity+'% minimum':null;
     text('pairStatus',!allowed?'Enable Taffeta, experiments and comparison in the score.':
       !idle?'Wait for the team to finish.':lab.result?'Review the pending Laboratory result first.':
-      (mapping??((p.reference.relative?'Relative position':'Elapsed time')+' · ~'+p.reference.window+' s windows'))+' · '+p.instruments.megabytes+' MB / '+p.instruments.seconds+' s per file · '+lab.used+' of '+p.laboratory.runs+' runs used. One approval uses one run.');
+      (solo?'Mix only · ':'')+(mapping??((p.reference.relative?'Relative position':'Elapsed time')+' · ~'+p.reference.window+' s windows'))+' · '+p.instruments.megabytes+' MB / '+p.instruments.seconds+' s per file · '+lab.used+' of '+p.laboratory.runs+' runs used. One approval uses one run.');
   }
   function stop(){
     deck?.stop();stopCues();
   }
   // Invalidating a previous master must not interrupt a new Session pass.
   function stopCues(){
+    spectrum?.stop();
     studio?.dials.cancel?.();
     playTicket++;audio.stop();side=-1;prepared=false;review?.playing(-1,false);master?.playing(-1);
     for(const id of ['listenA','listenB'])$(id).setAttribute('aria-pressed','false');
@@ -188,19 +196,25 @@ export function reference({studio,session,blindfold,preferences,binary,envelope,
     };
   }
   $('measurePair').onclick=async()=>{
+    if($('measurePair').disabled)return;
     const {score,policy,revision}=context();
+    const inputs=spectrum&&!files[1]?files.slice(0,1):files.slice();
     working=true;unload();dialog.querySelector('#pairFiles').inert=true;status();
     $('leavePair').disabled=true;
     try{
-      await request('/command',{action:'compare',score,revision,sizes:files.map(f=>f.size),confirm:true});
+      await request('/command',{action:'compare',score,revision,sizes:inputs.map(f=>f.size),confirm:true});
       text('pairStatus','Decoding locally…');
-      pair=await compare(files,binary,policy,x=>text('pairStatus','Comparing · '+Math.round(x*100)+'%'));
+      pair=await compare(inputs,binary,policy,x=>text('pairStatus',(spectrum?'Analysing · ':'Comparing · ')+Math.round(x*100)+'%'));
       pair.analysisPolicy=[policy.reference,policy.instruments,policy.phrases];
-      display();
+      if(!pair.solo)display();
     }catch(e){text('pairStatus',e.message)}
     finally{
       await sync();working=false;$('pairFiles').inert=false;$('leavePair').disabled=false;
-      if(pair)status();else $('measurePair').disabled=false;
+      if(pair)status();
+      else{
+        const issue=$('pairStatus').textContent;
+        status();text('pairStatus',issue);
+      }
     }
   };
   $('savePair').onclick=async()=>{
@@ -213,6 +227,7 @@ export function reference({studio,session,blindfold,preferences,binary,envelope,
   };
   $('listenA').onclick=()=>listen(0);$('listenB').onclick=()=>listen(1);
   $('matchPair').onchange=()=>{if(side>=0)listen(side)};
+  if(spectrum)$('spRelease').onclick=clear;
   $('stopPair').onclick=stop;$('releasePair').onclick=clear;
   $('leavePair').onclick=()=>dialog.close();
   dialog.oncancel=e=>{if(working)e.preventDefault()};
@@ -220,13 +235,13 @@ export function reference({studio,session,blindfold,preferences,binary,envelope,
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
   function open(row){
     status();dialog.showModal();booth?.update();taste?.update();
-    if(pair){cancelAnimationFrame(frame);frame=requestAnimationFrame(paint)}
+    if(pair&&!pair.solo){cancelAnimationFrame(frame);frame=requestAnimationFrame(paint)}
     if(row)select(row,true);
   }
   $('compare').onclick=()=>open();
   return {
     attach(cmd){
-      if(!pair||!$('attachPair').checked||$('attachPair').disabled)return;
+      if(!pair||pair.solo||!$('attachPair').checked||$('attachPair').disabled)return;
       cmd.comparison=pair.report;
       $('details').textContent+='\n\nComparison sent to every participating provider\n'+pair.report;
     },
@@ -241,7 +256,7 @@ export function reference({studio,session,blindfold,preferences,binary,envelope,
       if(review&&scope!==reviewPolicy){
         if(review.patch)stop();
         review.clear();reviewPolicy=scope;
-        if(pair&&deck){deck.clear();if(policy?.reference.permit)deck.load(pair,files.slice())}
+        if(pair&&!pair.solo&&deck){deck.clear();if(policy?.reference.permit)deck.load(pair,files.slice())}
       }
       const key=review?JSON.stringify([author,output,scope,rows.map(f=>f.id)]):rows.map(f=>f.id).join(',');
       if(key===previous)return;

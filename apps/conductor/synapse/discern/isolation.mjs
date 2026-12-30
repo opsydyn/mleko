@@ -50,7 +50,7 @@ export function passages(pair){
   if(!Number.isInteger(rate)||rate<8000||rate>192000||mix.right.length!==limit)
     throw Error('Check the mix sample clock.');
   const result=[];
-  for(const {at,duration} of pair.profiles[0]){
+  for(const {at,duration} of pair.spectrum?.track??pair.profiles[0]){
     const end=Math.min(limit,Math.round((at+duration)*rate));
     for(let start=Math.round(at*rate);start<end;start+=8*rate){
       const frames=Math.min(end-start,8*rate);

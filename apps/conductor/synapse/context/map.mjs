@@ -17,7 +17,7 @@ export const fixed=mode=>mode!=='audio'&&mode!=='manual';
 // transient. It never rewrites the mix, its alignment or saved observations.
 export function passageMap(pair,rules,kernel){
   const mix=pair.songs[0],rate=mix.rate,length=mix.left.length;
-  const spans=pair.profiles[0].map(({at,duration},index)=>({
+  const spans=(pair.spectrum?.track??pair.profiles[0]).map(({at,duration},index)=>({
     start:Math.round(at*rate),end:Math.min(length,Math.round((at+duration)*rate)),index,manual:{},inferred:pair.contexts?.[index]??{}
   }));
   for(const span of spans){
@@ -41,6 +41,10 @@ export function passageMap(pair,rules,kernel){
       const valid=rules[key]==='audio'&&values.includes(inferred)&&percent(strength)&&strength<100;
       result[key]=choice||(valid?inferred:null);
       result[key+'Score']=choice?100:valid?strength:0;
+      if(pair.spectrum){
+        const detail=span.inferred.details?.[key];
+        result[key+'Gap']=choice?100:valid&&detail?strength-detail.second:0;
+      }
     }
     return result;
   }
@@ -62,6 +66,10 @@ export function passageMap(pair,rules,kernel){
       if(!matches(next,first))return null;
       first.genreScore=Math.min(first.genreScore,next.genreScore);
       first.sectionScore=Math.min(first.sectionScore,next.sectionScore);
+      if(pair.spectrum){
+        first.genreGap=Math.min(first.genreGap,next.genreGap);
+        first.sectionGap=Math.min(first.sectionGap,next.sectionGap);
+      }
     }
     return first;
   }

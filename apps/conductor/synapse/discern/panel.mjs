@@ -6,9 +6,9 @@ const $=name=>document.getElementById('ds'+name);
 const buttons=['Tone','Dynamics','Width'];
 const hint=message=>$('Hint').textContent=message;
 
-export async function prepareDiscern(bytes){
+export async function prepareDiscern(bytes,spectrum){
   const tests=isolation(await probeKernel(bytes));
-  return {...tests,mount:actions=>rack(tests,actions)};
+  return {...tests,...spectrum?.extend(tests),spectrum,mount:actions=>rack(tests,actions)};
 }
 
 function rack(tests,{start,focus}){

@@ -1,0 +1,187 @@
+namespace mleko
+
+// Rows 0..9: duration, level (LU), end/start slope (dB), peak, crest,
+// attacks per second, bass/mid/air shares and side share (percent).
+// Then 16 envelope samples and aligned build/drop/break/repeat strengths.
+fn spectrum_audible(row: [f64]) -> bool {
+    if row[0] < 0.8 || row[1] <= -70.0 || row[3] <= 0.0 { return false }
+    // A peak alone does not establish clipping. Suppress a sustained,
+    // near-full-scale plateau with almost no crest remaining.
+    if row[3] >= 0.999 && row[4] < 1.5 { return false }
+    row[6]+row[7]+row[8] > 0.0
+}
+
+fn spectrum_texture(x: [f64], y: [f64]) -> f64 {
+    let distance = 0.0
+    for i in 6u64..9 { distance += 0.5*std.f64.abs(x[i]-y[i]) }
+    distance += 0.3*std.f64.abs(x[9]-y[9])
+    distance += std.num.min(10.0,std.f64.abs(x[4]-y[4]))
+    distance += std.num.min(12.0,3.0*std.f64.abs(x[5]-y[5]))
+    for i in 10u64..26 { distance += 2.5*std.f64.abs(x[i]-y[i]) }
+    distance
+}
+
+// Require a contrasting intervening passage. A loop of unchanging kicks
+// is not by itself a recurring chorus. Bound the search in long sets.
+fn spectrum_return(rows: [f64], i: u64, forward: bool) -> f64 {
+    let p = rows[i*30..i*30+30]
+    let j = i
+    let changed = false
+    let best = 0.0
+    for _ in 0u64..96 {
+        if forward {
+            j += 1
+            if j >= rows.len()/30 { break }
+        } else {
+            if j == 0 { break }
+            j -= 1
+        }
+        let q = rows[j*30..j*30+30]
+        if !spectrum_audible(q) { continue }
+        let gap = std.f64.abs(p[1]-q[1])
+        let texture = spectrum_texture(p,q)
+        if gap > 3.5 || texture > 18.0 { changed = true }
+        if changed && gap < 3.5 && texture < 15.0 &&
+           std.f64.abs(p[0]-q[0]) < p[0]*0.32 {
+            best = std.num.max(best,1.0-texture/21.0-gap/8.0)
+            if best > 0.98 { break }
+        }
+    }
+    best
+}
+
+// A row returns eight independently scored roles in Context order. Two
+// additional words carry a short explanation for the strongest evidence.
+fn spectrum_vote(mut out: [f64], role: u64, score: f64, reason: f64, value: f64) {
+    let points = std.num.clamp(score.round(),0.0,99.0)
+    let best = 0.0
+    for k in 0u64..8 { best = std.num.max(best,out[k]) }
+    if points > best {
+        out[8] = reason
+        out[9] = value
+    }
+    out[role] = std.num.max(points,out[role])
+}
+
+fn spectrum_roles(rows: [f64], i: u64, top: f64, mut out: [f64]) {
+    let n = rows.len()/30
+    let p = rows[30*i..30*i+30]
+    if !spectrum_audible(p) {
+        out[8] = 1.0
+        return
+    }
+    if n < 3 { return }
+    let prior = if i == 0 { i } else { i-1 }
+    let next = if i+1 == n { i } else { i+1 }
+    let a = rows[30*prior..30*prior+30]
+    let b = rows[30*next..30*next+30]
+    let left = i > 0 && spectrum_audible(a)
+    let right = i+1 < n && spectrum_audible(b)
+    let delta = if left { p[1]-a[1] } else { 0.0 }
+    let after = if right { b[1]-p[1] } else { 0.0 }
+    let gap = top-p[1]
+    let below = std.num.clamp(gap,0.0,12.0)
+    let bass = if left { p[6]-a[6] } else { 0.0 }
+    let hits = if left { p[5]-a[5] } else { 0.0 }
+    let impact = p[5] >= 0.7 || bass > 8.0 || p[27] > 0.5
+    let from_left = spectrum_return(rows,i,false)
+    let from_right = spectrum_return(rows,i,true)
+    let recurring = std.num.max(from_left,from_right)
+
+    // Intros and outros need actual edge evidence, not just position.
+    if i == 0 && right && gap >= 3.0 && (after >= 3.0 || p[2] >= 4.0) {
+        spectrum_vote(mut out,0,55.0+below*1.8+std.num.clamp(after,0.0,10.0),2.0,gap)
+    }
+    if i+1 == n && left && (p[2] <= -4.0 || (delta <= -3.0 && gap >= 4.0)) {
+        if p[2] <= -4.0 {
+            spectrum_vote(mut out,7,65.0+std.num.min(22.0,-p[2]*1.5)+below*0.7,3.0,p[2])
+        } else {
+            spectrum_vote(mut out,7,54.0+below*1.8+std.num.min(12.0,-delta),4.0,delta)
+        }
+    }
+
+    // Separate a ramp *inside* a passage from impact at its first beat.
+    if left && right && p[2] >= 3.0 && after > 1.0 {
+        spectrum_vote(mut out,1,51.0+std.num.min(24.0,p[2]*2.7)+std.num.min(11.0,after)+p[26]*10.0,5.0,p[2])
+    } else if left && right && delta > 2.5 && after > 2.5 && gap > 3.0 {
+        spectrum_vote(mut out,1,54.0+std.num.min(19.0,delta+after)+p[26]*10.0,6.0,delta+after)
+    }
+    if left && right && p[26] > 0.45 && (p[2] > 1.0 || after > 2.0) {
+        spectrum_vote(mut out,1,45.0+39.0*p[26],7.0,p[26])
+    }
+    if left && impact && gap < 4.5 && delta >= 4.0 && p[2] > -4.0 {
+        spectrum_vote(mut out,2,47.0+std.num.min(38.0,delta*3.1)+p[27]*10.0+std.num.clamp(bass/3.0,0.0,6.0),8.0,delta)
+    }
+    if left && p[27] > 0.45 && gap < 5.0 && (bass > 6.0 || hits > 0.6 || delta > 2.0) {
+        spectrum_vote(mut out,2,48.0+p[27]*42.0,9.0,p[27])
+    }
+    if left && right && gap >= 4.5 && delta <= -4.0 && p[2] < 4.0 {
+        spectrum_vote(mut out,3,46.0+std.num.min(36.0,-delta*3.0)+p[28]*11.0+std.num.clamp(-bass/3.0,0.0,6.0),10.0,delta)
+    }
+    if left && right && p[28] > 0.45 && (bass < -6.0 || hits < -0.6 || delta < -2.0) {
+        spectrum_vote(mut out,3,48.0+p[28]*42.0,11.0,p[28])
+    }
+
+    // Refrain strengthens an independently observed return. Compare each
+    // motif with the upper loudness range, not a fixed mastering target.
+    if recurring >= 0.50 && std.f64.abs(p[2]) < 4.0 && p[5] >= 0.35 {
+        if gap < 2.5 {
+            let step = if delta > 6.0 { 19.0 } else { 0.0 }
+            spectrum_vote(mut out,5,44.0+36.0*recurring+9.0*p[29]-step,12.0,recurring)
+        } else if gap < 11.0 && i > 0 && i+1 < n {
+            let step = if delta < -6.0 { 19.0 } else { 0.0 }
+            spectrum_vote(mut out,4,42.0+36.0*recurring+9.0*p[29]-step,13.0,recurring)
+        }
+    }
+
+    // A bridge is a distinct, non-returning middle passage between two
+    // acoustically related passages. A simple dip in level is insufficient.
+    if i >= 2 && right && left && i+2 < n && recurring < 0.5 &&
+       std.f64.abs(delta) < 7.0 && std.f64.abs(after) < 7.0 && std.f64.abs(p[2]) < 4.0 &&
+       std.f64.abs(a[1]-b[1]) < 3.0 && spectrum_texture(a,b) < 12.0 {
+        let contrast = std.num.min(spectrum_texture(p,a),spectrum_texture(p,b))
+        if contrast > 20.0 {
+            spectrum_vote(mut out,6,52.0+std.num.min(36.0,contrast*0.8),14.0,contrast)
+        }
+    }
+}
+
+@export("mleko_spectrum_sections")
+pub fn spectrum_sections(rows: [f64], mut dst: [f64]) -> u32 {
+    let n = rows.len()/30
+    if n == 0 || n > 4096 || n*30 != rows.len() || dst.len() < n*10 { return 0 }
+    let histogram: [u32; 201] = [0; 201]
+    let audible = 0u32
+    for i in 0u64..n {
+        let row = rows[i*30..i*30+30]
+        for j in 0u64..30 {
+            let x = row[j]
+            if !(x >= -160.0 && x <= 3600.0) || (j >= 10 && !(x >= 0.0 && x <= 1.0)) { return 0 }
+        }
+        if row[0] <= 0.0 || row[3] < 0.0 || row[5] < 0.0 { return 0 }
+        for j in 6u64..10 {
+            if row[j] < 0.0 || row[j] > 100.001 { return 0 }
+        }
+        if spectrum_audible(row) {
+            let bin = std.num.clamp(((row[1]+70.0)*2.0).round(),0.0,200.0).to_u64()
+            histogram[bin] += 1
+            audible += 1
+        }
+    }
+    // Half-LU histogram for an upper reference robust to isolated peaks.
+    let target = audible*85/100
+    let seen = 0u32
+    let top = -70.0
+    for j in 0u64..201 {
+        seen += histogram[j]
+        if seen > target {
+            top = j.to_f64()*0.5-70.0
+            break
+        }
+    }
+    for i in 0u64..n {
+        for j in 0u64..10 { dst[i*10+j] = 0.0 }
+        if audible >= 3 { spectrum_roles(rows,i,top,mut dst[i*10..i*10+10]) }
+    }
+    n.to_u32()
+}

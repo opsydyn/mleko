@@ -127,7 +127,9 @@ export function findings(a,b){
   return rows;
 }
 export async function compare(files,binary,policy,progress=()=>{}){
-  if(files.length!==2||!policy.reference.permit||!policy.instruments.taffeta)throw Error('Check the score and both files.');
+  const solo=!!policy.spectrum&&files.length===1;
+  if((files.length!==2&&!solo)||!policy.reference.permit||!policy.instruments.taffeta||
+    (policy.spectrum&&!policy.reasoning.experiments))throw Error('Check the score and input files.');
   const songs=[];
   for(const file of files){
     if(file.size>policy.instruments.megabytes*1e6)throw Error('File exceeds the score limit.');
@@ -138,24 +140,38 @@ export async function compare(files,binary,policy,progress=()=>{}){
   const lengths=songs.map(s=>s.frames/s.rate);
   const {relative,window}=policy.reference;
   const span=Math.min(...lengths);
-  if(span<.25)throw Error('Both tracks must be at least 250 ms long.');
+  if(span<.25)throw Error('Audio must be at least 250 ms long.');
   // Avoid a tiny final segment whose attack rate would dominate the comparison.
   const count=Math.max(1,Math.round(span/window));
   const modes=policy.taste?.consent==='explicit'?policy.context:null;
   const prepared=[],grids=[];
-  let matcher;
-  for(let i=0;i<2;i++){
+  let matcher,spectrum,contexts;
+  for(let i=0;i<songs.length;i++){
     const {instance:{exports:w}}=await WebAssembly.instantiate(binary,{});
     w.__wasm_call_ctors?.();
     matcher=w;
-    const scan=await prepare(songs[i],w,p=>progress((i+p)/2.5),i===0&&modes?.genre==='audio');
+    const scan=await prepare(songs[i],w,p=>progress((i+p)/(songs.length+.5)),!policy.spectrum&&i===0&&modes?.genre==='audio');
     prepared.push(scan);
     if(policy.phrases)grids.push(analyseGrid(songs[i],w,scan.features,scan.events,policy.phrases));
+    if(i===0&&policy.spectrum){
+      // Resolve the complete dry timeline before alignment can substitute
+      // reference-relative windows, truncate an outro or skip a bridge.
+      const n=Math.max(1,Math.round(lengths[0]/window));
+      const windows=grids[0]?.windows??Array.from({length:n},(_,j)=>lengths[0]*(j+1)/n);
+      const track=await profile(songs[0],scan,windows,()=>{});
+      const {scanSpectrum,resolveSpectrum}=await import('../spectrum/analysis.mjs');
+      spectrum=await scanSpectrum(w,songs[0],scan,track,grids[0],modes);
+      if(modes)contexts=resolveSpectrum(w,spectrum,policy);
+      if(solo){
+        progress(1);
+        return {solo:true,songs,profiles:[track],rows:[],lengths,spectrum,contexts};
+      }
+    }
   }
   const profiles=[];
   let alignment=null;
   if(grids.length===2&&grids.every(Boolean)){
-    for(let i=0;i<2;i++)profiles.push(await profile(songs[i],prepared[i],grids[i].windows,()=>{}));
+    for(let i=0;i<2;i++)profiles.push(i===0&&spectrum?spectrum.track:await profile(songs[i],prepared[i],grids[i].windows,()=>{}));
     if(policy.translation)profiles.forEach((rows,i)=>rows.forEach((row,j)=>row.ticks=grids[i].ticks[j]));
     alignment=align(profiles,grids,matcher,policy.phrases);
   }
@@ -189,7 +205,10 @@ export async function compare(files,binary,policy,progress=()=>{}){
     ...rows.map(f=>'['+f.id+'] '+f.name+' A '+clock(f.mix.at)+' '+f.x.toFixed(2)+' / B '+clock(f.ref.at)+' '+f.y.toFixed(2)+' '+(f.slot===1?'LUFS':f.unit)+
       ' · A−B '+f.delta.toFixed(2)+(f.phrase?' · phrase '+f.phrase:'')+(f.role?' · section '+f.role:'')+(f.match?' · estimated '+f.match:'')+(f.slot===6?' · change at '+clock(f.mix.boundary)+' / '+clock(f.ref.boundary):'')+(f.slot===3?' · mono change '+f.mix.fold.toFixed(2)+' / '+f.ref.fold.toFixed(2)+' dB':''))].join('\n');
   const pair={songs,profiles,rows,report,lengths,relative,alignment,mode,fallback};
-  if(modes?.genre==='audio'||modes?.section==='audio')
+  if(spectrum){
+    pair.spectrum=spectrum;
+    pair.contexts=contexts;
+  }else if(modes?.genre==='audio'||modes?.section==='audio')
     pair.contexts=inferContexts(modes,profiles[0],prepared[0].styles,grids[0],alignment);
   return pair;
 }

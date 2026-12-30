@@ -10,7 +10,7 @@ export async function prepareTaste(bytes,extension){
   return options=>panel(options,kernel,tasteStore(undefined,Date.now,extension?.schema),extension);
 }
 
-const scope=p=>JSON.stringify([p?.discern,p?.context,p?.taste,p?.blindfold,p?.reference,p?.instruments,p?.reasoning,p?.correction,p?.phrases,p?.automation]);
+const scope=p=>JSON.stringify([p?.spectrum,p?.discern,p?.context,p?.taste,p?.blindfold,p?.reference,p?.instruments,p?.reasoning,p?.correction,p?.phrases,p?.automation]);
 const allowed=p=>p?.taste?.consent==='explicit'&&p.reference.permit&&p.instruments.taffeta&&p.reasoning.experiments;
 const canUse=model=>Object.values(model.weights).some(Boolean);
 const probability=p=>Number(p.toPrecision(4));
@@ -22,7 +22,7 @@ function panel({context,pair,results,select,choosePassage,onAccess},kernel,store
   let access=false,revision=0,request=0,opened=false;
   const policy=()=>context().policy;
   const discern=extension?.discern;
-  const product=discern?'Discern':extension?'Context':'Taste';
+  const product=discern?.spectrum?'Spectrum':discern?'Discern':extension?'Context':'Taste';
   const local=extension?.mount({choosePassage,changed:()=>update(true)});
   const channel=typeof BroadcastChannel==='function'?new BroadcastChannel(extension?.schema.name??'mleko.synapse.taste'):null;
   function disarm(){
@@ -52,7 +52,7 @@ function panel({context,pair,results,select,choosePassage,onAccess},kernel,store
       !canUse(model)?'Waiting for consistent preferences across different passages. Agent access is off.':
       !access?'Agent access is off. Enable it for this tab to guide render picks and Session suggestions.':
       'Local agents enabled'+(local?' for '+local.target:' in this tab')+'. Use Ask agents for an editable take. '+
-        (!results()?'Render proposals to compare them.':!advice?'No distinct render preference for these cues.':'Reference scores are unchanged.'));
+        (pair()?.solo?'Add a reference to review Session edits.':!results()?'Render proposals to compare them.':!advice?'No distinct render preference for these cues.':'Reference scores are unchanged.'));
   }
   function advise(){
     previous=results();
@@ -156,7 +156,7 @@ function panel({context,pair,results,select,choosePassage,onAccess},kernel,store
         (direction>0?'Preferred the adjustment':'Preferred the original')+' · '+discern.setting(entry)+'. One vote for this control only.':
         'Preferred source '+(direction>0?'2':'1')+' · '+describe(entry,direction));
       show('Notice',(local?'Save under '+local.describe(tag)+'. Keep both labels, their scores, ':'Keep ')+
-        (discern?'processor and timing settings, totals and a passage fingerprint':'totals, change directions and a passage fingerprint')+' in this browser for up to '+
+        (discern?.spectrum?'score gaps, processor and timing settings, totals and a passage fingerprint':discern?'processor and timing settings, totals and a passage fingerprint':'totals, change directions and a passage fingerprint')+' in this browser for up to '+
         rules.retain+' days. No audio or individual answers. Agent access stays off until enabled separately.');
       pending={entry:{...entry,...tag},mix:pair().songs[0],passage:report.passage};
       $('Save').disabled=false;$('Choice').hidden=false;

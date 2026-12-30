@@ -53,7 +53,7 @@ function setup({taste,context,pair,results,master,request,stop,sync,pending},ker
     const {policy:p,state,lab}=context(),rules=p?.blindfold;
     if(!pair()||!rules){if(loaded)clear();return}
     if(loaded!==pair())clear();
-    const key=JSON.stringify([rules,p.discern,p.taste,p.context,p.mastering,p.automation,p.correction,p.judgement,p.reference,p.phrases,p.instruments]);
+    const key=JSON.stringify([rules,p.spectrum,p.discern,p.taste,p.context,p.mastering,p.automation,p.correction,p.judgement,p.reference,p.phrases,p.instruments]);
     if(key!==scope||bounce!==master()||judged!==results()||!bank){
       if(room.open)room.close();
       if(scope&&key!==scope)pin=null;

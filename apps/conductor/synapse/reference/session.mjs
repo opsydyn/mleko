@@ -9,7 +9,7 @@ export class Reference extends Instruments {
         throw Error('Review this pair while idle');
       const p=this.policy?.memory??this.compile(cmd.score,this.agents.length).memory;
       if(!p.reference.permit||!p.instruments.taffeta||!p.reasoning.experiments||this.runs>=p.laboratory.runs||
-         !Array.isArray(cmd.sizes)||cmd.sizes.length!==2||
+         !Array.isArray(cmd.sizes)||cmd.sizes.length!==2&&!(p.spectrum&&cmd.sizes.length===1)||
          !cmd.sizes.every(n=>Number.isSafeInteger(n)&&n>=12&&n<=p.instruments.megabytes*1e6))
         throw Error('Check comparison policy');
       this.runs++;
