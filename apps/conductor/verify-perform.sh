@@ -34,7 +34,7 @@ python3 -B tests/safeguard-recovery.py
 python3 -B tests/conductor-live-recovery.py
 session_dir=$(mktemp -d)
 python3 -B tests/conductor-live.py --loop --disk --seconds 6 --report evidence/perform-disk.json --session "$session_dir/recording.mleko-session"
-python3 -c 'from pathlib import Path; import sys; f=Path(sys.argv[1]); f.unlink(); f.parent.rmdir()' "$session_dir/recording.mleko-session"
+python3 -c 'from pathlib import Path; import sys; f=Path(sys.argv[1]); f.unlink(); f.with_suffix(".mleko").unlink(); f.parent.rmdir()' "$session_dir/recording.mleko-session"
 LIVE=1 REPORT=evidence/perform-swap.json python3 -B tests/continuous.py
 python3 -B tests/safeguard-motion.py >evidence/safeguard-motion.json
 python3 -B tests/perform-evidence.py

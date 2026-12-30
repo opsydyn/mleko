@@ -44,7 +44,7 @@ Run `npm start` from apps/conductor. Visit http://127.0.0.1:8765/ for the genera
 | [Conductor Live](http://127.0.0.1:8765/Carbon-Live.html) | Test controls, cue routing, gestures, recording, recovery, replay and export in a fresh profile. |
 | [Synapse](http://127.0.0.1:8765/Synapse.html) | Start with the synthetic rehearsal. Use the dedicated server below for Spectrum. |
 
-For broader Conductor checks install FFmpeg including ffprobe, activate the Python environment and run `npm run verify`. This runs longer recording and recovery tests and writes local evidence. Allow space for temporary media. Rebuild with `npm run build:lab` after changing the players.
+For broader Conductor checks install FFmpeg including ffprobe, activate the Python environment and run `npm run verify`. This runs longer recording and recovery tests and writes local evidence. Allow space for temporary media. Run this suite by itself. Concurrent browser tests can push the live encoder past its three-second backlog limit. Report any backlog failures along with CPU load and whether other tests were running. Rebuild with `npm run build:lab` after changing the players.
 
 Record the display refresh rate and actual render dimensions. Compare Ibiza and Phantom Midway at 1920 × 1080 on physical hardware for 30 minutes each. Report frame times, missed frames, A/V drift, audio dropouts and memory growth. Compare against WebGL where available. Linux smoke checks cannot establish Mac performance. Skip unavailable equipment and report it.
 
