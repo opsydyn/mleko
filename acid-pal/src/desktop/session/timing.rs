@@ -44,7 +44,7 @@ fn pass(period: usize, split: bool) -> (String, Vec<u32>) {
                     value.unwrap_or(session.panel.last_read().values[index])
                 );
             };
-            if k % 4 == 0 {
+            if k.is_multiple_of(4) {
                 turn((k + 1) % 5, false);
             }
             turn(k % 5, split);

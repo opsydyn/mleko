@@ -257,7 +257,7 @@ pub(super) fn draft(
                 })
             };
             match role {
-                "Echo" if (last - bar) % 2 == 0 => {
+                "Echo" if (last - bar).is_multiple_of(2) => {
                     // Place the answer late, alternating with an untouched bar.
                     if let Some(i) = (1..14).rev().find(|&i| row[i..i + 2] == [Step::Rest; 2]) {
                         let finish = if (rising || lift) && bar == last && landing <= 84 {
@@ -316,7 +316,7 @@ pub(super) fn draft(
                         }
                     }
                 }
-                "Release" if attacks(row) > 1 && (!rising || (last - bar) % 2 == 0) => {
+                "Release" if attacks(row) > 1 && (!rising || (last - bar).is_multiple_of(2)) => {
                     let mut rest = *row;
                     for _ in 0..if easing { 2 } else { 1 } {
                         let Some(range) = tail(&rest) else { break };

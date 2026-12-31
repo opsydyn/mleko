@@ -107,7 +107,7 @@ impl Personality {
                     let (gate, accent) = match self {
                         Self::Hypnotic => (10, i == 0),
                         Self::Industrial => (2, true),
-                        Self::Psychedelic => (11, (i + offset) % 3 == 0),
+                        Self::Psychedelic => (11, (i + offset).is_multiple_of(3)),
                         Self::PeakTime => (5, true),
                     };
                     candidates.push((
