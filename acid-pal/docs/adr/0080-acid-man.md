@@ -38,9 +38,15 @@ and Record. Breakdowns take precedence over replies, then builds, then
 listening. The resting grin returns on Stop or Replay. The eyes and mouth
 carry the expression even when a held key turns the face amber.
 
+The resting face borrows the yellow badge, angular waveform eyes, broken
+ring and melting grin from [the panel logo](../../player/acid-pal.webp).
+The traces inside the eyes are stylised oscillator shapes.
+
 Click the tube or focus it and press Space or Enter. The same canvas moves
 to a full-screen stage, falling back to the window if full screen is denied.
-Click again or press Escape to return to the instrument without stopping.
+Once projected, Space starts or stops playback. This lets a complete score
+run in full screen from its first frame. Click again or press Escape to
+return to the instrument without stopping.
 Escape in the instrument still stops playback. The render surface is capped
 at 1920 pixels on its longest side and the face scales to the shorter side.
 
@@ -48,6 +54,6 @@ at 1920 pixels on its longest side and the face scales to the shorter side.
 
 From acid-pal/player run `node --test acid-man-test.mjs` and `npm run chain`.
 Open dist/ACID-PAL-Chain.html. Expand Duet Mix on the Pressure starter, choose
-Jam with Astra and hold G. The green grin turns amber. Release and stop to
+Jam with Astra and hold G. The yellow grin turns amber. Release and stop to
 restore the resting face. Inspect the acidTube element's data-renderer for
 mleko-crt or webgl2. On the Mac use ⌘J and check ⌘T separately for audio timing.
