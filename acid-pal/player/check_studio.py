@@ -385,6 +385,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
         notify(early)
         expect(page.locator(".manual")).to_have_count(0)
         wait_for_holds([None] * 5)
+        page.locator(".brand").click()  # Background Space invokes transport.
         page.keyboard.press("Space")
         expect(page.locator(".output")).to_contain_text("COMPLETE", timeout=30000)
         final = messages[-1][1]

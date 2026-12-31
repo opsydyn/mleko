@@ -287,6 +287,9 @@ define_class!(
 
         #[unsafe(method(scrollWheel:))]
         fn wheel(&self, event: &NSEvent) {
+            if !self.ivars().focused.get() || !self.window().is_some_and(|w| w.isKeyWindow()) {
+                return;
+            }
             if event.modifierFlags().intersects(Flags::Control | Flags::Command) { return; }
             let step = if event.hasPreciseScrollingDeltas() { 0.0002 } else { 0.02 };
             let fine = event.modifierFlags().contains(Flags::Shift);
@@ -451,7 +454,7 @@ impl Window {
         };
         chassis.setWantsLayer(true);
         panel.setContentView(Some(&chassis));
-        panel.setTitle(ns_string!("ACID PAL · Studio"));
+        panel.setTitle(ns_string!("ACID PAL — Performance Panel · ⌘K Hide"));
         for key in &keys {
             chassis.addSubview(key);
         }
@@ -487,7 +490,7 @@ impl Window {
             };
             dial.setAccessibilityLabel(Some(&label));
             dial.setAccessibilityHelp(Some(ns_string!(
-                "Drag vertically. Shift for fine control. Tab selects a dial. Space toggles hold. Escape stops playback."
+                "Drag vertically or focus to use the wheel. Shift for fine control. Space toggles hold. Escape stops Performance."
             )));
             dial.refresh();
             chassis.addSubview(&dial);

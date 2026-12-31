@@ -55,10 +55,10 @@ const Studio = Html.component({
     const stat = (name: string, value: string) =>
       div('stat').key(name).children(label(name), h.span.attr('title', value).children(value))
     return div('instrument studio sessionStudio').children(
-      Panel(h, { label: 'ACID PAL Studio', finish: 'Brushed', colourway: 'Graphite' }).attr('id', 'plate').children(
+      Panel(h, { label: 'ACID PAL Performance', finish: 'Brushed', colourway: 'Graphite' }).attr('id', 'plate').children(
         screwTurns('Pressure', 4).map((turn, i) => div('fixing bolt' + i).key('s' + i).children(Screw(h, { kind: 'Hex', turn }))),
         div('head').children(
-          Brand(h, 'STUDIO', 'LIVE'),
+          Brand(h, 'PERFORMANCE'),
           div('screen').children(Lcd(h, { label: 'Performance position', ink: green, fit: 250, readouts: [
             { caption: 'TIME', value: m.time, digits: 5 },
             { caption: 'BAR', value: two(m.bar), digits: 3 },
@@ -107,7 +107,7 @@ const Studio = Html.component({
           stat('Output device', m.device), stat('Actual frames', m.period), stat('Xruns', m.xruns),
           stat('Over budget', m.late), stat('Max gap', m.gap)),
         div('hint').children(h.span.attr('role', 'status').children(m.message),
-          h.span.attr('class', 'trim').children('⌘K  Panel    SPACE  Play    R  Record    T  Replay    ESC  Stop'))))
+          h.span.attr('class', 'trim').children('⌘K Performance Panel   P Play   R Record   T Replay   ESC Stop'))))
   },
 })
 
@@ -255,10 +255,14 @@ function controller(first: State, initial: View, show: (state: State) => void) {
     void send(command)
   }
   window.addEventListener('keydown', e => {
-    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || ![' ', 'Escape', 'r', 't'].includes(e.key)) return
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || ![' ', 'Escape', 'p', 'r', 't'].includes(e.key)) return
+    // Space activates a focused Effect Knobs button. P plays from anywhere,
+    // including a dial, without taking keyboard focus away from the control.
+    if (e.key === ' ' && e.target !== document.body && e.target !== document.documentElement) return
     e.preventDefault()
     e.stopPropagation()
-    if (e.key === 'r') activate('record')
+    if (e.key === 'p') activate('play')
+    else if (e.key === 'r') activate('record')
     else if (e.key === 't') activate('replay')
     else if (e.key === 'Escape' || state.active || state.busy || state.exporting) activate('stop')
     else activate('play')
