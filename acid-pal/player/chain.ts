@@ -369,7 +369,7 @@ function controller(module: WebAssembly.Module, show: (s: State) => void) {
     held: clearHolds(),
     locked: song.locked,
     name: __CHAIN_LIVE_DEMO__ ? __CHAIN_LIVE_NAME__
-      : __CHAIN_EVOLUTION__ ? 'Double Return · Astra 6.4' : 'Pressure Evolution',
+      : __CHAIN_EVOLUTION__ ? 'Double Return · Astra 6.5' : 'Pressure Evolution',
     mode: '',
     time: 0,
     peak: 0,

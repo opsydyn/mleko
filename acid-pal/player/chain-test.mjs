@@ -1058,9 +1058,9 @@ test('Direct monitors the next quantum and answers without needing a status poll
   }
 })
 
-test('Jam in WebAssembly listens across the downbeat and answers the whole phrase once', () => {
+function jamSession(bars) {
   const h = host()
-  h.edit('0', { op: 'order', order: [7, 7, 7] })
+  h.edit('0', { op: 'order', order: Array(bars).fill(7) })
   h.start(48000, true)
   assert.ok(h.cue(6, 134))
   assert.ok(h.midiMode(8))
@@ -1079,6 +1079,11 @@ test('Jam in WebAssembly listens across the downbeat and answers the whole phras
     through(frame + 2100)
     assert.ok(h.midiEvent(frame, 128, pitch, 0))
   }
+  return { h, bar, through, tap }
+}
+
+test('Jam in WebAssembly listens across the downbeat and answers the whole phrase once', () => {
+  const { h, bar, through, tap } = jamSession(3)
   tap(15, 36, 78)
   through(bar + 1)
   const listening = h.status().midi
@@ -1096,6 +1101,36 @@ test('Jam in WebAssembly listens across the downbeat and answers the whole phras
   assert.deepEqual(row(2), Array(16).fill('rest'))
   assert.deepEqual(row(3).filter(s => s.note).map(({ note }) => [note.pitch, note.accent]),
     [[36, false], [38, true], [39, false], [41, false]])
+})
+
+test('Jam in WebAssembly shares a changed ending and plays it when the original motif returns', () => {
+  const { h, bar, through, tap } = jamSession(7)
+  const call = (number, ending) => {
+    for (const [i, pitch] of [36, 38, 39, ending].entries())
+      tap((number - 1) * 16 + i * 4, pitch, 78)
+    through(number * bar + 1)
+    return h.status().midi
+  }
+  const first = call(1, 41)
+  assert.deepEqual([first.shared, first.sharedReply], [0, 0])
+  const edited = call(3, 43)
+  assert.deepEqual([edited.shared, edited.sharedReply], [3, 0])
+  const reply = call(5, 41)
+  assert.deepEqual([reply.role, reply.sharedReply, reply.dropped], [2, 3, 0])
+  through(6 * bar + 1)
+  assert.equal(h.status().midi.sharedReply, 0)
+  assert.ok(h.midiMode(0))
+  const off = h.status().midi
+  assert.deepEqual([off.shared, off.sharedReply], [0, 0])
+  through(7 * bar)
+  const { score, monitor } = json(h.take())
+  const attacks = monitor.filter(m => m.status === 144).map(m => m.pitch)
+  assert.deepEqual(attacks, [36, 38, 39, 41, 36, 38, 39, 43, 36, 38, 39, 41])
+  // Allow the new personality to move the player's edit to another octave.
+  const row = score.patterns[score.performance[5].pattern - 1].steps
+  const pitches = row.filter(s => s.note).map(s => s.note.pitch % 12)
+  assert.ok(pitches.includes(43 % 12))
+  assert.ok(!pitches.includes(41 % 12))
 })
 
 test('a transposed figure survives a clock jump and returns in the recorded row across block sizes', async () => {

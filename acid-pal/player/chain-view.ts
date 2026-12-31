@@ -847,14 +847,17 @@ const MidiDeck = Html.component({
     const guide = space ? 'Play live over Astra · Leave room for your rhythm in the reply'
       : direct ? 'Play live over Astra · Hear a reply next bar'
       : 'Your call plays next bar · Leave a bar free for Astra'
-    const detail = !remaining ? active && direct ? 'Last bar · Live input only' : 'Last bar · no room for another call'
+    // Compact Perform keeps the MIDI status but hides the memory strip.
+    const shared = stats.sharedReply ? 'Reply from ' + two(stats.sharedReply)
+      : stats.shared ? 'Shared bar ' + two(stats.shared) : ''
+    const detail = !remaining ? active && direct ? 'Last bar · ' + (shared || 'Live input only') : 'Last bar · no room for another call'
       : active ? [
           stats.notes + (stats.notes === 1 ? ' note in' : ' notes in'),
           stats.bars
-            ? stats.bars + (stats.bars === 1 ? ' bar learned' : ' bars learned') +
+            ? (shared || stats.bars + (stats.bars === 1 ? ' bar learned' : ' bars learned')) +
               ' · Pulse ' + (stats.pulse ? two(stats.pulse) : '—') +
               ' · Accent ' + stats.accent + '% · Legato ' + stats.legato + '%'
-            : guide,
+            : shared || guide,
           ...(stats.dropped ? [stats.dropped + ' dropped'] : []),
         ].join(' · ')
       : choosing ? 'Choose an input and press Arm · Notes only, channels 1–16'
@@ -904,15 +907,20 @@ const MidiDeck = Html.component({
                 h.strong.attr('class', 'memoryPart').children(repertoireParts[stats.part]),
                 ...(stats.partner ? [h.span.attr('class', 'memoryPartner').children('WITH SLOT ' + stats.partner)] : []),
               ] : [h.span.attr('class', 'memoryVotes').children(stats.imported ? 'YOUR PICK' : 'HEARD ×' + stats.votes)]),
-            ] : [h.span.children('Repeat a figure of 3+ notes on at least two pitches, then leave a gap.')]),
+            ] : [h.span.children(active && shared
+              ? 'Play the original phrase again to hear your edit.'
+              : 'Repeat a figure of 3+ notes on at least two pitches, then leave a gap.')]),
             ...(active ? [
               h.span.attr('class', 'memoryReturns').children('RETURNS · ' + stats.returns),
               ...(develop ? [
                 h.span.attr('class', 'memoryVariations').children('VARIATIONS · ' + stats.variations),
                 ...(stats.recall ? [h.strong.attr('class', 'memoryKind').children(returnKinds[stats.kind])] : []),
               ] : []),
-              h.span.attr('class', stats.recall ? 'memoryRecall playing' : 'memoryRecall')
-                .children(stats.recall ? 'RECALL · BAR ' + two(stats.recall) : 'LISTENING'),
+              h.span.attr('class', stats.recall || stats.sharedReply ? 'memoryRecall playing' : 'memoryRecall')
+                .children(stats.recall ? 'RECALL · BAR ' + two(stats.recall)
+                  : stats.sharedReply ? 'REPLY FROM ' + two(stats.sharedReply)
+                  : stats.shared ? 'SHARED · BAR ' + two(stats.shared)
+                  : 'LISTENING'),
             ] : develop ? [h.span.attr('class', 'memoryGuide').children('Develop varies later returns.')] : []),
           ),
         ] : []),
@@ -1166,10 +1174,10 @@ export const Studio = Html.component({
             ),
             div('structure personalityRow')
               .attr('role', 'group')
-              .attr('aria-label', 'Astra 6.4 musical personalities')
+              .attr('aria-label', 'Astra 6.5 musical personalities')
               .children(
                 div('stripTitle').children(
-                  span('personalityName', 'ASTRA 6.4'),
+                  span('personalityName', 'ASTRA 6.5'),
                   span('personalityRange', draftSpan),
                 ),
                 ...personalities.map(({ id, label, hint }) =>
@@ -1184,7 +1192,7 @@ export const Studio = Html.component({
               ),
             div('structure evolutionRow')
               .attr('role', 'group')
-              .attr('aria-label', 'Astra 6.4 personality evolution')
+              .attr('aria-label', 'Astra 6.5 personality evolution')
               .children(
                 div('stripTitle').children(
                   span('personalityName', routing ? 'LIVE ROUTE' : '8 SCENES'),

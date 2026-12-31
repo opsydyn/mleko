@@ -60,6 +60,8 @@ The [song journal](adr/0041-song-history.md) stores a validated import and an or
 
 [Phrase awareness](adr/0083-astra-phrase-awareness.md) lets Direct with Space wait for a late pickup to resolve. A complete phrase supplies the pitches and articulation. The current bar supplies the gaps. Both native and browser sessions use the same Rust decision.
 
+[Shared motifs](adr/0084-astra-shared-motifs.md) connect a human edit of Astra's performed ending to the source call. A later statement can bring back that change after the new personality and Space have shaped the answer. Four session-local edits stay independent of human votes and saved repertoire.
+
 [Long Memory](adr/0074-long-memory.md) tracks repeated human figures inside one Direct performance and lets the local conductor quote one at a safe phrase entrance. The worklet translates delayed MIDI timestamps across discontinuities in the browser clock. The panel can defer routine redraws independently of the audio and input clocks. See [the listening and timing checks](phase-3-57.md).
 
 [Second Nature](adr/0075-develop-and-keep.md) develops each remembered figure in the current personality. The editor captures ranges as separate versions on the same song and renders their original performances for A/B. See the [listening and capture guide](phase-3-58.md).

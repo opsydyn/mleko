@@ -162,6 +162,7 @@ export function statusDecoder() {
     conductor: packet[23],
     midi: {
       direct: !!packet[56], key: packet[57], space: !!packet[75], saved: packet[76],
+      shared: packet[30], sharedReply: packet[31],
       memory: !!packet[77], motif: packet[78], votes: packet[79], recall: packet[80], returns: packet[81],
       develop: !!packet[82], kind: packet[83], variations: packet[84], imported: !!packet[85],
       setSize: packet[86], slot: packet[87], part: packet[88], partner: packet[89],
