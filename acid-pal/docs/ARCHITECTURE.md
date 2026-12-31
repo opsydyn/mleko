@@ -56,6 +56,8 @@ The [song journal](adr/0041-song-history.md) stores a validated import and an or
 
 [Room to Play](adr/0073-space-mixer.md) adds independent player controls and a two-voice gain matrix to the take path. Space applies optional rhythmic constraints to the local conductor's answer at a downbeat. The worklet batches live dial changes in fixed WebAssembly memory and keeps MIDI delivery ordered. See [the audition guide](phase-3-56.md).
 
+[Live phrasing](adr/0082-astra-phrasing.md) carries the player's accents, overlaps and relative gate lengths along with the pitches that Astra answers. Direct and Exchange share this rule. Space can still shorten the reply. Replay uses the recorded notes.
+
 [Long Memory](adr/0074-long-memory.md) tracks repeated human figures inside one Direct performance and lets the local conductor quote one at a safe phrase entrance. The worklet translates delayed MIDI timestamps across discontinuities in the browser clock. The panel can defer routine redraws independently of the audio and input clocks. See [the listening and timing checks](phase-3-57.md).
 
 [Second Nature](adr/0075-develop-and-keep.md) develops each remembered figure in the current personality. The editor captures ranges as separate versions on the same song and renders their original performances for A/B. See the [listening and capture guide](phase-3-58.md).
