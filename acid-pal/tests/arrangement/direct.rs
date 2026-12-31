@@ -507,3 +507,216 @@ fn jam_distinguishes_a_released_pickup_from_a_slide_into_the_downbeat() {
         check_replay(&mut c, &live);
     }
 }
+
+// Countercurrent's opening exchange. The player changes Astra's fourth
+// attack on bar 3, then brings back the original idea on bar 5.
+fn shared_pass(mode: u8, edit: [u8; 4], repeat: [u8; 4]) -> Take {
+    let score = Score::parse(SOURCE).unwrap().arrange(0, &[7; 7]).unwrap();
+    let mut c = Chain::new(score.clone(), score.wave(), RATE, true).unwrap();
+    c.evolve([Hypnotic, Psychedelic, PeakTime]).unwrap();
+    c.midi_mode(mode).unwrap();
+    let mut live = vec![0.; 7 * BAR];
+    for (bar, notes) in [(0, [36, 38, 39, 41]), (2, edit), (4, repeat)] {
+        for (beat, pitch) in notes.into_iter().enumerate() {
+            tap(&mut c, &mut live, bar * BAR + beat * BAR / 4, pitch);
+        }
+    }
+    play(&mut c, &mut live, 7 * BAR);
+    check_replay(&mut c, &live)
+}
+
+fn notes(take: &Take, bar: usize) -> Vec<u8> {
+    let score = take.score();
+    let row = &score.patterns()[score.order()[bar - 1] - 1].steps;
+    row.iter()
+        .filter_map(|s| match *s {
+            Step::Note { pitch, .. } => Some(pitch),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn shared_ending_returns_with_the_original_call_after_a_personality_change() {
+    let source = [36, 38, 39, 41];
+    let edited = [36, 38, 39, 43];
+    let take = shared_pass(8, edited, source);
+    let plain = shared_pass(6, edited, source);
+    assert_eq!(notes(&take, 2), source);
+    assert_eq!(notes(&plain, 2), source);
+    let mut expected = notes(&plain, 6);
+    let target = expected
+        .iter_mut()
+        .find(|p| **p % 12 == 41 % 12)
+        .expect("original ending");
+    *target += 2;
+    assert_eq!(
+        notes(&take, 6),
+        expected,
+        "carry the player's G through Astra's change of register"
+    );
+    assert_eq!(take.monitor_count(), 24);
+}
+
+#[test]
+fn shared_ending_requires_a_real_answer_and_a_matching_human_turn() {
+    use acid_pal::studio::chain::Cue;
+    for scenario in [
+        "plain",
+        "transposed",
+        "pickup",
+        "exact echo",
+        "changed opening",
+        "late",
+        "rhythm",
+        "fill",
+        "blocked repeat",
+        "overflow",
+        "forget",
+        "space off",
+        "develop off",
+    ] {
+        let score = Score::parse(SOURCE).unwrap().arrange(0, &[7; 7]).unwrap();
+        let mut c = Chain::new(score.clone(), score.wave(), RATE, true).unwrap();
+        c.evolve([Hypnotic, Psychedelic, PeakTime]).unwrap();
+        c.midi_mode(match scenario {
+            "space off" => 7,
+            "develop off" => 6,
+            _ => 8,
+        })
+        .unwrap();
+        let mut audio = vec![0.; 7 * BAR];
+        for (i, pitch) in [36, 38, 39, 41].into_iter().enumerate() {
+            tap(&mut c, &mut audio, i * BAR / 4, pitch);
+        }
+        if scenario == "fill" {
+            c.queue(Cue::Fill(3)).unwrap();
+        }
+        play(&mut c, &mut audio, BAR + 1);
+        if scenario == "overflow" {
+            c.midi_overflow();
+        }
+        let mut answer = [36, 38, 39, 43];
+        let mut at = 2 * BAR;
+        match scenario {
+            "exact echo" => answer[3] = 41,
+            "changed opening" => answer[1] = 40,
+            "late" => at += BAR,
+            "pickup" => at -= BAR / 16,
+            "transposed" => {
+                answer = answer.map(|p| p + 7);
+                at += BAR / 16;
+            }
+            _ => {}
+        }
+        for (i, pitch) in answer.into_iter().enumerate() {
+            let offset = if scenario == "rhythm" && i == 1 {
+                BAR / 8
+            } else {
+                i * BAR / 4
+            };
+            tap(&mut c, &mut audio, at + offset, pitch);
+        }
+        play(
+            &mut c,
+            &mut audio,
+            if scenario == "late" {
+                4 * BAR + 1
+            } else {
+                3 * BAR + 1
+            },
+        );
+        let learned = matches!(
+            scenario,
+            "plain" | "transposed" | "pickup" | "blocked repeat" | "forget"
+        );
+        assert_eq!(
+            c.shared_status(),
+            [if learned { 3 } else { 0 }, 0],
+            "{scenario}"
+        );
+        if scenario == "forget" {
+            c.midi_mode(2).unwrap();
+        }
+        if scenario == "late" {
+            continue;
+        }
+        assert_eq!(
+            c.motif_status()[2],
+            if scenario == "exact echo" { 2 } else { 0 },
+            "human votes only, {scenario}"
+        );
+        let transpose = if scenario == "transposed" { 5 } else { 0 };
+        for (i, pitch) in [36, 38, 39, 41].into_iter().enumerate() {
+            tap(&mut c, &mut audio, 4 * BAR + i * BAR / 4, pitch + transpose);
+        }
+        if scenario == "blocked repeat" {
+            c.queue(Cue::Fill(3)).unwrap();
+        }
+        play(&mut c, &mut audio, 5 * BAR + 1);
+        let edit = if learned && scenario != "forget" {
+            3
+        } else {
+            0
+        };
+        assert_eq!(
+            c.shared_status(),
+            [
+                edit,
+                if scenario == "blocked repeat" {
+                    0
+                } else {
+                    edit
+                }
+            ],
+            "{scenario}"
+        );
+        play(&mut c, &mut audio, 6 * BAR + 1);
+        assert_eq!(c.shared_status()[1], 0);
+        play(&mut c, &mut audio, 7 * BAR);
+        let take = c.take().unwrap();
+        if scenario == "blocked repeat" {
+            assert_eq!(take.score().order()[5], 3);
+        } else if edit != 0 {
+            assert!(
+                notes(&take, 6)
+                    .iter()
+                    .any(|&p| p % 12 == (43 + transpose) % 12),
+                "{scenario}"
+            );
+        }
+    }
+}
+
+#[test]
+fn shared_motifs_follow_the_answer_as_played_instead_of_the_input_grid() {
+    use acid_pal::studio::chain::bridge;
+    let score = Score::parse(SOURCE).unwrap().arrange(0, &[7; 5]).unwrap();
+    let mut c = Chain::new(score.clone(), score.wave(), RATE, true).unwrap();
+    c.evolve([Psychedelic, Hypnotic, PeakTime]).unwrap();
+    c.midi_mode(8).unwrap();
+    let mut live = vec![0.; 5 * BAR];
+    for (beat, pitch) in [36, 38, 39, 41].into_iter().enumerate() {
+        tap(&mut c, &mut live, beat * BAR / 4, pitch);
+    }
+    play(&mut c, &mut live, BAR + 1);
+    let mut packet = [0.; 90];
+    bridge::snapshot(&mut c, &mut packet);
+    let mut answer: Vec<_> = packet[32..48]
+        .iter()
+        .enumerate()
+        .filter_map(|(tick, &step)| (step > 1.).then_some((tick, step as u16 as u8)))
+        .collect();
+    assert_eq!(answer.len(), 5, "Psychedelic plays an extra note");
+    assert_eq!(answer[0].1, 48, "the pickup has moved up an octave");
+    answer.last_mut().unwrap().1 += 2;
+    for (tick, pitch) in answer {
+        tap(&mut c, &mut live, 2 * BAR + tick * BAR / 16, pitch);
+    }
+    play(&mut c, &mut live, 3 * BAR + 1);
+    bridge::snapshot(&mut c, &mut packet);
+    assert_eq!(&packet[30..32], &[3., 0.]);
+    assert_eq!(c.motif_status()[2], 0);
+    play(&mut c, &mut live, 5 * BAR);
+    check_replay(&mut c, &live);
+}

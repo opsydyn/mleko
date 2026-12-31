@@ -71,6 +71,7 @@ pub fn snapshot(c: &mut Chain, out: &mut [f64; 90]) {
     }
     out[24..29].copy_from_slice(&c.evolution_status().map(|v| v as f64));
     out[29] = f64::from(c.human_fill);
+    out[30..32].copy_from_slice(&c.shared_status().map(|v| v as f64));
     if c.evolved.is_some() {
         for (i, value) in out.iter_mut().enumerate().take(48).skip(32) {
             *value = stat(c, i);
@@ -118,6 +119,7 @@ pub fn stat(c: &mut Chain, key: usize) -> f64 {
         23 => c.conductor_phase() as f64,
         24..=28 => c.evolution_status()[key - 24] as f64,
         29 => f64::from(c.human_fill),
+        30..=31 => c.shared_status()[key - 30] as f64,
         56 => f64::from(c.direct()),
         57 => f64::from(c.monitor_key()),
         75 => f64::from(c.space()),
