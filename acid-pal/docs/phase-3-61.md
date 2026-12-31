@@ -1,6 +1,6 @@
 # 3.61 · Jam with Astra on Mac
 
-Press **⌘J** in the desktop app. The **Chain Studio** window starts on Countercurrent. In **Duet Mix**, choose **Jam with Astra · Rec + Keys**. The keyboard arms after the selected live personality route starts. Use **A S D F G H J K**, Shift for accents, overlapping notes for slides and Esc to stop. Lower your monitoring level before starting.
+Press **⌘J** in the desktop app. The **Chain Studio** window starts on Countercurrent. In **Perform**, choose **Jam with Astra** beside Rec. The keyboard arms after the selected live personality route starts. Use **A S D F G H J K**, Shift for accents, overlapping notes for slides and Esc to stop. Lower your monitoring level before starting.
 
 Astra's live conductor runs locally. The shortcut records with Direct, Space, Memory and Develop. Memory learns from this pass. Using saved preferences still requires **Use Memory**. **Off** disarms input, **Cut Queue** stops live direction and **Stop** ends the take. To select a MIDI controller instead, follow [the Mac guide](mac-testing.md). No agent, credentials or remote model are required for the duet.
 

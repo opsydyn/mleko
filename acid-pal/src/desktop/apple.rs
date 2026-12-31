@@ -355,6 +355,14 @@ impl Delegate {
             let _ = state.dials.set(panel);
         }
         if let Some(panel) = state.dials.get() {
+            // The panel can be key while its invoking document stays main.
+            // Return focus to that document without changing the panel's session.
+            #[cfg(feature = "arrangement")]
+            let main = state
+                .chain
+                .get()
+                .filter(|chain| chain.frame.isMainWindow() && chain.frame.isVisible())
+                .map_or(main, |chain| &chain.frame);
             panel.toggle(main, current, &snapshot);
         }
         Ok(())
@@ -486,7 +494,7 @@ impl Delegate {
             #[cfg(feature = "arrangement")]
             {
                 let chain = commands.addItemWithTitle_action_keyEquivalent(
-                    ns_string!("Open Chain Studio — Astra 6.3"),
+                    ns_string!("Jam with Astra 6.3 — Open Chain Studio"),
                     Some(sel!(acidShowChain:)),
                     ns_string!("j"),
                 );
@@ -498,7 +506,7 @@ impl Delegate {
                 );
             }
             let dials = commands.addItemWithTitle_action_keyEquivalent(
-                ns_string!("Show or Hide Native Studio"),
+                ns_string!("Show or Hide Performance Panel"),
                 Some(sel!(acidShowDials:)),
                 ns_string!("k"),
             );
@@ -553,7 +561,12 @@ impl Delegate {
             );
             window.setReleasedWhenClosed(false);
             window.setDelegate(Some(ProtocolObject::from_ref(self)));
-            window.setTitle(ns_string!("ACID PAL"));
+            #[cfg(feature = "arrangement")]
+            window.setTitle(ns_string!(
+                "ACID PAL — Performance · ⌘K Panel · ⌘J Jam with Astra"
+            ));
+            #[cfg(not(feature = "arrangement"))]
+            window.setTitle(ns_string!("ACID PAL — Performance · ⌘K Panel"));
             window.setContentMinSize(NSSize::new(800., 560.));
             let config = WKWebViewConfiguration::new(mtm);
             config.setWebsiteDataStore(&WKWebsiteDataStore::nonPersistentDataStore(mtm));

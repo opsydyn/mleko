@@ -1,3 +1,5 @@
+import { RailFocus } from './chain-rail-focus.ts'
+import { workspace, takeAction } from './workspace.ts'
 import { Html } from 'effect/ui/html'
 import { UiSchema } from 'effect/ui'
 import { Schema } from 'effect'
@@ -46,6 +48,7 @@ const momentView = Schema.Struct({
   slots: Schema.Array(str), fullSet: bool, canSet: bool,
 })
 const State = Schema.Struct({
+  desk: Schema.Literals(['perform', 'edit', 'review']),
   input: inputView,
   moments: momentView,
   mixOpen: bool,
@@ -78,12 +81,35 @@ const messaging = { model: Schema.Null, message: Action, events: Action }
 const forward = (action: Action) => action
 function buttons(h: Html.H<Action>) {
   const button = voiceButton(h)
-  return (id: string, text: string, flags: Button, title = text, color = green) =>
-    button(id, text, Action.Key({ id }), flags.on, flags.disabled, undefined, title, color)
+  const icons = { play: 'play', stop: 'stop', record: 'record', replay: 'return' } as const
+  const shortcuts: Record<string, string> = { stop: 'Escape', record: 'R', replay: 'T', punch: 'P' }
+  return (id: string, text: string, flags: Button, title = text, color = green) => {
+    const icon = icons[id as keyof typeof icons]
+    const shortcut = shortcuts[id]
+    const panel = id === 'history' ? 'journalPanel' : id === 'duetMix' ? 'voicePanel' : ''
+    const command = !!icon || ['jamKeys', 'save', 'clear', 'cancelClear', 'buffer', 'momentMark'].includes(id)
+    return button(id, text, Action.Key({ id }), flags.on, flags.disabled, icon, title, color, {
+      command,
+      ...(command || panel ? { label: text } : {}),
+      ...(shortcut ? { shortcut } : {}),
+      ...(panel ? { discloses: { panel, open: flags.on } } : {}),
+    })
+  }
 }
+// Indicate the confirmed input path, never a pending request to arm it.
+function readyInput(input: typeof inputView.Type, stats?: typeof midiStats.Type) {
+  const direct = input.direct
+  return (input.mode === 'keys' || input.mode === 'port') && !!stats?.armed &&
+    direct === stats.direct && (direct && input.space) === stats.space &&
+    (direct && input.memory) === stats.memory && (direct && input.memory && input.develop) === stats.develop
+}
+
 const Clock = Html.component({
   name: 'ChainClock',
-  props: Schema.Struct({ time: number, bar: number, bpm: number, swing: number }),
+  props: Schema.Struct({
+    time: number, bar: number, bpm: number, swing: number,
+    recording: bool, keys: bool, midi: bool, held: bool, reply: bool,
+  }),
   ...messaging,
 }).make({
   init: () => null,
@@ -96,6 +122,14 @@ const Clock = Html.component({
       Lcd(h, {
         label: 'Transport',
         fit: 320,
+        annunciators: {
+          label: [m.recording && 'Recording', m.keys && 'Keys ready', m.midi && 'MIDI ready',
+            m.held && 'Manual hold', m.reply && 'Astra replying'].filter(Boolean).join(', ') || 'Standby',
+          items: [
+            { text: 'REC', lit: m.recording }, { text: 'KEYS', lit: m.keys },
+            { text: 'MIDI', lit: m.midi }, { text: 'HOLD', lit: m.held }, { text: 'REPLY', lit: m.reply },
+          ],
+        },
         ink: green,
         readouts: [
           { caption: 'TIME', value: clock, digits: 5 },
@@ -173,7 +207,7 @@ const Rails = Html.component({
           key('cancel', 'CANCEL', keys.cancel, 'Cancel the queued launch'),
         ),
       ),
-      div('padRail').children(
+      div('padRail').attr('role', 'group').attr('aria-label', 'Pattern pads').onMount(RailFocus()).children(
         row.map((i) => {
           const n = 16 * m.bankPage + i + 1,
             waiting = n === pending,
@@ -206,7 +240,7 @@ const Rails = Html.component({
           key('double', '×2', keys.double, 'Double the chain'),
         ),
       ),
-      div('barRail').children(
+      div('barRail').attr('role', 'group').attr('aria-label', 'Bar chain').onMount(RailFocus()).children(
         row.map((i) => {
           const n = page + i + 1,
             live = active && n === m.bar
@@ -437,7 +471,7 @@ const Roll = Html.component({
     const fixed = m.fixed
     return div('pattern').children(
       div('pat').children(label(m.played || 'Pattern'), h.strong.children(two(m.pattern))),
-      div('scoreRoll').children(
+      div('scoreRoll').attr('role', 'group').attr('aria-label', 'Pattern steps').onMount(RailFocus()).children(
         h.img.attrs({ src: m.chart, alt: 'Notes, gates, accents and slides', draggable: 'false' }),
         row.map((i) =>
           div('cell' + (i + 1 === m.step ? ' playing' : ''))
@@ -552,7 +586,7 @@ const HistoryPanel = Html.component({
       const edges = ready(draft) ? joins(draft) : []
       const chosen = draft.picks
       const owner = (bar: number) => chosen.find(s => s.first <= bar && s.last >= bar)?.name ?? 'Score'
-      return div('structure journalPanel mergeDesk').children(
+      return div('structure journalPanel mergeDesk').attr('id','journalPanel').children(
         div('mergeHeader').children(
           h.strong.children('SCENE MERGE'),
           tag(chosen.length + ' / 8 SELECTED'),
@@ -597,7 +631,7 @@ const HistoryPanel = Html.component({
         ),
       )
     }
-    return div('structure journalPanel').children(
+    return div('structure journalPanel').attr('id','journalPanel').children(
       div('journalBar').children(
         key('versions', 'VERSIONS · ' + j.versions, keys.versions),
         key('proposals', 'PLANS · ' + j.proposals, keys.proposals, 'Agent proposals', amber),
@@ -752,8 +786,6 @@ const MomentDeck = Html.component({
     return h.div.attr('class', 'structure momentDeck')
       .attr('role', 'group').attr('aria-label', 'Favourite moments').children(
         h.span.attr('class', 'stripTitle momentCount').children('MOMENTS · ' + two(m.count)),
-        key('momentMark', 'KEEP BAR', button(!m.canMark, m.queued > 0),
-          'Mark the current bar during Record or Replay', amber),
         key('momentSave', 'KEEP IN–OUT', button(!m.canSave), 'Keep the marked range from this take', amber),
         key('momentA', m.a, button(!m.canCycleA, m.playing && !m.sideB), m.a + ' · Cycle moment A'),
         key('momentB', m.b, button(!m.canCycle, m.playing && m.sideB), m.b + ' · Cycle moment B', amber),
@@ -809,8 +841,7 @@ const MidiDeck = Html.component({
     const choosing = mode === 'select' && count > 0
     const fixed = !remaining || !canRoute(mode)
     const waiting = mode === 'keys' || mode === 'port'
-    const active = waiting && stats.armed && direct === stats.direct && space === stats.space &&
-      memory === stats.memory && develop === stats.develop
+    const active = readyInput(input, stats)
     const role = stats.recall ? 'ASTRA RECALL' : ['LISTEN', 'YOUR CALL', 'ASTRA REPLY', 'SKIPPED'][stats.role]
     const pitch = stats.key ? pitchNames[stats.key % 12] + (Math.floor(stats.key / 12) - 1) : '—'
     const guide = space ? 'Play live over Astra · Leave room for your rhythm in the reply'
@@ -910,6 +941,7 @@ export const Studio = Html.component({
     const evolve = liveEvolveKey(m)
     const liveRow = r?.evolution?.source === 1
     const direction = r && liveDirection(r)
+    const inputReady = readyInput(m.input, r?.midi)
     const routing = (m.mode === 'play' || m.mode === 'record') && !m.take && !m.locked
     const draft = personalityWindow(m)
     const arc = evolutionWindow(m)
@@ -920,7 +952,11 @@ export const Studio = Html.component({
     const activeText =
       m.mode === 'play' ? 'PLAYING' : m.mode === 'record' ? 'RECORDING' : m.mode.toUpperCase()
     const state = m.exporting ? 'EXPORT' : m.loading ? 'LOADING' : active ? activeText : 'READY'
-    const expandedMix = m.mixOpen && !m.review && !m.journal?.merge
+    const desk = workspace(m)
+    const performing = desk === 'perform'
+    const reviewing = desk === 'review'
+    const expandedMix = (performing || m.mixOpen) && !m.review && !m.journal?.merge
+    const clearing = m.confirm === 'clear'
     const mixLocked = mixFrozen(m)
     const replaying = m.mode === 'replay'
     const dials = div('dialBank')
@@ -958,15 +994,13 @@ export const Studio = Html.component({
               MixDials(h, {
                 key: name, props: { player, mix: m.mix, frozen: mixLocked }, onEmit: forward,
               }),
-              ...(player && !keys.jamKeys.disabled
-                ? [key('jamKeys', 'JAM WITH ASTRA · REC + KEYS', keys.jamKeys,
-                    'Record the selected live route. Play A S D F G H J K with Direct, Space, Memory and Develop. Shift accents.', amber)]
-                : player ? [span('mixHint',
+              ...(player ? [span('mixHint',
                 replaying ? 'Replay · Mix changes are temporary'
                   : punching ? 'Punch · Mix follows the take'
                   : mixLocked ? 'Live controls unavailable'
                   : r?.midi?.armed ? r.midi.direct ? 'Square wave · Overlap notes to slide' : 'Exchange uses Astra’s voice'
-                  : 'Live Evolve → Direct → Keys or MIDI In',
+                  : m.take ? 'Take loaded · Replay or Clear to start again'
+                  : 'A S D F G H J K  ·  Shift accents  ·  Overlap to slide',
               )] : []),
             ),
           ] : []),
@@ -975,15 +1009,17 @@ export const Studio = Html.component({
     const notice =
       m.message || (m.journal?.merge ? 'Draft only. Stage a merge to save it as a pending plan.' : '') ||
       (m.unsaved
-        ? 'Save Take before clearing this pass.'
+        ? 'Save Take for a file, or Clear to keep this pass in History.'
         : m.take
-          ? 'Replay includes recorded turns. Clear the take to edit the score.'
+          ? 'Replay includes recorded turns. Clear keeps the take in History.'
           : m.locked
             ? 'Score locked. Playback and recording are available.'
             : active
               ? 'Tap a pattern to queue it for the next bar. Esc stops playback.'
+              : performing ? 'Jam records both voices. Play A S D F G H J K and leave space for Astra.'
+              : reviewing ? 'Choose a take or open History for versions, saved moments and plans.'
               : 'Select a pattern, then Assign to replace the selected bar or Insert to add it after.')
-    return div('instrument studio chainStudio').children(
+    return div('instrument studio chainStudio desk-' + desk).children(
       Panel(h, { label: 'ACID PAL Chain Studio', finish: 'Brushed', colourway: 'Graphite' })
         .attr('id', 'plate')
         .children(
@@ -1001,7 +1037,14 @@ export const Studio = Html.component({
               ),
               Clock(h, {
                 key: 'clock',
-                props: { time: Math.floor(m.time), bar: m.bar, bpm: m.bpm, swing: m.swing },
+                props: {
+                  time: Math.floor(m.time), bar: m.bar, bpm: m.bpm, swing: m.swing,
+                  recording: m.mode === 'record' || punching,
+                  keys: inputReady && m.input.mode === 'keys', midi: inputReady && m.input.mode === 'port',
+                  held: m.held.some(value => value !== null),
+                  // A saved answer uses the repertoire part, independently of the live MIDI role.
+                  reply: !!r?.answer || r?.midi?.role === 2 || (!!r?.midi?.recall && r.midi.part === 2),
+                },
                 onEmit: forward,
               }),
               div('output').children(
@@ -1026,6 +1069,42 @@ export const Studio = Html.component({
                 ),
               ),
             ),
+            div('deckRow').children(
+              div('playback').children(
+                key('play', 'PLAY', keys.play),
+                key('stop', 'STOP', keys.stop, 'Stop playback or cancel export', amber),
+                key('record', 'REC', keys.record, 'Record a take', red),
+                key('jamKeys', 'JAM WITH ASTRA', keys.jamKeys,
+                  'Record with computer keys. A S D F G H J K, Shift for accents, overlap for slides.', amber),
+                key('momentMark', 'KEEP BAR', button(!m.moments.canMark, m.moments.queued > 0),
+                  'Mark the current bar during Record or Replay', amber),
+                key('replay', 'REPLAY', keys.replay, 'Synthesize the take live with manual override'),
+                key('save', 'SAVE TAKE', keys.save, 'Download take JSON', amber),
+                key('clear', takeAction(clearing, m.compare), keys.clear, 'Keep the take in History and clear the transport', red),
+              ),
+              clearing ? div('confirmTake').children(
+                h.span.attr('role', 'alert').children(m.compare ? 'A+B stay in History' : 'A stays in History'),
+                key('cancelClear', 'CANCEL', button(false), 'Keep the current take loaded'),
+              ) : div('passInfo').children(
+                span(
+                  m.unsaved ? 'hot' : '',
+                  m.mode === 'record'
+                    ? 'REC'
+                    : punching
+                      ? 'PUNCH'
+                      : m.take
+                        ? m.unsaved
+                          ? 'UNSAVED'
+                          : 'TAKE'
+                        : 'NO TAKE',
+                ),
+                h.span.children(
+                  m.mode === 'record' || m.take
+                    ? (m.take && !punching ? m.takeSeconds.toFixed(1) + ' s  /  ' : '') + m.moves + ' moves'
+                    : 'R  Record   T  Replay',
+                ),
+              ),
+            ),
             div('topline').children(
               div('track').children(
                 h.strong.attr('title', m.name).children(m.name),
@@ -1034,6 +1113,15 @@ export const Studio = Html.component({
                   m.order.length + ' BARS' + (m.dirty ? '   • EDITED' : '') + (m.locked ? '   • LOCKED' : ''),
                 ),
               ),
+              div('deskKeys').attr('role', 'group').attr('aria-label', 'Studio view').children(
+                ...(['perform', 'edit', 'review'] as const).map(view =>
+                  key(view, view.toUpperCase(), button(!!m.review || !!m.journal?.merge || m.moments.playing, view === desk))),
+              ),
+              span('fileState' + (m.journal?.unsaved ? ' hot' : ''),
+                m.auto === 'SAVE TO FILE' ? m.auto : m.journal?.unsaved ? 'HISTORY UNSAVED' : m.auto),
+            ),
+            div('fileTools').children(
+              key('buffer', 'BUFFERED', keys.buffer, 'Play a single 48 kHz take once from memory, up to 64 MiB of PCM'),
               key('demo', m.confirm === 'demo' ? 'SURE?' : 'DEMO', keys.demo, 'Load Pressure Evolution'),
               key(
                 'example',
@@ -1055,7 +1143,7 @@ export const Studio = Html.component({
               ),
               key(
                 'jam',
-                m.confirm === 'jam' ? 'SURE?' : 'JAM 01',
+                m.confirm === 'jam' ? 'SURE?' : 'DEMO PLANS',
                 keys.jam,
                 'Load three local phrase and dial proposals for The Harmonica',
                 green,
@@ -1068,7 +1156,7 @@ export const Studio = Html.component({
                 'Versions, checkpoints and agent plans',
                 m.journal?.pending ? amber : green,
               ),
-              key('project', 'SAVE PROJECT', keys.project, 'Download the complete project'),
+              key('project', 'SAVE PROJECT', keys.project, 'Save score, takes and clipboard. Export History separately for versions and decisions.'),
               key(
                 'recover',
                 m.confirm === 'recover' ? 'SURE?' : 'RECOVER',
@@ -1184,36 +1272,7 @@ export const Studio = Html.component({
                   ),
                 ]
               : []),
-            div('deckRow').children(
-              div('playback').children(
-                key('play', 'PLAY', keys.play),
-                key('stop', 'STOP', keys.stop, 'Stop playback or cancel export', amber),
-                key('record', 'REC', keys.record, 'Record a take', red),
-                key('replay', 'REPLAY', keys.replay, 'Synthesize the take live with manual override'),
-                key('buffer', 'BUFFER', keys.buffer, 'Play a single 48 kHz take once from memory, up to 64 MiB of PCM'),
-                key('save', 'SAVE TAKE', keys.save, 'Download take JSON', amber),
-                key('clear', m.confirm === 'clear' ? 'SURE?' : 'CLEAR', keys.clear, 'Clear take from memory'),
-              ),
-              div('passInfo').children(
-                span(
-                  m.unsaved ? 'hot' : '',
-                  m.mode === 'record'
-                    ? 'REC'
-                    : punching
-                      ? 'PUNCH'
-                      : m.take
-                        ? m.unsaved
-                          ? 'UNSAVED'
-                          : 'TAKE'
-                        : 'NO TAKE',
-                ),
-                h.span.children(
-                  m.mode === 'record' || m.take
-                    ? (m.take && !punching ? m.takeSeconds.toFixed(1) + ' s  /  ' : '') + m.moves + ' moves'
-                    : 'R  Record   T  Replay',
-                ),
-              ),
-            ),
+
           ),
           ...(m.moments.visible ? [MomentDeck(h, {
             key: 'moments', props: {
@@ -1311,8 +1370,9 @@ export const Studio = Html.component({
                 })]
               : []),
             ...(!m.review && !m.journal?.merge ? [
-              div('structure mixPanel' + (expandedMix ? ' expanded' : '')).children(
-                key('duetMix', 'DUET MIX', button(false, !!expandedMix), 'Show both voice panels'),
+              div('structure mixPanel' + (expandedMix ? ' expanded' : '')).attr('id', 'voicePanel').children(
+                performing ? span('voiceLabel', 'DUET MIX')
+                  : key('duetMix', 'DUET MIX', button(false, !!expandedMix), 'Show both voice panels'),
                 strip(false),
                 strip(true),
                 key('mixReset', replaying ? 'FOLLOW TAKE' : 'RESET MIX', button(mixLocked),
@@ -1465,7 +1525,7 @@ export const Studio = Html.component({
             ),
             ...(!expandedMix ? [dials] : []),
             div('settings').children(
-              key('reset', 'RESET', keys.reset, 'Return all knobs to automation'),
+              key('reset', 'RELEASE', keys.reset, 'Release all held controls back to score automation'),
               key('saw', 'SAW', keys.saw),
               key('square', 'SQUARE', keys.square),
               key('slower', 'BPM −', keys.slower),

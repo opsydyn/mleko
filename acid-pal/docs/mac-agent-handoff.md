@@ -67,7 +67,7 @@ Run the following sequence at **512**, then **256**. Select the period while sto
 | Main | Play Pressure Evolution to natural completion. | The full 36 bars finish. Copy the report with **⌘T** before starting another pass. |
 | Main + **⌘K** | Record and move each voice knob from both windows. Stop, save and replay. | Both panels track the same five values and playhead. Keep a report for each pass. |
 | **⌘J** Chain Studio | Start fresh on Countercurrent. Play all 72 bars. | The display shows Core Audio and the device rate. Save the report. The original performance session keeps its own score. |
-| **⌘J** duet | Choose **Jam with Astra · Rec + Keys**. Wait for Keys to light. Play **A S D F G H J K**. Use Shift accents, overlap for slides, repeat a short phrase and leave a bar clear. Move both voice strips and try mute and solo. Press **Keep Bar**, let it finish and let the take reach the end. | Astra changes direction and leaves room for a reply. Record any delayed or stuck note. Replay preserves both voices and mixer gestures. |
+| **⌘J** duet | Choose **Perform → Jam with Astra**. Wait for KEYS on the LCD. Play **A S D F G H J K**. Use Shift accents, overlap for slides, repeat a short phrase and leave a bar clear. Move both voice strips and try mute and solo. Press **Keep Bar**, let it finish and let the take reach the end. | Astra changes direction and leaves room for a reply. Record any delayed or stuck note. Replay preserves both voices and mixer gestures. |
 | **⌘J** review | Cancel Save Take once, then save under a new name. Try **Play A/B**, switch with A and B, stop with Esc, then **History → Save History**. Reopen the history in a fresh session and export a loop ZIP of complete bars. | Cancellation leaves the take available. A/B stays on the same beat. The favourite survives reopening. Inspect the ZIP for WAV, MIDI and source files. |
 
 Check **Esc** on a separate short take. While a live transport is running, trying to start the other native transport should leave the current performance intact. For an input-free live route use **Play → Live Evolve**. If a controller is available, use a fresh score and **Rec → Live Evolve → Direct → MIDI In → Next** as needed, then **Arm**. Confirm the intended input responds, Off releases active notes, and disconnecting while holding a note leaves no stuck sound. Reconnect and explicitly re-arm. Skip only the hardware-specific steps if no controller is available.
@@ -108,7 +108,7 @@ cmp compositions/ap-001/countercurrent.json "$demo/current/Starter.json"
 printf '%s\n' "$demo/repertoire/Repertoire.history.json" "$demo/pairs/Countercurrent-Dialogue.history.json"
 ```
 
-In a fresh Countercurrent session choose **History → Load Pick**, select the repertoire file, close History and enable **Use Memory**. Click **Jam with Astra**. Leave bars 4–6 clear. Expect **Call** at bar 5 from saved bar 9 and **Answer** at bar 6 from saved bar 49. Stop and save. Open the Dialogue history for an independent two-bar comparison. See the [listening map](phase-3-60.md).
+In a fresh Countercurrent session choose **Review → History → Load Pick**, select the repertoire file and enable **Use Memory**. Close History and choose **Perform → Jam with Astra**. Leave bars 4–6 clear. Expect **Call** at bar 5 from saved bar 9 and **Answer** at bar 6 from saved bar 49. Stop and save. Choose **Edit → Open** and select the Dialogue history for an independent two-bar comparison. See the [listening map](phase-3-60.md).
 
 ## Return to the operator
 

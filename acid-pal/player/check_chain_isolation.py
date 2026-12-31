@@ -186,6 +186,7 @@ def run(browser, html, period, mode, trace):
                if r.request.url == origin else r.abort())
     try:
         page.goto(origin)
+        page.locator('.key.edit button').click(timeout=45000)
         page.evaluate(probe, dict(mode=mode, trace=trace, period=period, code=clock))
         page.locator('.example button').click()
         if mode == 'eco':

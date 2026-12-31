@@ -110,6 +110,32 @@ with sync_playwright() as pw:
         page.goto(origin)
         expect(page.locator(".play button")).to_be_enabled(timeout=15000)
         compare()
+        # Assistive technology can send an accessibility click with no pointerdown.
+        for activation in ['click', 'Enter', 'Space', 'assistive']:
+            target = page.locator('.key.saw button')
+            if activation == 'assistive':
+                target.evaluate('el => el.click()')
+            elif activation == 'click':
+                target.click()
+            else:
+                target.press(activation)
+            settle()
+            assert page.evaluate("window.commands.splice(0)") == [deck("saw")["command"]], activation
+        # Space belongs to the focused hardware control. Only the background
+        # transport shortcut may start playback with Space.
+        page.locator(".key.square button").press("Space")
+        settle()
+        assert page.evaluate("window.commands.splice(0)") == [deck("square")["command"]]
+        page.get_by_role("slider", name="Cutoff").press("Space")
+        settle()
+        assert page.evaluate("window.commands.splice(0)") == []
+        page.keyboard.press("p")
+        settle()
+        assert page.evaluate("window.commands.splice(0)") == [deck("play")["command"]]
+        page.locator(".brand").click()
+        page.keyboard.press("Space")
+        settle()
+        assert page.evaluate("window.commands.splice(0)") == [deck("play")["command"]]
         for i in range(16):
             assert exercise("step" + str(i)) is None
         exercise("step1")
@@ -185,6 +211,7 @@ with sync_playwright() as pw:
         page.route("**/*", lambda route: route.fulfill(path=dist / "ACID-PAL-Chain.html", content_type="text/html")
                    if route.request.url == origin else route.abort())
         page.goto(origin)
+        page.locator(".key.edit button").click()
         expect(page.locator(".copy button")).to_be_enabled(timeout=20000)
         comparisons = 0
         for item in trace["steps"]:
@@ -192,7 +219,8 @@ with sync_playwright() as pw:
             if not item["keys"]["recover"]["disabled"]:
                 expect(page.locator(".recover button")).to_be_enabled()
             settle()
-            actual = page.evaluate("""() => [...document.querySelectorAll('.key:not(.mode)')].map(k => {
+            # Browser navigation and moment controls have no headless score command.
+            actual = page.evaluate("""() => [...document.querySelectorAll('.key:not(.mode,.momentMark,.deskKeys .key)')].map(k => {
               const b=k.querySelector('button')
               return [k.classList[1],b.disabled,b.getAttribute('aria-pressed')==='true']
             })""")

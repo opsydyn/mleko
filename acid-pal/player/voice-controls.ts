@@ -9,10 +9,19 @@ const amber = "#ffac52"
 export function voiceButton<A>(h: Html.H<A>) {
   const wrap = (cls: string) => h.div.attr("class", cls)
   return (key: string, legend: string, action: A, on?: boolean,
-                  disabled = false, icon?: IconName, hint = legend, ring = green) =>
-    wrap("key " + key).key(key).children(PushButton(h, {
-      key, props: { label: hint, legend, hint, shape: "Key", disabled, lit: !!on, ring,
-        ...(on === undefined ? {} : { on }), ...(icon ? { icon } : {}), ink: on ? ring : "#e1e3de" },
+                  disabled = false, icon?: IconName, hint = legend, ring = green,
+                  options: { shortcut?: string; discloses?: { panel: string; open: boolean }
+                    label?: string; command?: boolean } = {}) =>
+    wrap("key " + key).key(key)
+      // WebKit accessibility presses can send a click without a physical
+      // down/up pair. Effect UI identifies these by an empty pointer type.
+      // Physical presses and key repeats stay with the Effect Knobs model.
+      .on("click", ({ pointerType }) => !disabled && pointerType === "" ? action : undefined)
+      .children(PushButton(h, {
+      key, props: { label: options.label ?? hint, legend, hint, shape: "Key", disabled, lit: !!on, ring,
+        ...(options.shortcut ? { shortcut: options.shortcut } : {}),
+        ...(options.discloses ? { discloses: options.discloses } : {}),
+        ...(on === undefined || options.command || options.discloses ? {} : { on }), ...(icon ? { icon } : {}), ink: on ? ring : "#e1e3de" },
       onEmit: ({ _tag }) => _tag === "Pressed" ? action : undefined,
     }))
 }

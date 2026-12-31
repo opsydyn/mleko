@@ -103,6 +103,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as work:
     """)
     try:
         page.goto(origin)
+        page.locator('.key.edit button').click(timeout=45000)
         state = page.locator('.state')
         tap('example')
         expect(button('sideB')).to_have_text('DEMO B')
@@ -168,6 +169,21 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as work:
         report = json.loads(save('timing',dist/f'{engine}-punch-timing.json').read_text())
         assert [p['mode'] for p in report['passes']]==['loop','punch']
         assert report['passes'][1]['rendered_frames'] >= 160000
+        tap('clear')
+        expect(button('clear')).to_have_text('CLEAR A+B?')
+        tap('cancelClear')
+        expect(button('sideA')).to_have_attribute('aria-pressed', 'true')
+        expect(button('sideB')).to_be_enabled()
+        tap('clear')
+        tap('clear')
+        expect(button('replay')).to_be_disabled()
+        if not button('saveHistory').is_visible():
+            tap('history')
+        history = json.loads(save('saveHistory', tmp/'pair.history.json').read_bytes())
+        actions = [c['request']['action'] for c in history['changes']]
+        captures = [json.loads(a['document']) for a in actions if a['kind'] == 'capture']
+        assert any(c['take'] == (tmp/'a.json').read_text() and c['alternate'] == captured.read_text()
+                   for c in captures), 'Clearing the punched pair lost an original take'
         assert not errors, errors
         print(engine,browser.version,'A/B starts',starts,'ramps',ramps[-4:])
         print('Original retained, one lane replaced, exact hand-back, CLI score and loop checks passed.')
