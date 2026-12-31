@@ -57,6 +57,66 @@ fn part(take: &Take, part: usize) -> Vec<f32> {
 }
 
 #[test]
+fn jam_moves_the_emphasis_with_the_player_and_replays_both_replies() {
+    let passes = [1, 2].map(|emphasis| {
+        let mut c = start();
+        c.midi_mode(8).unwrap(); // Jam with Astra: Direct, Space, Memory and Develop.
+        let mut live = vec![0.; 3 * BAR];
+        for (n, pitch) in [36, 43, 51, 39].into_iter().enumerate() {
+            let at = n * BAR / 4;
+            play(&mut c, &mut live, at);
+            let velocity = if n == emphasis { 96 } else { 95 };
+            c.midi_event(c.position(), 0x90, pitch, velocity).unwrap();
+            play(&mut c, &mut live, at + 2600);
+            c.midi_event(c.position(), 0x80, pitch, 0).unwrap();
+        }
+        play(&mut c, &mut live, BAR + 1);
+        assert_eq!(c.midi_status()[2], 2);
+        play(&mut c, &mut live, 3 * BAR);
+        let take = check_replay(&mut c, &live);
+        let score = take.score();
+        let answer = score.patterns()[score.order()[1] - 1].steps;
+        let attacks: Vec<_> = answer
+            .iter()
+            .enumerate()
+            .filter_map(|(i, step)| match step {
+                Step::Note { pitch, accent, .. } => Some((i + 1, *pitch, *accent)),
+                _ => None,
+            })
+            .collect();
+        (attacks, part(&take, 1))
+    });
+    let [(second, a), (third, b)] = passes;
+    assert_ne!(second, third);
+    assert_eq!(
+        second,
+        [
+            (2, 36, false),
+            (6, 43, true),
+            (10, 51, false),
+            (14, 39, false)
+        ]
+    );
+    assert_eq!(
+        third,
+        [
+            (2, 36, false),
+            (6, 43, false),
+            (10, 51, true),
+            (14, 39, false)
+        ]
+    );
+    assert!(
+        a[..BAR] == b[..BAR],
+        "Astra changed before hearing the call"
+    );
+    assert!(
+        a[BAR..2 * BAR] != b[BAR..2 * BAR],
+        "Astra's replies sound identical"
+    );
+}
+
+#[test]
 fn direct_plays_off_grid_and_astra_answers_on_the_next_downbeat() {
     let mut c = start();
     let mut live = vec![0.; 3 * BAR];
