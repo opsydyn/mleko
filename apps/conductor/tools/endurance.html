@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mleko · Conductor playback report</title>
+<style>
+:root{color-scheme:dark;--bg:#080e1b;--ink:#fff0de;--muted:#abb3c3;--line:#293249;--cyan:#86e2ff;--orange:#ff996e;--pink:#ff7eaf;--mint:#82e4cf;--gray:#535f74;--mono:ui-monospace,'Liberation Mono',monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased}
+main{margin:auto;width:min(1140px,92%);padding-bottom:38px}
+header,.row,.key,.legend,.tabs,button{display:flex;align-items:center}
+header,.row{justify-content:space-between;gap:16px}
+header{border-bottom:1px solid var(--line);height:73px}
+header svg{width:102px;vertical-align:middle}
+.tag,.small,.ticks,output,dt,th,.source,.meta,.gain,footer{font:12px/1.5 var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+.tag,dt,th,footer{text-transform:uppercase;letter-spacing:.08em;font-size:11px}
+header .tag{display:inline-block;padding-left:18px;margin-left:16px;border-left:1px solid var(--line)}
+.passed{color:var(--mint);font-size:13px;font-weight:600}
+.passed:before,.key:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:currentColor;margin-right:8px}
+.title{margin:32px 0 24px}
+h1,h2,p,dl,dd{margin:0}
+h1{font-size:clamp(34px,4.2vw,60px);letter-spacing:-.055em;line-height:1.04}
+h2{font-size:22px;letter-spacing:-.035em}
+p{color:var(--muted);font-size:14px}
+.title p{margin-top:10px;font-size:16px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border-block:1px solid var(--line);padding:20px 0;margin:0 0 28px}
+.stats div{padding-left:26px;border-left:1px solid var(--line)}
+.stats div:first-child{padding:0;border:0}
+dd{font-weight:600;font-size:33px;letter-spacing:-.045em;line-height:1.18;margin-bottom:3px;font-variant-numeric:tabular-nums}
+section{--pick:var(--cyan)}
+section.b{--pick:var(--orange)}
+.tabs{gap:5px;border:1px solid #39435a;border-radius:22px;padding:4px}
+button{cursor:pointer;border:0;color:var(--muted);background:transparent;font:600 13px Arial;padding:8px 15px;border-radius:20px}
+button[aria-pressed=true]{background:var(--pick);color:var(--bg)}
+button:hover:not([aria-pressed=true]){color:var(--ink);background:#192435}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--pink);outline-offset:3px}
+.legend{gap:17px;flex-wrap:wrap;font-size:13px}
+.aColor{color:var(--cyan)}.bColor{color:var(--orange)}.rest{color:var(--muted)}
+.key:before{border-radius:2px}
+.rest:before{background:#354256}
+.plot{margin:18px 0 13px;display:grid;grid-template-columns:94px minmax(0,1fr) 62px;align-items:center;row-gap:4px}
+.lane{height:31px;line-height:31px;font-size:14px}
+.source{text-align:right;font-weight:bold;font-size:13px}
+.axis{grid-area:1/2/5/3;position:relative;height:100%;isolation:isolate;cursor:crosshair;touch-action:pan-y}
+#tiles{position:absolute;inset:0;display:block;height:100%;width:100%;border-radius:3px}
+#cursor{position:absolute;top:-6px;bottom:-6px;background:var(--ink);width:2px;pointer-events:none;box-shadow:0 1px 6px #080e1b}
+#cursor:before{content:"";position:absolute;top:-2px;left:-4px;border-top:7px solid var(--ink);border-inline:5px solid transparent}
+.ticks{grid-column:2;display:flex;justify-content:space-between;font-size:11px;margin-top:4px}
+#scrub{position:absolute;inset:0;margin:0;width:100%;height:100%;appearance:none;background:none;cursor:crosshair}
+#scrub::-webkit-slider-thumb{appearance:none;width:1px;height:100%;background:none}
+#scrub::-moz-range-thumb{width:1px;height:100%;background:none;border:none}
+.details{padding:14px 18px;background:#101a2b;border-radius:7px;min-height:67px;display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:14px;align-items:center}
+#event{font-size:20px;font-weight:bold;letter-spacing:-.03em}
+#event span{color:var(--pink);font:16px var(--mono);margin-right:14px}
+.details strong{font-size:14px}
+.details button{border:1px solid #43506a;padding:8px 11px;justify-content:center;color:var(--ink)}
+#runInfo{margin-top:10px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:54px;margin-top:26px;border-top:1px solid var(--line);padding:24px 0 18px}
+.intro{margin:4px 0 13px}
+.compare{display:grid;grid-template-columns:108px minmax(0,1fr) 71px;gap:7px;align-items:center;margin:10px 0;font-size:13px}
+.bar{border-left:1px solid var(--gray);background:#101a2b;padding:2px 0;display:grid;gap:3px}
+.bar i{height:5px;background:var(--pink);display:block}
+.bar i+i{background:#8e9db3}
+.gain{text-align:right;color:var(--ink)}
+.metrics div{display:flex;gap:12px;justify-content:space-between;padding:8px 0;border-bottom:1px solid #1c263b;font-size:14px}
+.metrics strong{font:14px var(--mono);color:var(--mint);text-align:right}
+details{margin-top:10px;padding:14px 0;border-block:1px solid var(--line)}
+summary{cursor:pointer;font-size:15px;font-weight:bold}
+details p{margin-top:10px;max-width:90ch}
+footer{margin-top:15px;overflow-wrap:anywhere}
+@media(max-width:800px){
+ .split{grid-template-columns:1fr;gap:28px}.details{grid-template-columns:1fr 1fr auto}.details #event{grid-column:1/-1}
+ .stats div{padding-left:14px}.stats dd{font-size:27px}dt{font-size:10px}.desk{display:none}
+}
+@media(max-width:590px){
+ main{width:91%}header{height:57px}header .tag{display:none}header svg{width:87px}
+ .title{margin:22px 0 18px}.title p{font-size:14px}
+ .stats{grid-template-columns:1fr 1fr;gap:16px 0;padding:15px 0;margin-bottom:20px}
+ .stats div:nth-child(3){padding:0;border:0}
+ .row{flex-wrap:wrap;gap:6px}button{font-size:12px;padding:7px 9px}
+ .plot{grid-template-columns:64px minmax(0,1fr) 38px;row-gap:2px}
+ .lane,.source{font-size:12px}.ticks{font-size:10px}.ticks span:nth-child(even){display:none}
+ .details{padding:10px 12px;gap:7px}.details button{font-size:11px;padding:8px}.details strong{font-size:12px}
+ .legend{font-size:12px;gap:11px}.small,.meta{font-size:11px}
+ .compare{grid-template-columns:90px minmax(0,1fr) 60px;font-size:12px}.gain{font-size:11px}
+}
+</style></head>
+<body>
+<main>
+<header><div>{{LOGO}}<span class="tag">Conductor &nbsp; / &nbsp; Decks</span></div><span class="passed">Automated checks passed</span></header>
+<div class="title"><h1>Playback report</h1><p>Two decks, four stems and a decision every two beats. Switch the lead deck to explore each run.</p></div>
+<dl class="stats">
+ <div><dd id="time"></dd><dt>Live playback</dt></div>
+ <div><dd id="count"></dd><dt>Stem decisions</dt></div>
+ <div><dd id="gaps"></dd><dt>Scheduling gaps</dt></div>
+ <div><dd id="clips"></dd><dt>Clipped frames<span class="desk"> · offline</span></dt></div>
+</dl>
+<section id="route">
+<div class="row">
+  <h2>Stem choices</h2>
+  <div class="tabs" role="group" aria-label="Playback run"><button id="leadA" aria-pressed="true">A leads</button><button id="leadB" aria-pressed="false">B leads</button></div>
+</div>
+<div class="legend"><span class="key aColor">A · Night Current</span><span class="key bColor">B · Last Ride</span><span class="key rest">Rest</span></div>
+<div class="plot">
+ <div class="axis">
+  <svg id="tiles" viewBox="0 0 1000 136" preserveAspectRatio="none" aria-hidden="true"></svg>
+  <div id="cursor"></div><input type="range" min="0" value="0" step="0.01" id="scrub" aria-label="Inspect the stem choices at a playback time">
+ </div>
+ <div class="lane">Vocals</div><output class="source"></output>
+ <div class="lane">Drums</div><output class="source"></output>
+ <div class="lane">Bass</div><output class="source"></output>
+ <div class="lane">Harmony</div><output class="source"></output>
+ <div class="ticks" id="ticks"></div>
+</div>
+<div class="details">
+  <div id="event" aria-live="polite"></div>
+  <div><div class="tag">Deck A</div><strong id="stateA"></strong></div>
+  <div><div class="tag">Deck B</div><strong id="stateB"></strong></div>
+  <button id="next">Next loop<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" style="margin-left:5px"><path d="M2 8h11m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
+</div>
+<p class="small" id="runInfo"></p>
+</section>
+<div class="split">
+<div>
+  <h2>Low end by section</h2>
+  <p class="intro">Stereo RMS after a 120 Hz low-pass filter. Each value compares Adaptive with fixed scenes in the same passage.</p>
+  <div class="legend"><span class="key" style="color:var(--pink)">Adaptive</span><span class="key" style="color:#8e9db3">Fixed scenes</span></div>
+  <div id="compare"></div>
+  <p class="small">Scale from −50 to 0 dBFS · 20 s per mix at 48 kHz</p>
+</div>
+<div>
+  <h2>Test coverage</h2>
+  <div class="metrics" id="facts"></div>
+</div>
+</div>
+<p class="small">An earlier build delayed some pad edits until after a number field had received input. The release processes pad events before the next input. Twelve rapid pad and fade edits passed the two-step undo check.</p>
+<p class="small">When testing that earlier build with additional browsers and builds running, deck A recorded three scheduling misses in 90 seconds. A concurrent player test recorded one and a concurrent touch test recorded three. Those measurements are archived separately from the two playback runs above.</p>
+<p class="small">Two fault tests on that earlier build also raised timing warnings. The first read advanced positions after the refill. The second confirmed the exact scheduled restart on both decks but counted 34 late starts and 16 trimmed buffers over the test, including rapid seeks and speed changes. Timing under load can vary.</p>
+<details>
+ <summary>Method and limits</summary>
+ <p id="method"></p>
+ <p>The deck tests exercised jog wheels, playback, cue, loop, lead selection, linked and independent tempo, tuning and stereo levels. Pointer, keyboard and simulated touch tests included mixer edits during playback. The pitch test measured calibration tones at 48 kHz. The stereo checks compared all four meter channels against known levels and compared 384,000 output samples with and without the meter taps. The map shows target stem sources. Each change fades over half a beat. Drag across the map to inspect a time, or focus it and use the arrow keys to step between decisions. The dashed lines mark lead track loops.</p>
+ <p>The stereo check rendered both arrangements offline at matching track positions, including effects and dynamics. Sample peaks measure digital clipping. They do not establish intersample peaks, perceived loudness, stem isolation or listening quality.</p>
+ <p id="fault"></p>
+ <p>Six separate 30-minute simulations checked the fade curve across repeated loops using synthetic signal levels. The browser tests used bundled recordings and diagnostic files. Physical listening, specific audio devices and hardware GPU performance remain unverified.</p>
+</details>
+<footer id="footer"></footer>
+</main>
+<script>
+const data={{DATA}}, runs=data.runs, mix=data.mix;
+const el=id=>document.getElementById(id), show=(id,s)=>el(id).textContent=s;
+const fmt=n=>n.toLocaleString('en-US'),sum=f=>runs.reduce((a,r)=>a+f(r),0);
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+function clock(t){return Math.floor(t/60)+':'+String(Math.floor(t)%60).padStart(2,'0')}
+const colors=['#82defb','#fe996e','#dec4fc','#303c54'],names=['A','B','A + B','Rest'];
+const scrub=el('scrub');
+let run,chosen;
+function select(t){
+  scrub.value=String(t);
+  const i=run.decisions.findLastIndex(d=>d.sec<=t+.00001);
+  const d=run.decisions[i];
+  chosen=i;
+  el('cursor').style.left='min(calc(100% - 2px), '+100*t/run.seconds+'%)';
+  el('event').innerHTML='<span>'+clock(t)+'</span>'+cap(d.section)+' · '+(d.focus?'B':'A');
+  scrub.setAttribute('aria-valuetext',clock(t)+' '+d.section+' on deck '+(d.focus?'B':'A'));
+  show('stateA',cap(d.detected[0]));show('stateB',cap(d.detected[1]));
+  document.querySelectorAll('.source').forEach((e,j)=>{
+    e.textContent=names[d.sources[j]];
+    e.style.color=d.sources[j]===3?'#aeb9cc':colors[d.sources[j]];
+  });
+}
+function draw(index){
+  run=runs[index];
+  for(const [i,key] of ['leadA','leadB'].entries())el(key).setAttribute('aria-pressed',i===index);
+  el('route').classList.toggle('b',!!index);
+  scrub.max=run.seconds;
+  const markers=[],tiles=[];
+  run.decisions.forEach((d,i)=>{
+    const x=1000*d.sec/run.seconds,w=1000*((run.decisions[i+1]?.sec??run.seconds)-d.sec)/run.seconds;
+    d.sources.forEach((pick,k)=>tiles.push('<rect x="'+x+'" y="'+k*35+'" width="'+Math.max(.2,w-.4)+'" height="31" fill="'+colors[pick]+'"/>'));
+    if(i>0 && d.loop!==run.decisions[i-1].loop)
+      markers.push('<path d="M'+x+' 0v136" stroke="#fff7ed" stroke-width="1.8" stroke-dasharray="4 3"/>');
+  });
+  el('tiles').innerHTML=tiles.join('')+markers.join('');
+  el('ticks').innerHTML=Array.from({length:7},(_,i)=>'<span>'+clock(i*run.seconds/6)+'</span>').join('');
+  show('runInfo',run.decisions.length+' decisions · '+run.wrapsHeard+' lead loops · '+run.stale+' display mismatches in '+fmt(run.visualChecks)+' spot checks');
+  select((run.decisions.find(d=>d.section==='drop')??run.decisions[0]).sec);
+}
+el('leadA').onclick=()=>draw(0);el('leadB').onclick=()=>draw(1);
+el('next').onclick=()=>select((run.decisions.find(d=>d.loop>run.decisions[chosen].loop)??run.decisions[0]).sec);
+scrub.oninput=()=>select(+scrub.value);
+scrub.onkeydown=e=>{
+  if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+  e.preventDefault();
+  const i=Math.max(0,Math.min(chosen+(['ArrowRight','ArrowUp'].includes(e.key)?1:-1),run.decisions.length-1));
+  select(run.decisions[i].sec);
+};
+show('time',clock(sum(r=>r.seconds)));show('count',fmt(sum(r=>r.decisions.length)));
+show('gaps',sum(r=>r.gaps));show('clips',mix.adaptive.clippedFrames+mix.fixed.clippedFrames);
+draw(0);
+el('compare').innerHTML=mix.sections.map(s=>{
+  const a=s.adaptive.lowpassRmsDbFS, b=s.fixed.lowpassRmsDbFS;
+  return '<div class="compare"><span>'+cap(s.kind)+' · '+s.focus+'</span><div class="bar" title="Adaptive '+a+' dBFS / fixed '+b+' dBFS">'+
+  [a,b].map(v=>'<i style="width:'+Math.max(0,100+2*v)+'%"></i>').join('')+'</div><span class="gain">'+(a>b?'+':'')+(a-b).toFixed(1)+' dB</span></div>';
+}).join('');
+el('facts').innerHTML=[
+ ['Blood and Node tests',fmt(data.blood+data.node)],
+ ['Deck and mixer controls',data.mixerDecks],
+ ['Live panel controls',data.panel],
+ ['Score switches checked',data.drafts],
+ ['Adaptive sources tested',data.choices],
+ ['Scene memories tested',data.scenes],
+ ['Editor widths checked',data.studioWidths],
+ ['Pitch readings',data.measurements],
+ ['Largest tuning error',data.pitch.toFixed(3)+' cents'],
+ ['Stereo meter checks',data.levels],
+ ['Touch layouts checked',data.touch],
+ ['Live buffers released',fmt(sum(r=>r.ended))+' / '+fmt(sum(r=>r.starts))],
+ ['Control rows out of sync',sum(r=>r.unlocked)+' rows'],
+ ['Minimum scheduling margin',Math.min(...runs.map(r=>r.minLeadMs)).toFixed(1)+' ms'],
+ ['Simulated lead loops',fmt(data.wraps)],
+ ['File drop scenarios',data.files],
+ ['Screen widths',data.sizes],
+ ['Adaptive sample peak',mix.adaptive.peakDbFS.toFixed(2)+' dBFS'],
+ ['Fixed sample peak',mix.fixed.peakDbFS.toFixed(2)+' dBFS']
+].map(([k,v])=>'<div><span>'+k+'</span><strong>'+v+'</strong></div>').join('');
+show('method','Muted Chromium '+runs[0].chromium+' ran the standalone instrument with both tracks looping. The live totals exclude lookahead decisions after pause. Buffer counts include scheduled lookahead. The observer checked every 100 Hz control row and sampled displayed choices between fades. Separate panel checks exercised the lock keys, touch input and score editing. Bypassing Timbre and changing Adaptive mode kept the scheduled audio running. Tests of the score hardware checked all eight assignment choices, exact score text, undo, cancellation, layout and applying an adaptive rule while playing.');
+show('fault','In separate fault tests the decks started together with an extra '+Math.floor(data.delay)+' ms of work on B. A short timer delay stayed within the buffer. A forced '+data.recovery.expired.elapsed.toFixed(2)+' s interruption exhausted the queue once. Both decks resumed together at the last queued position. This deliberate interruption is excluded from the live runs.');
+show('footer','Offline report · Player SHA-256 '+data.player);
+</script></body></html>

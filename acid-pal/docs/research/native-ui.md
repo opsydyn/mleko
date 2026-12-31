@@ -24,8 +24,8 @@ Run from the ACID PAL Cargo directory with the [player dependencies](../../playe
 
 ```sh
 probe=$(mktemp -d)
-npm install --prefix "$probe" --legacy-peer-deps --ignore-scripts --no-save --omit=optional \
-  @effect/ui-native@4.2.1 effect-swiftui@0.8.5 effect-gpui@0.5.1
+cp tools/package.json "$probe/"
+npm install --prefix "$probe" --legacy-peer-deps --ignore-scripts --no-save --omit=optional
 NODE_PATH="$PWD/player/node_modules:$probe/node_modules" player/node_modules/.bin/esbuild \
   tools/probe-renderers.mjs --platform=node --format=esm --bundle --preserve-symlinks \
   --conditions=@effect-knobs/source,@pleat/source --outfile="$probe/run.mjs"

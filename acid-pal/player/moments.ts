@@ -3,8 +3,8 @@
 import type { SongHistory, Summary } from './song-history.ts'
 
 export type Span = { first: number; last: number }
-export type Favourite = Span & { id: string; number: number; bpm: number; rate: number }
-export type Pair = { a?: Favourite; b: Favourite }
+type Favourite = Span & { id: string; number: number; bpm: number; rate: number }
+type Pair = { a?: Favourite; b: Favourite }
 const pad = (n: number) => String(n).padStart(2, '0')
 const title = (m: Favourite) => 'V' + m.number + ' · ' + pad(m.first) + (m.first === m.last ? '' : '–' + pad(m.last))
 const compatible = (a: Favourite, b: Favourite) =>

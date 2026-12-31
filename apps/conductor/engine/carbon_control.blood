@@ -1,0 +1,170 @@
+namespace mleko
+
+// Targets in ABI order: mixer 0..4, deck A 5..19, deck B 20..34,
+// visual projection controls 35..45. Deck names resolve at compile time.
+fn Parser.carbon_control_target(mut p: Parser) -> u64 fails { Problem } {
+    let start = p.at
+    let name = p.identifier()?
+    p.expect(".")?
+    if name == "mix" {
+        let i = 0u64
+        for field in ["position","volume","play","auto","mute"] {
+            if p.take(field)? { return i }
+            i += 1
+        }
+        fail Problem { at: p.at, message: "Expected position, volume, play, auto or mute on mix" }
+    }
+    for d in 0..2u64 {
+        if name == p.names[d].name {
+            let i = 5+15*d
+            for field in ["play","cue","loop","cue1","cue2","cue3","cue4","beatloop","pfl",
+                          "vocals","drums","sub","harmony","speed","pitch"] {
+                if p.take(field)? { return i }
+                i += 1
+            }
+        }
+    }
+    // Decks named silk, ring or backdrop have no fields that overlap the
+    // visual ports. All other unknown paths should report a control error.
+    if name == "silk" || name == "ring" || name == "backdrop" {
+        return 35+p.carbon_visual_field(name,start)?
+    }
+    fail Problem { at: start, message: "Expected a controller target on mix, a deck, silk, ring or backdrop" }
+}
+
+// Literal OSC addresses only. There are no wildcard, escaped or empty
+// segments. Publish the exact UTF-8 byte interval without its quote marks.
+fn Parser.carbon_address(mut p: Parser, mut row: [f64]) fails { Problem } {
+    if p.end-p.at < 4 || p.end-p.at > 66 || p.code.byte(p.at) != '"' || p.code.byte(p.at+1) != '/' {
+        fail Problem { at: p.at, message: "Expected a quoted OSC address starting with /, up to 64 bytes" }
+    }
+    let start = p.at+1
+    let end = p.end-1
+    for i in start..end {
+        let b = p.code.byte(i)
+        if b == '/' {
+            if i+1 == end || p.code.byte(i+1) == '/' {
+                fail Problem { at: i, message: "Use nonempty OSC address segments" }
+            }
+        } else if !(letter(b) || digit(b) || b == '-') {
+            fail Problem { at: i, message: "Use ASCII letters, numbers, - or _ in OSC address segments" }
+        }
+    }
+    row[0] = start.to_f64()
+    row[1] = end.to_f64()
+    p.next()?
+}
+
+fn Parser.carbon_control_rule(mut p: Parser, mut plan: [f64]) fails { Problem } {
+    p.expect("(")?
+    let at = p.at
+    let n = plan[1119].to_u64()
+    if n >= 48 { fail Problem { at, message: "Use at most 48 controller bindings" } }
+    if p.names[0].name == "mix" || p.names[1].name == "mix" {
+        fail Problem { at, message: "Rename the deck mix before adding controller bindings" }
+    }
+    let k = 1120+4*n
+    plan[k] = p.carbon_control_target()?.to_f64()
+    p.expect(",")?
+    p.argument("by")?
+    let sender = p.at
+    if p.take("cc")? { plan[k+1] = 1.0 }
+    else if p.take("note")? { plan[k+1] = 2.0 }
+    else if p.take("osc")? { plan[k+1] = 3.0 }
+    else { fail Problem { at: sender, message: "Expected cc(channel, number), note(channel, number) or osc(address)" } }
+    p.expect("(")?
+    let osc = plan[k+1] == 3.0
+    if osc {
+        p.carbon_address(mut plan[k+2..k+4])?
+    } else {
+        plan[k+2] = p.number(1.0,16.0,true)?
+        p.expect(",")?
+        plan[k+3] = p.number(0.0,127.0,true)?
+    }
+    p.expect(")")?
+    p.expect(")")?
+    for i in 0..n {
+        let j = 1120+4*i
+        if plan[j+1] == plan[k+1] {
+            let same = if osc {
+                p.code[plan[j+2].to_u64()..plan[j+3].to_u64()] == p.code[plan[k+2].to_u64()..plan[k+3].to_u64()]
+            } else { plan[j+2] == plan[k+2] && plan[j+3] == plan[k+3] }
+            if same { fail Problem { at: sender, message: "Controller input is already bound" } }
+        }
+        if plan[j] == plan[k] && (plan[j+1] == 3.0) == osc {
+            fail Problem { at, message: "Use at most one MIDI and one OSC input per target" }
+        }
+    }
+    plan[1119] += 1.0
+}
+
+// The host finds a row by the input device's message and tracks rising
+// edges per device. Blood decides the destination and gate semantics.
+@export("mleko_carbon_control")
+pub fn carbon_control(plan: [f64], index: u32, value: f64, mut out: [f64]) -> u32 {
+    carbon_control_at(plan,index,value,mut out,16384.0)
+}
+
+@export("mleko_carbon_trace_control")
+pub fn carbon_trace_control(plan: [f64], index: u32, value: f64, mut out: [f64]) -> u32 {
+    carbon_control_at(plan,index,value,mut out,67108864.0)
+}
+
+fn carbon_control_at(plan: [f64], index: u32, value: f64, mut out: [f64], limit: f64) -> u32 {
+    if plan.len() < 1124 || plan[0] != 1.0 || !carbon_valid(plan[1119],48.0) ||
+       out.len() < 3 || !std.f64.is_finite(value) { return 0 }
+    let n = plan[1119].to_u64()
+    if plan.len() < 1120+4*n || index.to_u64() >= n { return 0 }
+    let k = 1120+4*index.to_u64()
+    let kind = plan[k+1]
+    if !carbon_valid(plan[k],45.0) || !carbon_valid(kind,3.0) || kind == 0.0 { return 0 }
+    let a = plan[k+2]
+    let b = plan[k+3]
+    if kind == 3.0 {
+        if !carbon_valid(a,limit) || !carbon_valid(b,limit) || a < 1.0 || b-a < 2.0 || b-a > 64.0 { return 0 }
+    } else if !carbon_valid(a,16.0) || a < 1.0 || !carbon_valid(b,127.0) { return 0 }
+    let target = plan[k].to_u64()
+    let trigger = (target >= 2 && target < 5) || (target >= 5 && target < 35 && (target-5)%15 < 9)
+    let down = if kind == 2.0 { value > 0.0 } else { value >= 0.5 }
+    out[0] = plan[k]
+    out[1] = if trigger { 1.0 } else { 0.0 }
+    out[2] = if !trigger { unit(value) } else if down { 1.0 } else { 0.0 }
+    3
+}
+
+test "Port bindings extend only the required part of the record and clear on legacy compilation" {
+    let src = b"score \"Test\" { source a : Deck = local(ink: ice, trim: 1) source b : Deck = local(ink: peach, trim: 1) carbon(master: a, cycle: 8beat) { control(a.play, by: note(2, 33)) at(0beat, mix: 0, pull: 0, scatter: 0) control(silk.width, by: osc(\"/stage/width\")) } }"
+    let old = b"score \"Test\" { source a : Deck = local(ink: ice, trim: 1) source b : Deck = local(ink: peach, trim: 1) carbon(master: a, cycle: 8beat) { at(0beat, mix: 0, pull: 0, scatter: 0) } }"
+    let plan: [f64;1128] = [77.0;1128]
+    let text: [u8;128] = [0;128]
+    assert carbon_compile(src,mut plan[0..1127],mut text) > 0
+    assert plan[0] == 77.0 && plan[1119] == 77.0
+    assert carbon_compile(src,mut plan,mut text) == 0
+    assert plan[1119] == 2.0 && plan[1120] == 5.0 && plan[1121] == 2.0
+    assert plan[1122] == 2.0 && plan[1123] == 33.0
+    assert plan[1124] == 36.0 && plan[1125] == 3.0 && plan[1127]-plan[1126] == 12.0
+    assert carbon_compile(b"score",mut plan,mut text) > 0 && plan[1119] == 2.0
+    assert carbon_compile(old,mut plan[0..1120],mut text) == 0 && plan[1119] == 2.0
+    assert carbon_compile(old,mut plan,mut text) == 0 && plan[1119] == 0.0
+}
+
+test "Port resolves triggers and continuous controls without publishing invalid rows" {
+    let plan: [f64;1124] = [0.0;1124]
+    let out: [f64;3] = [77.0;3]
+    plan[0] = 1.0
+    plan[1119] = 1.0
+    plan[1120] = 28.0
+    plan[1121] = 1.0
+    plan[1122] = 16.0
+    plan[1123] = 128.0
+    assert carbon_control(plan,0,1.0,mut out) == 0 && out[0] == 77.0
+    plan[1123] = 127.0
+    assert carbon_control(plan,1,1.0,mut out) == 0 && out[0] == 77.0
+    assert carbon_control(plan,0,0.49,mut out) == 3 && out[1] == 1.0 && out[2] == 0.0
+    assert carbon_control(plan,0,0.5,mut out) == 3 && out[2] == 1.0
+    plan[1121] = 2.0
+    assert carbon_control(plan,0,0.01,mut out) == 3 && out[2] == 1.0
+    plan[1120] = 29.0
+    assert carbon_control(plan,0,0.49,mut out) == 3 && out[1] == 0.0 && out[2] == 0.49
+    assert carbon_control(plan,0,1.1,mut out) == 3 && out[2] == 1.0
+}

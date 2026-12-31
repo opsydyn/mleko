@@ -1,6 +1,6 @@
 import { Schema } from "effect"
 
-export const Cell = Schema.Struct({
+const Cell = Schema.Struct({
   kind: Schema.Literals(["note", "tie", "rest"]), pitch: Schema.Number, gate: Schema.Number,
   accent: Schema.Boolean, slide: Schema.Boolean,
 })

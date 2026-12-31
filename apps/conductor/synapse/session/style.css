@@ -1,0 +1,32 @@
+#sessionPanel{margin:9px 0;background:linear-gradient(155deg,#1a293d,#0c182a 60%,#111e30);border:1px solid #324a62;border-radius:8px;padding:10px 12px;color:#bacade;font:12px/1.45 var(--mono)}
+#sessionGrid{display:grid;grid-template-columns:minmax(384px,1fr) minmax(285px,1.3fr) minmax(370px,1fr);gap:16px;align-items:start;margin-top:8px}
+#sessionGrid>div{min-width:0}
+#sessionGrid>div+div{border-left:1px solid #314153;padding-left:14px}
+#sessionDials{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;margin-top:7px}
+#sessionDials>div{min-width:0}
+#sessionPanel output,#sessionDurable{color:#7fe8d7;font:12px var(--mono)}
+#sessionClock{margin-left:auto}
+.ssRow{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.ssRow+.ssRow{margin-top:6px}
+#reference #sessionPanel button,#sessionTakes{font:12px var(--mono);border:1px solid #394e66;border-radius:5px;padding:7px 8px;color:#bdd2e9;background:linear-gradient(#23354c,#121e31);box-shadow:0 2px 2px #03071387}
+#reference #sessionDials button{display:block;background:none;box-shadow:none;padding:1px;margin:auto;border:0;font-size:11px}
+#reference #sessionDials button[aria-pressed=true]{color:#ffcb85}
+#reference #sessionPanel #sessionRecord{color:#ff9cb4;border-color:#99536c}
+#reference #sessionPanel #sessionRecord[aria-pressed=true]{background:#f486ab;color:#140d20;opacity:1}
+#reference #sessionPanel #sessionPlay,#reference #sessionPanel #sessionApprove{color:#83f6da;border-color:#338376}
+#sessionSeek,#sessionTakes{flex:1;min-width:80px;accent-color:#ffbf81;max-width:100%}
+#sessionStatus,#sessionHint{overflow-wrap:anywhere}
+#sessionHint{font-size:11px;margin-top:6px}
+#sessionLanes{position:relative;background:#050e1d;border-radius:5px;overflow:hidden}
+#sessionGraph{display:block;cursor:crosshair;width:100%;height:117px}
+#sessionCursor{position:absolute;top:0;bottom:0;width:2px;background:#fff1c3;pointer-events:none}
+#sessionIdeas{display:flex;gap:8px;flex-wrap:wrap}
+#sessionIdeas>div{flex:1;min-width:min(235px,100%);background:#071327;border:1px solid #374b61;border-radius:6px;padding:8px;margin-top:8px;display:flex;align-items:center;gap:9px}
+#reference #sessionIdeas button{color:#ffcd90;white-space:nowrap}
+#sessionCode{display:block;width:100%;resize:vertical;margin:9px 0;font:13px/1.5 var(--mono);color:#93efd9;background:#050e1d;border:1px solid #344861}
+#reference #sessionEdit{margin:6px 0 0}
+@media(max-width:1200px){#sessionGrid{grid-template-columns:1fr 1fr}#sessionGrid>div:last-child{grid-column:1/-1;border:none;padding:0}}
+@media(max-width:840px){#sessionGrid{grid-template-columns:minmax(0,1fr)}#sessionGrid>div+div{border:none;padding:0}}
+@media(max-width:490px){#sessionDials{grid-template-columns:repeat(3,1fr)}#sessionClock{margin:0}}
+
+#sessionGrid[hidden]{display:none}

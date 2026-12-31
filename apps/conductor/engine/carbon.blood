@@ -1,0 +1,1264 @@
+namespace mleko
+
+// Carbon is a distinct performance surface in the shared compiler. Deck
+// bindings use the same name table as the other Mleko types. The wire
+// record is 328 f64s: 4 header, 2*6 decks, 2*5 routes, 8*4 reactions,
+// lock and pace metadata, phrase length and cue count, up to 64 keys of (beat, mix,
+// pull, scatter), 8 mix cues. Optional pace keys extend the record by
+// 2 slots each. The optional phrase block occupies offsets 456–653.
+// Those store search, confidence, enabled, three pair weights and up to
+// 64 (deck, section, beat) markers. Harmony appends mode, limit, confidence,
+// change interval, enabled, override count and up to 64 (deck, beat, key)
+// triples at offset 654. The optional transition uses slots 852–859 for
+// anticipation, duration, section, harmony, tension, bass, resolution
+// and enabled. Slots 860–863 hold scatter, pull, flash and merge (-1
+// means no cue). Timbre adds a tag, formants, bass, transients and
+// enabled at 864–868. Stems adds a tag at 869, then eight rows of
+// (declared, gain, motion, depth, mute, solo, sender+1, duck) in
+// deck-major order. Counterpoint starts at 934 (see carbon_counterpoint).
+// Conductor starts at 1033 (see carbon_conductor). Relay appends a tag at
+// 1062 and four (mode, start, window, fade) tuples in canonical stem order.
+// Cue adds a tag and 16 slots from 1079. Stage adds a tag at 1096
+// and 11 (source+1, depth) pairs. Port adds a count at 1119 followed by
+// at most 48 (target,kind,A,B) bindings. Trace adds a count at 1312 and up to
+// 128 (lane, beat, value, curve, source index) rows.
+fn Parser.carbon_source(mut p: Parser, mut row: [f64]) fails { Problem } {
+    p.expect("source")?
+    let start = p.at
+    row[0] = start.to_f64()
+    row[1] = p.end.to_f64()
+    let name = p.identifier()?
+    p.expect(":")?
+    p.expect("Deck")?
+    p.bind(name, .Deck, start)?
+    p.expect("=")?
+    p.expect("local")?
+    p.expect("(")?
+    p.argument("ink")?
+    if p.take("peach")? { row[2] = 0xff976fu32.to_f64() }
+    else { row[2] = p.ink()?.to_f64() }
+    p.expect(",")?
+    p.argument("trim")?
+    row[3] = p.number(0.0,1.0,false)?
+    row[4] = -1.0
+    row[5] = -1.0
+    if p.take(",")? {
+        p.argument("tempo")?
+        if !p.take("auto")? {
+            row[4] = p.number(40.0,240.0,false)?
+            p.expect("bpm")?
+        }
+        p.expect(",")?
+        p.argument("origin")?
+        if !p.take("auto")? { row[5] = p.duration(0.0,120000.0)?/1000.0 }
+    }
+    p.expect(")")?
+}
+
+fn Parser.deck_id(mut p: Parser) -> u64 fails { Problem } {
+    let first = p.word() == p.names[0].name
+    p.ref_name(.Deck)?
+    if first { 0 } else { 1 }
+}
+
+fn Parser.carbon_amount(mut p: Parser, field: str) -> f64 fails { Problem } {
+    p.argument(field)?
+    p.number(0.0,1.0,false)?
+}
+
+fn Parser.carbon_role(mut p: Parser) -> u64 fails { Problem } {
+    if p.take("vocals")? { return 0 }
+    if p.take("drums")? { return 1 }
+    if p.take("bass")? { return 2 }
+    if p.take("harmony")? { return 3 }
+    fail Problem { at: p.at, message: "Expected vocals, drums, bass or harmony" }
+}
+
+fn Parser.carbon_stem_id(mut p: Parser) -> u64 fails { Problem } {
+    let deck = p.deck_id()?
+    p.expect(".")?
+    deck*4+p.carbon_role()?
+}
+
+// A relay starts relative to the beginning of the transition. The search
+// window can cross a boundary, but the written fallback must always fit.
+fn Parser.carbon_relay_rule(mut p: Parser, mut plan: [f64], mut starts: [u64]) fails { Problem } {
+    p.expect("(")?
+    let at = p.at
+    let role = p.carbon_role()?
+    let k = 1063+4*role
+    if plan[k] > 0.0 { fail Problem { at, message: "Use one relay per stem role" } }
+    plan[1062] = 1.0
+    p.expect(",")?
+    p.argument("mode")?
+    if p.take("auto")? { plan[k] = 1.0 }
+    else if p.take("space")? { plan[k] = 2.0 }
+    else if p.take("impact")? { plan[k] = 3.0 }
+    else if p.take("blend")? { plan[k] = 4.0 }
+    else if p.take("fixed")? { plan[k] = 5.0 }
+    else { fail Problem { at: p.at, message: "Expected auto, space, impact, blend or fixed" } }
+    p.expect(",")?
+    p.argument("at")?
+    starts[role] = p.at
+    plan[k+1] = p.beats(0.0,64.0,false)?
+    p.expect(",")?
+    p.argument("window")?
+    plan[k+2] = p.beats(0.0,64.0,false)?
+    p.expect(",")?
+    p.argument("fade")?
+    plan[k+3] = p.beats(0.125,64.0,false)?
+    p.expect(")")?
+}
+
+fn Parser.carbon_flag(mut p: Parser, field: str) -> f64 fails { Problem } {
+    p.argument(field)?
+    if p.take("false")? { return 0.0 }
+    if p.take("true")? { return 1.0 }
+    fail Problem { at: p.at, message: "Expected true or false" }
+}
+
+fn Parser.carbon_stem_rule(mut p: Parser, mut plan: [f64]) fails { Problem } {
+    p.expect("(")?
+    let start = p.at
+    let k = 870+8*p.carbon_stem_id()?
+    if plan[k] > 0.0 { fail Problem { at: start, message: "Duplicate stem on this deck" } }
+    plan[869] = 1.0
+    plan[k] = 1.0
+    p.expect(",")?
+    plan[k+1] = p.carbon_amount("gain")?
+    p.expect(",")?
+    p.argument("motion")?
+    if p.take("veil")? { plan[k+2] = 1.0 }
+    else if p.take("sparks")? { plan[k+2] = 2.0 }
+    else if p.take("rings")? { plan[k+2] = 3.0 }
+    else if p.take("threads")? { plan[k+2] = 4.0 }
+    else if !p.take("none")? {
+        fail Problem { at: p.at, message: "Expected veil, sparks, rings, threads or none" }
+    }
+    p.expect(",")?
+    plan[k+3] = p.carbon_amount("depth")?
+    p.expect(",")?
+    plan[k+4] = p.carbon_flag("mute")?
+    p.expect(",")?
+    plan[k+5] = p.carbon_flag("solo")?
+    p.expect(")")?
+}
+
+// Resolve declarations after parsing the entire block, so a route can
+// reference a stem below it. Keep the originating offset for diagnostics.
+fn Parser.carbon_sidechain(mut p: Parser, mut plan: [f64], mut locations: [u64]) fails { Problem } {
+    p.expect("(")?
+    let start = p.at
+    let target = p.carbon_stem_id()?
+    let k = 870+8*target
+    if plan[k+6] > 0.0 { fail Problem { at: start, message: "Use one sidechain per target stem" } }
+    locations[target] = start
+    p.expect(",")?
+    p.argument("by")?
+    let at = p.at
+    let sender = p.carbon_stem_id()?
+    if target == sender { fail Problem { at, message: "A stem cannot sidechain itself" } }
+    plan[k+6] = 1.0+sender.to_f64()
+    p.expect(",")?
+    plan[k+7] = p.carbon_amount("depth")?
+    p.expect(")")?
+}
+
+// Routes always read pre-mix measurements, never another effect's output.
+// Exactly one sender is allowed for each effect on each receiving deck.
+fn Parser.carbon_route(mut p: Parser, echoing: bool, mut plan: [f64]) fails { Problem } {
+    p.expect("(")?
+    let start = p.at
+    let target = p.deck_id()?
+    let slot = 16+5*target+(if echoing { 2u64 } else { 0u64 })
+    if plan[slot] > 0.0 { fail Problem { at: start, message: "Duplicate effect on this deck" } }
+    p.expect(",")?
+    p.argument("by")?
+    let at = p.at
+    if p.deck_id()? == target { fail Problem { at, message: "Route a signal from the other deck" } }
+    p.expect(".")?
+    if p.take("energy")? { plan[slot] = 1.0 }
+    else if p.take("bass")? { plan[slot] = 2.0 }
+    else if p.take("air")? { plan[slot] = 3.0 }
+    else if p.take("hit")? { plan[slot] = 4.0 }
+    else { fail Problem { at: p.at, message: "Expected energy, bass, air or hit" } }
+    p.expect(",")?
+    if echoing {
+        p.argument("delay")?
+        plan[slot+2] = p.beats(0.125,2.0,false)?
+        p.expect(",")?
+        plan[slot+1] = p.carbon_amount("send")?
+    } else {
+        plan[slot+1] = p.carbon_amount("depth")?
+    }
+    p.expect(")")?
+}
+
+fn Parser.carbon_section(mut p: Parser, allow_flow: bool) -> u64 fails { Problem } {
+    if allow_flow && p.take("flow")? { return 0 }
+    if p.take("buildup")? { return 1 }
+    if p.take("breakdown")? { return 2 }
+    if p.take("drop")? { return 3 }
+    if allow_flow { fail Problem { at: p.at, message: "Expected flow, buildup, breakdown or drop" } }
+    fail Problem { at: p.at, message: "Expected buildup, breakdown or drop" }
+}
+
+fn Parser.carbon_transition(mut p: Parser, mut plan: [f64]) fails { Problem } {
+    if plan[852] > 0.0 { fail Problem { at: p.at, message: "Use one transition per score" } }
+    p.expect("(")?
+    let start = p.at
+    let from = p.deck_id()?
+    if from.to_f64() != plan[1] {
+        fail Problem { at: start, message: "Start the transition on the clock deck" }
+    }
+    p.expect(",")?
+    p.argument("to")?
+    let target = p.at
+    if p.deck_id()? == from {
+        fail Problem { at: target, message: "Transfer leadership to the other deck" }
+    }
+    p.expect(")")?
+    p.expect("{")?
+    p.argument("anticipate")?
+    plan[852] = p.beats(1.0,256.0,true)?
+    p.argument("duration")?
+    let duration = p.at
+    plan[853] = p.beats(1.0,64.0,true)?
+    if plan[853] > plan[852] {
+        fail Problem { at: duration, message: "Duration must fit within the anticipation window" }
+    }
+    p.argument("arrive")?
+    plan[854] = p.carbon_section(false)?.to_f64()
+    p.argument("harmony")?
+    if p.take("compatible")? { plan[855] = 1.0 }
+    else if p.take("exact")? { plan[855] = 2.0 }
+    else { fail Problem { at: p.at, message: "Expected compatible or exact" } }
+    p.argument("tension")?
+    if p.take("gradual")? { plan[856] = 1.0 }
+    else if !p.take("linear")? { fail Problem { at: p.at, message: "Expected gradual or linear" } }
+    p.argument("bass")?
+    if p.take("exchange")? { plan[857] = 1.0 }
+    else if !p.take("blend")? { fail Problem { at: p.at, message: "Expected exchange or blend" } }
+    p.argument("resolve")?
+    if p.take("native_key")? { plan[858] = 1.0 }
+    else if !p.take("matched_key")? { fail Problem { at: p.at, message: "Expected native_key or matched_key" } }
+    plan[859] = 1.0
+    if p.take("enabled")? {
+        p.expect(":")?
+        if p.take("false")? { plan[859] = 0.0 }
+        else { p.expect("true")? }
+    }
+    p.expect("}")?
+}
+
+// Keep "on transition.drop" available for a deck named transition.
+// Only the two new event names select the handoff namespace.
+fn Parser.carbon_transition_cue(mut p: Parser, mut plan: [f64]) -> bool fails { Problem } {
+    let start = p.at
+    let end = p.end
+    if !p.take("transition")? { return false }
+    p.expect(".")?
+    let rising = p.take("tension")?
+    if !rising && !p.take("resolve")? {
+        p.at = start
+        p.end = end
+        return false
+    }
+    let slot = if rising { 860u64 } else { 862u64 }
+    if plan[slot] >= 0.0 { fail Problem { at: start, message: "Duplicate transition cue" } }
+    p.expect("{")?
+    plan[slot] = p.carbon_amount(if rising { "scatter" } else { "flash" })?
+    p.expect(",")?
+    plan[slot+1] = p.carbon_amount(if rising { "pull" } else { "merge" })?
+    p.expect("}")?
+    true
+}
+
+fn Parser.carbon_reaction(mut p: Parser, mut plan: [f64]) fails { Problem } {
+    let start = p.at
+    let deck = p.deck_id()?
+    p.expect(".")?
+    let kind = p.carbon_section(true)?
+    let slot = 26+16*deck+4*kind
+    if plan[slot] > 0.0 { fail Problem { at: start, message: "Duplicate reaction to the same section" } }
+    plan[slot] = 1.0
+    p.expect("{")?
+    plan[slot+1] = p.carbon_amount("pull")?
+    p.expect(",")?
+    plan[slot+2] = p.carbon_amount("scatter")?
+    p.expect(",")?
+    plan[slot+3] = p.carbon_amount("flash")?
+    if p.take(",")? {
+        plan[320+deck*4+kind] = p.carbon_amount("mix")?
+    }
+    p.expect("}")?
+}
+
+fn Parser.carbon_enabled(mut p: Parser) -> f64 fails { Problem } {
+    if p.take(",")? {
+        p.argument("enabled")?
+        if p.take("false")? { return 0.0 }
+        p.expect("true")?
+    }
+    1.0
+}
+
+// The clock owner is single-valued. A second lock or a second leader
+// would make it impossible to choose a reference for the two decks.
+fn Parser.carbon_lock(mut p: Parser, mut plan: [f64]) fails { Problem } {
+    if plan[58] != 0.0 { fail Problem { at: p.at, message: "Use one lock per score" } }
+    p.expect("(")?
+    let follower = p.deck_id()?
+    p.expect(",")?
+    p.argument("to")?
+    let at = p.at
+    let leader = p.deck_id()?
+    if leader == follower { fail Problem { at, message: "Lock to the other deck" } }
+    if leader.to_f64() != plan[1] {
+        fail Problem { at, message: "The lock leader must be the clock deck" }
+    }
+    p.expect(",")?
+    p.argument("pitch")?
+    p.expect("preserve")?
+    p.expect(",")?
+    p.argument("offset")?
+    plan[58] = 1.0+follower.to_f64()
+    plan[59] = p.beats(0.0,1.0,false)?
+    plan[61] = p.carbon_enabled()?
+    p.expect(")")?
+}
+
+fn Parser.carbon_phrase_rule(mut p: Parser, mut plan: [f64]) fails { Problem } {
+    if plan[62] != 0.0 { fail Problem { at: p.at, message: "Use one phrase rule per score" } }
+    p.expect("(")?
+    p.argument("length")?
+    plan[62] = p.beats(1.0,128.0,true)?
+    p.expect(",")?
+    p.argument("search")?
+    plan[456] = p.beats(1.0,128.0,true)?
+    p.expect(",")?
+    p.argument("confidence")?
+    plan[457] = p.number(0.6,1.0,false)?
+    plan[458] = p.carbon_enabled()?
+    p.expect(")")?
+}
+
+fn Parser.carbon_pair_rule(mut p: Parser, mut plan: [f64]) fails { Problem } {
+    p.expect("(")?
+    let at = p.at
+    let slot = 458+p.carbon_section(false)?
+    if plan[slot] >= 0.0 { fail Problem { at, message: "Duplicate pair weight for this section" } }
+    p.expect(",")?
+    plan[slot] = p.carbon_amount("weight")?
+    p.expect(")")?
+}
+
+fn Parser.carbon_cue_rule(mut p: Parser, mut plan: [f64]) fails { Problem } {
+    let count = plan[63].to_u64()
+    if count >= 64 { fail Problem { at: p.at, message: "Use at most 64 phrase cues" } }
+    p.expect("(")?
+    let at = p.at
+    let deck = p.deck_id()?.to_f64()
+    p.expect(".")?
+    let kind = p.carbon_section(false)?.to_f64()
+    p.expect(",")?
+    p.argument("at")?
+    let beat = p.beats(0.0,1000000.0,true)?
+    p.expect(")")?
+    for i in 0..count {
+        let pos = 462+3*i
+        // A deck can enter only one section at a given beat.
+        if plan[pos] == deck && plan[pos+2] == beat {
+            fail Problem { at, message: "Duplicate phrase cue on this deck and beat" }
+        }
+    }
+    let slot = 462+3*count
+    plan[slot] = deck
+    plan[slot+1] = kind
+    plan[slot+2] = beat
+    plan[63] += 1.0
+}
+
+fn Parser.carbon_harmony_rule(mut p: Parser, mut plan: [f64]) fails { Problem } {
+    if plan[654] != 0.0 { fail Problem { at: p.at, message: "Use one harmony rule per score" } }
+    p.expect("(")?
+    p.argument("mode")?
+    if p.take("compatible")? { plan[654] = 1.0 }
+    else if p.take("exact")? { plan[654] = 2.0 }
+    else { fail Problem { at: p.at, message: "Expected compatible or exact" } }
+    p.expect(",")?
+    p.argument("limit")?
+    plan[655] = p.number(0.0,6.0,true)?
+    p.expect("st")?
+    p.expect(",")?
+    plan[656] = p.carbon_amount("confidence")?
+    p.expect(",")?
+    p.argument("change")?
+    plan[657] = p.beats(1.0,64.0,true)?
+    plan[658] = p.carbon_enabled()?
+    p.expect(")")?
+}
+
+fn Parser.carbon_timbre_rule(mut p: Parser, mut plan: [f64]) fails { Problem } {
+    if plan[864] != 0.0 { fail Problem { at: p.at, message: "Use one timbre rule per score" } }
+    plan[864] = 1.0
+    p.expect("(")?
+    plan[865] = p.carbon_amount("formants")?
+    p.expect(",")?
+    plan[866] = p.carbon_amount("bass")?
+    p.expect(",")?
+    plan[867] = p.carbon_amount("transients")?
+    plan[868] = p.carbon_enabled()?
+    p.expect(")")?
+}
+
+// Match the 24 states of the tonal detector. Flat spellings keep #
+// available for comments in the shared lexer.
+fn Parser.carbon_key_value(mut p: Parser) -> f64 fails { Problem } {
+    if p.take("auto")? { return -2.0 }
+    if p.take("none")? { return -1.0 }
+    let code = 0.0
+    for key in ["C_major","Db_major","D_major","Eb_major","E_major","F_major",
+                "Gb_major","G_major","Ab_major","A_major","Bb_major","B_major",
+                "C_minor","Db_minor","D_minor","Eb_minor","E_minor","F_minor",
+                "Gb_minor","G_minor","Ab_minor","A_minor","Bb_minor","B_minor"] {
+        if p.take(key)? { return code }
+        code += 1.0
+    }
+    fail Problem { at: p.at, message: "Expected a key such as C_major or Bb_minor, auto or none" }
+}
+
+fn Parser.carbon_key_rule(mut p: Parser, mut plan: [f64]) fails { Problem } {
+    let count = plan[659].to_u64()
+    if count >= 64 { fail Problem { at: p.at, message: "Use at most 64 key changes" } }
+    p.expect("(")?
+    let at = p.at
+    let deck = p.deck_id()?.to_f64()
+    p.expect(",")?
+    p.argument("at")?
+    let beat = p.beats(0.0,1000000.0,true)?
+    p.expect(",")?
+    p.argument("value")?
+    let key = p.carbon_key_value()?
+    p.expect(")")?
+    for i in 0..count {
+        let pos = 660+3*i
+        if plan[pos] == deck && plan[pos+1] == beat {
+            fail Problem { at, message: "Duplicate key change on this deck and beat" }
+        }
+    }
+    let slot = 660+3*count
+    plan[slot] = deck
+    plan[slot+1] = beat
+    plan[slot+2] = key
+    plan[659] += 1.0
+}
+
+fn Parser.carbon_pace_key(mut p: Parser, mut plan: [f64]) fails { Problem } {
+    let count = plan[60].to_u64()
+    if count >= 64 { fail Problem { at: p.at, message: "Use at most 64 pace keys" } }
+    p.expect("(")?
+    let at = p.at
+    let pos = p.beats(0.0,256.0,false)?
+    let slot = 328+2*count
+    if count == 0 && pos != 0.0 {
+        fail Problem { at, message: "Start pace at 0beat" }
+    }
+    if (count > 0 && pos <= plan[slot-2]) || pos >= plan[2] {
+        fail Problem { at, message: "Place pace keys in order inside the cycle" }
+    }
+    p.expect(",")?
+    p.argument("speed")?
+    plan[slot] = pos
+    plan[slot+1] = p.number(0.75,1.25,false)?
+    plan[60] += 1.0
+    p.expect(")")?
+}
+
+fn parse_carbon(source: [u8], mut plan: [f64], mut marks: [u32]) -> str fails { Problem } {
+    if marks.len() > 0 {
+        if source.len() > 67108864 { fail Problem { at: 0, message: "Score exceeds 64 MiB" } }
+        marks[0] = 0
+    } else if source.len() > 16384 { fail Problem { at: 0, message: "Score exceeds 16 KiB" } }
+    let code = std.text.from_utf8_slice(source) catch {
+        std.Malformed { at } => { fail Problem { at, message: "Invalid UTF-8" } }
+    }
+    let p = Parser { code }
+    p.next()?
+    p.expect("score")?
+    let title = p.word()
+    if !title.starts_with("\"") || title.len() < 3 {
+        fail Problem { at: p.at, message: "Give the score a quoted title" }
+    }
+    p.next()?
+    p.expect("{")?
+    plan[0] = 1.0
+    for slot in 320..328u64 { plan[slot] = -1.0 }
+    for slot in 459..462u64 { plan[slot] = -1.0 }
+    for slot in 860..864u64 { plan[slot] = -1.0 }
+    for slot in 1080..1084u64 {
+        plan[slot] = -1.0
+        plan[slot+8] = -1.0
+    }
+    p.carbon_source(mut plan[4..10])?
+    p.carbon_source(mut plan[10..16])?
+    p.expect("carbon")?
+    p.expect("(")?
+    p.argument("master")?
+    plan[1] = p.deck_id()?.to_f64()
+    p.expect(",")?
+    p.argument("cycle")?
+    plan[2] = p.beats(1.0,256.0,true)?
+    p.expect(")")?
+    p.expect("{")?
+    let keys = 0u64
+    let pace_at = 0u64
+    let phrase_at = 0u64
+    let match_at = 0u64
+    let harmony_at = 0u64
+    let timbre_at = 0u64
+    let stem_at = 0u64
+    let gesture_stem_at = 0u64
+    let counterpoint_at = 0u64
+    let conduct_at = 0u64
+    let arrange_at = 0u64
+    let scene_at = 0u64
+    let fade_at = 0u64
+    let sidechain_at: [u64;8] = [0;8]
+    let key_at = 0u64
+    let relay_at = 0u64
+    let relay_starts: [u64;4] = [0;4]
+    let transition_at = 0u64
+    let transition_cue_at = 0u64
+    let prior = -1.0
+    plan[20] = 0.5
+    plan[25] = 0.5
+    while !p.take("}")? {
+        let start = p.at
+        if p.take("at")? {
+            if keys == 64 { fail Problem { at: p.at, message: "Use at most 64 keys" } }
+            p.expect("(")?
+            let at = p.at
+            let pos = p.beats(0.0,256.0,false)?
+            if keys == 0 && pos != 0.0 { fail Problem { at, message: "Start the cycle at 0beat" } }
+            if pos <= prior || pos >= plan[2] {
+                fail Problem { at, message: "Place each key after the last and inside the cycle" }
+            }
+            let slot = 64+4*keys
+            plan[slot] = pos
+            p.expect(",")?
+            plan[slot+1] = p.carbon_amount("mix")?
+            p.expect(",")?
+            plan[slot+2] = p.carbon_amount("pull")?
+            p.expect(",")?
+            plan[slot+3] = p.carbon_amount("scatter")?
+            p.expect(")")?
+            prior = pos
+            keys += 1
+        } else if p.take("lock")? { p.carbon_lock(mut plan)? }
+        else if p.take("pace")? {
+            if pace_at == 0 { pace_at = p.at }
+            p.carbon_pace_key(mut plan)?
+        }
+        else if p.take("harmony")? {
+            harmony_at = start
+            p.carbon_harmony_rule(mut plan)?
+        }
+        else if p.take("timbre")? {
+            timbre_at = start
+            p.carbon_timbre_rule(mut plan)?
+        }
+        else if p.take("stem")? {
+            if stem_at == 0 { stem_at = start }
+            p.carbon_stem_rule(mut plan)?
+        }
+        else if p.take("counterpoint")? {
+            counterpoint_at = start
+            p.carbon_counterpoint(mut plan)?
+        }
+        else if p.take("conduct")? {
+            conduct_at = start
+            p.carbon_conduct_rule(mut plan)?
+        }
+        else if p.take("arrange")? {
+            if arrange_at == 0 { arrange_at = start }
+            p.carbon_arrange_rule(mut plan)?
+        }
+        else if p.take("scene")? {
+            if scene_at == 0 { scene_at = start }
+            fade_at = p.carbon_scene(mut plan,fade_at)?
+        }
+        else if p.take("sidechain")? { p.carbon_sidechain(mut plan,mut sidechain_at)? }
+        else if p.take("key")? {
+            if key_at == 0 { key_at = start }
+            p.carbon_key_rule(mut plan)?
+        }
+        else if p.take("phrase")? {
+            phrase_at = start
+            p.carbon_phrase_rule(mut plan)?
+        }
+        else if p.take("pair")? {
+            if match_at == 0 { match_at = start }
+            p.carbon_pair_rule(mut plan)?
+        }
+        else if p.take("cue")? {
+            if match_at == 0 { match_at = start }
+            p.carbon_cue_rule(mut plan)?
+        }
+        else if p.take("duck")? { p.carbon_route(false, mut plan)? }
+        else if p.take("echo")? { p.carbon_route(true, mut plan)? }
+        else if p.take("gesture")? {
+            let lane = if marks.len() > 0 { p.carbon_trace_rule(mut marks)? }
+                else { p.carbon_gesture_rule(mut plan)? }
+            if lane >= 2 && lane < 10 && gesture_stem_at == 0 { gesture_stem_at = start }
+        }
+        else if p.take("control")? { p.carbon_control_rule(mut plan)? }
+        else if p.take("project")? { p.carbon_visual_rule(mut plan)? }
+        else if p.take("hotcue")? { p.carbon_performance(mut plan,false)? }
+        else if p.take("beatloop")? { p.carbon_performance(mut plan,true)? }
+        else if p.take("relay")? {
+            if relay_at == 0 { relay_at = start }
+            p.carbon_relay_rule(mut plan,mut relay_starts)?
+        }
+        else if p.take("transition")? {
+            transition_at = start
+            p.carbon_transition(mut plan)?
+        }
+        else if p.take("on")? {
+            if p.carbon_transition_cue(mut plan)? {
+                if transition_cue_at == 0 { transition_cue_at = start }
+            } else { p.carbon_reaction(mut plan)? }
+        }
+        else { fail Problem { at: p.at, message: "Expected a Carbon rule such as at, scene, conduct or arrange" } }
+    }
+    if keys == 0 { fail Problem { at: p.at, message: "Write at least one key at 0beat" } }
+    if scene_at > 0 && counterpoint_at == 0 {
+        fail Problem { at: scene_at, message: "Scenes require a counterpoint rule" }
+    }
+    if conduct_at > 0 {
+        if counterpoint_at == 0 {
+            fail Problem { at: conduct_at, message: "Conduct requires a counterpoint rule" }
+        }
+        for i in 0..4u64 {
+            if plan[1038+6*i] == 0.0 {
+                fail Problem { at: conduct_at, message: "Arrange each of flow, buildup, breakdown and drop" }
+            }
+        }
+    } else if arrange_at > 0 {
+        fail Problem { at: arrange_at, message: "Arrange requires a conduct rule" }
+    }
+    if counterpoint_at > 0 {
+        if scene_at == 0 { fail Problem { at: counterpoint_at, message: "Write at least one scene at 0beat" } }
+        if plan[935] == 1.0 && plan[859] == 1.0 {
+            fail Problem { at: counterpoint_at, message: "Enable either counterpoint or transition" }
+        }
+        for i in 0..8u64 {
+            if plan[870+8*i] == 0.0 {
+                fail Problem { at: counterpoint_at, message: "Declare all eight stems for counterpoint" }
+            }
+        }
+    }
+    if gesture_stem_at > 0 && stem_at == 0 {
+        fail Problem { at: gesture_stem_at, message: "Declare stems before using stem gestures" }
+    }
+    if stem_at > 0 && plan[58] == 0.0 {
+        fail Problem { at: stem_at, message: "Stems require a lock rule" }
+    }
+    for i in 0..8u64 {
+        let k = 870+8*i
+        if plan[k] == 0.0 { plan[k+1] = 1.0 }
+        if plan[k+6] > 0.0 {
+            let sender = plan[k+6].to_u64()-1
+            if plan[k] == 0.0 || plan[870+8*sender] == 0.0 {
+                fail Problem { at: sidechain_at[i], message: "Declare both stems used by a sidechain" }
+            }
+        }
+    }
+    if timbre_at > 0 && (plan[58] == 0.0 || harmony_at == 0) {
+        fail Problem { at: timbre_at, message: "Timbre requires lock and harmony rules" }
+    }
+    if transition_at > 0 && (plan[58] == 0.0 || phrase_at == 0 || harmony_at == 0) {
+        fail Problem { at: transition_at, message: "A transition requires lock, phrase and harmony rules" }
+    }
+    if relay_at > 0 {
+        if transition_at == 0 { fail Problem { at: relay_at, message: "Relay requires a transition rule" } }
+        for i in 0..4u64 {
+            let k = 1063+4*i
+            if plan[k] == 0.0 {
+                fail Problem { at: relay_at, message: "Write a relay for vocals, drums, bass and harmony" }
+            }
+            if !carbon_fade_fits(plan[k+1],plan[k+3],plan[853]) {
+                fail Problem { at: relay_starts[i], message: "Finish the relay fade within the transition duration" }
+            }
+        }
+        for i in 0..8u64 {
+            if plan[870+8*i] == 0.0 {
+                fail Problem { at: relay_at, message: "Declare all eight stems for relay" }
+            }
+        }
+    }
+    if transition_cue_at > 0 && transition_at == 0 {
+        fail Problem { at: transition_cue_at, message: "Transition cues require a transition rule" }
+    }
+    if pace_at > 0 && plan[58] == 0.0 {
+        fail Problem { at: pace_at, message: "Pace requires a pitch-preserving lock" }
+    }
+    if harmony_at > 0 && plan[58] == 0.0 {
+        fail Problem { at: harmony_at, message: "Harmony requires a pitch-preserving lock" }
+    }
+    if key_at > 0 && harmony_at == 0 {
+        fail Problem { at: key_at, message: "Key changes require a harmony rule" }
+    }
+    if phrase_at > 0 && plan[58] == 0.0 {
+        fail Problem { at: phrase_at, message: "Phrase matching requires a pitch-preserving lock" }
+    }
+    if match_at > 0 && phrase_at == 0 {
+        fail Problem { at: match_at, message: "Pair and cue require a phrase rule" }
+    }
+    for slot in 459..462u64 {
+        if plan[slot] < 0.0 { plan[slot] = 1.0 }
+    }
+    plan[3] = keys.to_f64()
+    p.expect("}")?
+    if p.at != p.code.len() { fail Problem { at: p.at, message: "Unexpected text after score" } }
+    title[1..title.len()-1].clone()
+}
+
+@export("mleko_carbon_compile")
+pub fn carbon_compile(source: [u8], mut plan: [f64], mut text: [u8]) -> u32 {
+    // Preserve the fixed wire for existing ABI consumers.
+    let marks: [u32;1] = [0;1]
+    carbon_compile_into(source,mut plan,mut text,mut marks[0..0])
+}
+
+// The compact mixer plan and the variable-length token stream are independent.
+// Marks are transaction scratch and must only be consumed after success.
+@export("mleko_carbon_trace_compile")
+pub fn carbon_trace_compile(source: [u8], mut plan: [f64], mut text: [u8], mut marks: [u32]) -> u32 {
+    if marks.len() == 0 { copy_text("Gesture buffer too small",mut text); return 1 }
+    carbon_compile_into(source,mut plan,mut text,mut marks)
+}
+
+fn carbon_compile_into(source: [u8], mut plan: [f64], mut text: [u8], mut marks: [u32]) -> u32 {
+    if plan.len() < 328 || text.len() < 81 {
+        copy_text("Carbon score buffers too small", mut text)
+        return 1
+    }
+    let next: [f64; 1953] = [0.0; 1953]
+    let title = parse_carbon(source,mut next,mut marks) catch {
+        Problem { at, message } => {
+            copy_text(message,mut text)
+            return at.to_u32()+1
+        }
+    }
+    let size = if next[1312] > 0.0 { 1313+5*next[1312].to_u64() }
+        else if next[1119] > 0.0 { 1120+4*next[1119].to_u64() }
+        else if next[1096] > 0.0 { 1119u64 }
+        else if next[1079] > 0.0 { 1096u64 }
+        else if next[1062] > 0.0 { 1079u64 }
+        else if next[1033] > 0.0 { 1062u64 }
+        else if next[934] > 0.0 { 937+6*next[936].to_u64() }
+        else if next[869] > 0.0 { 934u64 }
+        else if next[864] > 0.0 { 869u64 }
+        else if next[852] > 0.0 { 864u64 }
+        else if next[654] > 0.0 { 660+3*next[659].to_u64() }
+        else if next[62] > 0.0 { 462+3*next[63].to_u64() }
+        else { 328+2*next[60].to_u64() }
+    if plan.len() < size {
+        copy_text("Carbon plan too small for score",mut text)
+        return 1
+    }
+    // Larger hosts can reuse the same destination for legacy previews.
+    // Clear the optional extension tag only on a successful compilation.
+    if plan.len() > 654 && size <= 654 { plan[654] = 0.0 }
+    if plan.len() > 852 && size <= 852 { plan[852] = 0.0 }
+    if plan.len() > 864 && size <= 864 { plan[864] = 0.0 }
+    if plan.len() > 869 && size <= 869 { plan[869] = 0.0 }
+    if plan.len() > 934 && size <= 934 { plan[934] = 0.0 }
+    if plan.len() > 1033 && size <= 1033 { plan[1033] = 0.0 }
+    // Legacy Conductor hosts can reserve a guard slot beyond 1062.
+    // Only a destination large enough to hold a relay could have its tag.
+    if plan.len() >= 1318 && size <= 1312 { plan[1312] = 0.0 }
+    if plan.len() >= 1124 && size <= 1119 { plan[1119] = 0.0 }
+    if plan.len() >= 1119 && size <= 1096 { plan[1096] = 0.0 }
+    if plan.len() >= 1096 && size <= 1079 { plan[1079] = 0.0 }
+    if plan.len() >= 1079 && size <= 1062 { plan[1062] = 0.0 }
+    for i in 0..size { plan[i] = next[i] }
+    copy_text(title,mut text)
+    0
+}
+
+// Each input is beat, bpm, energy, bass, air, hit, playing, section,
+// section weight. The final scalar is a crossfader override or -1.
+// The evaluation is a pure function of the two audio playheads. No
+// integration step or hidden tempo accumulator is required after seeking.
+fn carbon_valid(v: f64, maximum: f64) -> bool {
+    v >= 0.0 && v <= maximum && v.floor() == v
+}
+
+fn carbon_lock_valid(plan: [f64]) -> bool {
+    plan.len() >= 328 && plan[0] == 1.0 && carbon_valid(plan[1],1.0) &&
+      plan[58] == 2.0-plan[1] && plan[59] >= 0.0 && plan[59] <= 1.0
+}
+
+// Evaluate both decks at a single instant. Freeze solo/mute and level
+// before reading sidechains so even reciprocal routes are order independent.
+@export("mleko_carbon_stem_frame")
+pub fn carbon_stem_frame(plan: [f64], levels: [f64], mut out: [f64]) -> u32 {
+    carbon_arrange(plan,levels,0.0,0,mut out)
+}
+
+// Keep the sixteen-value legacy output when a deck is unavailable or
+// Counterpoint is off. Otherwise append scene state and eight weights.
+@export("mleko_carbon_arrange")
+pub fn carbon_arrange(plan: [f64], levels: [f64], beat: f64, paired: u32, mut out: [f64]) -> u32 {
+    carbon_mix_parts(plan,levels,beat,paired,levels[0..0],mut out)
+}
+
+fn carbon_stems_valid(plan: [f64], mut solo: [bool]) -> bool {
+    for i in 0..8u64 {
+        let k = 870+8*i
+        if !(carbon_valid(plan[k],1.0) && plan[k+1] >= 0.0 && plan[k+1] <= 1.0 &&
+             carbon_valid(plan[k+2],4.0) && plan[k+3] >= 0.0 && plan[k+3] <= 1.0 &&
+             carbon_valid(plan[k+4],1.0) && carbon_valid(plan[k+5],1.0) &&
+             carbon_valid(plan[k+6],8.0) && plan[k+7] >= 0.0 && plan[k+7] <= 1.0) { return false }
+        if plan[k+6] > 0.0 {
+            let sender = plan[k+6].to_u64()-1
+            if sender == i || plan[k] == 0.0 || plan[870+8*sender] != 1.0 { return false }
+        }
+        if plan[k+5] == 1.0 { solo[i/4] = true }
+    }
+    true
+}
+
+fn carbon_mix_parts(plan: [f64], levels: [f64], beat: f64, paired: u32, decision: [f64], mut out: [f64]) -> u32 {
+    if plan.len() < 328 || plan[0] != 1.0 || levels.len() != 8 || out.len() < 16 ||
+       !(beat >= -1e12 && beat <= 1e12) || paired > 1 || !carbon_counterpoint_valid(plan) { return 0 }
+    let arranged = paired == 1 && carbon_counterpoint_enabled(plan)
+    if arranged && out.len() < 28 { return 0 }
+    for i in 0..8u64 {
+        if !(levels[i] >= 0.0 && levels[i] <= 1.0) { return 0 }
+    }
+    if plan.len() <= 869 || plan[869] == 0.0 {
+        for i in 0..8u64 { out[i] = 1.0; out[8+i] = 0.0 }
+        return 16
+    }
+    if plan.len() < 934 || plan[869] != 1.0 || !carbon_lock_valid(plan) { return 0 }
+    let solo: [bool;2] = [false;2]
+    if !carbon_stems_valid(plan,mut solo) { return 0 }
+    let base: [f64;8] = [0.0;8]
+    if arranged {
+        carbon_scene_frame(plan,beat,mut out)
+        if decision.len() > 0 { carbon_conduct_fade(plan,decision,mut out) }
+    }
+    for i in 0..8u64 {
+        let k = 870+8*i
+        if plan[k+4] == 0.0 && (!solo[i/4] || plan[k+5] == 1.0) {
+            base[i] = plan[k+1]
+            if arranged { base[i] *= out[20+i] }
+        }
+    }
+    for i in 0..8u64 {
+        let k = 870+8*i
+        let gain = base[i]
+        if plan[k+6] > 0.0 {
+            let sender = plan[k+6].to_u64()-1
+            gain *= 1.0-plan[k+7]*levels[sender]*base[sender]
+        }
+        out[i] = gain
+        out[8+i] = if plan[k+2] == 0.0 { 0.0 } else { levels[i]*gain*plan[k+3] }
+    }
+    if arranged { return 28 }
+    16
+}
+
+// Choose the nearest beat at acquisition only. The transport retains
+// that integer displacement while both clocks advance.
+@export("mleko_carbon_align")
+pub fn carbon_align(plan: [f64], leader: f64, follower: f64) -> f64 {
+    if !carbon_lock_valid(plan) ||
+       !(leader >= -1e12 && leader <= 1e12 && follower >= -1e12 && follower <= 1e12) {
+        return -1e30
+    }
+    let target = leader+plan[59]
+    target+(follower-target+0.5).floor()
+}
+
+// Both decks read the same speed in the leader's musical time. Outside
+// the last key the smooth curve returns to the first without a jump.
+@export("mleko_carbon_pace")
+pub fn carbon_pace(plan: [f64], beat: f64) -> f64 {
+    if plan.len() < 328 || plan[0] != 1.0 || !carbon_valid(plan[60],64.0) ||
+       !(beat >= -1e12 && beat <= 1e12 && plan[2] >= 1.0 && carbon_valid(plan[2],256.0)) { return 0.0 }
+    let n = plan[60].to_u64()
+    if n == 0 { return 1.0 }
+    if !carbon_lock_valid(plan) || plan.len() < 328+2*n || plan[328] != 0.0 { return 0.0 }
+    let time = phase_at(beat,plan[2])
+    let left = 328u64
+    let right = left
+    let edge = plan[2]
+    for i in 0..n {
+        let k = 328+2*i
+        if !(plan[k] < plan[2] && (i == 0 || plan[k] > plan[k-2]) &&
+             plan[k+1] >= 0.75 && plan[k+1] <= 1.25) { return 0.0 }
+        if plan[k] <= time { left = k }
+        else if plan[k] < edge { right = k; edge = plan[k] }
+    }
+    let fraction = smooth_step((time-plan[left])/(edge-plan[left]))
+    plan[left+1]*(1.0-fraction)+plan[right+1]*fraction
+}
+
+@export("mleko_carbon_frame")
+pub fn carbon_frame(plan: [f64], state: [f64], mut out: [f64]) -> u32 {
+    if plan.len() < 328 || state.len() < 19 || out.len() < 16 || plan[0] != 1.0 ||
+       !carbon_valid(plan[1],1.0) || !(plan[2] >= 1.0 && carbon_valid(plan[2],256.0)) ||
+       !(plan[3] >= 1.0 && carbon_valid(plan[3],64.0)) ||
+       !(state[18] == -1.0 || (state[18] >= 0.0 && state[18] <= 1.0)) { return 0 }
+    if !carbon_counterpoint_valid(plan) { return 0 }
+    // The two optional gates describe the strongest routed stem on each
+    // deck. Their individual envelopes already perform the crossfade.
+    // Leave the ordinary 19-slot deck ABI and manual balance intact.
+    let relay = plan.len() >= 1079 && plan[1062] == 1.0 && plan[859] == 1.0 && state.len() == 21
+    if relay && !(state[19] >= 0.0 && state[19] <= 1.0 && state[20] >= 0.0 && state[20] <= 1.0) { return 0 }
+    let arranged = carbon_counterpoint_enabled(plan) || relay
+    let length = plan[2]
+    let keys = plan[3].to_u64()
+    for d in 0..2u64 {
+        let off = 9*d
+        if !(state[off] >= -1e12 && state[off] <= 1e12 && state[off+1] >= 20.0 &&
+             state[off+1] <= 480.0 && carbon_valid(state[off+6],1.0) &&
+             carbon_valid(state[off+7],3.0) && state[off+8] >= 0.0 && state[off+8] <= 1.0 &&
+             plan[7+6*d] >= 0.0 && plan[7+6*d] <= 1.0) { return 0 }
+        for k in 2..6u64 {
+            if !(state[off+k] >= 0.0 && state[off+k] <= 1.0) { return 0 }
+        }
+        let fx = 16+5*d
+        if !(carbon_valid(plan[fx],4.0) && carbon_valid(plan[fx+2],4.0) &&
+             plan[fx+1] >= 0.0 && plan[fx+1] <= 1.0 && plan[fx+3] >= 0.0 && plan[fx+3] <= 1.0 &&
+             plan[fx+4] >= 0.125 && plan[fx+4] <= 2.0) { return 0 }
+    }
+    for i in 26..58u64 {
+        if !(plan[i] >= 0.0 && plan[i] <= 1.0) { return 0 }
+    }
+    let time = phase_at(state[9*plan[1].to_u64()],length)
+    let left = 64u64
+    let right = left
+    let edge = length
+    if plan[64] != 0.0 { return 0 }
+    for i in 0..keys {
+        let at = 64+4*i
+        if !(plan[at] < length && (i == 0 || plan[at] > plan[at-4])) { return 0 }
+        for k in 1..4u64 {
+            if !(plan[at+k] >= 0.0 && plan[at+k] <= 1.0) { return 0 }
+        }
+        if plan[at] <= time { left = at }
+        else if plan[at] < edge { edge = plan[at]; right = at }
+    }
+    let amount = smooth_step((time-plan[left])/(edge-plan[left]))
+    let auto = plan[left+1]*(1.0-amount)+plan[right+1]*amount
+    // A section can hand the mix to the other deck. Both transports must
+    // be playing. Resolve overlapping cues once, before computing gains,
+    // to keep the crossfader independent of the order of the declarations.
+    let blend = 0.0
+    let targets = 0.0
+    for d in 0..2u64 {
+        let i = 9*d
+        let section = state[i+7].to_u64()
+        let target = plan[320+4*d+section]
+        if target == -1.0 { continue }
+        if !(target >= 0.0 && target <= 1.0) { return 0 }
+        let influence = state[6]*state[15]*state[i+8]*plan[7+6*d]*plan[26+16*d+4*section]
+        targets += target*influence
+        blend += influence
+    }
+    auto = unit(auto*(1.0-unit(blend))+targets/std.num.max(1.0,blend))
+    // The stems already carry the equal-power envelope. Centre is unity
+    // on both decks. An unpaired deck plays its own unarranged stems.
+    if arranged { auto = if state[6] == state[15] { 0.5 } else { state[15] } }
+    let mix = if state[18] >= 0.0 { state[18] } else { auto }
+    let pull = plan[left+2]*(1.0-amount)+plan[right+2]*amount
+    let scatter = plan[left+3]*(1.0-amount)+plan[right+3]*amount
+    let trig = std.f64.sin_cos(1.5707963267948966*mix)
+    let level: [f64;2] = [0.0;2]
+    if arranged {
+        if mix < 1.0 { level[0] = plan[7]*(if mix <= 0.5 { 1.0 } else { unit(1.4142135623730951*trig.1) }) }
+        if mix > 0.0 { level[1] = plan[13]*(if mix >= 0.5 { 1.0 } else { unit(1.4142135623730951*trig.0) }) }
+    } else {
+        if mix < 1.0 { level[0] = trig.1*plan[7] }
+        if mix > 0.0 { level[1] = trig.0*plan[13] }
+    }
+    let active = state[6]*state[15]
+    let total = 0.0
+    let attraction = 0.0
+    let spread = 0.0
+    let flash = 0.0
+    for d in 0..2u64 {
+        let other = 1-d
+        let fx = 16+5*d
+        let input = 9*d
+        let gate = active*unit(1.4142135623730951*level[other])
+        if relay { gate *= state[19+other] }
+        let duck = 0.0
+        let send = 0.0
+        if plan[fx] > 0.0 { duck = gate*state[9*other+1+plan[fx].to_u64()]*plan[fx+1] }
+        if plan[fx+2] > 0.0 && state[input+2] > 0.0 {
+            send = gate*state[9*other+1+plan[fx+2].to_u64()]*plan[fx+3]
+        }
+        let gain = level[d]*(1.0-duck)
+        out[1+d] = gain
+        out[3+d] = gain*send
+        out[5+d] = plan[fx+4]
+        out[12+d] = duck
+        // Weight simultaneous section cues by the pre-duck mix. Combining
+        // their contributions is independent of declaration order.
+        let slot = 26+16*d+4*state[input+7].to_u64()
+        let weight = plan[slot]*state[input+6]*state[input+8]*level[d]
+        if relay { weight *= state[19+d] }
+        total += weight
+        attraction += weight*plan[slot+1]
+        spread += weight*plan[slot+2]
+        flash += weight*plan[slot+3]*(0.25+0.75*state[input+5])
+    }
+    let keep = 1.0-unit(total)
+    let norm = std.num.max(1.0,total)
+    out[0] = mix
+    out[7] = unit(keep*pull+attraction/norm)
+    out[8] = unit(keep*scatter+spread/norm)
+    out[9] = unit(flash/norm)
+    out[10] = time/length
+    out[11] = auto
+    out[14] = time
+    out[15] = unit(total)
+    16
+}
+
+test "Carbon shares Deck bindings, converts origin units and rejects misrouted sources atomically" {
+    let plan: [f64;328] = [0.0;328]
+    let text: [u8;128] = [0;128]
+    let good = b"score \"C\" { source x : Deck = local(ink: ice, trim: 1) source y : Deck = local(ink: peach, trim: 1, tempo: 126bpm, origin: 40ms) carbon(master: y, cycle: 8beat) { at(0beat, mix: 0.25, pull: 0, scatter: 0.5) duck(x, by: y.bass, depth: 0.5) } }"
+    assert carbon_compile(good,mut plan,mut text) == 0
+    assert plan[1] == 1.0 && plan[2] == 8.0 && plan[3] == 1.0
+    assert plan[8] == -1.0 && plan[9] == -1.0
+    assert plan[14] == 126.0 && plan[15] == 0.04
+    assert plan[16] == 2.0 && plan[17] == 0.5
+    let bad = b"score \"Bad\" { source x : Deck = local(ink: rose, trim: 0) source y : Deck = local(ink: peach, trim: 1) carbon(master: x, cycle: 16beat) { at(0beat, mix: 0, pull: 0, scatter: 0) echo(x, by: x.hit, delay: 1beat, send: 1) } }"
+    assert carbon_compile(bad,mut plan,mut text) > 0
+    assert plan[1] == 1.0 && plan[2] == 8.0 && plan[7] == 1.0 && plan[65] == 0.25
+}
+
+test "Carbon uses the master only for time, gates sends and preserves the cycle seam" {
+    let plan: [f64;328] = [0.0;328]
+    let text: [u8;128] = [0;128]
+    let state: [f64;19] = [0.0;19]
+    let out: [f64;16] = [0.0;16]
+    let src = b"score \"C\" { source a : Deck = local(ink: ice, trim: 1) source b : Deck = local(ink: peach, trim: 1) carbon(master: b, cycle: 8beat) { at(0beat, mix: 0, pull: 0.25, scatter: 0.5) at(4beat, mix: 1, pull: 1, scatter: 0) echo(b, by: a.hit, delay: 0.5beat, send: 0.5) } }"
+    assert carbon_compile(src,mut plan,mut text) == 0
+    state[0] = 4.0
+    state[1] = 110.0
+    state[5] = 1.0
+    state[6] = 1.0
+    state[10] = 148.0
+    state[11] = 1.0
+    state[18] = -1.0
+    assert carbon_frame(plan,state,mut out) == 16
+    assert out[0] == 0.0 && out[1] == 1.0 && out[2] == 0.0
+    state[9] = -2.0
+    assert carbon_frame(plan,state,mut out) == 16
+    assert out[0] == 0.5 && out[4] == 0.0 && out[14] == 6.0
+    state[15] = 1.0
+    assert carbon_frame(plan,state,mut out) == 16
+    assert out[4] > 0.35 && out[4] < 0.36
+    assert std.f64.abs(1.0-out[1]*out[1]-out[2]*out[2]) < 1e-10
+    state[9] = 8.0
+    assert carbon_frame(plan,state,mut out) == 16
+    assert out[0] == 0.0 && out[14] == 0.0
+    plan[3] = 65.0
+    out[0] = 99.0
+    assert carbon_frame(plan,state,mut out) == 0 && out[0] == 99.0
+}
+
+test "Carbon lock selects the nearest beat and loops the authored pace" {
+    let plan: [f64;456] = [0.0;456]
+    let text: [u8;128] = [0;128]
+    let src = b"score \"Lock\" { source x : Deck = local(ink: ice, trim: 1) source y : Deck = local(ink: peach, trim: 1) carbon(master: y, cycle: 8beat) { lock(x, to: y, pitch: preserve, offset: 0.25beat, enabled: true) pace(0beat, speed: 0.75) pace(4beat, speed: 1.25) at(0beat, mix: 0, pull: 0, scatter: 0) } }"
+    assert carbon_compile(src,mut plan,mut text) == 0
+    assert plan[58] == 1.0 && plan[59] == 0.25 && plan[60] == 2.0 && plan[61] == 1.0
+    assert carbon_align(plan,6.5,-1.375) == -1.25
+    assert carbon_align(plan,0.0,0.75) == 1.25
+    assert carbon_pace(plan,0.0) == 0.75
+    assert carbon_pace(plan,2.0) == 1.0
+    assert carbon_pace(plan,-4.0) == 1.25
+    assert carbon_pace(plan,8.0) == 0.75
+    assert carbon_pace(plan[0..331],0.0) == 0.0
+    plan[0] = 77.0
+    assert carbon_compile(src,mut plan[0..331],mut text) > 0 && plan[0] == 77.0
+}
+
+test "Carbon phrases append weighted section cues without touching smaller records" {
+    let plan: [f64;468] = [0.0;468]
+    let text: [u8;128] = [0;128]
+    let src = b"score \"Pair\" { source x : Deck = local(ink: ice, trim: 1) source y : Deck = local(ink: peach, trim: 1) carbon(master: x, cycle: 8beat) { lock(y, to: x, pitch: preserve, offset: 0beat) cue(x.drop, at: 32beat) phrase(length: 16beat, search: 48beat, confidence: 0.6, enabled: false) pair(breakdown, weight: 0) cue(y.buildup, at: 99beat) at(0beat, mix: 0, pull: 0, scatter: 0) } }"
+    plan[0] = 123.0
+    assert carbon_compile(src,mut plan[0..467],mut text) > 0
+    assert plan[0] == 123.0
+    assert carbon_compile(src,mut plan,mut text) == 0
+    assert plan[62] == 16.0 && plan[63] == 2.0
+    assert plan[456] == 48.0 && plan[457] == 0.6 && plan[458] == 0.0
+    assert plan[459] == 1.0 && plan[460] == 0.0 && plan[461] == 1.0
+    assert plan[462] == 0.0 && plan[463] == 3.0 && plan[464] == 32.0
+    assert plan[465] == 1.0 && plan[466] == 1.0 && plan[467] == 99.0
+    assert carbon_align(plan,1.0,4.3) == 4.0
+    assert carbon_pace(plan,1.0) == 1.0
+}
+
+test "Carbon harmony appends typed keys and clears the tag on a shorter successful preview" {
+    let plan: [f64;666] = [0.0;666]
+    let text: [u8;128] = [0;128]
+    let src = b"score \"Mix\" { source x : Deck = local(ink: ice, trim: 1) source y : Deck = local(ink: peach, trim: 1) carbon(master: x, cycle: 8beat) { key(x, at: 12beat, value: Db_minor) harmony(mode: compatible, limit: 4st, confidence: 0.5, change: 3beat) key(x, at: 28beat, value: auto) lock(y, to: x, pitch: preserve, offset: 0beat) at(0beat, mix: 0, pull: 0, scatter: 0) } }"
+    let old = b"score \"Mix\" { source x : Deck = local(ink: ice, trim: 1) source y : Deck = local(ink: peach, trim: 1) carbon(master: x, cycle: 8beat) { at(0beat, mix: 0, pull: 0, scatter: 0) } }"
+    assert carbon_compile(src,mut plan,mut text) == 0
+    assert plan[654] == 1.0 && plan[655] == 4.0 && plan[656] == 0.5
+    assert plan[657] == 3.0 && plan[658] == 1.0 && plan[659] == 2.0
+    assert plan[660] == 0.0 && plan[661] == 12.0 && plan[662] == 13.0
+    assert plan[663] == 0.0 && plan[664] == 28.0 && plan[665] == -2.0
+    assert carbon_compile(src,mut plan[0..665],mut text) > 0
+    assert plan[654] == 1.0 && plan[665] == -2.0
+    assert carbon_compile(b"score",mut plan,mut text) > 0
+    assert plan[654] == 1.0 && plan[665] == -2.0
+    assert carbon_compile(old,mut plan,mut text) == 0 && plan[654] == 0.0
+}
+
+test "Carbon transitions use an atomic extension with mandatory deck and timing checks" {
+    let plan: [f64;864] = [0.0;864]
+    let text: [u8;128] = [0;128]
+    let src = b"score \"Set\" { source x : Deck = local(ink: ice, trim: 1) source y : Deck = local(ink: peach, trim: 1) carbon(master: y, cycle: 8beat) { on transition.resolve { flash: 0, merge: 1 } transition(y, to: x) { anticipate: 32beat duration: 8beat arrive: drop harmony: exact tension: gradual bass: blend resolve: native_key enabled: false } phrase(length: 8beat, search: 24beat, confidence: 0.7) lock(x, to: y, pitch: preserve, offset: 0beat) harmony(mode: compatible, limit: 2st, confidence: 0.55, change: 4beat) at(0beat, mix: 1, pull: 0, scatter: 0) } }"
+    let old = b"score \"Mix\" { source x : Deck = local(ink: ice, trim: 1) source y : Deck = local(ink: peach, trim: 1) carbon(master: x, cycle: 8beat) { at(0beat, mix: 0, pull: 0, scatter: 0) } }"
+    plan[0] = 123.0
+    assert carbon_compile(src,mut plan[0..863],mut text) > 0
+    assert plan[0] == 123.0
+    assert carbon_compile(src,mut plan,mut text) == 0
+    assert plan[852] == 32.0 && plan[853] == 8.0 && plan[854] == 3.0
+    assert plan[855] == 2.0 && plan[856] == 1.0 && plan[857] == 0.0
+    assert plan[858] == 1.0 && plan[859] == 0.0
+    assert plan[860] == -1.0 && plan[861] == -1.0
+    assert plan[862] == 0.0 && plan[863] == 1.0
+    assert carbon_compile(b"score",mut plan,mut text) > 0 && plan[852] == 32.0
+    assert carbon_compile(old,mut plan,mut text) == 0 && plan[852] == 0.0
+}
+
+test "Carbon timbre appends strengths atomically, including an all-zero disabled rule" {
+    let plan: [f64;869] = [0.0;869]
+    let text: [u8;128] = [0;128]
+    let src = b"score \"Mix\" { source x : Deck = local(ink: ice, trim: 1) source y : Deck = local(ink: peach, trim: 1) carbon(master: x, cycle: 8beat) { timbre(formants: 0, bass: 0, transients: 0, enabled: false) lock(y, to: x, pitch: preserve, offset: 0beat) harmony(mode: exact, limit: 2st, confidence: 0.55, change: 4beat) at(0beat, mix: 1, pull: 0, scatter: 0) } }"
+    let old = b"score \"Mix\" { source x : Deck = local(ink: ice, trim: 1) source y : Deck = local(ink: peach, trim: 1) carbon(master: x, cycle: 8beat) { at(0beat, mix: 0, pull: 0, scatter: 0) } }"
+    plan[0] = 123.0
+    assert carbon_compile(src,mut plan[0..868],mut text) > 0 && plan[0] == 123.0
+    assert carbon_compile(src,mut plan,mut text) == 0 && plan[864] == 1.0
+    assert plan[865] == 0.0 && plan[866] == 0.0 && plan[867] == 0.0 && plan[868] == 0.0
+    assert carbon_compile(b"score",mut plan,mut text) > 0 && plan[864] == 1.0
+    assert carbon_compile(old,mut plan,mut text) == 0 && plan[864] == 0.0
+}
+
+test "Carbon stems commit atomically and sidechains read the static level of a forward reference" {
+    let plan: [f64;934] = [0.0;934]
+    let text: [u8;128] = [0;128]
+    let src = b"score \"Set\" { source x : Deck = local(ink: ice, trim: 1) source y : Deck = local(ink: peach, trim: 1) carbon(master: y, cycle: 8beat) { sidechain(y.harmony, by: x.vocals, depth: 1) stem(x.vocals, gain: 0.5, motion: veil, depth: 0.5, mute: false, solo: true) stem(y.harmony, gain: 1, motion: none, depth: 1, mute: false, solo: false) lock(x, to: y, pitch: preserve, offset: 0beat) at(0beat, mix: 1, pull: 0, scatter: 0) } }"
+    let old = b"score \"Mix\" { source x : Deck = local(ink: ice, trim: 1) source y : Deck = local(ink: peach, trim: 1) carbon(master: x, cycle: 8beat) { at(0beat, mix: 0, pull: 0, scatter: 0) } }"
+    plan[0] = 123.0
+    assert carbon_compile(src,mut plan[0..933],mut text) > 0 && plan[0] == 123.0
+    assert carbon_compile(src,mut plan,mut text) == 0 && plan[869] == 1.0
+    assert plan[870] == 1.0 && plan[871] == 0.5 && plan[878] == 0.0 && plan[879] == 1.0
+    assert plan[932] == 1.0 && plan[933] == 1.0
+    let levels: [f64;8] = [0.5;8]
+    let out: [f64;16] = [0.0;16]
+    assert carbon_stem_frame(plan,levels,mut out) == 16
+    assert out[0] == 0.5 && out[1] == 0.0 && out[4] == 1.0 && out[7] == 0.75
+    assert out[8] == 0.125 && out[15] == 0.0
+    assert carbon_compile(b"score",mut plan,mut text) > 0 && plan[869] == 1.0
+    plan[932] = 9.0
+    assert carbon_stem_frame(plan,levels,mut out) == 0 && out[7] == 0.75
+    assert carbon_compile(old,mut plan,mut text) == 0 && plan[869] == 0.0
+    assert carbon_stem_frame(plan,levels,mut out) == 16 && out[7] == 1.0 && out[8] == 0.0
+}
+
+test "Carbon relays compile atomically in stem order and need complete, fitting lanes" {
+    let parts = [
+        "score \"Set\" { source x : Deck = local(ink: ice, trim: 1) source y : Deck = local(ink: peach, trim: 1)",
+        "carbon(master: y, cycle: 8beat) { lock(x, to: y, pitch: preserve, offset: 0beat)",
+        "phrase(length: 8beat, search: 24beat, confidence: 0.7) harmony(mode: compatible, limit: 2st, confidence: 0.55, change: 4beat)",
+        "at(0beat, mix: 1, pull: 0, scatter: 0)",
+        "relay(bass, mode: fixed, at: 7.875beat, window: 0beat, fade: 0.125beat)",
+        "relay(harmony, mode: blend, at: 0beat, window: 64beat, fade: 4beat)",
+        "relay(vocals, mode: space, at: 2.25beat, window: 1.5beat, fade: 1beat)",
+        "relay(drums, mode: impact, at: 4beat, window: 2beat, fade: 0.5beat)",
+        "transition(y, to: x) { anticipate: 32beat duration: 8beat arrive: drop harmony: exact tension: gradual bass: exchange resolve: native_key enabled: false }",
+        "stem(x.vocals, gain: 1, motion: veil, depth: 1, mute: false, solo: false)",
+        "stem(y.vocals, gain: 1, motion: veil, depth: 1, mute: false, solo: false)",
+        "stem(x.drums, gain: 1, motion: sparks, depth: 1, mute: false, solo: false)",
+        "stem(y.drums, gain: 1, motion: sparks, depth: 1, mute: false, solo: false)",
+        "stem(x.bass, gain: 1, motion: rings, depth: 1, mute: false, solo: false)",
+        "stem(y.bass, gain: 1, motion: rings, depth: 1, mute: false, solo: false)",
+        "stem(x.harmony, gain: 1, motion: threads, depth: 1, mute: false, solo: false)",
+        "stem(y.harmony, gain: 1, motion: threads, depth: 1, mute: false, solo: false)",
+        "} }"
+    ]
+    let plan: [f64;1079] = [0.0;1079]
+    let text: [u8;128] = [0;128]
+    let code: [u8;2048] = [0;2048]
+    // Start with a valid score, then move one fade past the end or omit a rule.
+    for variant in ["valid", "late", "relay(drums", "transition(", "stem(y.bass"] {
+        let n = 0u64
+        for original in parts {
+            if original.starts_with(variant) { continue }
+            let line = if variant == "late" && original.starts_with("relay(bass") {
+                "relay(bass, mode: fixed, at: 7.9beat, window: 0beat, fade: 0.125beat)"
+            } else { original.clone() }
+            for i in 0..line.len() {
+                code[n] = line.byte(i)
+                n += 1
+            }
+            code[n] = '\n'
+            n += 1
+        }
+        if variant == "valid" {
+            assert carbon_compile(code[0..n],mut plan[0..1078],mut text) > 0 && plan[0] == 0.0
+            assert carbon_compile(code[0..n],mut plan,mut text) == 0
+            assert plan[1062] == 1.0 && plan[1063] == 2.0 && plan[1064] == 2.25
+            assert plan[1065] == 1.5 && plan[1066] == 1.0 && plan[1067] == 3.0
+            assert plan[1071] == 5.0 && plan[1072] == 7.875 && plan[1074] == 0.125
+            assert plan[1075] == 4.0 && plan[1078] == 4.0
+        } else {
+            assert carbon_compile(code[0..n],mut plan,mut text) > 0
+            assert plan[853] == 8.0 && plan[1062] == 1.0 && plan[1072] == 7.875
+        }
+    }
+    let old = b"score \"Mix\" { source x : Deck = local(ink: ice, trim: 1) source y : Deck = local(ink: peach, trim: 1) carbon(master: x, cycle: 8beat) { at(0beat, mix: 0, pull: 0, scatter: 0) } }"
+    assert carbon_compile(old,mut plan[0..1063],mut text) == 0 && plan[1062] == 1.0
+    assert carbon_compile(old,mut plan,mut text) == 0 && plan[1062] == 0.0
+}
+
+test "Carbon relay roles, modes, labels and beat units are closed" {
+    let plan: [f64;1079] = [0.0;1079]
+    let starts: [u64;4] = [0;4]
+    let valid = Parser { code: "(bass, mode: auto, at: 0beat, window: 4beat, fade: 2beat)" }
+    valid.next()?
+    valid.carbon_relay_rule(mut plan,mut starts)?
+    assert plan[1071] == 1.0
+    for code in [
+        "(bass, mode: fixed, at: 0beat, window: 0beat, fade: 1beat)",
+        "(guitar, mode: auto, at: 0beat, window: 1beat, fade: 1beat)",
+        "(drums, mode: snap, at: 0beat, window: 1beat, fade: 1beat)",
+        "(drums, mode: auto, begin: 0beat, window: 1beat, fade: 1beat)",
+        "(drums, mode: auto, at: 0s, window: 1beat, fade: 1beat)",
+        "(drums, mode: auto, at: 0beat, window: 65beat, fade: 1beat)",
+        "(drums, mode: auto, at: 0beat, window: 1bar, fade: 1beat)",
+        "(drums, mode: auto, at: 0beat, window: 1beat, fade: 0beat)",
+        "(drums, mode: auto, at: 0beat, window: 1beat, fade: 1s)"
+    ] {
+        let p = Parser { code: code.clone() }
+        p.next()?
+        plan[1067] = 0.0
+        let bad = try p.carbon_relay_rule(mut plan,mut starts)
+        assert bad.is_err()
+    }
+}

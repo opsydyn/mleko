@@ -1,0 +1,221 @@
+namespace mleko
+
+// Ages are in seconds. A negative age is a cue that has not yet fired.
+// Each event has a finite cubic release. Values depend only on absolute ages,
+// so a seek directly to a pearl matches playing through that same position.
+fn pulse_at(age: f64, duration: f64) -> f64 {
+    if age < 0.0 || age >= duration { return 0.0 }
+    let u = 1.0-age/duration
+    u*u*(3.0-2.0*u)
+}
+
+fn signal_index(x: f64, limit: u64) -> bool {
+    x >= 0.0 && x < limit.to_f64() && x == x.round()
+}
+
+// ABI live = stereo(4), nine (age,kind) pairs, manual age and key.
+// Legacy frames have 24 or 25 slots (optional single genre index).
+// A 32-value frame carries a normalized visual mix in live[24..28] and
+// independent acoustic observations in live[28..32].
+// Outputs = 39 routed controls, the strongest envelope, and its 1-based key.
+// No heap allocation, mutable clock state, or generated executable code.
+@export("mleko_modulate")
+pub fn modulate(program: [f64], live: [f64], mut dst: [f64]) -> u32 {
+    if program.len() < 624 || live.len() < 24 || dst.len() < 41 ||
+       program[0] != 1.0 || !signal_index(program[1], 193) || program[1] == 0.0 ||
+       !(program[4] >= 0.05 && program[4] <= 5.0) { return 0 }
+    for i in 0..24 {
+        if !std.f64.is_finite(live[i]) { return 0 }
+    }
+    let inputs: [f64; 28] = [0.0; 28]
+    if live.len() == 24 || live.len() == 25 {
+        let genre = if live.len() == 25 { live[24] } else { 0.0 }
+        if !signal_index(genre, 4) { return 0 }
+        inputs[20+genre.to_u64()] = 1.0
+    } else {
+        if live.len() != 32 { return 0 }
+        let total = 0.0
+        for i in 0..8 {
+            let v = live[24+i]
+            if !(v >= 0.0 && v <= 1.0) { return 0 }
+            inputs[20+i] = v
+            if i < 4 { total += v }
+        }
+        if std.f64.abs(total-1.0) > 0.000001 { return 0 }
+    }
+    for i in 0..4 {
+        let minimum = if i == 3 { -1.0 } else { 0.0 }
+        inputs[i] = std.num.clamp(live[i], minimum, 1.0)
+    }
+    let key = 0u64
+    for i in 0..9 {
+        let value = pulse_at(live[4+i*2], program[4])
+        let event = live[5+i*2]
+        if !signal_index(event, 6) { return 0 }
+        inputs[11+i] = value
+        if event > 0.0 {
+            let at = 4+event.to_u64()
+            inputs[at] = std.num.max(inputs[at], value)
+        }
+        if value > inputs[4] { inputs[4] = value; key = i+1 }
+    }
+    if !signal_index(live[23], 10) { return 0 }
+    let played = live[23].to_u64()
+    let manual = pulse_at(live[22], program[4])
+    if played > 0 && manual > 0.0 {
+        inputs[10+played] = std.num.max(inputs[10+played], manual)
+        inputs[9] = std.num.max(inputs[9], manual)
+        if manual >= inputs[4] { inputs[4] = manual; key = played }
+    }
+    inputs[10] = key.to_f64()/9.0
+    let size = program[1].to_u64()
+    let regs: [f64; 192] = [0.0; 192]
+    for i in 0..size {
+        let at = 48+3*i
+        let op = program[at]
+        let a = program[at+1]
+        let b = program[at+2]
+        let value = 0.0
+        if !signal_index(op, 6) { return 0 }
+        if op == 0.0 {
+            if !(a >= 0.0 && a <= 32.0) { return 0 }
+            value = a
+        } else if op == 1.0 {
+            if !signal_index(a, 28) { return 0 }
+            value = inputs[a.to_u64()]
+        } else {
+            if !signal_index(a, i) || !signal_index(b, i) { return 0 }
+            let x = regs[a.to_u64()]
+            let y = regs[b.to_u64()]
+            value = if op == 2.0 { x+y } else if op == 3.0 { x-y }
+                else if op == 4.0 { x*y } else { -x }
+        }
+        regs[i] = std.num.clamp(value, -10000.0, 10000.0)
+    }
+    for i in 0..39 {
+        if !signal_index(program[6+i], size+1) { return 0 }
+    }
+    for i in 0..39 {
+        let address = program[6+i].to_u64()
+        let lo = if i < 2 { -1.0 } else if i < 7 { 0.0 } else { -32.0 }
+        let hi = if i < 7 { 1.0 } else { 32.0 }
+        dst[i] = if address == 0 { 0.0 } else { std.num.clamp(regs[address-1], lo, hi) }
+    }
+    dst[39] = inputs[4]
+    dst[40] = key.to_f64()
+    41
+}
+
+test "release is deterministic, finite and silent outside the event" {
+    assert pulse_at(-0.2, 1.0) == 0.0
+    assert pulse_at(0.0, 1.0) == 1.0
+    assert pulse_at(0.5, 1.0) == 0.5
+    assert pulse_at(1.0, 1.0) == 0.0
+}
+
+test "a forward reference in the register machine is refused before writing" {
+    let program: [f64; 624] = [0.0; 624]
+    let live: [f64; 24] = [0.0; 24]
+    let result: [f64; 41] = [77.0; 41]
+    program[0] = 1.0
+    program[1] = 1.0
+    program[4] = 1.0
+    program[48] = 2.0
+    assert modulate(program, live, mut result) == 0
+    assert result[0] == 77.0
+}
+
+test "a typed audio expression respects multiplication before summation" {
+    let p = Parser { code: "field.sideEnergy + 0.3 * pearls[2].pulse" }
+    p.next()?
+    p.bind("field", .StereoField, 0)?
+    p.bind("pearls", .PassageBank, 0)?
+    let r = Routing {}
+    let row = p.expression(mut r, 0, 0)?
+    assert row == 4
+    assert r.code[3].op == 4
+    assert r.code[4].op == 2
+}
+
+test "a stage signal cannot read an untyped property of the pitch memory" {
+    let p = Parser { code: "dots.pulse" }
+    p.next()?
+    p.bind("dots", .PitchBank, 0)?
+    let r = Routing {}
+    let bad = try p.expression(mut r, 0, 0)
+    assert bad.is_err()
+}
+
+test "a Track exposes four exclusive genre gates with a legacy fallback" {
+    let p = Parser { code: "ring.bend <- tune.genre.other ring.twist <- tune.genre.trance ring.ripple <- tune.genre.techno ring.opacity <- tune.genre.metal" }
+    p.next()?
+    p.bind("tune", .Track, 0)?
+    p.bind("ring", .Surface, 0)?
+    let r = Routing {}
+    for i in 0..4 {
+        p.route(mut r)?
+        assert r.code[i].op == 1
+        assert r.code[i].a == 20.0+i.to_f64()
+    }
+    assert r.source
+    let plan: [f64; 720] = [0.0; 720]
+    write_routes(r, false, mut plan)
+    let live: [f64; 25] = [0.0; 25]
+    let result: [f64; 41] = [0.0; 41]
+    for i in 0..4 {
+        live[24] = i.to_f64()
+        assert modulate(plan[96..720], live, mut result) == 41
+        for j in 0..4 {
+            let expected = if i == j { 1.0 } else { 0.0 }
+            assert result[j] == expected
+        }
+    }
+    assert modulate(plan[96..720], live[0..24], mut result) == 41
+    assert result[0] == 1.0 && result[1] == 0.0 && result[2] == 0.0 && result[3] == 0.0
+    for bad in [0.5f64, -1.0, 4.0] {
+        live[24] = bad
+        result[0] = 77.0
+        assert modulate(plan[96..720], live, mut result) == 0
+        assert result[0] == 77.0
+    }
+}
+
+test "only a known Track genre gate can be used as a signal" {
+    for source in ["song", "song.level", "song.genre", "song.genre.trap", "field.genre.metal"] {
+        let p = Parser { code: source.clone() }
+        p.next()?
+        p.bind("song", .Track, 0)?
+        p.bind("field", .StereoField, 0)?
+        let r = Routing {}
+        let bad = try p.expression(mut r, 0, 0)
+        assert bad.is_err()
+    }
+}
+
+test "fractional weights and acoustic observations share a checked snapshot" {
+    let p = Parser { code: "ring.bend <- song.genre.trance + song.genre.techno * song.audio.pulse ring.twist <- song.audio.width - song.audio.bass ring.ripple <- song.audio.brightness" }
+    p.next()?
+    p.bind("song", .Track, 0)?
+    p.bind("ring", .Surface, 0)?
+    let r = Routing {}
+    for i in 0..3 { p.route(mut r)? }
+    let plan: [f64; 720] = [0.0; 720]
+    write_routes(r, false, mut plan)
+    let live: [f64; 32] = [0.0; 32]
+    let result: [f64; 41] = [0.0; 41]
+    live[25] = 0.25
+    live[26] = 0.75
+    live[28] = 0.5
+    live[29] = 0.75
+    live[30] = 0.25
+    live[31] = 0.875
+    assert modulate(plan[96..720], live, mut result) == 41
+    assert result[0] == 0.625 && result[1] == -0.5 && result[2] == 0.875
+    live[24] = 0.5
+    assert modulate(plan[96..720], live, mut result) == 0
+    live[24] = 0.0
+    live[31] = -0.01
+    assert modulate(plan[96..720], live, mut result) == 0
+    assert modulate(plan[96..720], live[0..31], mut result) == 0
+    assert result[0] == 0.625 && result[2] == 0.875
+}

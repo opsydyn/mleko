@@ -1,0 +1,724 @@
+/* One editor with two views of the same draft. */
+#patchOpen:not([hidden]),
+.patchSwitch {
+  display: flex;
+  align-items: center;
+}
+#patchOpen {
+  gap: 5px;
+  color: #fff0d9;
+}
+#patchOpen:hover,
+#patchOpen[aria-expanded='true'] {
+  color: var(--accent);
+}
+@media (max-width: 1210px) {
+  nav {
+    padding-inline: 15px;
+    gap: 15px;
+  }
+  #tools {
+    gap: 15px;
+  }
+  .label {
+    display: none;
+  }
+}
+@media (min-width: 791px) and (max-width: 970px) {
+  #open span {
+    display: none;
+  }
+  nav,
+  #tools {
+    gap: 10px;
+  }
+  nav {
+    padding-inline: 10px;
+  }
+  [data-view] {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 510px) {
+  #tools {
+    gap: 8px;
+  }
+  #tools:has(#view:not([hidden])) #open span,
+  #patchOpen svg {
+    display: none;
+  }
+}
+@media (max-width: 385px) {
+  #imports svg {
+    display: none;
+  }
+  #openGroup {
+    gap: 4px;
+  }
+  #view button {
+    padding-inline: 5px;
+  }
+  #tools {
+    gap: 5px;
+  }
+  #tools button {
+    font-size: 11px;
+  }
+}
+.patchSwitch {
+  border: 1px solid #fff3;
+  border-radius: 20px;
+  padding: 2px;
+  gap: 0;
+}
+#modules .patchSwitch button {
+  height: 26px;
+  padding: 0 12px;
+  font-size: 12px;
+  border-radius: 16px;
+  color: #b3baca;
+}
+#modules .patchSwitch [aria-pressed='true'] {
+  color: #fff3e1;
+  background: #ffffff1a;
+}
+#modules #studioMode [aria-pressed='true'] {
+  color: #12111b;
+  background: #ffedda;
+}
+#studioMode {
+  margin-right: 2px;
+}
+#patchJump,
+#patchWorkspace,
+#modules.patching #moduleList,
+#modules.patching .module-bar,
+#modules.patching #sourcePane {
+  display: none;
+}
+#modules.patching {
+  width: 67%;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+}
+#modules.patching header {
+  height: 57px;
+}
+#modules.patching footer {
+  height: 52px;
+}
+#modules.patching #moduleStatus {
+  padding-block: 7px;
+}
+@media (min-width: 1200px) {
+  main:has(#modules.patching[open]) iframe {
+    width: 33%;
+  }
+}
+@media (max-width: 1199px) {
+  #modules.patching {
+    width: 100%;
+  }
+  main:has(#modules.patching[open]) iframe {
+    visibility: hidden;
+  }
+  #patchExpand {
+    display: none;
+  }
+}
+#modules.patching.patchFull {
+  width: 100%;
+}
+main:has(#modules.patching.patchFull[open]) iframe {
+  visibility: hidden;
+}
+.patching #patchWorkspace {
+  position: relative;
+  display: grid;
+  min-height: 0;
+  grid-template-rows: 44px minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr);
+  background: #080d19;
+  --field: #7de3e1;
+  --pearls: #ff80ab;
+  --signal: #bea7ff;
+  --cast: #ffcb80;
+}
+.patchTools,
+.patchLine {
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  gap: 10px;
+}
+.patchTools {
+  background: #101627;
+  border-bottom: 1px solid #fff1;
+  overflow: auto;
+  scrollbar-width: none;
+}
+.patchSpace {
+  flex: 1;
+}
+.patchTools button,
+#patchDetails button,
+#patchBlocked button {
+  height: 27px;
+  font-size: 12px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+#patchNew,
+#patchBlocked button {
+  color: var(--field);
+  border-radius: 16px;
+  border: 1px solid #7de3e14f;
+  padding: 0 12px;
+}
+#patchBack,
+#patchForward,
+#patchMinus,
+#patchPlus,
+#patchExpand {
+  font: 20px Arial;
+  width: 24px;
+  display: grid;
+  place-items: center;
+}
+#patchArrange {
+  margin-inline: 5px 13px;
+}
+#patchFit {
+  font: var(--mono);
+  color: #e6dff3;
+  min-width: 40px;
+}
+.patchTools .patchSwitch {
+  flex-shrink: 0;
+}
+#modules .patchTools .patchSwitch button {
+  font-size: 11px;
+  height: 21px;
+  padding-inline: 9px;
+}
+#patchCanvas {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background-color: #080e1c;
+  background-image:
+    radial-gradient(circle, #9ea9d026 0.8px, transparent 1px),
+    radial-gradient(ellipse at 42% 42%, #16192d66, transparent 72%);
+  background-size:
+    17px 17px,
+    auto;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  outline-offset: -2px;
+}
+#patchCanvas:active {
+  cursor: grabbing;
+}
+#patchWorld,
+#patchNodes,
+#patchCables {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  overflow: visible;
+}
+#patchCables {
+  pointer-events: none;
+}
+#patchCables path {
+  fill: none;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  opacity: 0.76;
+}
+#patchCables .patchHit {
+  pointer-events: stroke;
+  stroke-width: 10;
+  stroke: transparent;
+  cursor: pointer;
+}
+#patchCables .hot,
+#patchCables .preview {
+  stroke-width: 2.9;
+  opacity: 1;
+  filter: drop-shadow(0 0 4px #dca2ff5c);
+}
+#patchCables .muted {
+  opacity: 0.17;
+}
+.patchNode {
+  position: absolute;
+  width: 192px;
+  color: #eee9ed;
+  --tint: var(--field);
+  border: 1px solid color-mix(in srgb, var(--tint) 35%, #151f32);
+  background: linear-gradient(135deg, #151e33, #101729);
+  border-radius: 13px;
+  box-shadow: 0 6px 16px #02050f35;
+  padding-bottom: 7px;
+  font: var(--mono);
+}
+.patchNode.pearls {
+  --tint: var(--pearls);
+}
+.patchNode.genre {
+  --tint: #b4eb91;
+}
+.patchNode.audio {
+  --tint: #7bcaff;
+}
+.genre .inputRow::after {
+  content: attr(data-percent);
+  color: var(--tint);
+  text-align: right;
+  width: 4ch;
+}
+.genre .activeGate {
+  background: color-mix(in srgb, var(--tint) 8%, transparent);
+}
+.genre .activeGate .jackLabel {
+  color: var(--tint);
+}
+/* Keep the Track cards aligned with the signal and output columns. */
+.compactInputs :is(.genre, .audio, .field, .pearls) .nodeHead {
+  height: 33px;
+  margin-bottom: 4px;
+}
+.compactInputs :is(.genre, .audio, .field, .pearls) :is(.patchRow, .patchJack) {
+  height: 24px;
+}
+.patchNode.signal {
+  --tint: var(--signal);
+}
+.patchNode.cast {
+  --tint: var(--cast);
+}
+.patchNode.surface {
+  --tint: #a0e6fe;
+}
+.patchNode.scene,
+.patchNode.milk {
+  --tint: #ffabc1;
+}
+.patchNode.milk {
+  --tint: #c1b6ff;
+}
+.patchNode:has(.chosen) {
+  border-color: var(--tint);
+}
+.nodeHead {
+  display: flex;
+  gap: 7px;
+  padding: 0 12px;
+  height: 37px;
+  align-items: center;
+  cursor: grab;
+  color: var(--tint);
+  background: color-mix(in srgb, var(--tint) 6%, transparent);
+  border-radius: 12px 12px 0 0;
+  margin-bottom: 5px;
+  border-bottom: 1px solid #fff1;
+}
+.nodeHead strong {
+  font: 600 14px Arial;
+  letter-spacing: -0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nodeHead svg {
+  flex-shrink: 0;
+}
+.nodeHead small,
+.instrumentChip,
+.patchRow small {
+  font:
+    11px 'Liberation Mono',
+    monospace;
+  color: #b8c2d6;
+  margin-left: auto;
+}
+.nodeHead .instrumentChip {
+  max-width: 80px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  height: 30px;
+}
+.patchRow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  position: relative;
+  padding-inline: 16px;
+}
+.patchRow:hover {
+  background: #fff1;
+}
+.patchRow.chosen {
+  background: #ffffff0b;
+}
+.patchRow .jackLabel {
+  color: #e4e6f4;
+  height: 100%;
+  flex: 1;
+  font:
+    13px 'Liberation Mono',
+    monospace;
+  text-align: left;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.patchRow .patchJack {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  height: 26px;
+  width: 26px;
+  color: var(--tint);
+  cursor: crosshair;
+  background: #0000;
+  touch-action: none;
+  z-index: 1;
+}
+.jackOut {
+  right: -14px;
+}
+.jackIn {
+  left: -14px;
+}
+.patchJack:before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border: 2px solid currentColor;
+  background: #0d1526;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px #0e1529;
+}
+.patchJack.diamond {
+  color: var(--cast);
+}
+.patchJack.diamond:before {
+  border-radius: 2px;
+  rotate: 45deg;
+}
+.patchJack.wired:before {
+  background: currentColor;
+}
+.patchJack:is(.over, :hover, [aria-pressed='true']):before {
+  transform: scale(1.33);
+  box-shadow: 0 0 13px 1px currentColor;
+}
+.patchJack.available:before {
+  box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 30%, transparent);
+}
+.patchRow.actorRow {
+  margin-top: -1px;
+  height: 25px;
+}
+.actorRow .jackLabel,
+.actorRow small,
+.cast .jackLabel {
+  color: var(--cast);
+}
+.actorRow small {
+  opacity: 0.72;
+}
+.patchRow.formulaRow {
+  height: 33px;
+  padding-inline: 14px;
+}
+.formulaRow .jackLabel {
+  font-size: 12px;
+  color: #d0c4eb;
+}
+.patchMeter {
+  display: block;
+  width: 35px;
+  height: 4px;
+  background: #ffffff14;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.patchMeter i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--tint);
+  transform: scaleX(0);
+  transform-origin: 0 0;
+}
+#patchWorkspace :is(select, input) {
+  color: #e3def0;
+  min-width: 0;
+  background: #10172b;
+  border: 1px solid #ffffff30;
+  border-radius: 6px;
+  min-height: 26px;
+  font: var(--mono);
+  padding: 2px 6px;
+}
+#patchWorkspace select {
+  cursor: pointer;
+}
+#patchWorkspace .patchRow select {
+  width: auto;
+  max-width: 100%;
+  min-height: 22px;
+  height: 22px;
+  color: var(--tint);
+  font-size: 11px;
+  padding: 0 5px;
+}
+#patchHint {
+  font: var(--mono);
+  line-height: 1.45;
+  font-size: 11px;
+  padding: 5px 16px;
+  color: #b0bbcf;
+  background: #0c1323;
+  max-height: 68px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  border-block: 1px solid #ffffff12;
+}
+#patchHint.fault {
+  color: #ffa18d;
+}
+#patchDetails {
+  background: #111828;
+  padding-block: 7px;
+  min-height: 87px;
+}
+.patchLine {
+  min-height: 36px;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding-block: 2px;
+  gap: 9px;
+}
+.patchLine strong {
+  font:
+    600 13px 'Liberation Mono',
+    monospace;
+  white-space: nowrap;
+  color: #fce5cd;
+}
+.patchArrow {
+  color: #bfa5ff;
+}
+#patchWorkspace .patchFormula {
+  flex: 1;
+  min-width: 110px;
+  background: #090e1b;
+  color: #e3d8f8;
+  padding-inline: 9px;
+}
+#patchWorkspace .patchNumber {
+  color: #d7b4ff;
+  width: 67px;
+  flex-shrink: 0;
+}
+#patchWorkspace .patchName {
+  width: 110px;
+  color: #ddc8fc;
+}
+#patchWorkspace .patchLine select {
+  min-width: 72px;
+  max-width: 210px;
+  color: #9be5df;
+  flex-shrink: 0;
+}
+#patchWorkspace .patchParts .entityChoice {
+  color: var(--cast);
+}
+#patchWorkspace .patchParts .pinpoint {
+  border-color: var(--accent);
+}
+.patchNote {
+  color: #b0bbcf;
+  font-size: 12px;
+}
+.inspectorAction {
+  padding-inline: 8px;
+  color: #d7dbe8;
+}
+#patchSet {
+  color: var(--field);
+}
+#patchBlocked:not([hidden]) {
+  position: absolute;
+  inset: 44px 0 50px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 14px;
+  padding: 20px;
+  background: #0a1020;
+  overflow-wrap: anywhere;
+}
+#patchBlocked strong {
+  font-size: 20px;
+}
+#patchBlocked span {
+  text-align: center;
+  color: #ffb4a1;
+  font: var(--mono);
+}
+.blocked .patchTools {
+  visibility: hidden;
+}
+@media (max-width: 1200px) {
+  #patchExpand {
+    display: none;
+  }
+}
+@media (max-width: 675px) {
+  #modules header {
+    height: 52px;
+    padding-inline: 10px;
+    gap: 7px;
+  }
+  #moduleTitle {
+    display: none;
+  }
+  #studioMode {
+    margin-right: auto;
+  }
+  #modules #studioMode button {
+    padding-inline: 9px;
+    font-size: 11px;
+  }
+  #projectSave {
+    font-size: 11px;
+    padding-inline: 9px;
+  }
+  .patchTools {
+    gap: 6px;
+    padding-inline: 10px;
+  }
+  .patchLine {
+    padding-inline: 10px;
+  }
+  .patchLine strong {
+    font-size: 11px;
+    max-width: 135px;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  #patchWorkspace .patchLine select {
+    max-width: 138px;
+  }
+  .patchLine .patchNote {
+    display: none;
+  }
+  #modules .patchTools #patchArrange {
+    display: none;
+  }
+  #patchHint {
+    font-size: 10px;
+    padding: 4px 11px;
+  }
+}
+@media (max-width: 400px) {
+  #projectSave svg {
+    display: none;
+  }
+  #modules .patchTools .patchSwitch button {
+    padding-inline: 5px;
+  }
+  #patchNew {
+    padding-inline: 5px;
+  }
+  .patchTools {
+    gap: 4px;
+  }
+  #patchFit {
+    min-width: 30px;
+  }
+  #patchMinus,
+  #patchPlus {
+    width: 18px;
+  }
+}
+@media (max-height: 600px) {
+  #modules.patching header,
+  #modules.patching footer {
+    height: 39px;
+  }
+  #patchDetails {
+    padding-block: 2px;
+    min-height: 64px;
+  }
+  .patchLine {
+    min-height: 30px;
+  }
+}
+
+@media (max-width: 675px) {
+  .patching #patchWorkspace {
+    grid-template-rows: 41px auto minmax(0, 1fr) auto auto;
+  }
+  #patchJump {
+    display: flex;
+    align-items: center;
+    justify-content: space-evenly;
+    gap: 6px;
+    border-bottom: 1px solid #fff2;
+    background: #101627;
+  }
+  #patchJump button {
+    height: 29px;
+    font-size: 11px;
+    color: #b9c3d7;
+  }
+  #patchDetails {
+    padding-block: 3px;
+    max-height: min(28dvh, 165px);
+    overflow: auto;
+  }
+  #patchDetails .patchLine {
+    gap: 5px;
+    flex-wrap: wrap;
+    padding-block: 4px;
+  }
+  #patchDetails .patchLine strong {
+    max-width: none;
+    flex-basis: 100%;
+  }
+  #patchDetails .patchArrow {
+    display: none;
+  }
+  #patchDetails .patchSpace {
+    display: none;
+  }
+  #patchDetails .inspectorAction {
+    padding-inline: 6px;
+    font-size: 11px;
+  }
+  #patchDetails .patchLine select {
+    max-width: 118px;
+  }
+  .blocked #patchJump {
+    display: none;
+  }
+  .blocked #patchHint {
+    grid-row: 4;
+  }
+  #patchWorkspace.blocked #patchDetails {
+    display: none;
+  }
+  #patchDetails .patchNumber {
+    width: 60px;
+  }
+}

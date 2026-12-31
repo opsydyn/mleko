@@ -1,0 +1,69 @@
+namespace mleko
+
+// Optional record at 1079. Each local deck has four independent cue beats
+// (-1 means empty), then loop present, start beat, length and enabled.
+fn carbon_loop_size(length: f64) -> bool {
+    length == 0.5 || length == 1.0 || length == 2.0 ||
+    length == 4.0 || length == 8.0 || length == 16.0
+}
+
+fn Parser.carbon_performance(mut p: Parser, mut plan: [f64], loop_rule: bool) fails { Problem } {
+    p.expect("(")?
+    let at = p.at
+    let base = 1080+8*p.deck_id()?
+    p.expect(",")?
+    plan[1079] = 1.0
+    if loop_rule {
+        if plan[base+4] > 0.0 { fail Problem { at, message: "Use one beat loop per deck" } }
+        plan[base+4] = 1.0
+        p.argument("at")?
+        plan[base+5] = p.beats(0.0,65536.0,false)?
+        p.expect(",")?
+        p.argument("length")?
+        let size_at = p.at
+        let length = p.beats(0.5,16.0,false)?
+        if !carbon_loop_size(length) {
+            fail Problem { at: size_at, message: "Choose a loop of 0.5, 1, 2, 4, 8 or 16 beats" }
+        }
+        plan[base+6] = length
+        p.expect(",")?
+        plan[base+7] = p.carbon_flag("enabled")?
+    } else {
+        p.argument("pad")?
+        let pad_at = p.at
+        let pad = p.number(1.0,4.0,true)?.to_u64()
+        let index = base+pad-1
+        if plan[index] >= 0.0 { fail Problem { at: pad_at, message: "Use this pad only once on this deck" } }
+        p.expect(",")?
+        p.argument("at")?
+        plan[index] = p.beats(0.0,65536.0,false)?
+    }
+    p.expect(")")?
+}
+
+// Floor the live position to the most recent grid line. A half-beat loop
+// needs a half-beat anchor. Never round into the next pass from floating error.
+@export("mleko_carbon_capture_beat")
+pub fn carbon_capture_beat(beat: f64, length: f64) -> f64 {
+    if !carbon_loop_size(length) || !(beat >= 0.0 && beat <= 65536.0) { return -1.0 }
+    let unit = std.num.min(length,1.0)
+    ((beat+1e-9)/unit).floor()*unit
+}
+
+// Wrap in musical time before converting back through the inverse tempo map.
+// Retain fractional overshoot, even after multiple complete passes.
+@export("mleko_carbon_loop_beat")
+pub fn carbon_loop_beat(beat: f64, start: f64, length: f64) -> f64 {
+    if !carbon_loop_size(length) || !(start >= 0.0 && start <= 65536.0) || beat < start+length-1e-9 { return beat }
+    let phase = phase_at(beat-start,length)
+    if phase >= length-1e-9 { start } else { start+phase }
+}
+
+test "Performance anchors and loop boundaries keep beat phase" {
+    assert carbon_capture_beat(7.95,4.0) == 7.0
+    assert carbon_capture_beat(7.95,0.5) == 7.5
+    assert carbon_loop_beat(7.75,8.0,0.5) == 7.75
+    assert carbon_loop_beat(8.5,8.0,0.5) == 8.0
+    assert carbon_loop_beat(13.125,8.0,0.5) == 8.125
+    assert carbon_loop_beat(9.0,4.0,3.0) == 9.0
+}

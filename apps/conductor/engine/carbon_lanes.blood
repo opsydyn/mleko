@@ -1,0 +1,52 @@
+namespace mleko
+
+// A deck is reduced to four 100 Hz performance signals. This pass runs
+// on the listener's measurements, never on the other deck's output.
+// The stored contours make seeking and look-ahead scheduling deterministic.
+@export("mleko_carbon_lanes")
+pub fn carbon_lanes(mut lanes: [f32]) -> u32 {
+    if lanes.len() == 0 || lanes.len()%4 != 0 { return 0 }
+    let n = lanes.len()/4
+    for value in lanes {
+        if !(value >= 0.0 && value <= 1e15) { return 0 }
+    }
+    for band in 0..3u64 {
+        let base = band*n
+        let mean = 0.0
+        for i in 0..n {
+            let v = lanes[base+i].to_f64()
+            mean += v*v
+        }
+        // RMS of all hops gives files with different mastering levels
+        // similar control range. Avoid amplifying a silent noise floor.
+        let ref_level = std.num.max(0.002, std.f64.sqrt(mean/n.to_f64()))
+        let level = 0.0
+        let release = if band == 1 { 0.906 } else if band == 2 { 0.82 } else { 0.94 }
+        for i in 0..n {
+            let raw = lanes[base+i].to_f64()
+            let scaled = unit(positive(raw-0.0001)/(ref_level*1.9))
+            level = std.num.max(scaled, level*release)
+            lanes[base+i] = level.to_f32()
+        }
+    }
+    // Each transient opens a fast send followed by a roughly 100 ms tail.
+    let edge = 0.0
+    for i in 0..n {
+        edge = std.num.max(unit(lanes[3*n+i].to_f64()),edge*0.89)
+        lanes[3*n+i] = edge.to_f32()
+    }
+    n.to_u32()
+}
+
+test "Carbon performance lanes retain accents and reject invalid frames before writing" {
+    let data: [f32;12] = [0.0;12]
+    data[1] = 0.25
+    data[10] = 1.0
+    data[11] = -0.1
+    assert carbon_lanes(mut data) == 0 && data[1] == 0.25
+    data[11] = 0.0
+    assert carbon_lanes(mut data) == 3
+    assert data[0] == 0.0 && data[1] > data[2] && data[2] > 0.5
+    assert data[3] == 0.0 && data[7] == 0.0
+    assert data[10] == 1.0 && data[11] > 0.8 && data[11] < 0.9
+}

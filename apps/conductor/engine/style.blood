@@ -1,0 +1,193 @@
+namespace mleko
+
+// Local acoustic affinities for visual materials. The ramps are heuristic
+// controls, not posterior probabilities from a trained genre recognizer.
+fn style_ramp(x: f64, low: f64, high: f64) -> f64 {
+    std.num.clamp((x-low)/(high-low), 0.0, 1.0)
+}
+
+// A 20 ms RMS envelope compared with its level 50 ms earlier. The four
+// power lanes are independent, so a bass attack under a sustained pad still
+// contributes when total energy barely moves.
+fn style_attack(rows: [f64], i: u64) -> f64 {
+    let weights: [f64; 4] = [0.30, 0.45, 0.12, 0.13]
+    let rise = 0.0
+    for lane in 0..4u64 {
+        let recent = 0.0
+        let previous = 0.0
+        for j in i..i+4 {
+            recent += rows[7*j+lane]
+            previous += rows[7*(j-10)+lane]
+        }
+        let delta = std.f64.sqrt(recent*0.25)-std.f64.sqrt(previous*0.25)
+        rise += weights[lane]*std.num.max(0.0, delta)
+    }
+    rise
+}
+
+// Zero-mean autocorrelation at one and two beat intervals. Normalize by
+// the full variance to penalize matches with little temporal overlap.
+fn style_regular(onsets: [f64], hz: f64, variance: f64) -> f64 {
+    let lo = (hz*60.0/190.0).round().to_u64()
+    let hi = (hz*60.0/84.0).round().to_u64()
+    let best = 0.0
+    for lag in lo..=hi {
+        let once = 0.0
+        let twice = 0.0
+        for j in lag..onsets.len() {
+            once += onsets[j]*onsets[j-lag]
+            if j >= lag*2 { twice += onsets[j]*onsets[j-lag*2] }
+        }
+        best = std.num.max(best, 0.72*once + 0.28*twice)
+    }
+    std.num.clamp(best/variance, 0.0, 1.0)
+}
+
+// A window of up to 1600 rows from mleko_features, including the two peak
+// columns. Outputs: neutral, trance, techno, metal, pulse regularity, bass
+// share, side share and treble share. Each window is seek-independent.
+@export("mleko_infer_style")
+pub fn infer_style(rows: [f64], hops_per_second: f64, mut dst: [f64]) -> u32 {
+    let n = rows.len()/7
+    let hz = hops_per_second
+    if n == 0 || n > 1600 || rows.len() != n*7 || dst.len() < 8 ||
+       !(hz >= 180.0 && hz <= 220.0) { return 0 }
+    let sums: [f64; 5] = [0.0; 5]
+    let mid_amplitude = 0.0
+    for i in 0..n {
+        for lane in 0..7u64 {
+            let value = rows[7*i+lane]
+            // All feature powers originate in Float32 samples. This upper
+            // bound leaves room for filtering and keeps later sums finite.
+            if !(value >= 0.0 && value <= 1e100) { return 0 }
+            if lane < 5 { sums[lane] += value }
+        }
+        mid_amplitude += std.f64.sqrt(rows[7*i+2])
+    }
+    for i in 0..8 { dst[i] = 0.0 }
+    dst[0] = 1.0
+    let power = sums[0]/n.to_f64()
+    if power < 1e-10 { return 8 }
+    let low = std.num.clamp(sums[1]/sums[0],0.0,1.0)
+    let mid = std.num.clamp(sums[2]/sums[0],0.0,1.0)
+    let high = std.num.clamp(sums[3]/sums[0],0.0,1.0)
+    let side = std.num.clamp(sums[4]/sums[0],0.0,1.0)
+    dst[5] = low
+    dst[6] = side
+    dst[7] = high
+    if n.to_f64() < hz*1.6 { return 8 }
+
+    let onset: [f64; 1600] = [0.0; 1600]
+    let count = n-13
+    let sum = 0.0
+    let squares = 0.0
+    for i in 0..count {
+        let rise = style_attack(rows,i+10)
+        onset[i] = rise
+        sum += rise
+        squares += rise*rise
+    }
+    if squares < 1e-18 { return 8 }
+    let mean = sum/count.to_f64()
+    let variance = 0.0
+    for i in 0..count {
+        onset[i] -= mean
+        variance += onset[i]*onset[i]
+    }
+    // Effective duration discounts isolated impacts. Relative onset depth
+    // discounts stationary noise and makes the mix robust to recording gain.
+    let support = sum*sum/(hz*squares)
+    let depth = std.f64.sqrt(variance/(count.to_f64()*power))
+    let motion = style_ramp(support,0.06,0.19)*style_ramp(depth,0.025,0.09)
+    if motion <= 0.0 { return 8 }
+    let regularity = style_regular(onset[0..count],hz,variance)
+    dst[4] = regularity
+    let grid = std.f64.sqrt(style_ramp(regularity,0.12,0.54))*motion
+    let drive = style_ramp(low,0.09,0.62)
+    let spread = style_ramp(side,0.01,0.17)
+    let body = style_ramp(mid,0.18,0.50)
+    let air = style_ramp(high,0.04,0.21)
+    let density = if sums[2] > 0.0 { mid_amplitude/std.f64.sqrt(sums[2]*n.to_f64()) } else { 0.0 }
+    let sustain = style_ramp(density,0.66,0.92)
+
+    // Pulse shared by both dance materials. Sustain and stereo spread
+    // favour the flower, while a compact, bass-led pulse favours the grid.
+    let trance = grid*(0.10+0.52*spread+0.38*body)*(0.44+0.56*sustain)*(1.0-0.55*air)
+    let techno = grid*(0.14+0.70*drive+0.16*(1.0-sustain))*(1.0-0.55*spread)
+    // Bright, dense mids plus attacks can favour shards even without a
+    // stable dance pulse. A high-band-only hiss is poor evidence.
+    let metal = motion*air*body*sustain*(1.0-0.52*grid)*(1.0-style_ramp(high,0.46,0.74))
+    let other = 0.12+0.92*(1.0-std.num.max(grid,metal))
+    let total = other+trance+techno+metal
+    dst[0] = other/total
+    dst[1] = trance/total
+    dst[2] = techno/total
+    dst[3] = metal/total
+    8
+}
+
+test "style validates window bounds and rejects bad features before writing results" {
+    let rows: [f64; 11207] = [0.0; 11207]
+    let out: [f64; 8] = [7.0; 8]
+    assert infer_style(rows,200.0,mut out) == 0
+    assert infer_style(rows[0..6],200.0,mut out) == 0
+    assert infer_style(rows[0..0],200.0,mut out) == 0
+    assert infer_style(rows[0..7],50.0,mut out) == 0
+    assert infer_style(rows[0..7],200.0,mut out[0..7]) == 0
+    rows[6] = -1.0
+    assert infer_style(rows[0..7],200.0,mut out) == 0
+    for i in 0..8 { assert out[i] == 7.0 }
+    rows[6] = 0.0
+    assert infer_style(rows[0..11200],200.0,mut out) == 8
+}
+
+test "silence, a short clip and stationary power remain neutral" {
+    let rows: [f64; 4200] = [0.0; 4200]
+    let out: [f64; 8] = [7.0; 8]
+    assert infer_style(rows,200.0,mut out) == 8
+    assert out[0] == 1.0
+    for i in 1..8 { assert out[i] == 0.0 }
+    for i in 0..600 {
+        rows[7*i] = 1.0
+        rows[7*i+1] = 0.125
+        rows[7*i+2] = 0.625
+        rows[7*i+3] = 0.25
+        rows[7*i+4] = 0.5
+    }
+    assert infer_style(rows[0..700],200.0,mut out) == 8
+    assert out[0] == 1.0 && out[5] == 0.125 && out[6] == 0.5 && out[7] == 0.25
+    assert infer_style(rows,200.0,mut out) == 8
+    assert out[0] == 1.0 && out[4] == 0.0
+    rows[2100] = 12.0
+    assert infer_style(rows,200.0,mut out) == 8
+    assert out[0] == 1.0
+}
+
+test "feature windows separate spacious, bass-led and bright dense textures at either gain" {
+    // Abstract analyzer rows only. A shared perturbation holds timing equal
+    // while changing the distribution of power between the four bands.
+    let rows: [f64; 7000] = [0.0; 7000]
+    let out: [f64; 8] = [0.0; 8]
+    let first: [f64; 8] = [0.0; 8]
+    for family in 1..4u64 {
+        for gain in [1.0f64,0.001] {
+            for i in 0..1000u64 {
+                let v = gain * if i%90 < 23 { 1.0 } else { 0.25 }
+                rows[7*i] = v
+                rows[7*i+1] = v * if family == 2 { 0.75 } else { 0.12 }
+                rows[7*i+2] = v * if family == 2 { 0.21 } else { 0.60 }
+                rows[7*i+3] = v * if family == 3 { 0.23 } else { 0.04 }
+                rows[7*i+4] = v * if family == 1 { 0.25 } else { 0.01 }
+            }
+            assert infer_style(rows,200.0,mut out) == 8
+            assert out[4] > 0.7
+            assert std.f64.abs(out[0]+out[1]+out[2]+out[3]-1.0) < 1e-10
+            for i in 0..8u64 {
+                assert out[i] >= 0.0 && out[i] <= 1.0
+                if i < 4 && i != family { assert out[family] > out[i] }
+                if gain == 1.0 { first[i] = out[i] }
+                else { assert std.f64.abs(out[i]-first[i]) < 1e-8 }
+            }
+        }
+    }
+}

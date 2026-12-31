@@ -1,0 +1,6 @@
+[
+  {"name":"Scout","kind":"ollama","model":"llama3.2"},
+  {"name":"Designer","kind":"ollama","model":"llama3.2"},
+  {"name":"Critic","kind":"ollama","model":"llama3.2"},
+  {"name":"Editor","kind":"ollama","model":"llama3.2"}
+]

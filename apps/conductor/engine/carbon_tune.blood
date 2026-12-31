@@ -1,0 +1,75 @@
+namespace mleko
+
+// One reusable 512-phase bank per deck. The Blackman-windowed sinc
+// reconstructs the signal at fractional source positions and rejects
+// frequencies that would fold back when transposing upwards.
+@export("mleko_carbon_kernel")
+pub fn carbon_kernel(shift: f64, mut bank: [f32]) -> f64 {
+    if bank.len() != 16384 || !(shift >= -6.0 && shift <= 6.0 &&
+       shift.round() == shift && shift != 0.0) { return 0.0 }
+    carbon_glide_kernel(shift,mut bank)
+}
+
+// Fractional offsets are reserved for a continuous handoff glide.
+@export("mleko_carbon_glide_kernel")
+pub fn carbon_glide_kernel(shift: f64, mut bank: [f32]) -> f64 {
+    if bank.len() != 16384 || !(shift >= -6.0 && shift <= 6.0 && shift != 0.0) { return 0.0 }
+    let pitch = std.f64.exp(shift*0.05776226504666211)
+    let cutoff = 0.92/std.num.max(1.0,pitch)
+    let pi = 3.141592653589793
+    for phase in 0..512u64 {
+        let total = 0.0
+        let row = phase*32
+        for i in 0..32u64 {
+            let t = i.to_f64()-15.0-phase.to_f64()/512.0
+            let s = if t == 0.0 { cutoff } else { std.f64.sin(cutoff*pi*t)/(pi*t) }
+            let a = std.f64.cos(pi*t/16.0)
+            let k = s*(0.34+0.5*a+0.16*a*a)
+            total += k
+            bank[row+i] = k.to_f32()
+        }
+        // All phases have the same gain on a constant input.
+        for i in 0..32u64 {
+            bank[row+i] = (bank[row+i].to_f64()/total).to_f32()
+        }
+    }
+    pitch
+}
+
+// Map an output-aligned window of stereo samples to a pitched source
+// neighbourhood, without moving the recording's playback cursor. Frame
+// 1440 maps to the requested instant. WSOLA consumes speed/pitch source
+// samples per output sample in these new coordinates.
+@export("mleko_carbon_resample")
+pub fn carbon_resample(src: [f32], bank: [f32], pitch: f64, fraction: f64, mut dst: [f32]) -> u32 {
+    if src.len() != 23040 || bank.len() != 16384 || dst.len() != 15360 ||
+       !(pitch >= 0.707 && pitch <= 1.415 && fraction >= -0.5 && fraction <= 0.5) { return 0 }
+    for j in 0..7680u64 {
+        let tick = ((2112.0+fraction+(j.to_f64()-1440.0)*pitch)*512.0).round().to_u64()
+        let start = tick/512-15
+        let row = (tick%512)*32
+        let l = 0.0
+        let r = 0.0
+        for i in 0..32u64 {
+            let k = bank[row+i].to_f64()
+            l += k*src[start+i].to_f64()
+            r += k*src[start+i+11520].to_f64()
+        }
+        dst[j] = l.to_f32()
+        dst[7680+j] = r.to_f32()
+    }
+    7680
+}
+
+test "Carbon tuning uses a bounded ratio and phase-normalised interpolation" {
+    let bank: [f32;16384] = [0.0;16384]
+    let pitch = carbon_kernel(6.0,mut bank)
+    assert std.f64.abs(pitch-1.414213562373095) < 0.00000001
+    for p in 0..512u64 {
+        let total = 0.0
+        for j in 0..32u64 { total += bank[p*32+j].to_f64() }
+        assert std.f64.abs(total-1.0) < 0.000001
+    }
+    assert carbon_kernel(6.5,mut bank) == 0.0
+    assert carbon_kernel(-7.0,mut bank) == 0.0
+}

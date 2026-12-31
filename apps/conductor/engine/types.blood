@@ -1,0 +1,217 @@
+namespace mleko
+
+// Closed set of supported types. Each instantiated generic has its own tag.
+// Labels are diagnostics only. Dispatch and reference checks use Kind throughout.
+@derive(Copy, Eq)
+enum Kind {
+    Track,
+    Deck,
+    Stem,
+    Surface,
+    Fabric,
+    StereoField,
+    Signal,
+    MilkPreset,
+    EntityTemplate,
+    Entity,
+    Composite,
+    NoteStream,
+    HitStream,
+    ReturnStream,
+    Note,
+    Hit,
+    Return,
+    Clip,
+    Mark,
+    PitchBank,
+    PassageBank
+}
+
+fn label(t: Kind) -> str {
+    match t {
+        .Track => "Track"
+        .Deck => "Deck"
+        .Stem => "Stem"
+        .Surface => "Surface"
+        .Fabric => "Fabric"
+        .Signal => "Signal"
+        .StereoField => "StereoField"
+        .MilkPreset => "Milk.Preset"
+        .EntityTemplate => "entity template"
+        .Entity => "Entity"
+        .Composite => "Composite"
+        .NoteStream => "Event<Note>"
+        .HitStream => "Event<Hit>"
+        .ReturnStream => "Event<Return>"
+        .Note => "Note"
+        .Hit => "Hit"
+        .Return => "Return"
+        .Clip => "Clip"
+        .Mark => "Mark<Clip>"
+        .PitchBank => "Memory<Pitch, Mark<Clip>>"
+        .PassageBank => "Memory<Passage>"
+    }
+}
+
+fn Parser.bind(mut p: Parser, name: str, kind: Kind, at: u64) fails { Problem } {
+    let unique = kind == .MilkPreset || kind == .Track || kind == .Stem || kind == .Surface ||
+        kind == .StereoField || kind == .Fabric || kind == .PitchBank || kind == .PassageBank
+    for b in p.names {
+        if b.name == name { fail Problem { at, message: "Duplicate name `$name`" } }
+        if unique && b.kind == kind {
+            fail Problem { at, message: "Only one ${label(kind)} is supported" }
+        }
+    }
+    // Includes templates, generated solos, and nested event locals.
+    if p.names.len() >= 48 { fail Problem { at, message: "Too many bindings" } }
+    p.names.push(Binding { name: name.clone(), kind })
+}
+
+fn Parser.lookup(p: Parser) -> Kind fails { Problem } {
+    let name = p.word()
+    for b in p.names {
+        if b.name == name { return b.kind }
+    }
+    fail Problem { at: p.at, message: "Unknown name `$name`" }
+}
+
+fn Parser.ref_name(mut p: Parser, kind: Kind) fails { Problem } {
+    let found = p.lookup()?
+    if found != kind {
+        fail Problem { at: p.at, message: "Expected ${label(kind)}, found ${label(found)}" }
+    }
+    p.next()?
+}
+
+fn Parser.property(mut p: Parser, kind: Kind, field: str) fails { Problem } {
+    p.ref_name(kind)?
+    p.expect(".")?
+    p.expect(field)?
+}
+
+// Turn the complete annotation into one type before parsing the initializer.
+// This is also used by event-local let bindings.
+fn Parser.annotation(mut p: Parser) -> Kind fails { Problem } {
+    let at = p.at
+    let ty = p.identifier()?
+    if ty == "Signal" { return .Signal }
+    if ty == "Track" { return .Track }
+    if ty == "Stem" { return .Stem }
+    if ty == "Surface" { return .Surface }
+    if ty == "Fabric" { return .Fabric }
+    if ty == "StereoField" { return .StereoField }
+    if ty == "Entity" { return .Entity }
+    if ty == "Composite" { return .Composite }
+    if ty == "Clip" { return .Clip }
+    if ty == "Event" {
+        p.expect("<")?
+        let payload = p.at
+        let name = p.identifier()?
+        p.expect(">")?
+        if name == "Note" { return .NoteStream }
+        if name == "Hit" { return .HitStream }
+        if name == "Return" { return .ReturnStream }
+        fail Problem { at: payload, message: "Expected Note, Hit or Return in Event" }
+    }
+    if ty == "Memory" {
+        p.expect("<")?
+        if p.take("Passage")? {
+            p.expect(">")?
+            return .PassageBank
+        }
+        if p.word() != "Pitch" {
+            fail Problem { at: p.at, message: "Expected Passage or Pitch in Memory" }
+        }
+        for token in ["Pitch", ",", "Mark", "<", "Clip", ">", ">"] { p.expect(token)? }
+        return .PitchBank
+    }
+    fail Problem { at, message: "Unknown or misplaced type `$ty`" }
+}
+
+fn Parser.local_type(mut p: Parser, expected: Kind) fails { Problem } {
+    p.expect(":")?
+    let at = p.at
+    let found = p.annotation()?
+    if found != expected {
+        fail Problem { at, message: "Expected ${label(expected)}, found ${label(found)}" }
+    }
+    p.expect("=")?
+}
+
+// Quantities enter plans in beats, milliseconds or integer sample positions.
+// Only time admits a scale conversion. A beat cannot be reduced to seconds
+// until there is an actual playback clock.
+fn Parser.beats(mut p: Parser, low: f64, high: f64, whole: bool) -> f64 fails { Problem } {
+    let n = p.number(low, high, whole)?
+    p.expect("beat")?
+    n
+}
+
+fn Parser.samples(mut p: Parser) -> f64 fails { Problem } {
+    let n = p.number(0.0, 4294967295.0, true)?
+    p.expect("samples")?
+    n
+}
+
+fn Parser.duration(mut p: Parser, low: f64, high: f64) -> f64 fails { Problem } {
+    let at = p.at
+    let ms = p.number(0.0, 10000000000.0, false)?
+    if p.take("s")? { ms *= 1000.0 }
+    else if !p.take("ms")? {
+        fail Problem { at: p.at, message: "Expected a time unit (s or ms)" }
+    }
+    if ms < low || ms > high {
+        fail Problem { at, message: "Duration must be between $low and $high ms" }
+    }
+    ms
+}
+
+test "the same annotation parser recognises both memories and nested return streams" {
+    let p = Parser { code: "Memory<Passage> Memory<Pitch, Mark<Clip>> Event<Return>" }
+    p.next()?
+    assert p.annotation()? == .PassageBank
+    assert p.annotation()? == .PitchBank
+    assert p.annotation()? == .ReturnStream
+    assert p.at == p.code.len()
+}
+
+test "identical spelling cannot bind two unrelated domains" {
+    let p = Parser { code: "ring" }
+    p.next()?
+    p.bind("ring", .Surface, 0)?
+    let duplicate = try p.bind("ring", .Fabric, 0)
+    assert duplicate.is_err()
+    let mismatch = try p.ref_name(.Fabric)
+    assert mismatch.is_err()
+    assert p.lookup()? == .Surface
+}
+
+test "pitch and passage memories coexist but cannot substitute for one another" {
+    let p = Parser { code: "pins pearls" }
+    p.next()?
+    p.bind("pins", .PitchBank, 0)?
+    p.bind("pearls", .PassageBank, 5)?
+    let wrong = try p.ref_name(.PassageBank)
+    assert wrong.is_err()
+    p.ref_name(.PitchBank)?
+    p.ref_name(.PassageBank)?
+}
+
+test "a custom actor must refer to an earlier entity template" {
+    let p = Parser { code: "@actor(silk, ink: rose)" }
+    p.next()?
+    p.bind("silk", .Fabric, 7)?
+    let wrong = try p.entity()
+    assert wrong.is_err()
+}
+
+test "beats, samples and duration are different units" {
+    let p = Parser { code: "3samples 0.25beat" }
+    p.next()?
+    assert p.samples()? == 3.0
+    assert p.beats(0.125, 1.0, false)? == 0.25
+    let invalid = Parser { code: "1beat" }
+    invalid.next()?
+    let wrong = try invalid.samples()
+    assert wrong.is_err()
+}

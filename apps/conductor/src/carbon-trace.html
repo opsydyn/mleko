@@ -1,0 +1,57 @@
+<section id="traceRack" aria-label="Performance automation">
+  <div class="trTop">
+    <div class="trLegend"><i></i> Gestures <b id="trCount"></b></div>
+    <div class="trKeys">
+      <span data-trace-key="read"></span><span data-trace-key="write"></span>
+      <span data-trace-key="replay"></span><span data-trace-key="return"></span>
+    </div>
+    <div id="trDisplay"><b id="trState">READ</b><span id="trClock">A 000.00</span></div>
+    <div class="trKeys trActions">
+      <span data-trace-key="undo"></span><span data-trace-key="redo"></span><span data-trace-key="fold"></span>
+    </div>
+  </div>
+  <div id="trSurface">
+    <div class="trChannel">
+      <label>Destination<select id="trLane" aria-label="Gesture destination"></select></label>
+      <div class="trKnob"><input id="traceTouch" type="range" min="0" max="1000" step="1" value="0" aria-label="Perform selected gesture"><span>Perform</span></div>
+    </div>
+    <div id="trScope">
+      <canvas id="trGraph" role="group" tabindex="0" aria-label="Automation envelope. Use left and right to select a point, up and down for its value, Delete to remove it."></canvas>
+      <div id="trHead"></div>
+    </div>
+    <div class="trInspector">
+      <label>Beat<input type="number" min="0" max="1000000" step="any" id="trBeat"></label>
+      <label>Level %<input type="number" min="0" max="100" step="any" id="trLevel"></label>
+      <label>Curve<select id="trCurve"><option value="linear">Linear</option><option value="smooth">Smooth</option><option value="hold">Hold</option><option value="release">Release</option></select></label>
+      <div class="trKeys trPoint">
+        <span data-trace-key="prev"></span><span data-trace-key="next"></span>
+        <span data-trace-key="add"></span><span data-trace-key="delete"></span>
+      </div>
+    </div>
+    <section id="trPassPanel" aria-label="Recorded passes" hidden>
+      <div class="trPassHead"><b>Take automation</b><span id="trPassStatus" role="status"></span></div>
+      <div class="trPassFields">
+        <label>Recorded pass<select id="trPass"></select></label>
+        <label>Destination<select id="trPassLane"></select></label>
+        <label>Sample frame<input type="number" step="1" id="trPassFrame"></label>
+        <label>Level %<input type="number" min="0" max="100" step="any" id="trPassLevel"></label>
+        <label>Curve<select id="trPassCurve"><option value="hold">Hold</option><option value="linear">Linear</option></select></label>
+      </div>
+      <div class="trPassScope">
+        <span class="trKeys"><span data-trace-key="passPrev"></span><span data-trace-key="passNext"></span></span>
+        <input type="range" min="0" max="1" step="1" id="trPassScrub" aria-label="Frame within recorded pass">
+        <span class="trKeys"><span data-trace-key="passCue"></span><span data-trace-key="passApply"></span><span data-trace-key="passRemove"></span><span data-trace-key="passUndo"></span><span data-trace-key="passReset"></span></span>
+      </div>
+      <div class="trPassHead"><span id="trPassHelp"></span><span id="trPassCount"></span></div>
+    </section>
+    <!--DUPLEX-->
+    <div class="trTools">
+      <label>Snap<select id="trSnap" aria-label="Beat snap"><option value="0">Free</option><option value="0.0625">1/16</option><option value="0.25">1/4</option><option value="0.5">1/2</option><option value="1">1 beat</option></select></label>
+      <label>Zoom<select id="trZoom" aria-label="Beats in view"><option value="0">Fit</option><option>64</option><option>16</option><option>4</option><option>1</option><option value="0.125">1/8</option></select></label>
+      <label>From<input type="number" min="0" max="1000000" step="any" id="trFrom" aria-label="First visible beat" disabled value="0"></label>
+      <span class="trKeys trChase"><span data-trace-key="follow"></span></span>
+      <span id="trMessage" role="status"></span>
+      <span id="trIndex"></span>
+    </div>
+  </div>
+</section>

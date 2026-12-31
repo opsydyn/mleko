@@ -1,0 +1,230 @@
+namespace mleko
+
+// Rest uses the same 10 ms stereo RMS envelopes as Refrain. Extract three
+// attack signatures rather than treating a quiet beat as a missing hit.
+// Residual energy approximates the body of a snare, and first differences
+// give a separate high-frequency accent. These are not isolated stems.
+fn rest_level(hops: [f32], n: u64, i: u64, band: u64) -> f64 {
+    if band == 0 { return hops[n+i].to_f64() }
+    if band == 2 { return hops[2*n+i].to_f64() }
+    let p = hops[i].to_f64()
+    let k = hops[n+i].to_f64()
+    std.f64.sqrt(positive(p*p-k*k))
+}
+
+// Integrate one attack window around a subdivision. A fast rise must also
+// clear the local floor. Compare levels with a roughly one-second average
+// so quieter sections do not look like unbroken runs of omissions.
+fn rest_slot(hops: [f32], n: u64, centre: f64, early: f64, late: f64, mut row: [f64]) {
+    let begin = positive(centre-early).round().to_u64()
+    let end = std.num.min(n,(centre+late).round().to_u64())
+    let left = positive(centre-50.0).to_u64()
+    let right = std.num.min(n,(centre+50.0).to_u64())
+    for band in 0..3u64 {
+        let avg = 0.0
+        for i in left..right { avg += rest_level(hops,n,i,band) }
+        let floor = 1.2*avg/(right-left).to_f64()+0.00025
+        let peak = 0.0
+        let offset = 0.0
+        for i in begin..end {
+            let current = rest_level(hops,n,i,band)
+            let next = rest_level(hops,n,std.num.min(n-1,i+1),band)
+            let prior = if i > 0 { rest_level(hops,n,i-1,band) } else { 0.0 }
+            let earlier = if i > 1 { rest_level(hops,n,i-2,band) } else { 0.0 }
+            let base = prior+earlier
+            if i > 2 { base += rest_level(hops,n,i-3,band) }
+            if i > 3 { base += rest_level(hops,n,i-4,band) }
+            let after = 0.5*(current+next)
+            let rise = std.num.max(current-prior,0.65*(current-earlier))
+            let flux = positive(std.num.min(after-base*0.25,rise*1.5))
+            if flux <= 0.0 { continue }
+            let energy = hops[i].to_f64()+0.0001
+            let air = hops[2*n+i].to_f64()
+            let colour = if band == 0 { unit((current/energy-0.30)*2.6) }
+                else if band == 1 {
+                    let edge = air/(current+0.0001)
+                    unit((current/energy-0.25)*2.5)*unit((edge-0.07)*6.0+0.70)*unit((1.5-edge)*1.1)
+                } else { unit((air/energy-0.12)*5.0) }
+            let strength = colour*unit(flux/floor)*unit(flux/(after*0.5+0.0002))
+            if strength > peak {
+                peak = strength
+                // Keep the leading edge in the slice, within hop precision.
+                offset = (i.to_f64()-centre)*0.01
+            }
+        }
+        row[2*band] = peak
+        row[2*band+1] = offset
+    }
+}
+
+// Ignore the trailing edge of a recording and long runs of digital silence.
+// Only the gate looks ahead. A later note never supplies the exemplar.
+fn rest_continues(hops: [f32], n: u64, centre: f64, look: f64) -> bool {
+    let start = (centre+6.0).to_u64()
+    let stop = std.num.min(n,(centre+look).to_u64())
+    if start >= stop { return false }
+    for i in start..stop {
+        if hops[i] > 0.00010 { return true }
+    }
+    false
+}
+
+// Compare each current attack with the same subdivision in previous cycles.
+// Carry normalized, signed phase offsets through the local tempo map.
+// One winner per subdivision avoids firing several copies of a layered hit.
+fn rest_gap(grid: [f64], ring: [f64], slot: u64, cycle: u64, history: u64,
+            selected: u64, threshold: f64, mut dst: [f64]) -> bool {
+    let slots = history*cycle+1
+    let best: f64 = 0.0
+    let period = grid[slot+1]-grid[slot]
+    for band in 0..3u64 {
+        if selected != 0 && selected != band+1 { continue }
+        let at = 2*band
+        let observed = ring[(slot%slots)*6+at]
+        if observed > 0.42 { continue }
+        let count = 0u64
+        let sum = 0.0
+        let square = 0.0
+        let delay = 0.0
+        let spread = 0.0
+        let exemplar = slot
+        let latest = 0.0
+        for j in 0..history {
+            let earlier = slot-(history-j)*cycle
+            let p = (earlier%slots)*6+at
+            let strength = ring[p]
+            if strength < 0.30 { continue }
+            let stretch = if ring[p+1] < 0.0 && earlier > 0 { grid[earlier]-grid[earlier-1] }
+                else { grid[earlier+1]-grid[earlier] }
+            let phase = ring[p+1]/stretch
+            sum += strength
+            square += strength*strength
+            delay += phase
+            spread += phase*phase
+            count += 1
+            if strength >= latest {
+                exemplar = earlier
+                latest = strength
+            }
+        }
+        // Require two corroborating attacks, including one in the most
+        // recent cycle. Forget a pattern that has just stopped.
+        if count < 2 || count*4 < history*3 ||
+           ring[((slot-cycle)%slots)*6+at] < 0.30 { continue }
+        let hits = count.to_f64()
+        let expected = sum/hits
+        if observed >= 0.42*expected { continue }
+        let phase = delay/hits
+        let jitter = std.f64.sqrt(positive(spread/hits-phase*phase))
+        if jitter > 0.16 { continue }
+        let variability = std.f64.sqrt(positive(square/hits-expected*expected))/expected
+        let support = hits/history.to_f64()
+        let confidence = unit(support * (1.0 - 0.36*observed/expected -
+                          0.16*variability - 0.68*jitter - 0.16*(1.0-expected)))
+        if confidence >= 1.0-1e-9 { confidence = 1.0 }
+        if confidence < threshold || confidence <= best { continue }
+        let source = grid[exemplar]+ring[(exemplar%slots)*6+at+1]
+        let missing = grid[slot]+phase*(if phase < 0.0 { grid[slot]-grid[slot-1] } else { period })
+        if !(source >= -1e-9 && missing > source && missing < grid[slot+1]) { continue }
+        best = confidence
+        dst[0] = slot.to_f64()
+        dst[1] = missing
+        dst[2] = band.to_f64()
+        dst[3] = confidence
+        dst[4] = exemplar.to_f64()
+        dst[5] = positive(source)
+        dst[6] = expected
+        dst[7] = observed
+        for j in 0..history {
+            let earlier = slot-(history-j)*cycle
+            dst[8+j] = ring[(earlier%slots)*6+at]
+            dst[8+history+j] = positive(grid[earlier]+ring[(earlier%slots)*6+at+1])
+        }
+    }
+    best > 0.0
+}
+
+// Grid includes a sentinel beyond the final slot. The host supplies actual
+// seconds at all step boundaries, including tempo changes. Reject malformed
+// buffers before indexing. Return count + 1, reserving 0 for invalid calls.
+@export("mleko_absence")
+pub fn absence(hops: [f32], grid: [f64], beats: u32, divisions: u32, depth: u32,
+               threshold: f64, band: u32, mut work: [f64], mut dst: [f64]) -> u32 {
+    if beats == 0 || beats > 16 || !(divisions == 1 || divisions == 2 || divisions == 4) ||
+       depth < 2 || depth > 8 || band > 3 || !(threshold >= 0.5 && threshold <= 1.0) ||
+       grid.len() < 2 || grid.len() > 262145 || hops.len() == 0 || hops.len()%3 != 0 { return 0 }
+    let history = depth.to_u64()
+    let cycle = beats.to_u64()*divisions.to_u64()
+    let slots = history*cycle+1
+    let n = hops.len()/3
+    let width = 8+2*history
+    if work.len() < 6*slots || dst.len() < width*std.num.min(4096u64,grid.len()-1) { return 0 }
+    for i in 0..grid.len()-1 {
+        if !(grid[i] >= 0.0 && grid[i]*100.0 < n.to_f64() && grid[i+1] > grid[i] &&
+             grid[i+1]-grid[i] <= 61.0) { return 0 }
+    }
+    for value in hops {
+        if !(value >= 0.0 && value <= 1e15) { return 0 }
+    }
+    let total = 0u64
+    for i in 0..grid.len()-1 {
+        let centre = grid[i]*100.0
+        let distance = (grid[i+1]-grid[i])*100.0
+        let margin = if divisions == 1 { 0.20 } else { 0.40 }
+        // Keep both halves of the window in local beat units. A tempo
+        // jump precisely at the slot must not clip a swung attack.
+        let prior = if i > 0 { (grid[i]-grid[i-1])*100.0 } else { distance }
+        let early = std.num.min(18.0,prior*margin)
+        let late = std.num.min(18.0,distance*margin)
+        let start = (i%slots)*6
+        rest_slot(hops,n,centre,early,late,mut work[start..start+6])
+        if i < slots-1 || centre+late >= n.to_f64() { continue }
+        let look = std.num.clamp(distance*(cycle.to_f64()+1.0),80.0,400.0)
+        if !rest_continues(hops,n,centre,look) { continue }
+        let k = total*width
+        if rest_gap(grid,work,i,cycle,history,band.to_u64(),threshold,mut dst[k..k+width]) {
+            total += 1
+            if total == 4096 { break }
+        }
+    }
+    (total+1).to_u32()
+}
+
+test "Rest learns a swing offset and chooses a direct earlier hit" {
+    // Envelope rows only. Four bass attacks with one absent on the grid.
+    let bins: [f32;900] = [0.0;900]
+    for i in [8u64,58,108,208] {
+        bins[i] = 0.5
+        bins[300+i] = 0.49
+    }
+    let times: [f64;7] = [0.0,0.5,1.0,1.5,2.0,2.5,3.0]
+    let memory: [f64;24] = [0.0;24]
+    let out: [f64;84] = [0.0;84]
+    assert absence(bins,times,1,1,3,0.8,0,mut memory,mut out) == 2
+    assert out[0] == 3.0 && std.f64.abs(out[1]-1.58) < 1e-10 && out[2] == 0.0
+    assert out[4] == 2.0 && out[5] == 1.08 && out[6] == 1.0 && out[7] == 0.0
+    assert out[11] == 0.08 && out[12] == 0.58 && out[13] == out[5]
+    assert absence(bins,times,1,1,3,0.8,3,mut memory,mut out) == 1
+    bins[208] = 0.0
+    bins[508] = 0.0
+    assert absence(bins,times,1,1,3,0.8,0,mut memory,mut out) == 1
+}
+
+test "Rest validates boundaries before indexing the history window" {
+    let bins: [f32;900] = [0.0;900]
+    let times: [f64;7] = [0.0,0.5,1.0,1.5,2.0,2.5,3.0]
+    let memory: [f64;24] = [0.0;24]
+    let out: [f64;84] = [0.0;84]
+    assert absence(bins,times,1,1,3,0.8,1,mut memory,mut out) == 1
+    assert absence(bins,times,1,1,3,0.8,1,mut memory[0..23],mut out) == 0
+    assert absence(bins,times,1,1,3,0.8,1,mut memory,mut out[0..83]) == 0
+    assert absence(bins,times,1,3,3,0.8,1,mut memory,mut out) == 0
+    assert absence(bins,times,1,1,0,0.8,1,mut memory,mut out) == 0
+    assert absence(bins,times,1,1,3,0.8,4,mut memory,mut out) == 0
+    assert absence(bins,times,1,1,3,1.1,1,mut memory,mut out) == 0
+    times[2] = 0.5
+    assert absence(bins,times,1,1,3,0.8,1,mut memory,mut out) == 0
+    times[2] = 1.0
+    bins[412] = -1.0
+    assert absence(bins,times,1,1,3,0.8,1,mut memory,mut out) == 0
+}

@@ -1,0 +1,370 @@
+<dialog id="studio" aria-labelledby="ce-title">
+  <header class="ce-bar">
+    <h2 id="ce-title">Edit score</h2>
+    <button id="ce-open"><svg viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 3v12m-5-7 5-5 5 5"/></svg>Open score</button>
+    <input id="ce-file" type="file" accept=".mleko,text/plain" hidden>
+    <button id="ce-save"><svg viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 3v12m-5-5 5 5 5-5"/></svg>Save .mleko</button>
+    <button id="ce-close" aria-label="Close editor"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+  </header>
+  <div class="ce-body">
+    <section class="ce-controls">
+      <div class="ce-tabs">
+        <button data-view="timeline" aria-pressed="true">Timeline</button>
+        <button data-view="routing" aria-pressed="false">Routing</button>
+        <button data-view="patch" aria-pressed="false" hidden>Patch</button>
+        <button data-view="phrases" aria-pressed="false" hidden>Phrases</button>
+        <button data-view="harmony" aria-pressed="false" hidden>Harmony</button>
+        <button data-view="handoff" aria-pressed="false" hidden>Handoff</button>
+        <button data-view="timbre" aria-pressed="false" hidden>Timbre</button>
+        <button data-view="stems" aria-pressed="false" hidden>Stems</button>
+        <button data-view="scenes" aria-pressed="false" hidden>Scenes</button>
+        <button data-view="conduct" aria-pressed="false" hidden>Conductor</button>
+        <button data-view="source" aria-pressed="false">Source</button>
+      </div>
+      <fieldset id="ce-timeline">
+        <div class="ce-fields">
+          <label>Clock deck<select id="ce-master"></select></label>
+          <label>Cycle · beats<input id="ce-cycle" type="number" min="1" max="256" step="1"></label>
+        </div>
+        <div class="ce-lanes">
+          <button data-lane="mix" aria-pressed="true">Mix</button>
+          <button data-lane="pull" aria-pressed="false">Pull</button>
+          <button data-lane="scatter" aria-pressed="false">Scatter</button>
+        </div>
+        <svg id="ce-plot" viewBox="0 0 400 211" aria-label="Automation over one cycle. Select a key below for precise changes." role="img"></svg>
+        <div class="ce-caption">Drag a point to move a key. The curve loops.</div>
+        <div class="ce-row">
+          <button id="ce-prev" aria-label="Previous key">‹</button>
+          <output id="ce-counter"></output>
+          <button id="ce-next" aria-label="Next key">›</button>
+          <button id="ce-add">+ Add key</button>
+          <button id="ce-delete">Delete</button>
+        </div>
+        <div class="ce-fields ce-values">
+          <label>Beat<input type="number" id="ce-beat" min="0" step="0.25"></label>
+          <label>Mix<input type="number" id="ce-mix" min="0" max="1" step="0.01"></label>
+          <label>Pull<input type="number" id="ce-pull" min="0" max="1" step="0.01"></label>
+          <label>Scatter<input type="number" id="ce-scatter" min="0" max="1" step="0.01"></label>
+        </div>
+        <p class="ce-help">Mix moves from deck A (0) to B (1). Pull joins the two shapes. Scatter spreads them apart.</p>
+      </fieldset>
+      <fieldset id="ce-routing" hidden></fieldset>
+      <fieldset id="ce-patch" hidden></fieldset>
+      <fieldset id="ce-scenes" hidden>
+        <div class="ce-lock-bar">
+          <strong>Counterpoint</strong>
+          <button type="button" id="ce-scene-enabled" aria-label="Counterpoint" aria-pressed="false">Off</button>
+        </div>
+        <div class="ce-clock-note" id="ce-scene-status"></div>
+        <div id="ce-scene-settings" hidden>
+          <div class="ce-scene-key">
+            <span id="ce-scene-a"></span>
+            <span id="ce-scene-b"></span>
+            <span>Both</span>
+            <span>Rest</span>
+          </div>
+          <div id="ce-scene-strip" aria-hidden="true"></div>
+          <div id="ce-scene-grid">
+            <div class="ce-scene-line ce-scene-head">
+              <span>Beat</span><span>Vocals</span><span>Drums</span><span>Bass</span><span>Harmony</span>
+            </div>
+            <div id="ce-scene-rows"></div>
+          </div>
+          <div class="ce-row">
+            <output id="ce-scene-counter"></output>
+            <button type="button" id="ce-scene-add">+ Add scene</button>
+            <button type="button" id="ce-scene-delete">Delete</button>
+          </div>
+          <div class="ce-fields">
+            <label>Start · beats<input id="ce-scene-beat" type="number" min="0" step="0.25"></label>
+            <label>Fade · beats<input id="ce-scene-fade" type="number" min="0" step="0.25"></label>
+          </div>
+          <p class="ce-help" id="ce-scene-hint"></p>
+        </div>
+      </fieldset>
+      <fieldset id="ce-conduct" hidden>
+        <div class="ce-lock-bar">
+          <strong>Conductor</strong>
+          <button type="button" id="ce-conduct-enabled" aria-label="Conductor" aria-pressed="false">Off</button>
+        </div>
+        <div class="ce-clock-note" id="ce-conduct-status"></div>
+        <div id="ce-conduct-settings" hidden>
+          <div class="ce-fields">
+            <label>Every · beats<input id="ce-conduct-every" type="number" min="1" max="16" step="1"></label>
+            <label>Fade · beats<input id="ce-conduct-fade" type="number" min="0" step="0.25"></label>
+            <label>Confidence<input id="ce-conduct-confidence" type="number" min="0" max="1" step="0.01"></label>
+          </div>
+          <div id="ce-conduct-grid">
+            <div class="ce-arrange-line ce-scene-head">
+              <span>Section</span><span>Vocals</span><span>Drums</span><span>Bass</span><span>Harmony</span>
+            </div>
+            <div id="ce-conduct-rows"></div>
+          </div>
+          <div class="ce-pair">
+            <label for="ce-conduct-priority" id="ce-conduct-label">Priority</label>
+            <input type="range" id="ce-conduct-priority-range" aria-labelledby="ce-conduct-label" min="0" max="1" step="0.01">
+            <input type="number" id="ce-conduct-priority" min="0" max="1" step="0.01">
+          </div>
+          <p id="ce-conduct-hint" class="ce-help"></p>
+          <div class="ce-conduct-key ce-help">
+            <div><b>Auto</b> weighs the available parts on both decks.</div>
+            <div><b>Focus</b> follows the deck that wins this section. <b>Other</b> takes its partner.</div>
+            <div><b>Scene</b> uses the source in the current scene.</div>
+          </div>
+        </div>
+      </fieldset>
+      <fieldset id="ce-stems" hidden>
+        <div class="ce-fields">
+          <label>Deck<select id="ce-stem-deck"></select></label>
+          <label>Stem<select id="ce-stem-role"></select></label>
+        </div>
+        <div id="ce-stem-empty" hidden>
+          <p class="ce-help">Add a rule for this stem to control its sound and movement. Other stems keep playing.</p>
+          <button type="button" id="ce-stem-add">+ Add stem</button>
+        </div>
+        <div id="ce-stem-settings">
+          <div class="ce-stem-group">
+            <div class="ce-stem-title">
+              <label for="ce-stem-gain">Level</label>
+              <button type="button" id="ce-stem-mute" aria-pressed="false">Mute</button>
+              <button type="button" id="ce-stem-solo" aria-pressed="false">Solo</button>
+            </div>
+            <div id="ce-stem-gain-controls" class="ce-stem-control"></div>
+            <p class="ce-help" id="ce-stem-status">Solo isolates stems on this deck. Mute takes priority.</p>
+          </div>
+          <div class="ce-stem-group" id="ce-stem-picture">
+            <div class="ce-stem-title">
+              <label for="ce-stem-motion">Motion</label>
+              <svg viewBox="0 0 70 29" aria-hidden="true">
+                <g data-shape="veil"><path d="M1 18C15 21 22 -9 38 10S57 29 69 9M1 21C15 24 22 -4 38 13S57 26 69 6M1 15C15 18 22 -11 38 7S57 32 69 12"/></g>
+                <g data-shape="rings"><ellipse cx="35" cy="14.5" rx="10" ry="4"/><ellipse cx="35" cy="14.5" rx="21" ry="8.5"/><ellipse cx="35" cy="14.5" rx="32" ry="13"/></g>
+                <g data-shape="sparks"><path d="M3 14h8M19 7l4 3M30 2l2 4M41 6l1 -4M54 11l6 -3M58 15h8M53 20l5 4M40 22l1 5M28 22l-2 4M17 18l-7 3M31 15h8M35 11v8"/></g>
+                <g data-shape="threads"><path d="M1 5C20 5 46 24 69 24M1 24C20 24 46 5 69 5M1 9C20 9 46 20 69 20M1 20C20 20 46 9 69 9M1 14.5H69"/></g>
+              </svg>
+              <select id="ce-stem-motion">
+                <option value="veil">Veil</option>
+                <option value="sparks">Sparks</option>
+                <option value="rings">Rings</option>
+                <option value="threads">Threads</option>
+                <option value="none">None</option>
+              </select>
+            </div>
+            <label for="ce-stem-depth">Visual depth</label>
+            <div id="ce-stem-depth-controls" class="ce-stem-control"></div>
+          </div>
+          <div class="ce-stem-group">
+            <div class="ce-stem-title">
+              <label for="ce-stem-by">Sidechain</label>
+              <select id="ce-stem-by"></select>
+            </div>
+            <div id="ce-stem-duck-group">
+              <label for="ce-stem-duck">Duck depth</label>
+              <div id="ce-stem-duck-controls" class="ce-stem-control"></div>
+            </div>
+            <p class="ce-help" id="ce-stem-hint"></p>
+          </div>
+        </div>
+      </fieldset>
+      <fieldset id="ce-timbre" hidden>
+        <div class="ce-lock-bar">
+          <strong>Timbre</strong>
+          <button type="button" id="ce-timbre-enabled" aria-label="Timbre" aria-pressed="false">Off</button>
+        </div>
+        <div class="ce-clock-note" id="ce-timbre-status"></div>
+        <div id="ce-timbre-settings" hidden>
+          <div class="ce-tone">
+            <label for="ce-timbre-formants">
+              <svg viewBox="0 0 40 20" aria-hidden="true"><path d="M1 17C5 17 4 2 9 2S13 15 17 15 19 6 23 6 26 16 30 16 32 10 35 10 37 17 39 17"/></svg>
+              Formants
+            </label>
+            <p class="ce-help" id="ce-timbre-formants-hint">Keep vocal and instrumental resonances in place as pitch shifts.</p>
+          </div>
+          <div class="ce-tone">
+            <label for="ce-timbre-bass">
+              <svg viewBox="0 0 40 20" aria-hidden="true"><path d="M1 10C5 0 11 0 15 10S25 20 29 10Q34 0 39 5"/></svg>
+              Bass
+            </label>
+            <p class="ce-help" id="ce-timbre-bass-hint">Align low frequencies to reduce dips in the bass when a deck stretches.</p>
+          </div>
+          <div class="ce-tone">
+            <label for="ce-timbre-transients">
+              <svg viewBox="0 0 40 20" aria-hidden="true"><path d="M1 10H5L7 1 10 19 14 3 17 16 20 6 23 14 26 8 29 12 32 10H39"/></svg>
+              Transients
+            </label>
+            <p class="ce-help" id="ce-timbre-transients-hint">Ease off correction on sharp attacks to keep drums crisp.</p>
+          </div>
+        </div>
+      </fieldset>
+      <fieldset id="ce-handoff" hidden>
+        <div class="ce-lock-bar">
+          <strong>Predictive handoff</strong>
+          <button id="ce-handoff-enabled" aria-label="Predictive handoff" aria-pressed="false">Off</button>
+        </div>
+        <div class="ce-clock-note" id="ce-handoff-status"></div>
+        <div id="ce-handoff-settings" hidden>
+          <div class="ce-arc">
+            <div><span id="ce-handoff-from"></span><span id="ce-handoff-span"></span><span id="ce-handoff-to"></span></div>
+            <svg viewBox="0 0 360 39" preserveAspectRatio="none" aria-hidden="true">
+              <path id="ce-handoff-grid" stroke="#32425b" fill="none"/>
+              <path id="ce-handoff-start" stroke="#96a2b6" stroke-dasharray="3 3"/>
+              <path id="ce-handoff-out" fill="none" stroke-width="2.1" stroke-linecap="round"/>
+              <path id="ce-handoff-in" fill="none" stroke-width="2.1" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="ce-fields">
+            <label>Lookahead · beats<input type="number" min="1" max="256" step="1" id="ce-handoff-anticipate"></label>
+            <label>Duration · beats<input type="number" min="1" max="64" step="1" id="ce-handoff-duration"></label>
+          </div>
+          <div class="ce-fields">
+            <label>Arrive on<select id="ce-handoff-arrive">
+              <option value="drop">Drop</option>
+              <option value="buildup">Buildup</option>
+              <option value="breakdown">Breakdown</option>
+            </select></label>
+            <label>Harmony<select id="ce-handoff-harmony">
+              <option value="compatible">Compatible</option>
+              <option value="exact">Exact</option>
+            </select></label>
+          </div>
+          <div class="ce-fields">
+            <label>Tension<select id="ce-handoff-tension">
+              <option value="gradual">Gradual</option>
+              <option value="linear">Linear</option>
+            </select></label>
+            <label>Bass<select id="ce-handoff-bass">
+              <option value="exchange">Exchange</option>
+              <option value="blend">Blend</option>
+            </select></label>
+          </div>
+          <div class="ce-fields">
+            <label>Resolve to<select id="ce-handoff-resolve">
+              <option value="native_key">Native key</option>
+              <option value="matched_key">Matched key</option>
+            </select></label>
+            <p class="ce-help" id="ce-handoff-hint"></p>
+          </div>
+          <div class="ce-lock-bar">
+            <strong>Stem handoff</strong>
+            <button id="ce-handoff-relay">Add relay</button>
+          </div>
+          <div id="ce-handoff-relay-settings" hidden>
+            <div class="ce-fields">
+              <label>Part<select id="ce-handoff-relay-role">
+                <option value="vocals">Vocals</option>
+                <option value="drums">Drums</option>
+                <option value="bass">Bass</option>
+                <option value="harmony">Harmony</option>
+              </select></label>
+              <label>Mode<select id="ce-handoff-relay-mode">
+                <option value="auto">Auto</option>
+                <option value="space">Space</option>
+                <option value="impact">Impact</option>
+                <option value="blend">Blend</option>
+                <option value="fixed">Fixed</option>
+              </select></label>
+            </div>
+            <div class="ce-fields">
+              <label>Start · beats<input type="number" id="ce-handoff-relay-at" min="0" max="64" step="any"></label>
+              <label>Window ± beats<input type="number" id="ce-handoff-relay-window" min="0" max="64" step="any"></label>
+              <label>Fade · beats<input type="number" id="ce-handoff-relay-fade" min="0.125" max="64" step="any"></label>
+            </div>
+            <p class="ce-help" id="ce-handoff-relay-hint"></p>
+          </div>
+          <div class="ce-effects">
+            <div>
+              <div class="ce-lock-bar">
+                <strong>On tension</strong>
+                <button id="ce-handoff-onTension" aria-pressed="false" aria-label="Tension visuals">Off</button>
+              </div>
+              <div id="ce-handoff-tension-fields" class="ce-fields">
+                <label>Scatter<input id="ce-handoff-scatter" type="number" min="0" max="1" step=".01"></label>
+                <label>Pull<input id="ce-handoff-pull" type="number" min="0" max="1" step=".01"></label>
+              </div>
+            </div>
+            <div>
+              <div class="ce-lock-bar">
+                <strong>On resolve</strong>
+                <button id="ce-handoff-onResolve" aria-pressed="false" aria-label="Resolve visuals">Off</button>
+              </div>
+              <div id="ce-handoff-resolve-fields" class="ce-fields">
+                <label>Flash<input id="ce-handoff-flash" type="number" min="0" max="1" step=".01"></label>
+                <label>Merge<input id="ce-handoff-merge" type="number" min="0" max="1" step=".01"></label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </fieldset>
+      <fieldset id="ce-harmony" hidden>
+        <div class="ce-lock-bar"><strong>Key lock</strong>
+          <button id="ce-harmony-enabled" aria-label="Key lock" aria-pressed="false">Off</button>
+        </div>
+        <div class="ce-clock-note" id="ce-harmony-status"></div>
+        <div id="ce-harmony-settings" hidden>
+          <div class="ce-fields">
+            <label>Matching<select id="ce-harmony-mode"><option value="compatible">Compatible</option><option value="exact">Exact</option></select></label>
+            <label>Limit · semitones<input id="ce-harmony-limit" type="number" step="1" min="0" max="6"></label>
+          </div>
+          <p class="ce-help" id="ce-harmony-hint"></p>
+          <div class="ce-fields">
+            <label>Min. confidence<input id="ce-harmony-confidence" type="number" step=".01" min="0" max="1"></label>
+            <label>Change every · beats<input id="ce-harmony-change" type="number" min="1" max="64" step="1"></label>
+          </div>
+          <p class="ce-help">Automatic changes follow the leader’s grid. Uncertain keys keep their original pitch.</p>
+          <h3>Key overrides</h3>
+          <div id="ce-key-rows"></div>
+          <div class="ce-cue-row">
+            <label>Deck<select id="ce-key-deck"><option value="0">A</option><option value="1">B</option></select></label>
+            <label>Key<select id="ce-key-value"></select></label>
+            <label>Beat<input id="ce-key-beat" type="number" value="0" min="0" max="1000000" step="1"></label>
+            <button id="ce-key-add">+ Add</button>
+          </div>
+          <p class="ce-help">An override starts at the source beat and lasts until the next marker. Choose Automatic to resume detection or Unpitched to leave a passage alone.</p>
+        </div>
+      </fieldset>
+      <fieldset id="ce-phrases" hidden>
+        <div class="ce-lock-bar">
+          <strong>Phrase match</strong>
+          <button type="button" id="ce-phrase-enabled" aria-pressed="false" aria-label="Phrase match">Off</button>
+        </div>
+        <div id="ce-phrase-status" class="ce-clock-note"></div>
+        <div id="ce-phrase-settings" hidden>
+          <div class="ce-fields">
+            <label>Length · beats<input id="ce-phrase-length" type="number" min="1" max="128" step="1"></label>
+            <label>Search · beats<input id="ce-phrase-search" type="number" min="1" max="128" step="1"></label>
+            <label>Confidence<input id="ce-phrase-confidence" type="number" min="0.6" max="1" step="0.01"></label>
+          </div>
+          <h3>Section weights</h3>
+          <div id="ce-pairs"></div>
+          <p class="ce-help">A higher weight favours that section. Set it to zero to skip it.</p>
+          <h3>Manual cues</h3>
+          <div class="ce-cue-row ce-cue-head">
+            <label for="ce-cue-deck">Deck</label><label for="ce-cue-kind">Section</label>
+            <label for="ce-cue-beat">Beat</label>
+          </div>
+          <div id="ce-cues"></div>
+          <div class="ce-cue-row">
+            <select id="ce-cue-deck"><option value="0">A</option><option value="1">B</option></select>
+            <select id="ce-cue-kind">
+              <option value="buildup">Buildup</option>
+              <option value="drop" selected>Drop</option>
+              <option value="breakdown">Breakdown</option>
+            </select>
+            <input type="number" id="ce-cue-beat" min="0" max="1000000" step="1" value="0">
+            <button id="ce-cue-add" aria-label="Add manual cue">+ Add</button>
+          </div>
+          <p class="ce-help">Beat 0 is the first beat. A cue replaces automatic detection for that section on that deck. Remove its last cue to restore detection.</p>
+        </div>
+      </fieldset>
+    </section>
+    <section class="ce-source">
+      <div class="ce-source-title"><span id="ce-filename"></span><span id="ce-status"></span></div>
+      <div class="ce-stack"><pre id="ce-highlight" aria-hidden="true"></pre><textarea id="ce-code" autocorrect="off" autocapitalize="off" wrap="off" spellcheck="false" aria-label="Carbon score"></textarea></div>
+      <div id="ce-message" role="status"></div>
+    </section>
+  </div>
+  <div class="ce-footer">
+    <button id="ce-reset">Restore example</button>
+    <button id="ce-undo">Undo</button><button id="ce-redo">Redo</button>
+    <button id="ce-apply">Apply score</button>
+  </div>
+</dialog>

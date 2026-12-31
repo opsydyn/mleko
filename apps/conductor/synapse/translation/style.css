@@ -1,0 +1,6 @@
+#monitorRack{background:#060f20;border:1px solid #293b51;padding:12px;border-radius:9px;margin:10px 0}
+#bands,#monitorModes{display:flex;gap:5px;margin-top:8px}
+#reference #monitorRack button{flex:1;min-width:0;padding:7px 3px;font:12px var(--mono);background:linear-gradient(#24324a,#101b2e);border:1px solid #3a4961;box-shadow:0 2px 0 #020612;color:#cdd7ea}
+#reference #monitorRack button[aria-pressed=true]{color:#9af5db;border-color:#67cebc;box-shadow:inset 0 2px 4px #071726;background:#10363a}
+#reference #monitorRack #monoFold[aria-pressed=true]{color:#ffd6a7;background:#442c21;border-color:#f49f66}
+#monitorState{margin-top:10px;color:#a9c3dc;font:11px/1.5 var(--mono)}

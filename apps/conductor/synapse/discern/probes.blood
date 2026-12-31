@@ -1,0 +1,94 @@
+namespace mleko
+
+// Unity at DC, +db at Nyquist. Split at 1 kHz using a prewarped one-pole
+// low-pass and its complement. Seed from the first frame so a DC offset
+// does not become an artificial high-frequency transient.
+fn discern_shelf(mut channel: [f32], rate: f64, db: f64) {
+    let sc = std.f64.sin_cos(3141.592653589793 / rate)
+    let k = sc.0 / (sc.0 + sc.1)
+    let boost = std.f64.pow(10.0, db / 20.0) - 1.0
+    let state = channel[0].to_f64()
+    for i in 0u64..channel.len() {
+        let x = channel[i].to_f64()
+        let v = (x-state)*k
+        let low = state+v
+        state = low+v
+        channel[i] = (x+boost*(x-low)).to_f32()
+    }
+}
+
+// Offline stereo-linked compressor. Limit the rate of gain reduction by
+// looking backwards from each peak, then limit recovery forwards. Both
+// channels keep the same frame positions and receive one common gain.
+fn discern_compress(mut left: [f32], mut right: [f32], mut gains: [f32],
+                    rate: f64, ratio: f64, threshold_power: f64) {
+    let exponent = (1.0-1.0/ratio)*0.5
+    // Slope limits in dB. Allow 12 dB per 5 ms on attack, 12 per 80 ms on release.
+    let attack = std.f64.pow(10.0, 12.0/(20.0*0.005*rate))
+    let release = std.f64.pow(10.0, 12.0/(20.0*0.080*rate))
+    let gain = 1.0
+    let n = left.len()
+    for j in 0u64..n {
+        let i = n-1-j
+        let l = left[i].to_f64()
+        let r = right[i].to_f64()
+        let power = l*l+r*r
+        let target = if power > threshold_power {
+            std.f64.pow(threshold_power/power, exponent)
+        } else { 1.0 }
+        gain = std.num.min(target,gain*attack)
+        gains[i] = gain.to_f32()
+    }
+    gain = 1.0
+    for i in 0u64..n {
+        gain = std.num.min(gains[i].to_f64(),gain*release)
+        left[i] = (left[i].to_f64()*gain).to_f32()
+        right[i] = (right[i].to_f64()*gain).to_f32()
+    }
+}
+
+// Process only private copies. Reject malformed buffers and non-finite or
+// implausibly hot PCM before touching either channel. The score compiler
+// additionally caps each amount at the listener's own correction limits.
+@export("mleko_discern_probe")
+pub fn discern_probe(mut left: [f32], mut right: [f32], mut gains: [f32],
+                     rate: u32, axis: u32, amount: u32) -> u32 {
+    let n = left.len()
+    if rate < 8000 || rate > 192000 || n > rate.to_u64()*8 ||
+       n*5 < rate.to_u64()*2 || n != right.len() ||
+       (axis == 1 && gains.len() != n) { return 1 }
+    if axis > 2 || amount == 0 || (axis == 0 && amount > 6) ||
+       (axis == 1 && (amount < 2 || amount > 4)) ||
+       (axis == 2 && amount > 50) { return 2 }
+    let sum = 0.0
+    let peak = 0.0
+    for i in 0u64..n {
+        let l = left[i].to_f64()
+        let r = right[i].to_f64()
+        if !(std.f64.abs(l) <= 16.0 && std.f64.abs(r) <= 16.0) { return 3 }
+        if axis == 1 {
+            let power = l*l + r*r
+            sum += power
+            peak = std.num.max(peak,power)
+        }
+    }
+    if axis == 0 {
+        discern_shelf(mut left,rate.to_f64(),amount.to_f64())
+        discern_shelf(mut right,rate.to_f64(),amount.to_f64())
+    } else if axis == 1 {
+        // 3 dB above RMS, bounded to about 12 dB below the largest peak.
+        let threshold = std.num.max(2.0*sum/n.to_f64(),peak/16.0)
+        discern_compress(mut left,mut right,mut gains,rate.to_f64(),amount.to_f64(),threshold)
+    } else {
+        // Mid remains unchanged. Only the side component gets extra gain.
+        let scale = amount.to_f64()/200.0
+        for i in 0u64..n {
+            let l = left[i].to_f64()
+            let r = right[i].to_f64()
+            let delta = (l-r)*scale
+            left[i] = (l+delta).to_f32()
+            right[i] = (r-delta).to_f32()
+        }
+    }
+    0
+}

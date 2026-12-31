@@ -1,0 +1,6 @@
+[
+  {"at": 0, "agent": "Planner", "event": "start"},
+  {"at": 8, "agent": "Builder", "event": "tool"},
+  {"at": 20, "agent": "Inspector", "event": "tool"},
+  {"at": 32, "agent": "Reviewer", "event": "finish"}
+]

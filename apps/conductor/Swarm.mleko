@@ -1,0 +1,46 @@
+# Swarm 01  /  Night Current, bars 89–104
+score "Swarm" {
+  source song : Track = local("Night Current")
+  # A dropped file replaces the demo. Capture its attacks in slots 1 to 9.
+  listen(song, sensitivity: 1.0, length: 0.55beat)
+  source arc  : Stem  = song.stem("Arc")
+  let notes : Event<Note> = song.part("Arc").notes
+  let kick  : Event<Hit>  = song.part("Kick").hits
+  let ring  : Surface = grooves(ink: cream, ground: black, lines: 108)
+
+  # Actors keep moving inside any form. Reuse an actor by name.
+  let crew : Entity = robot(ink: gold, move: lock)
+  let silk : Entity = butterfly(ink: ice, flutter: 1.25)
+  let glass : Entity = prism(ink: rose, spin: 0.6)
+
+  let mask : Composite = assemble(skull, from: crew, count: 1280)
+  let disco : Composite = assemble(mirrorball, from: silk, count: 720)
+  let ruby : Composite = assemble(heart, from: glass, count: 980)
+
+  # Try [disco, mask, disco, ruby], or use 0beat for manual changes.
+  swarm(ring, forms: [mask, disco, ruby], every: 8beat, scatter: 2beat)
+
+  on kick as k {
+    ring.press(k.velocity * 1.0)
+  }
+
+  # Each pitch keeps its most recent sound and mark together.
+  let dots : Memory<Pitch, Mark<Clip>> = remember(keys: 9, replace: oldest)
+  on notes as n {
+    let clip : Clip = arc.slice(n.onset, until: min(n.next, n.end + 52ms))
+    dots[n.pitch] = ring.pin(n.pitch, ink: orange, holding: clip)
+  }
+
+  # Each repeat drives an audible return and a visible ring.
+  on pluck(dots) as mark {
+    let taps : Event<Return> = echo(mark, every: 0.75beat,
+                                   repeats: 3, decay: 0.62, pan: alternate)
+    on taps as t {
+      send(t.clip, to: returnBus, gain: t.level, pan: t.pan)
+      ring.ripple(t.origin, energy: t.level, side: t.pan)
+    }
+  }
+
+  dance(ring, cast: 3, feedback: 0.78, phrase: 8beat)
+  show(ring, object: skull, shatter: 8beat)
+}

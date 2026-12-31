@@ -1,0 +1,147 @@
+namespace mleko
+
+// A projection is a one-way connection from a normalized performance
+// reading to a single visual control. A source can drive several controls.
+// Keep ports in ABI order so rearranging the score cannot affect a frame.
+fn Parser.carbon_visual_target(mut p: Parser) -> u64 fails { Problem } {
+    let start = p.at
+    let name = p.identifier()?
+    p.expect(".")?
+    p.carbon_visual_field(name,start)?
+}
+
+fn Parser.carbon_visual_field(mut p: Parser, name: str, start: u64) -> u64 fails { Problem } {
+    if name == "silk" {
+        if p.take("fold")? { return 0 }
+        if p.take("width")? { return 1 }
+        if p.take("opacity")? { return 2 }
+        fail Problem { at: p.at, message: "Expected fold, width or opacity on silk" }
+    }
+    if name == "ring" {
+        let i = 3u64
+        for port in ["bend","twist","ripple","opacity","morph","scatter","abstract"] {
+            if p.take(port)? { return i }
+            i += 1
+        }
+        fail Problem { at: p.at, message: "Expected bend, twist, ripple, opacity, morph, scatter or abstract on ring" }
+    }
+    if name == "backdrop" {
+        p.expect("q13")?
+        return 10
+    }
+    fail Problem { at: start, message: "Expected a visual target on silk, ring or backdrop" }
+}
+
+fn Parser.carbon_visual_source(mut p: Parser) -> u64 fails { Problem } {
+    let start = p.at
+    let name = p.identifier()?
+    p.expect(".")?
+    // Decks can be named mix, key or gesture. Those namespaces have
+    // disjoint fields, so choose the source by its full path.
+    for d in 0..2u64 {
+        if name == p.names[d].name {
+            let i = 11*d
+            for port in ["energy","bass","air","hit","vocals","drums","sub","harmony","buildup","drop","breakdown"] {
+                if p.take(port)? { return i }
+                i += 1
+            }
+        }
+    }
+    if name == "mix" {
+        if p.take("position")? { return 22 }
+        if p.take("pull")? { return 23 }
+        if p.take("scatter")? { return 24 }
+        if p.take("flash")? { return 25 }
+    }
+    if name == "key" {
+        if p.take("tension")? { return 26 }
+        if p.take("change")? { return 27 }
+    }
+    if name == "handoff" {
+        if p.take("progress")? { return 28 }
+        return 29+p.carbon_role()?
+    }
+    if name == "gesture" {
+        if p.take("fader")? { return 33 }
+        if p.take("cue")? { return 34 }
+        if p.take("loop")? { return 35 }
+        if p.take("jog")? { return 36 }
+    }
+    fail Problem { at: start, message: "Expected a signal from a deck, mix, key, handoff or gesture" }
+}
+
+fn Parser.carbon_visual_rule(mut p: Parser, mut plan: [f64]) fails { Problem } {
+    p.expect("(")?
+    let at = p.at
+    if p.names[0].name == "handoff" || p.names[1].name == "handoff" {
+        fail Problem { at, message: "Rename the deck handoff before using visual projections" }
+    }
+    let k = 1097+2*p.carbon_visual_target()?
+    if plan[k] != 0.0 {
+        fail Problem { at, message: "Use one projection per visual target" }
+    }
+    p.expect(",")?
+    p.argument("by")?
+    plan[k] = 1.0+p.carbon_visual_source()?.to_f64()
+    p.expect(",")?
+    plan[k+1] = p.carbon_amount("depth")?
+    p.expect(")")?
+    plan[1096] = 1.0
+}
+
+// Unpatched outputs are -1 so depth zero remains an explicit override.
+// Validate into a local result before committing to the caller's buffer.
+@export("mleko_carbon_visual_frame")
+pub fn carbon_visual_frame(plan: [f64], signals: [f64], mut out: [f64]) -> u32 {
+    if plan.len() < 1119 || plan[0] != 1.0 || plan[1096] != 1.0 ||
+       signals.len() != 37 || out.len() < 11 { return 0 }
+    let values: [f64;11] = [-1.0;11]
+    for i in 0..11u64 {
+        let src = plan[1097+2*i]
+        let depth = plan[1098+2*i]
+        if !carbon_valid(src,37.0) || !(depth >= 0.0 && depth <= 1.0) { return 0 }
+        if src > 0.0 {
+            let signal = signals[src.to_u64()-1]
+            if !std.f64.is_finite(signal) { return 0 }
+            values[i] = unit(signal)*depth
+        }
+    }
+    for i in 0..11u64 { out[i] = values[i] }
+    11
+}
+
+test "Stage reserves its optional record atomically and clears old connections" {
+    let src = b"score \"Test\" { source a : Deck = local(ink: ice, trim: 1) source b : Deck = local(ink: peach, trim: 1) carbon(master: a, cycle: 8beat) { project(backdrop.q13, by: gesture.jog, depth: 0.5) at(0beat, mix: 0, pull: 0, scatter: 0) project(silk.fold, by: a.energy, depth: 1) } }"
+    let old = b"score \"Test\" { source a : Deck = local(ink: ice, trim: 1) source b : Deck = local(ink: peach, trim: 1) carbon(master: a, cycle: 8beat) { at(0beat, mix: 0, pull: 0, scatter: 0) } }"
+    let plan: [f64;1119] = [77.0;1119]
+    let text: [u8;128] = [0;128]
+    assert carbon_compile(src,mut plan[0..1118],mut text) > 0
+    assert plan[0] == 77.0 && plan[1096] == 77.0
+    assert carbon_compile(src,mut plan,mut text) == 0
+    assert plan[1096] == 1.0 && plan[1097] == 1.0 && plan[1098] == 1.0
+    assert plan[1117] == 37.0 && plan[1118] == 0.5
+    assert carbon_compile(b"score",mut plan,mut text) > 0 && plan[1096] == 1.0
+    assert carbon_compile(old,mut plan[0..1097],mut text) == 0 && plan[1096] == 1.0
+    assert carbon_compile(old,mut plan,mut text) == 0 && plan[1096] == 0.0
+}
+
+test "Stage preserves disconnected outputs and validates indices before writing" {
+    let plan: [f64;1119] = [0.0;1119]
+    let inputs: [f64;37] = [0.0;37]
+    let out: [f64;11] = [77.0;11]
+    plan[0] = 1.0
+    plan[1096] = 1.0
+    plan[1097] = 2.0
+    plan[1098] = 0.5
+    plan[1117] = 38.0
+    inputs[1] = 1.2
+    assert carbon_visual_frame(plan,inputs,mut out) == 0 && out[0] == 77.0
+    plan[1117] = 0.5
+    assert carbon_visual_frame(plan,inputs,mut out) == 0 && out[0] == 77.0
+    plan[1117] = 37.0
+    assert carbon_visual_frame(plan,inputs,mut out[0..10]) == 0
+    assert carbon_visual_frame(plan[0..1118],inputs,mut out) == 0
+    assert carbon_visual_frame(plan,inputs[0..36],mut out) == 0
+    assert carbon_visual_frame(plan,inputs,mut out) == 11
+    assert out[0] == 0.5 && out[1] == -1.0 && out[10] == 0.0
+}

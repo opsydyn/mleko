@@ -1,0 +1,310 @@
+namespace mleko
+
+// The handoff clock selects a matched pair. Relay looks inside that overlap
+// at eighth-beat intervals, before any mixing, muting or sidechain routing.
+// Columns stay in A,B order regardless of which deck currently leads.
+fn carbon_relay_ready(plan: [f64]) -> bool {
+    if plan.len() < 1079 || plan[1062] != 1.0 || plan[869] != 1.0 ||
+       !carbon_lock_valid(plan) || !carbon_valid(plan[853],64.0) || plan[853] < 1.0 ||
+       !carbon_valid(plan[852],256.0) || plan[852] < plan[853] || !carbon_valid(plan[859],1.0) {
+        return false
+    }
+    for i in 0..4u64 {
+        let k = 1063+4*i
+        if plan[870+8*i] != 1.0 || plan[902+8*i] != 1.0 ||
+           !carbon_valid(plan[k],5.0) || plan[k] < 1.0 ||
+           !(plan[k+1] >= 0.0 && plan[k+2] >= 0.0 && plan[k+2] <= 64.0 &&
+             plan[k+3] >= 0.125 && carbon_fade_fits(plan[k+1],plan[k+3],plan[853])) {
+            return false
+        }
+    }
+    true
+}
+
+fn relay_level(samples: [f64], column: u64, beat: f64) -> f64 {
+    let last = samples.len()/8-1
+    let x = std.num.clamp(8.0*beat,0.0,last.to_f64())
+    let row = x.floor().to_u64()
+    let i = 8*row+column
+    if row == last { return samples[i] }
+    samples[i]+(x-row.to_f64())*(samples[i+8]-samples[i])
+}
+
+// Keep one best time per curve. In auto mode the two decks' overlap
+// and the incoming attack determine which of the three plans to use.
+// Choice is frozen for the bridge. Scrubbing and resuming do not rescore.
+fn relay_lane(samples: [f64], outgoing: u64, role: u64, rule: [f64], mut choice: [f64]) {
+    let mode = rule[0]
+    let at = rule[1]
+    let radius = if mode == 5.0 { 0.0 } else { rule[2] }
+    let fade = rule[3]
+    let right = (samples.len()/8-1).to_f64()/8.0-fade
+    let low = std.num.max(0.0,at-radius)
+    let high = std.num.min(right,at+radius)
+    let a = outgoing*4+role
+    let b = (1-outgoing)*4+role
+    let start: [f64;3] = [at;3]
+    let best: [f64;3] = [-1.0;3]
+    let attack = 0.0
+    let overlap = 0.0
+    let peak = 0.0
+    // Include the written position first, then the exact window edges
+    // and all interior grid points. Fractional anchors survive ties.
+    let first = (low*8.0).floor().to_u64()
+    let last = (high*8.0).floor().to_u64()
+    for j in 0..last-first+4 {
+        let t = if j == 0 { at } else if j == 1 { low } else if j == 2 { high }
+                else { (j-3+first).to_f64()/8.0 }
+        if t < low || t > high { continue }
+        let centre = t+fade*0.5
+        let left = relay_level(samples,a,t)
+        let right_in = relay_level(samples,b,t+fade)
+        let old = relay_level(samples,a,centre)
+        let next = relay_level(samples,b,centre)
+        let prior = relay_level(samples,b,centre-0.125)
+        let rise = positive(next-prior)
+        let decay = positive(left-old)
+        let presence = std.num.max(std.num.max(left,right_in),std.num.max(old,next))
+        attack = std.num.max(attack,rise)
+        overlap = std.num.max(overlap,std.num.min(old,next))
+        peak = std.num.max(peak,presence)
+        // Space seeks an outgoing release followed by room for a reply.
+        // Impact puts the incoming transient at the middle of the window.
+        // Blend prefers sustained, level-matched energy from both decks.
+        let value: [f64;3] = [
+            0.5-0.25*(old+next)+0.25*(decay+positive(right_in-next)),
+            0.55*rise+0.25*next+0.1*(decay+left),
+            0.5*std.num.min(old,next)+0.25*(1.0-std.f64.abs(old-next))+
+                0.125*(2.0-std.f64.abs(left-old)-std.f64.abs(right_in-next))
+        ]
+        let bias = 0.05*std.f64.abs(t-at)/(1.0+radius)
+        for curve in 0..3u64 {
+            let fit = value[curve]-bias
+            if fit > best[curve] {
+                best[curve] = fit
+                start[curve] = t
+            }
+        }
+    }
+    let curve = 2u64
+    if mode == 1.0 {
+        // A competing vocal takes precedence over an onset. Bass and
+        // drums respond to smaller attacks than sustained material.
+        let rhythmic = role == 1 || role == 2
+        if role == 0 && overlap >= 0.05 { curve = 0 }
+        else if attack >= (if rhythmic { 0.06 } else { 0.28 }) { curve = 1 }
+        else if role == 2 && overlap >= 0.2 { curve = 0 }
+    } else if mode != 5.0 { curve = mode.to_u64()-2 }
+    choice[0] = if peak < 0.008 || mode == 5.0 { at } else { start[curve] }
+    choice[1] = fade
+    choice[2] = curve.to_f64()+2.0
+    choice[3] = if peak < 0.008 { 0.0 } else { unit(best[curve]) }
+}
+
+// The four rows are start, duration, resolved curve, heuristic fit.
+// The planner also accepts a bypassed transition for a silent preview.
+@export("mleko_carbon_relay_plan")
+pub fn carbon_relay_plan(plan: [f64], samples: [f64], mut out: [f64]) -> u32 {
+    if !carbon_relay_ready(plan) || out.len() < 16 ||
+       samples.len() != 8*(plan[853].to_u64()*8+1) { return 0 }
+    for i in 0..samples.len() {
+        if !(samples[i] >= 0.0 && samples[i] <= 1.0) { return 0 }
+    }
+    for i in 0..4u64 {
+        let k = 1063+4*i
+        relay_lane(samples,plan[1].to_u64(),i,plan[k..k+4],mut out[4*i..4*i+4])
+    }
+    16
+}
+
+fn relay_weights(curve: f64, u: f64) -> (f64,f64) {
+    if u <= 0.0 { return (1.0,0.0) }
+    if u >= 1.0 { return (0.0,1.0) }
+    if curve == 2.0 {
+        // Clear the outgoing voice before admitting the next.
+        return (smooth_step(1.0-2.0*u),smooth_step(2.0*u-1.0))
+    }
+    if curve == 3.0 {
+        // Complementary gains limit summation on correlated kicks.
+        // The new deck already carries most of the attack at the centre.
+        let v = smooth_step(smooth_step(u*(2.0-u)))
+        return (1.0-v,v)
+    }
+    carbon_scene_weights(0.0,1.0,smooth_step(u))
+}
+
+@export("mleko_carbon_relay_frame")
+pub fn carbon_relay_frame(plan: [f64], levels: [f64], schedule: [f64], elapsed: f64, mut out: [f64]) -> u32 {
+    if !carbon_relay_ready(plan) || plan[859] != 1.0 || carbon_counterpoint_enabled(plan) ||
+       levels.len() != 8 || schedule.len() != 16 || out.len() < 24 ||
+       !(elapsed >= 0.0 && elapsed <= plan[853]) { return 0 }
+    let weights: [f64;8] = [0.0;8]
+    let routed: [f64;8] = [0.0;8]
+    let from = 4*plan[1].to_u64()
+    for i in 0..4u64 {
+        let s = 4*i
+        let k = 1063+s
+        let t = schedule[s]
+        let fade = schedule[s+1]
+        let curve = schedule[s+2]
+        let mode = plan[k]
+        if !(t >= 0.0 && std.f64.abs(t-plan[k+1]) <= plan[k+2]+1e-12 &&
+             fade == plan[k+3] && carbon_fade_fits(t,fade,plan[853]) &&
+             carbon_valid(curve,4.0) && curve >= 2.0 &&
+             schedule[s+3] >= 0.0 && schedule[s+3] <= 1.0) ||
+           (mode == 5.0 && (t != plan[k+1] || curve != 4.0)) ||
+           (mode > 1.0 && mode < 5.0 && curve != mode) { return 0 }
+        let u = if elapsed >= t+fade-1e-12 { 1.0 } else { (elapsed-t)/fade }
+        let pair = relay_weights(curve,u)
+        weights[from+i] = pair.0
+        weights[4-from+i] = pair.1
+    }
+    // Feed the weighted sender levels through the existing stem mixer.
+    // It handles solo, mute, reciprocal ducking and light depth once.
+    for i in 0..8u64 {
+        if !(levels[i] >= 0.0 && levels[i] <= 1.0) { return 0 }
+        routed[i] = levels[i]*weights[i]
+    }
+    if carbon_mix_parts(plan,routed,0.0,0,levels[0..0],mut out) != 16 { return 0 }
+    for i in 0..8u64 {
+        out[i] *= weights[i]
+        out[16+i] = weights[i]
+    }
+    24
+}
+
+fn relay_fixture(mut plan: [f64]) {
+    plan[0] = 1.0
+    plan[58] = 2.0
+    plan[852] = 8.0
+    plan[853] = 4.0
+    plan[859] = 1.0
+    plan[869] = 1.0
+    plan[1062] = 1.0
+    for i in 0..8u64 {
+        let k = 870+8*i
+        plan[k] = 1.0
+        plan[k+1] = 1.0
+        plan[k+2] = 1.0
+        plan[k+3] = 1.0
+    }
+    for i in 0..4u64 {
+        let k = 1063+4*i
+        plan[k] = 1.0
+        plan[k+1] = 1.5
+        plan[k+2] = 1.0
+        plan[k+3] = 1.0
+    }
+}
+
+test "Relay moves vocals into a gap, drums to an attack and preserves written positions on sustained parts" {
+    let plan: [f64;1079] = [0.0;1079]
+    relay_fixture(mut plan)
+    let rows: [f64;264] = [0.6;264]
+    let schedule: [f64;16] = [0.0;16]
+    // A two-deck gap at 1.25, B's attack at 2.5 and A's at 3.
+    for i in 0..33u64 {
+        rows[8*i+1] = if i < 24 { 0.05 } else { 1.0 }
+        rows[8*i+5] = if i < 20 { 0.05 } else { 1.0 }
+    }
+    rows[80] = 0.0
+    rows[84] = 0.0
+    assert carbon_relay_plan(plan,rows,mut schedule) == 16
+    assert schedule[0] == 0.75 && schedule[2] == 2.0
+    assert schedule[4] == 2.0 && schedule[6] == 3.0
+    assert schedule[8] == 1.5 && schedule[10] == 2.0
+    assert schedule[12] == 1.5 && schedule[14] == 4.0
+    plan[1] = 1.0
+    plan[58] = 1.0
+    assert carbon_relay_plan(plan,rows,mut schedule) == 16
+    assert schedule[4] == 2.5 && schedule[6] == 3.0
+    plan[1067] = 5.0
+    plan[1068] = 0.375
+    assert carbon_relay_plan(plan,rows,mut schedule) == 16
+    assert schedule[4] == 0.375 && schedule[6] == 4.0
+}
+
+test "Relay keeps fractional anchors through silence and rejects invalid evidence before writing" {
+    let plan: [f64;1079] = [0.0;1079]
+    relay_fixture(mut plan)
+    let rows: [f64;264] = [0.0;264]
+    let schedule: [f64;16] = [0.0;16]
+    plan[1064] = 0.145
+    plan[1065] = 0.03
+    assert carbon_relay_plan(plan,rows,mut schedule) == 16
+    assert schedule[0] == 0.145 && schedule[3] == 0.0
+    schedule[0] = 77.0
+    assert carbon_relay_plan(plan[0..1078],rows,mut schedule) == 0
+    assert carbon_relay_plan(plan,rows[0..256],mut schedule) == 0
+    assert carbon_relay_plan(plan,rows,mut schedule[0..15]) == 0
+    plan[1078] = 3.0
+    assert carbon_relay_plan(plan,rows,mut schedule) == 0
+    plan[1078] = 1.0
+    rows[263] = 1.01
+    assert carbon_relay_plan(plan,rows,mut schedule) == 0 && schedule[0] == 77.0
+}
+
+test "Relay applies the same gains to sidechain senders, lights and audio for either leader" {
+    let plan: [f64;1079] = [0.0;1079]
+    relay_fixture(mut plan)
+    let levels: [f64;8] = [1.0;8]
+    let rows: [f64;264] = [0.0;264]
+    let schedule: [f64;16] = [0.0;16]
+    let out: [f64;24] = [0.0;24]
+    plan[1063] = 2.0
+    plan[1067] = 3.0
+    plan[1071] = 4.0
+    plan[1075] = 5.0
+    assert carbon_relay_plan(plan,rows,mut schedule) == 16
+    for leader in 0..2u64 {
+        plan[1] = leader.to_f64()
+        plan[58] = 2.0-plan[1]
+        let a = 4*leader
+        let b = 4-a
+        assert carbon_relay_frame(plan,levels,schedule,0.0,mut out) == 24
+        for role in 0..4u64 {
+            assert out[a+role] == 1.0 && out[b+role] == 0.0
+        }
+        assert carbon_relay_frame(plan,levels,schedule,4.0,mut out) == 24
+        for role in 0..4u64 {
+            assert out[a+role] == 0.0 && out[b+role] == 1.0
+        }
+        assert carbon_relay_frame(plan,levels,schedule,2.0,mut out) == 24
+        assert out[a] == 0.0 && out[b] == 0.0
+        assert out[b+1] > 0.9 && out[a+1]+out[b+1] == 1.0
+        assert std.f64.abs(out[a+2]*out[a+2]+out[b+2]*out[b+2]-1.0) < 1e-12
+        for i in 0..8u64 { assert out[i] == out[8+i] && out[i] == out[16+i] }
+    }
+    // B leads. A harmony ducks against B bass only while it is routed.
+    plan[900] = 7.0
+    plan[901] = 1.0
+    assert carbon_relay_frame(plan,levels,schedule,2.0,mut out) == 24
+    assert std.f64.abs(out[3]-out[19]*(1.0-out[22])) < 1e-12
+    assert out[3] == out[11]
+    plan[922] = 1.0
+    plan[899] = 1.0
+    assert carbon_relay_frame(plan,levels,schedule,2.0,mut out) == 24
+    assert out[6] == 0.0 && out[3] == out[19] && out[2] == 0.0
+}
+
+test "Relay rejects invalid clocks, schedule edits outside the score and bad levels atomically" {
+    let plan: [f64;1079] = [0.0;1079]
+    relay_fixture(mut plan)
+    let levels: [f64;8] = [0.25;8]
+    let rows: [f64;264] = [0.0;264]
+    let schedule: [f64;16] = [0.0;16]
+    let out: [f64;24] = [8.0;24]
+    plan[859] = 0.0
+    assert carbon_relay_plan(plan,rows,mut schedule) == 16
+    assert carbon_relay_frame(plan,levels,schedule,1.0,mut out) == 0
+    plan[859] = 1.0
+    assert carbon_relay_frame(plan,levels,schedule,-0.01,mut out) == 0
+    assert carbon_relay_frame(plan,levels,schedule,4.01,mut out) == 0
+    assert carbon_relay_frame(plan,levels,schedule,1.0,mut out[0..23]) == 0
+    schedule[12] = 2.625
+    assert carbon_relay_frame(plan,levels,schedule,1.0,mut out) == 0
+    schedule[12] = 2.0
+    levels[7] = -0.1
+    assert carbon_relay_frame(plan,levels,schedule,1.0,mut out) == 0
+    for i in 0..24u64 { assert out[i] == 8.0 }
+}

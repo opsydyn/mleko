@@ -1,0 +1,23 @@
+.timbre #intro p{display:none}
+#timbreTools{display:flex;align-items:center;pointer-events:auto;margin-top:14px;border:1px solid #374259;border-radius:26px;background:#0a1324;width:max-content}
+#timbreTools button{min-height:36px;font-size:14px;color:#c7d0e2}
+#timbreTools:has([aria-pressed=true]){border-color:#8ae5d266;background:#0e252c}
+#timbreTools:has([aria-pressed=true]) button{color:#abf2dc}
+#timbreLock[aria-pressed=true] .switch{background:currentColor}
+#timbreLock[aria-pressed=true] .switch:after{background:var(--bg);left:15px}
+main #timbreEdit{padding:0 12px 0 0;gap:10px}
+#timbreEdit:before{content:"";width:1px;height:17px;background:currentColor;opacity:.32}
+@media(max-width:940px){
+ #timbreTools{margin-top:9px}
+ #timbreTools button{min-height:31px;font-size:12px}
+ main #timbreEdit{padding-right:9px;gap:7px}
+}
+@media(max-width:700px){
+ .timbre #carbon{top:46px;height:calc(100% - 46px)}
+ .timbre #link{top:103px}
+ .timbre #stage{min-height:374px}
+ .timbre #intro{top:11px}
+ .timbre #intro h1{font-size:36px}
+ #timbreTools{margin-top:8px}
+ #timbreTools #timbreLock{padding:0 9px;gap:6px}
+}

@@ -1,0 +1,148 @@
+autonomy {
+  budget 24 credits
+  calls 8
+  iterations 2
+  timeout 90s
+  sharing team
+
+  memory {
+    retain 30 days
+    capacity 100
+    access local
+    recall 3
+  }
+
+  cognition {
+    retrieval semantic
+    similarity 25
+    conflicts warn
+    confidence 60
+    proposals team
+    approval human
+  }
+
+  reasoning {
+    questions on
+    challenges on
+    experiments propose
+    evidence 2
+    contested hold
+  }
+
+  laboratory {
+    stereo permit
+    runs 8
+    frames 96000
+    approval human
+  }
+
+  instruments {
+    taffeta permit
+    seconds 600
+    megabytes 128
+  }
+
+  reference {
+    compare permit
+    alignment relative
+    window 5
+    audition matched
+  }
+
+  phrases {
+    beats 8
+    similarity 68
+    order flexible
+  }
+
+  translation {
+    clock locked
+    band full
+    monitor stereo
+  }
+
+  # Maximum gain change in dB, compression ratio and side gain deviation in percent
+  correction {
+    eq 4
+    ratio 3
+    width 25
+    approval human
+  }
+
+  # Whole-track processing, dB of true-peak headroom, manual export
+  mastering {
+    stages 6
+    headroom 1
+    wav permit
+  }
+
+  # Default fade time and maximum wet percentages per mix section
+  automation {
+    fade 250 ms
+    intro 100
+    buildup 100
+    drop 100
+    breakdown 100
+    verse 100
+    chorus 100
+    cue 100
+  }
+
+  # Countertake combines independent control lanes into a full-track Session score.
+  # Maximum points for the separate Touch phrase editor
+  precision { points 12 }
+
+  # Maximum alternatives per approved run, excluding the original mix.
+  # Five listening priorities in percent. Their sum must be 100.
+  judgement {
+    renders 5
+    spectrum 30
+    dynamics 20
+    stereo 20
+    loudness 15
+    transitions 15
+    approval human
+  }
+
+  # Each trial hides both identities until the whole test is complete.
+  # Listen is the minimum time for each label, excluding switches.
+  blindfold {
+    trials 12
+    listen 500 ms
+    fade 12 ms
+    confidence 95
+    match loudness
+    reveal complete
+    approval human
+  }
+
+  # Use consent off for private listening. Each qualifying test contributes
+  # at most one vote per dimension. Influence is a percentage cap.
+  taste {
+    consent explicit
+    storage local
+    retain 30 days
+    minimum 3 tests
+    confidence 95
+    agreement 75
+    influence 10
+    approval human
+  }
+
+  # Audio uses the mix signal alone. Use manual to require a listener label
+  # or name a genre and section directly. Only exact pairs share evidence.
+  context {
+    genre audio
+    section audio
+    certainty 65
+    scope exact
+    metadata off
+  }
+
+  # Only Plan can propose work. The scheduler owns review and delivery.
+  allow 1 : Plan   cost 2 credits
+  allow 2 : Draft  cost 3 credits
+  allow 3 : Draft  cost 3 credits
+  allow 4 : Review cost 3 credits
+  allow 5 : Final  cost 4 credits
+}

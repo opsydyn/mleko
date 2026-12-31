@@ -1,0 +1,391 @@
+# Ibiza Afterglow  /  MilkDrop equations and composite shader
+score "Ibiza Afterglow" {
+  source backdrop : Milk.Preset = milk("Ibiza Afterglow.milk") {
+    init : Milk.Init = """
+      eb=0.0;em=0.0;et=0.0;peak=0.0;
+    """
+
+    frame : Milk.Frame = """
+      eb=0.87*eb+0.13*min(2.0,max(0.0,bass_att));
+      em=0.89*em+0.11*min(2.0,max(0.0,mid_att));
+      et=0.82*et+0.18*min(2.0,max(0.0,treb_att));
+      peak=0.84*peak+0.16*min(2.0,max(0.0,(bass-bass_att)*3.0));
+      q1=min(1.8,max(0.0,eb));
+      q2=min(1.8,max(0.0,em));
+      q3=min(1.8,max(0.0,et));
+      q4=min(1.6,max(0.0,peak));
+      q5=0.5+0.5*sin(time*0.065);
+      zoom=1.006+0.0018*q1+0.0008*sin(time*0.43);
+      rot=0.0015*sin(time*0.12);
+      warp=0.07+0.035*q2;
+      decay=0.963+0.012*min(1.0,q2);
+    """
+
+    pixel : Milk.Pixel = """
+      dx=dx+0.0008*sin(25.0*y+time*0.22)*q2;
+      dy=dy+0.0008*cos(19.0*x-time*0.18)*q1;
+    """
+
+    shapes[0].frame : Milk.ShapeProgram = """
+      x=0.5;y=0.588;
+      rad=0.149+0.022*instance+0.006*q1;
+      a=0;a2=0;
+      border_a=0.18/(1.0+0.45*instance)+0.03*q4;
+      border_r=1.0;border_g=0.45+0.04*instance;border_b=0.14+0.03*instance;
+    """
+
+    shapes[1].frame : Milk.ShapeProgram = """
+      x=0.5+0.48*sin(instance*8.37+0.08*sin(time*0.12));
+      y=0.55+0.42*cos(instance*13.17+time*0.018);
+      rad=0.0018+0.0028*max(0.0,sin(instance*2.3+time*0.72));
+      a=(0.04+0.16*q3)*max(0.0,sin(instance*5.13+time*0.81));a2=0;
+      r=0.55+0.45*sin(instance*0.91)*sin(instance*0.91);
+      g=0.65+0.35*cos(instance*1.17)*cos(instance*1.17);
+      b=1.0;
+    """
+
+    shapes[2].frame : Milk.ShapeProgram = """
+      th=instance*6.283185/18.0+time*0.085;
+      x=0.5+(0.24+0.015*q1)*cos(th);
+      y=0.588+(0.20+0.012*q1)*sin(th);
+      rad=0.004+0.006*q4;
+      ang=th+0.785;
+      a=0.035+0.07*q3;a2=0;
+      border_a=0.07+0.07*q3;
+    """
+
+    shapes[3].frame : Milk.ShapeProgram = """
+      x=0.5;y=0.588;rad=0.132+0.008*q1;
+      a=0.13+0.06*q4;a2=0.04;
+      border_a=0.12+0.04*q3;
+    """
+
+    waves[0].point : Milk.WaveProgram = """
+      x=sample;
+      y=0.397+0.004*sin(sample*63.0+time*0.43)+0.009*value1*q2;
+      r=1.0;g=0.38+0.30*sample;b=0.25+0.35*sample;
+      a=0.17+0.24*q2;
+    """
+
+    waves[1].point : Milk.WaveProgram = """
+      th=sample*6.283185;
+      rr=0.151+0.013*q1+0.010*value1;
+      x=0.5+rr*cos(th);y=0.588+rr*sin(th);
+      r=0.92;g=0.32+0.38*sin(th)*sin(th);b=0.39+0.31*cos(th)*cos(th);
+      a=0.16+0.21*q2;
+    """
+
+    waves[2].point : Milk.WaveProgram = """
+      x=0.04+0.92*sample;
+      y=0.57+0.12*sin(sample*6.283185+time*0.19)+0.045*sin(sample*19.0-time*0.24)+0.020*value1*q2;
+      r=0.21+0.33*sin(sample*6.28)*sin(sample*6.28);g=0.85;b=1.0;
+      a=0.065+0.18*q3;
+    """
+
+    waves[3].point : Milk.WaveProgram = """
+      x=0.04+0.92*sample;
+      y=0.57-0.13*sin(sample*6.283185-time*0.17)+0.025*cos(sample*15.0+time*0.32)+0.017*value2*q1;
+      r=1.0;g=0.23+0.18*sample;b=0.58+0.25*sample;
+      a=0.035+0.12*q4;
+    """
+
+    composite.shader : Milk.CompositeShader = """
+      shader_body
+      {
+          // First light: bruised indigo to warm Balearic gold.
+          float2 p = uv;
+          float3 top = float3(0.015, 0.014, 0.073);
+          float3 violet = float3(0.240, 0.052, 0.285);
+          float3 coral = float3(0.830, 0.188, 0.255);
+          float3 honey = float3(1.000, 0.550, 0.255);
+          float3 sky = lerp(top, violet, smoothstep(0.04, 0.39, p.y));
+          sky = lerp(sky, coral, smoothstep(0.34, 0.57, p.y));
+          sky = lerp(sky, honey, 0.72*smoothstep(0.48, 0.607, p.y));
+          float seaMask = smoothstep(0.596, 0.613, p.y);
+          float3 sea = lerp(float3(0.068,0.030,0.132), float3(0.013,0.016,0.067), smoothstep(0.60,1.00,p.y));
+          float3 bg = lerp(sky, sea, seaMask);
+
+          // Solar disc: low, warm, subtly striped like 1990s rave artwork.
+          float aspectRatio = texsize.x/max(texsize.y,1.0);
+          float2 sunP = float2((p.x-0.5)*aspectRatio, p.y-0.412);
+          float sr = length(sunP);
+          float halo = exp(-sr*11.0);
+          float disk = 1.0-smoothstep(0.137,0.145,sr);
+          float bands = step(0.62, frac((p.y-0.427)*80.0));
+          float stripes = smoothstep(0.455,0.548,p.y)*bands;
+          disk *= (1.0-0.42*stripes);
+          float3 sunColor = lerp(float3(1.0,0.80,0.42),float3(1.0,0.38,0.20),smoothstep(0.33,0.58,p.y));
+          bg += halo*float3(0.42,0.120,0.105)*(0.53+0.10*q2);
+          bg = lerp(bg, sunColor*(0.83+0.10*q1), disk*0.94*(1.0-seaMask));
+
+          // Sea glitter: broken golden reflections, shifting in a slow groove.
+          float waterY = max(0.0,p.y-0.60);
+          float reflectionWidth = 0.020+0.33*waterY;
+          float shimmer = exp(-abs(p.x-0.5)/reflectionWidth);
+          float micro = sin(p.y*218.0+sin(p.x*45.0)*7.0+time*1.25);
+          float glint = pow(saturate(0.50+0.50*micro),10.0);
+          bg += seaMask*shimmer*glint*float3(0.63,0.28,0.17)*(0.27+0.11*q1);
+
+          // Crossing laser fan; sound informs brightness, time shapes the drift.
+          float above = max(0.0,0.60-p.y);
+          float gate = smoothstep(0.02,0.24,above)*(1.0-seaMask);
+          float beamA = 1.0-smoothstep(0.0014,0.0080,abs(p.x-(0.50+above*(0.68+0.17*sin(time*0.23)))));
+          float beamB = 1.0-smoothstep(0.0014,0.0090,abs(p.x-(0.50-above*(0.63+0.12*sin(time*0.19+1.7)))));
+          float beamC = 1.0-smoothstep(0.0011,0.0060,abs(p.x-(0.50+above*(0.12+0.32*sin(time*0.13)))));
+          float3 lasers = (float3(0.065,0.80,0.94)*beamA + float3(0.72,0.12,0.87)*beamB + float3(1.00,0.25,0.54)*beamC);
+          lasers *= gate*(0.20+0.10*q3+0.11*q4);
+
+          // Fine soft light from MilkDrop's own reactive shapes and waves.
+          float3 live = GetMain(uv);
+          float3 bloom = GetBlur1(uv);
+          float3 color = bg*0.82 + live*0.75 + bloom*0.21 + lasers;
+          float vignette = 1.0-0.25*smoothstep(0.22,0.70,length((p-0.5)*float2(1.05,0.80)));
+          ret = pow(saturate(color*vignette),float3(0.94,0.94,0.94));
+      }
+    """
+
+    version.preset : Milk.PresetVersion = 201
+    version.warp : Milk.ShaderVersion = 0
+    version.composite : Milk.ShaderVersion = 4
+    metadata.rating : Milk.Rating = 5.000
+    display.gamma : Milk.Gamma = 1.000
+    feedback.decay : Milk.Decay = 0.964
+    echo.zoom : Milk.Zoom = 1.000
+    echo.opacity : Milk.Alpha = 0.000
+    echo.orientation : Milk.EchoOrientation = 0
+    wave.mode : Milk.WaveMode = 6
+    wave.additive : Milk.Flag = 1
+    wave.dots : Milk.Flag = 0
+    wave.thick : Milk.Flag = 0
+    wave.modulateOpacity : Milk.Flag = 0
+    wave.maximiseColour : Milk.Flag = 0
+    texture.wrap : Milk.WrapMode = 0
+    display.darkenCentre : Milk.Flag = 0
+    legacy.display.redBlueStereo : Milk.Flag = 0
+    display.brighten : Milk.Flag = 0
+    display.darken : Milk.Flag = 0
+    display.solarize : Milk.Flag = 0
+    display.invert : Milk.Flag = 0
+    wave.opacity : Milk.WaveOpacity = 0.000
+    wave.scale : Milk.WaveScale = 1.000
+    wave.smoothing : Milk.Smoothing = 0.750
+    wave.parameter : Milk.WaveParameter = 0.000
+    legacy.wave.colour.r : Milk.ColourChannel = 1.000
+    legacy.wave.colour.g : Milk.ColourChannel = 0.500
+    legacy.wave.colour.b : Milk.ColourChannel = 0.200
+    legacy.wave.position.x : Milk.Coordinate = 0.500
+    legacy.wave.position.y : Milk.Coordinate = 0.500
+    warp.scale : Milk.WarpScale = 1.000
+    warp.speed : Milk.WarpSpeed = 0.220
+    legacy.warp.rotationSpeed : Milk.WarpRotationSpeed = 0.050
+    transform.exponent : Milk.Exponent = 1.000
+    legacy.display.shader : Milk.ShaderAmount = 0.000
+    transform.zoom : Milk.Zoom = 1.006
+    transform.rotation : Milk.Radians = 0.000
+    transform.centre.x : Milk.Coordinate = 0.500
+    transform.centre.y : Milk.Coordinate = 0.500
+    transform.translation.x : Milk.Offset = 0.000
+    transform.translation.y : Milk.Offset = 0.000
+    warp.amount : Milk.WarpAmount = 0.085
+    transform.scale.x : Milk.Scale = 1.000
+    transform.scale.y : Milk.Scale = 1.000
+    border.outer.size : Milk.BorderWidth = 0.000
+    border.outer.colour.r : Milk.ColourChannel = 0.0
+    border.outer.colour.g : Milk.ColourChannel = 0.0
+    border.outer.colour.b : Milk.ColourChannel = 0.0
+    border.outer.opacity : Milk.Alpha = 0.0
+    border.inner.size : Milk.BorderWidth = 0.000
+    border.inner.colour.r : Milk.ColourChannel = 0.0
+    border.inner.colour.g : Milk.ColourChannel = 0.0
+    border.inner.colour.b : Milk.ColourChannel = 0.0
+    border.inner.opacity : Milk.Alpha = 0.0
+    legacy.motion.grid.x : Milk.GridCount = 0.000
+    legacy.motion.grid.y : Milk.GridCount = 0.000
+    motion.offset.x : Milk.Offset = 0.000
+    motion.offset.y : Milk.Offset = 0.000
+    motion.length : Milk.VectorLength = 0.000
+    motion.colour.r : Milk.ColourChannel = 0.000
+    motion.colour.g : Milk.ColourChannel = 0.000
+    motion.colour.b : Milk.ColourChannel = 0.000
+    motion.opacity : Milk.Alpha = 0.000
+    shapes[0].enabled : Milk.Flag = 1
+    shapes[0].sides : Milk.SideCount = 100
+    shapes[0].additive : Milk.Flag = 1
+    shapes[0].thickOutline : Milk.Flag = 0
+    shapes[0].textured : Milk.Flag = 0
+    shapes[0].instances : Milk.InstanceCount = 8
+    shapes[0].centre.x : Milk.Coordinate = 0.5
+    shapes[0].centre.y : Milk.Coordinate = 0.588
+    shapes[0].radius : Milk.Radius = 0.14
+    shapes[0].rotation : Milk.Radians = 0
+    shapes[0].fill.colour.r : Milk.ColourChannel = 1
+    shapes[0].fill.colour.g : Milk.ColourChannel = 0.61
+    shapes[0].fill.colour.b : Milk.ColourChannel = 0.16
+    shapes[0].fill.opacity : Milk.Alpha = 0
+    shapes[0].edge.colour.r : Milk.ColourChannel = 1
+    shapes[0].edge.colour.g : Milk.ColourChannel = 0.24
+    shapes[0].edge.colour.b : Milk.ColourChannel = 0.08
+    shapes[0].edge.opacity : Milk.Alpha = 0
+    shapes[0].border.colour.r : Milk.ColourChannel = 1
+    shapes[0].border.colour.g : Milk.ColourChannel = 0.56
+    shapes[0].border.colour.b : Milk.ColourChannel = 0.24
+    shapes[0].border.opacity : Milk.Alpha = 0.1
+    shapes[0].texture.rotation : Milk.Radians = 0
+    shapes[0].texture.zoom : Milk.Zoom = 1
+    shapes[1].enabled : Milk.Flag = 1
+    shapes[1].sides : Milk.SideCount = 4
+    shapes[1].additive : Milk.Flag = 1
+    shapes[1].thickOutline : Milk.Flag = 0
+    shapes[1].textured : Milk.Flag = 0
+    shapes[1].instances : Milk.InstanceCount = 36
+    shapes[1].centre.x : Milk.Coordinate = 0.5
+    shapes[1].centre.y : Milk.Coordinate = 0.5
+    shapes[1].radius : Milk.Radius = 0.004
+    shapes[1].rotation : Milk.Radians = 0.785
+    shapes[1].fill.colour.r : Milk.ColourChannel = 0.85
+    shapes[1].fill.colour.g : Milk.ColourChannel = 0.76
+    shapes[1].fill.colour.b : Milk.ColourChannel = 1
+    shapes[1].fill.opacity : Milk.Alpha = 0.4
+    shapes[1].edge.colour.r : Milk.ColourChannel = 0.2
+    shapes[1].edge.colour.g : Milk.ColourChannel = 0.85
+    shapes[1].edge.colour.b : Milk.ColourChannel = 1
+    shapes[1].edge.opacity : Milk.Alpha = 0
+    shapes[1].border.colour.r : Milk.ColourChannel = 0.6
+    shapes[1].border.colour.g : Milk.ColourChannel = 1
+    shapes[1].border.colour.b : Milk.ColourChannel = 1
+    shapes[1].border.opacity : Milk.Alpha = 0
+    shapes[1].texture.rotation : Milk.Radians = 0
+    shapes[1].texture.zoom : Milk.Zoom = 1
+    shapes[2].enabled : Milk.Flag = 1
+    shapes[2].sides : Milk.SideCount = 4
+    shapes[2].additive : Milk.Flag = 1
+    shapes[2].thickOutline : Milk.Flag = 0
+    shapes[2].textured : Milk.Flag = 0
+    shapes[2].instances : Milk.InstanceCount = 18
+    shapes[2].centre.x : Milk.Coordinate = 0.5
+    shapes[2].centre.y : Milk.Coordinate = 0.6
+    shapes[2].radius : Milk.Radius = 0.009
+    shapes[2].rotation : Milk.Radians = 0.785
+    shapes[2].fill.colour.r : Milk.ColourChannel = 0.25
+    shapes[2].fill.colour.g : Milk.ColourChannel = 0.85
+    shapes[2].fill.colour.b : Milk.ColourChannel = 1
+    shapes[2].fill.opacity : Milk.Alpha = 0.15
+    shapes[2].edge.colour.r : Milk.ColourChannel = 0.8
+    shapes[2].edge.colour.g : Milk.ColourChannel = 0.15
+    shapes[2].edge.colour.b : Milk.ColourChannel = 1
+    shapes[2].edge.opacity : Milk.Alpha = 0
+    shapes[2].border.colour.r : Milk.ColourChannel = 0.2
+    shapes[2].border.colour.g : Milk.ColourChannel = 0.85
+    shapes[2].border.colour.b : Milk.ColourChannel = 1
+    shapes[2].border.opacity : Milk.Alpha = 0.1
+    shapes[2].texture.rotation : Milk.Radians = 0
+    shapes[2].texture.zoom : Milk.Zoom = 1
+    shapes[3].enabled : Milk.Flag = 1
+    shapes[3].sides : Milk.SideCount = 100
+    shapes[3].additive : Milk.Flag = 1
+    shapes[3].thickOutline : Milk.Flag = 0
+    shapes[3].textured : Milk.Flag = 0
+    shapes[3].instances : Milk.InstanceCount = 1
+    shapes[3].centre.x : Milk.Coordinate = 0.5
+    shapes[3].centre.y : Milk.Coordinate = 0.588
+    shapes[3].radius : Milk.Radius = 0.135
+    shapes[3].rotation : Milk.Radians = 0
+    shapes[3].fill.colour.r : Milk.ColourChannel = 1
+    shapes[3].fill.colour.g : Milk.ColourChannel = 0.58
+    shapes[3].fill.colour.b : Milk.ColourChannel = 0.19
+    shapes[3].fill.opacity : Milk.Alpha = 0.18
+    shapes[3].edge.colour.r : Milk.ColourChannel = 1
+    shapes[3].edge.colour.g : Milk.ColourChannel = 0.22
+    shapes[3].edge.colour.b : Milk.ColourChannel = 0.06
+    shapes[3].edge.opacity : Milk.Alpha = 0.08
+    shapes[3].border.colour.r : Milk.ColourChannel = 1
+    shapes[3].border.colour.g : Milk.ColourChannel = 0.76
+    shapes[3].border.colour.b : Milk.ColourChannel = 0.35
+    shapes[3].border.opacity : Milk.Alpha = 0.12
+    shapes[3].texture.rotation : Milk.Radians = 0
+    shapes[3].texture.zoom : Milk.Zoom = 1
+    waves[0].enabled : Milk.Flag = 1
+    waves[0].samples : Milk.SampleCount = 512
+    waves[0].separation : Milk.Separation = 0
+    waves[0].spectrum : Milk.Flag = 0
+    waves[0].dots : Milk.Flag = 0
+    waves[0].thick : Milk.Flag = 0
+    waves[0].additive : Milk.Flag = 1
+    waves[0].scale : Milk.WaveScale = 1
+    waves[0].smoothing : Milk.Smoothing = 0.78
+    waves[0].colour.r : Milk.ColourChannel = 1
+    waves[0].colour.g : Milk.ColourChannel = 0.68
+    waves[0].colour.b : Milk.ColourChannel = 0.35
+    waves[0].opacity : Milk.Alpha = 0.65
+    waves[1].enabled : Milk.Flag = 1
+    waves[1].samples : Milk.SampleCount = 512
+    waves[1].separation : Milk.Separation = 0
+    waves[1].spectrum : Milk.Flag = 0
+    waves[1].dots : Milk.Flag = 0
+    waves[1].thick : Milk.Flag = 0
+    waves[1].additive : Milk.Flag = 1
+    waves[1].scale : Milk.WaveScale = 1
+    waves[1].smoothing : Milk.Smoothing = 0.82
+    waves[1].colour.r : Milk.ColourChannel = 1
+    waves[1].colour.g : Milk.ColourChannel = 0.27
+    waves[1].colour.b : Milk.ColourChannel = 0.71
+    waves[1].opacity : Milk.Alpha = 0.55
+    waves[2].enabled : Milk.Flag = 1
+    waves[2].samples : Milk.SampleCount = 512
+    waves[2].separation : Milk.Separation = 0
+    waves[2].spectrum : Milk.Flag = 0
+    waves[2].dots : Milk.Flag = 0
+    waves[2].thick : Milk.Flag = 0
+    waves[2].additive : Milk.Flag = 1
+    waves[2].scale : Milk.WaveScale = 1
+    waves[2].smoothing : Milk.Smoothing = 0.88
+    waves[2].colour.r : Milk.ColourChannel = 0.3
+    waves[2].colour.g : Milk.ColourChannel = 0.98
+    waves[2].colour.b : Milk.ColourChannel = 1
+    waves[2].opacity : Milk.Alpha = 0.36
+    waves[3].enabled : Milk.Flag = 1
+    waves[3].samples : Milk.SampleCount = 512
+    waves[3].separation : Milk.Separation = 0
+    waves[3].spectrum : Milk.Flag = 0
+    waves[3].dots : Milk.Flag = 0
+    waves[3].thick : Milk.Flag = 0
+    waves[3].additive : Milk.Flag = 1
+    waves[3].scale : Milk.WaveScale = 1
+    waves[3].smoothing : Milk.Smoothing = 0.83
+    waves[3].colour.r : Milk.ColourChannel = 1
+    waves[3].colour.g : Milk.ColourChannel = 0.23
+    waves[3].colour.b : Milk.ColourChannel = 0.64
+    waves[3].opacity : Milk.Alpha = 0.3
+    original : Milk.Source = base64("TUlMS0RST1BfUFJFU0VUX1ZFUlNJT049MjAxClBTVkVSU0lPTl9XQVJQPTAKUFNWRVJTSU9OX0NPTVA9NApbcHJlc2V0MDBdCmZSYXRpbmc9NS4wMDAKZkdhbW1hQWRqPTEuMDAwCmZEZWNheT0wLjk2NApmVmlkZW9FY2hvWm9vbT0xLjAwMApmVmlkZW9FY2hvQWxwaGE9MC4wMDAKblZpZGVvRWNob09yaWVudGF0aW9uPTAKbldhdmVNb2RlPTYKYkFkZGl0aXZlV2F2ZXM9MQpiV2F2ZURvdHM9MApiV2F2ZVRoaWNrPTAKYk1vZFdhdmVBbHBoYUJ5Vm9sdW1lPTAKYk1heGltaXplV2F2ZUNvbG9yPTAKYlRleFdyYXA9MApiRGFya2VuQ2VudGVyPTAKYlJlZEJsdWVTdGVyZW89MApiQnJpZ2h0ZW49MApiRGFya2VuPTAKYlNvbGFyaXplPTAKYkludmVydD0wCmZXYXZlQWxwaGE9MC4wMDAKZldhdmVTY2FsZT0xLjAwMApmV2F2ZVNtb290aGluZz0wLjc1MApmV2F2ZVBhcmFtPTAuMDAwCmZXYXZlUj0xLjAwMApmV2F2ZUc9MC41MDAKZldhdmVCPTAuMjAwCmZXYXZlWD0wLjUwMApmV2F2ZVk9MC41MDAKZldhcnBTY2FsZT0xLjAwMApmV2FycEFuaW1TcGVlZD0wLjIyMApmV2FycFJvdFNwZWVkPTAuMDUwCmZab29tRXhwb25lbnQ9MS4wMDAKZlNoYWRlcj0wLjAwMAp6b29tPTEuMDA2CnJvdD0wLjAwMApjeD0wLjUwMApjeT0wLjUwMApkeD0wLjAwMApkeT0wLjAwMAp3YXJwPTAuMDg1CnN4PTEuMDAwCnN5PTEuMDAwCm9iX3NpemU9MC4wMDAKb2Jfcj0wLjAKb2JfZz0wLjAKb2JfYj0wLjAKb2JfYT0wLjAKaWJfc2l6ZT0wLjAwMAppYl9yPTAuMAppYl9nPTAuMAppYl9iPTAuMAppYl9hPTAuMAptdl94PTAuMDAwCm12X3k9MC4wMDAKbXZfZHg9MC4wMDAKbXZfZHk9MC4wMDAKbXZfbD0wLjAwMAptdl9yPTAuMDAwCm12X2c9MC4wMDAKbXZfYj0wLjAwMAptdl9hPTAuMDAwCnBlcl9mcmFtZV9pbml0XzE9ZWI9MC4wO2VtPTAuMDtldD0wLjA7cGVhaz0wLjA7CnBlcl9mcmFtZV8xPWViPTAuODcqZWIrMC4xMyptaW4oMi4wLG1heCgwLjAsYmFzc19hdHQpKTsKcGVyX2ZyYW1lXzI9ZW09MC44OSplbSswLjExKm1pbigyLjAsbWF4KDAuMCxtaWRfYXR0KSk7CnBlcl9mcmFtZV8zPWV0PTAuODIqZXQrMC4xOCptaW4oMi4wLG1heCgwLjAsdHJlYl9hdHQpKTsKcGVyX2ZyYW1lXzQ9cGVhaz0wLjg0KnBlYWsrMC4xNiptaW4oMi4wLG1heCgwLjAsKGJhc3MtYmFzc19hdHQpKjMuMCkpOwpwZXJfZnJhbWVfNT1xMT1taW4oMS44LG1heCgwLjAsZWIpKTsKcGVyX2ZyYW1lXzY9cTI9bWluKDEuOCxtYXgoMC4wLGVtKSk7CnBlcl9mcmFtZV83PXEzPW1pbigxLjgsbWF4KDAuMCxldCkpOwpwZXJfZnJhbWVfOD1xND1taW4oMS42LG1heCgwLjAscGVhaykpOwpwZXJfZnJhbWVfOT1xNT0wLjUrMC41KnNpbih0aW1lKjAuMDY1KTsKcGVyX2ZyYW1lXzEwPXpvb209MS4wMDYrMC4wMDE4KnExKzAuMDAwOCpzaW4odGltZSowLjQzKTsKcGVyX2ZyYW1lXzExPXJvdD0wLjAwMTUqc2luKHRpbWUqMC4xMik7CnBlcl9mcmFtZV8xMj13YXJwPTAuMDcrMC4wMzUqcTI7CnBlcl9mcmFtZV8xMz1kZWNheT0wLjk2MyswLjAxMiptaW4oMS4wLHEyKTsKcGVyX3BpeGVsXzE9ZHg9ZHgrMC4wMDA4KnNpbigyNS4wKnkrdGltZSowLjIyKSpxMjsKcGVyX3BpeGVsXzI9ZHk9ZHkrMC4wMDA4KmNvcygxOS4wKngtdGltZSowLjE4KSpxMTsKc2hhcGVjb2RlXzBfZW5hYmxlZD0xCnNoYXBlY29kZV8wX3NpZGVzPTEwMApzaGFwZWNvZGVfMF9hZGRpdGl2ZT0xCnNoYXBlY29kZV8wX3RoaWNrT3V0bGluZT0wCnNoYXBlY29kZV8wX3RleHR1cmVkPTAKc2hhcGVjb2RlXzBfbnVtX2luc3Q9OApzaGFwZWNvZGVfMF94PTAuNQpzaGFwZWNvZGVfMF95PTAuNTg4CnNoYXBlY29kZV8wX3JhZD0wLjE0CnNoYXBlY29kZV8wX2FuZz0wCnNoYXBlY29kZV8wX3I9MQpzaGFwZWNvZGVfMF9nPTAuNjEKc2hhcGVjb2RlXzBfYj0wLjE2CnNoYXBlY29kZV8wX2E9MApzaGFwZWNvZGVfMF9yMj0xCnNoYXBlY29kZV8wX2cyPTAuMjQKc2hhcGVjb2RlXzBfYjI9MC4wOApzaGFwZWNvZGVfMF9hMj0wCnNoYXBlY29kZV8wX2JvcmRlcl9yPTEKc2hhcGVjb2RlXzBfYm9yZGVyX2c9MC41NgpzaGFwZWNvZGVfMF9ib3JkZXJfYj0wLjI0CnNoYXBlY29kZV8wX2JvcmRlcl9hPTAuMQpzaGFwZWNvZGVfMF90ZXhfYW5nPTAKc2hhcGVjb2RlXzBfdGV4X3pvb209MQpzaGFwZV8wX3Blcl9mcmFtZTE9eD0wLjU7eT0wLjU4ODsKc2hhcGVfMF9wZXJfZnJhbWUyPXJhZD0wLjE0OSswLjAyMippbnN0YW5jZSswLjAwNipxMTsKc2hhcGVfMF9wZXJfZnJhbWUzPWE9MDthMj0wOwpzaGFwZV8wX3Blcl9mcmFtZTQ9Ym9yZGVyX2E9MC4xOC8oMS4wKzAuNDUqaW5zdGFuY2UpKzAuMDMqcTQ7CnNoYXBlXzBfcGVyX2ZyYW1lNT1ib3JkZXJfcj0xLjA7Ym9yZGVyX2c9MC40NSswLjA0Kmluc3RhbmNlO2JvcmRlcl9iPTAuMTQrMC4wMyppbnN0YW5jZTsKc2hhcGVjb2RlXzFfZW5hYmxlZD0xCnNoYXBlY29kZV8xX3NpZGVzPTQKc2hhcGVjb2RlXzFfYWRkaXRpdmU9MQpzaGFwZWNvZGVfMV90aGlja091dGxpbmU9MApzaGFwZWNvZGVfMV90ZXh0dXJlZD0wCnNoYXBlY29kZV8xX251bV9pbnN0PTM2CnNoYXBlY29kZV8xX3g9MC41CnNoYXBlY29kZV8xX3k9MC41CnNoYXBlY29kZV8xX3JhZD0wLjAwNApzaGFwZWNvZGVfMV9hbmc9MC43ODUKc2hhcGVjb2RlXzFfcj0wLjg1CnNoYXBlY29kZV8xX2c9MC43NgpzaGFwZWNvZGVfMV9iPTEKc2hhcGVjb2RlXzFfYT0wLjQKc2hhcGVjb2RlXzFfcjI9MC4yCnNoYXBlY29kZV8xX2cyPTAuODUKc2hhcGVjb2RlXzFfYjI9MQpzaGFwZWNvZGVfMV9hMj0wCnNoYXBlY29kZV8xX2JvcmRlcl9yPTAuNgpzaGFwZWNvZGVfMV9ib3JkZXJfZz0xCnNoYXBlY29kZV8xX2JvcmRlcl9iPTEKc2hhcGVjb2RlXzFfYm9yZGVyX2E9MApzaGFwZWNvZGVfMV90ZXhfYW5nPTAKc2hhcGVjb2RlXzFfdGV4X3pvb209MQpzaGFwZV8xX3Blcl9mcmFtZTE9eD0wLjUrMC40OCpzaW4oaW5zdGFuY2UqOC4zNyswLjA4KnNpbih0aW1lKjAuMTIpKTsKc2hhcGVfMV9wZXJfZnJhbWUyPXk9MC41NSswLjQyKmNvcyhpbnN0YW5jZSoxMy4xNyt0aW1lKjAuMDE4KTsKc2hhcGVfMV9wZXJfZnJhbWUzPXJhZD0wLjAwMTgrMC4wMDI4Km1heCgwLjAsc2luKGluc3RhbmNlKjIuMyt0aW1lKjAuNzIpKTsKc2hhcGVfMV9wZXJfZnJhbWU0PWE9KDAuMDQrMC4xNipxMykqbWF4KDAuMCxzaW4oaW5zdGFuY2UqNS4xMyt0aW1lKjAuODEpKTthMj0wOwpzaGFwZV8xX3Blcl9mcmFtZTU9cj0wLjU1KzAuNDUqc2luKGluc3RhbmNlKjAuOTEpKnNpbihpbnN0YW5jZSowLjkxKTsKc2hhcGVfMV9wZXJfZnJhbWU2PWc9MC42NSswLjM1KmNvcyhpbnN0YW5jZSoxLjE3KSpjb3MoaW5zdGFuY2UqMS4xNyk7CnNoYXBlXzFfcGVyX2ZyYW1lNz1iPTEuMDsKc2hhcGVjb2RlXzJfZW5hYmxlZD0xCnNoYXBlY29kZV8yX3NpZGVzPTQKc2hhcGVjb2RlXzJfYWRkaXRpdmU9MQpzaGFwZWNvZGVfMl90aGlja091dGxpbmU9MApzaGFwZWNvZGVfMl90ZXh0dXJlZD0wCnNoYXBlY29kZV8yX251bV9pbnN0PTE4CnNoYXBlY29kZV8yX3g9MC41CnNoYXBlY29kZV8yX3k9MC42CnNoYXBlY29kZV8yX3JhZD0wLjAwOQpzaGFwZWNvZGVfMl9hbmc9MC43ODUKc2hhcGVjb2RlXzJfcj0wLjI1CnNoYXBlY29kZV8yX2c9MC44NQpzaGFwZWNvZGVfMl9iPTEKc2hhcGVjb2RlXzJfYT0wLjE1CnNoYXBlY29kZV8yX3IyPTAuOApzaGFwZWNvZGVfMl9nMj0wLjE1CnNoYXBlY29kZV8yX2IyPTEKc2hhcGVjb2RlXzJfYTI9MApzaGFwZWNvZGVfMl9ib3JkZXJfcj0wLjIKc2hhcGVjb2RlXzJfYm9yZGVyX2c9MC44NQpzaGFwZWNvZGVfMl9ib3JkZXJfYj0xCnNoYXBlY29kZV8yX2JvcmRlcl9hPTAuMQpzaGFwZWNvZGVfMl90ZXhfYW5nPTAKc2hhcGVjb2RlXzJfdGV4X3pvb209MQpzaGFwZV8yX3Blcl9mcmFtZTE9dGg9aW5zdGFuY2UqNi4yODMxODUvMTguMCt0aW1lKjAuMDg1OwpzaGFwZV8yX3Blcl9mcmFtZTI9eD0wLjUrKDAuMjQrMC4wMTUqcTEpKmNvcyh0aCk7CnNoYXBlXzJfcGVyX2ZyYW1lMz15PTAuNTg4KygwLjIwKzAuMDEyKnExKSpzaW4odGgpOwpzaGFwZV8yX3Blcl9mcmFtZTQ9cmFkPTAuMDA0KzAuMDA2KnE0OwpzaGFwZV8yX3Blcl9mcmFtZTU9YW5nPXRoKzAuNzg1OwpzaGFwZV8yX3Blcl9mcmFtZTY9YT0wLjAzNSswLjA3KnEzO2EyPTA7CnNoYXBlXzJfcGVyX2ZyYW1lNz1ib3JkZXJfYT0wLjA3KzAuMDcqcTM7CnNoYXBlY29kZV8zX2VuYWJsZWQ9MQpzaGFwZWNvZGVfM19zaWRlcz0xMDAKc2hhcGVjb2RlXzNfYWRkaXRpdmU9MQpzaGFwZWNvZGVfM190aGlja091dGxpbmU9MApzaGFwZWNvZGVfM190ZXh0dXJlZD0wCnNoYXBlY29kZV8zX251bV9pbnN0PTEKc2hhcGVjb2RlXzNfeD0wLjUKc2hhcGVjb2RlXzNfeT0wLjU4OApzaGFwZWNvZGVfM19yYWQ9MC4xMzUKc2hhcGVjb2RlXzNfYW5nPTAKc2hhcGVjb2RlXzNfcj0xCnNoYXBlY29kZV8zX2c9MC41OApzaGFwZWNvZGVfM19iPTAuMTkKc2hhcGVjb2RlXzNfYT0wLjE4CnNoYXBlY29kZV8zX3IyPTEKc2hhcGVjb2RlXzNfZzI9MC4yMgpzaGFwZWNvZGVfM19iMj0wLjA2CnNoYXBlY29kZV8zX2EyPTAuMDgKc2hhcGVjb2RlXzNfYm9yZGVyX3I9MQpzaGFwZWNvZGVfM19ib3JkZXJfZz0wLjc2CnNoYXBlY29kZV8zX2JvcmRlcl9iPTAuMzUKc2hhcGVjb2RlXzNfYm9yZGVyX2E9MC4xMgpzaGFwZWNvZGVfM190ZXhfYW5nPTAKc2hhcGVjb2RlXzNfdGV4X3pvb209MQpzaGFwZV8zX3Blcl9mcmFtZTE9eD0wLjU7eT0wLjU4ODtyYWQ9MC4xMzIrMC4wMDgqcTE7CnNoYXBlXzNfcGVyX2ZyYW1lMj1hPTAuMTMrMC4wNipxNDthMj0wLjA0OwpzaGFwZV8zX3Blcl9mcmFtZTM9Ym9yZGVyX2E9MC4xMiswLjA0KnEzOwp3YXZlY29kZV8wX2VuYWJsZWQ9MQp3YXZlY29kZV8wX3NhbXBsZXM9NTEyCndhdmVjb2RlXzBfc2VwPTAKd2F2ZWNvZGVfMF9iU3BlY3RydW09MAp3YXZlY29kZV8wX2JVc2VEb3RzPTAKd2F2ZWNvZGVfMF9iRHJhd1RoaWNrPTAKd2F2ZWNvZGVfMF9iQWRkaXRpdmU9MQp3YXZlY29kZV8wX3NjYWxpbmc9MQp3YXZlY29kZV8wX3Ntb290aGluZz0wLjc4CndhdmVjb2RlXzBfcj0xCndhdmVjb2RlXzBfZz0wLjY4CndhdmVjb2RlXzBfYj0wLjM1CndhdmVjb2RlXzBfYT0wLjY1CndhdmVfMF9wZXJfcG9pbnQxPXg9c2FtcGxlOwp3YXZlXzBfcGVyX3BvaW50Mj15PTAuMzk3KzAuMDA0KnNpbihzYW1wbGUqNjMuMCt0aW1lKjAuNDMpKzAuMDA5KnZhbHVlMSpxMjsKd2F2ZV8wX3Blcl9wb2ludDM9cj0xLjA7Zz0wLjM4KzAuMzAqc2FtcGxlO2I9MC4yNSswLjM1KnNhbXBsZTsKd2F2ZV8wX3Blcl9wb2ludDQ9YT0wLjE3KzAuMjQqcTI7CndhdmVjb2RlXzFfZW5hYmxlZD0xCndhdmVjb2RlXzFfc2FtcGxlcz01MTIKd2F2ZWNvZGVfMV9zZXA9MAp3YXZlY29kZV8xX2JTcGVjdHJ1bT0wCndhdmVjb2RlXzFfYlVzZURvdHM9MAp3YXZlY29kZV8xX2JEcmF3VGhpY2s9MAp3YXZlY29kZV8xX2JBZGRpdGl2ZT0xCndhdmVjb2RlXzFfc2NhbGluZz0xCndhdmVjb2RlXzFfc21vb3RoaW5nPTAuODIKd2F2ZWNvZGVfMV9yPTEKd2F2ZWNvZGVfMV9nPTAuMjcKd2F2ZWNvZGVfMV9iPTAuNzEKd2F2ZWNvZGVfMV9hPTAuNTUKd2F2ZV8xX3Blcl9wb2ludDE9dGg9c2FtcGxlKjYuMjgzMTg1Owp3YXZlXzFfcGVyX3BvaW50Mj1ycj0wLjE1MSswLjAxMypxMSswLjAxMCp2YWx1ZTE7CndhdmVfMV9wZXJfcG9pbnQzPXg9MC41K3JyKmNvcyh0aCk7eT0wLjU4OCtycipzaW4odGgpOwp3YXZlXzFfcGVyX3BvaW50ND1yPTAuOTI7Zz0wLjMyKzAuMzgqc2luKHRoKSpzaW4odGgpO2I9MC4zOSswLjMxKmNvcyh0aCkqY29zKHRoKTsKd2F2ZV8xX3Blcl9wb2ludDU9YT0wLjE2KzAuMjEqcTI7CndhdmVjb2RlXzJfZW5hYmxlZD0xCndhdmVjb2RlXzJfc2FtcGxlcz01MTIKd2F2ZWNvZGVfMl9zZXA9MAp3YXZlY29kZV8yX2JTcGVjdHJ1bT0wCndhdmVjb2RlXzJfYlVzZURvdHM9MAp3YXZlY29kZV8yX2JEcmF3VGhpY2s9MAp3YXZlY29kZV8yX2JBZGRpdGl2ZT0xCndhdmVjb2RlXzJfc2NhbGluZz0xCndhdmVjb2RlXzJfc21vb3RoaW5nPTAuODgKd2F2ZWNvZGVfMl9yPTAuMwp3YXZlY29kZV8yX2c9MC45OAp3YXZlY29kZV8yX2I9MQp3YXZlY29kZV8yX2E9MC4zNgp3YXZlXzJfcGVyX3BvaW50MT14PTAuMDQrMC45MipzYW1wbGU7CndhdmVfMl9wZXJfcG9pbnQyPXk9MC41NyswLjEyKnNpbihzYW1wbGUqNi4yODMxODUrdGltZSowLjE5KSswLjA0NSpzaW4oc2FtcGxlKjE5LjAtdGltZSowLjI0KSswLjAyMCp2YWx1ZTEqcTI7CndhdmVfMl9wZXJfcG9pbnQzPXI9MC4yMSswLjMzKnNpbihzYW1wbGUqNi4yOCkqc2luKHNhbXBsZSo2LjI4KTtnPTAuODU7Yj0xLjA7CndhdmVfMl9wZXJfcG9pbnQ0PWE9MC4wNjUrMC4xOCpxMzsKd2F2ZWNvZGVfM19lbmFibGVkPTEKd2F2ZWNvZGVfM19zYW1wbGVzPTUxMgp3YXZlY29kZV8zX3NlcD0wCndhdmVjb2RlXzNfYlNwZWN0cnVtPTAKd2F2ZWNvZGVfM19iVXNlRG90cz0wCndhdmVjb2RlXzNfYkRyYXdUaGljaz0wCndhdmVjb2RlXzNfYkFkZGl0aXZlPTEKd2F2ZWNvZGVfM19zY2FsaW5nPTEKd2F2ZWNvZGVfM19zbW9vdGhpbmc9MC44Mwp3YXZlY29kZV8zX3I9MQp3YXZlY29kZV8zX2c9MC4yMwp3YXZlY29kZV8zX2I9MC42NAp3YXZlY29kZV8zX2E9MC4zCndhdmVfM19wZXJfcG9pbnQxPXg9MC4wNCswLjkyKnNhbXBsZTsKd2F2ZV8zX3Blcl9wb2ludDI9eT0wLjU3LTAuMTMqc2luKHNhbXBsZSo2LjI4MzE4NS10aW1lKjAuMTcpKzAuMDI1KmNvcyhzYW1wbGUqMTUuMCt0aW1lKjAuMzIpKzAuMDE3KnZhbHVlMipxMTsKd2F2ZV8zX3Blcl9wb2ludDM9cj0xLjA7Zz0wLjIzKzAuMTgqc2FtcGxlO2I9MC41OCswLjI1KnNhbXBsZTsKd2F2ZV8zX3Blcl9wb2ludDQ9YT0wLjAzNSswLjEyKnE0Owpjb21wXzE9YHNoYWRlcl9ib2R5CmNvbXBfMj1gewpjb21wXzM9YCAgICAvLyBGaXJzdCBsaWdodDogYnJ1aXNlZCBpbmRpZ28gdG8gd2FybSBCYWxlYXJpYyBnb2xkLgpjb21wXzQ9YCAgICBmbG9hdDIgcCA9IHV2Owpjb21wXzU9YCAgICBmbG9hdDMgdG9wID0gZmxvYXQzKDAuMDE1LCAwLjAxNCwgMC4wNzMpOwpjb21wXzY9YCAgICBmbG9hdDMgdmlvbGV0ID0gZmxvYXQzKDAuMjQwLCAwLjA1MiwgMC4yODUpOwpjb21wXzc9YCAgICBmbG9hdDMgY29yYWwgPSBmbG9hdDMoMC44MzAsIDAuMTg4LCAwLjI1NSk7CmNvbXBfOD1gICAgIGZsb2F0MyBob25leSA9IGZsb2F0MygxLjAwMCwgMC41NTAsIDAuMjU1KTsKY29tcF85PWAgICAgZmxvYXQzIHNreSA9IGxlcnAodG9wLCB2aW9sZXQsIHNtb290aHN0ZXAoMC4wNCwgMC4zOSwgcC55KSk7CmNvbXBfMTA9YCAgICBza3kgPSBsZXJwKHNreSwgY29yYWwsIHNtb290aHN0ZXAoMC4zNCwgMC41NywgcC55KSk7CmNvbXBfMTE9YCAgICBza3kgPSBsZXJwKHNreSwgaG9uZXksIDAuNzIqc21vb3Roc3RlcCgwLjQ4LCAwLjYwNywgcC55KSk7CmNvbXBfMTI9YCAgICBmbG9hdCBzZWFNYXNrID0gc21vb3Roc3RlcCgwLjU5NiwgMC42MTMsIHAueSk7CmNvbXBfMTM9YCAgICBmbG9hdDMgc2VhID0gbGVycChmbG9hdDMoMC4wNjgsMC4wMzAsMC4xMzIpLCBmbG9hdDMoMC4wMTMsMC4wMTYsMC4wNjcpLCBzbW9vdGhzdGVwKDAuNjAsMS4wMCxwLnkpKTsKY29tcF8xND1gICAgIGZsb2F0MyBiZyA9IGxlcnAoc2t5LCBzZWEsIHNlYU1hc2spOwpjb21wXzE1PWAKY29tcF8xNj1gICAgIC8vIFNvbGFyIGRpc2M6IGxvdywgd2FybSwgc3VidGx5IHN0cmlwZWQgbGlrZSAxOTkwcyByYXZlIGFydHdvcmsuCmNvbXBfMTc9YCAgICBmbG9hdCBhc3BlY3RSYXRpbyA9IHRleHNpemUueC9tYXgodGV4c2l6ZS55LDEuMCk7CmNvbXBfMTg9YCAgICBmbG9hdDIgc3VuUCA9IGZsb2F0MigocC54LTAuNSkqYXNwZWN0UmF0aW8sIHAueS0wLjQxMik7CmNvbXBfMTk9YCAgICBmbG9hdCBzciA9IGxlbmd0aChzdW5QKTsKY29tcF8yMD1gICAgIGZsb2F0IGhhbG8gPSBleHAoLXNyKjExLjApOwpjb21wXzIxPWAgICAgZmxvYXQgZGlzayA9IDEuMC1zbW9vdGhzdGVwKDAuMTM3LDAuMTQ1LHNyKTsKY29tcF8yMj1gICAgIGZsb2F0IGJhbmRzID0gc3RlcCgwLjYyLCBmcmFjKChwLnktMC40MjcpKjgwLjApKTsKY29tcF8yMz1gICAgIGZsb2F0IHN0cmlwZXMgPSBzbW9vdGhzdGVwKDAuNDU1LDAuNTQ4LHAueSkqYmFuZHM7CmNvbXBfMjQ9YCAgICBkaXNrICo9ICgxLjAtMC40MipzdHJpcGVzKTsKY29tcF8yNT1gICAgIGZsb2F0MyBzdW5Db2xvciA9IGxlcnAoZmxvYXQzKDEuMCwwLjgwLDAuNDIpLGZsb2F0MygxLjAsMC4zOCwwLjIwKSxzbW9vdGhzdGVwKDAuMzMsMC41OCxwLnkpKTsKY29tcF8yNj1gICAgIGJnICs9IGhhbG8qZmxvYXQzKDAuNDIsMC4xMjAsMC4xMDUpKigwLjUzKzAuMTAqcTIpOwpjb21wXzI3PWAgICAgYmcgPSBsZXJwKGJnLCBzdW5Db2xvciooMC44MyswLjEwKnExKSwgZGlzayowLjk0KigxLjAtc2VhTWFzaykpOwpjb21wXzI4PWAKY29tcF8yOT1gICAgIC8vIFNlYSBnbGl0dGVyOiBicm9rZW4gZ29sZGVuIHJlZmxlY3Rpb25zLCBzaGlmdGluZyBpbiBhIHNsb3cgZ3Jvb3ZlLgpjb21wXzMwPWAgICAgZmxvYXQgd2F0ZXJZID0gbWF4KDAuMCxwLnktMC42MCk7CmNvbXBfMzE9YCAgICBmbG9hdCByZWZsZWN0aW9uV2lkdGggPSAwLjAyMCswLjMzKndhdGVyWTsKY29tcF8zMj1gICAgIGZsb2F0IHNoaW1tZXIgPSBleHAoLWFicyhwLngtMC41KS9yZWZsZWN0aW9uV2lkdGgpOwpjb21wXzMzPWAgICAgZmxvYXQgbWljcm8gPSBzaW4ocC55KjIxOC4wK3NpbihwLngqNDUuMCkqNy4wK3RpbWUqMS4yNSk7CmNvbXBfMzQ9YCAgICBmbG9hdCBnbGludCA9IHBvdyhzYXR1cmF0ZSgwLjUwKzAuNTAqbWljcm8pLDEwLjApOwpjb21wXzM1PWAgICAgYmcgKz0gc2VhTWFzaypzaGltbWVyKmdsaW50KmZsb2F0MygwLjYzLDAuMjgsMC4xNykqKDAuMjcrMC4xMSpxMSk7CmNvbXBfMzY9YApjb21wXzM3PWAgICAgLy8gQ3Jvc3NpbmcgbGFzZXIgZmFuOyBzb3VuZCBpbmZvcm1zIGJyaWdodG5lc3MsIHRpbWUgc2hhcGVzIHRoZSBkcmlmdC4KY29tcF8zOD1gICAgIGZsb2F0IGFib3ZlID0gbWF4KDAuMCwwLjYwLXAueSk7CmNvbXBfMzk9YCAgICBmbG9hdCBnYXRlID0gc21vb3Roc3RlcCgwLjAyLDAuMjQsYWJvdmUpKigxLjAtc2VhTWFzayk7CmNvbXBfNDA9YCAgICBmbG9hdCBiZWFtQSA9IDEuMC1zbW9vdGhzdGVwKDAuMDAxNCwwLjAwODAsYWJzKHAueC0oMC41MCthYm92ZSooMC42OCswLjE3KnNpbih0aW1lKjAuMjMpKSkpKTsKY29tcF80MT1gICAgIGZsb2F0IGJlYW1CID0gMS4wLXNtb290aHN0ZXAoMC4wMDE0LDAuMDA5MCxhYnMocC54LSgwLjUwLWFib3ZlKigwLjYzKzAuMTIqc2luKHRpbWUqMC4xOSsxLjcpKSkpKTsKY29tcF80Mj1gICAgIGZsb2F0IGJlYW1DID0gMS4wLXNtb290aHN0ZXAoMC4wMDExLDAuMDA2MCxhYnMocC54LSgwLjUwK2Fib3ZlKigwLjEyKzAuMzIqc2luKHRpbWUqMC4xMykpKSkpOwpjb21wXzQzPWAgICAgZmxvYXQzIGxhc2VycyA9IChmbG9hdDMoMC4wNjUsMC44MCwwLjk0KSpiZWFtQSArIGZsb2F0MygwLjcyLDAuMTIsMC44NykqYmVhbUIgKyBmbG9hdDMoMS4wMCwwLjI1LDAuNTQpKmJlYW1DKTsKY29tcF80ND1gICAgIGxhc2VycyAqPSBnYXRlKigwLjIwKzAuMTAqcTMrMC4xMSpxNCk7CmNvbXBfNDU9YApjb21wXzQ2PWAgICAgLy8gRmluZSBzb2Z0IGxpZ2h0IGZyb20gTWlsa0Ryb3AncyBvd24gcmVhY3RpdmUgc2hhcGVzIGFuZCB3YXZlcy4KY29tcF80Nz1gICAgIGZsb2F0MyBsaXZlID0gR2V0TWFpbih1dik7CmNvbXBfNDg9YCAgICBmbG9hdDMgYmxvb20gPSBHZXRCbHVyMSh1dik7CmNvbXBfNDk9YCAgICBmbG9hdDMgY29sb3IgPSBiZyowLjgyICsgbGl2ZSowLjc1ICsgYmxvb20qMC4yMSArIGxhc2VyczsKY29tcF81MD1gICAgIGZsb2F0IHZpZ25ldHRlID0gMS4wLTAuMjUqc21vb3Roc3RlcCgwLjIyLDAuNzAsbGVuZ3RoKChwLTAuNSkqZmxvYXQyKDEuMDUsMC44MCkpKTsKY29tcF81MT1gICAgIHJldCA9IHBvdyhzYXR1cmF0ZShjb2xvcip2aWduZXR0ZSksZmxvYXQzKDAuOTQsMC45NCwwLjk0KSk7CmNvbXBfNTI9YH0K")
+  }
+  source song : Track = local("Night Current")
+  # A dropped file replaces the demo. Capture its attacks in slots 1 to 9.
+  listen(song, sensitivity: 1.0, length: 0.55beat)
+  source arc  : Stem  = song.stem("Arc")
+  let notes : Event<Note> = song.part("Arc").notes
+  let kick  : Event<Hit>  = song.part("Kick").hits
+  let ring  : Surface = grooves(ink: cream, ground: black, lines: 108)
+
+  on kick as k {
+    ring.press(k.velocity * 1.0)
+  }
+
+  # Each pitch keeps its most recent sound and mark together.
+  let dots : Memory<Pitch, Mark<Clip>> = remember(keys: 9, replace: oldest)
+  on notes as n {
+    let clip : Clip = arc.slice(n.onset, until: min(n.next, n.end + 52ms))
+    dots[n.pitch] = ring.pin(n.pitch, ink: orange, holding: clip)
+  }
+
+  # Each repeat sends the captured sound through the return bus.
+  on pluck(dots) as mark {
+    let taps : Event<Return> = echo(mark, every: 0.75beat,
+                                   repeats: 3, decay: 0.62, pan: alternate)
+    on taps as t {
+      send(t.clip, to: returnBus, gain: t.level, pan: t.pan)
+      ring.ripple(t.origin, energy: t.level, side: t.pan)
+    }
+  }
+
+  show(ring)
+}

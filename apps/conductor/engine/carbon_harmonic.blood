@@ -1,0 +1,70 @@
+namespace mleko
+
+// C major = 0, B major = 11, C minor = 12, B minor = 23.
+// Return 0 for a malformed call, 1 for no evidence, 2 for weak evidence,
+// 3 for an impossible mode conversion, 4 if the cap rules out all moves.
+// On success the high nibble is the relationship, the low nibble is
+// signed semitones + 6. Only the follower is ever transposed.
+@export("mleko_carbon_harmonize")
+pub fn carbon_harmonize(leader: f64, other: f64, a: f64, b: f64,
+                        confidence: f64, limit: f64, exact: u32) -> u32 {
+    if !(leader >= -1.0 && leader <= 23.0 && leader.round() == leader &&
+         other >= -1.0 && other <= 23.0 && other.round() == other &&
+         a >= 0.0 && a <= 1.0 && b >= 0.0 && b <= 1.0 &&
+         confidence >= 0.0 && confidence <= 1.0 &&
+         limit >= 0.0 && limit <= 6.0 && limit == limit.round() && exact <= 1) { return 0 }
+    if leader < 0.0 || other < 0.0 { return 1 }
+    if a < confidence || b < confidence { return 2 }
+    let same = (leader < 12.0) == (other < 12.0)
+    if !same && exact == 1 { return 3 }
+    let base = leader.to_u32()%12
+    let source = other.to_u32()%12
+    // Relative major is three semitones above minor. The two scales
+    // share their pitch classes. A shift cannot turn major into minor.
+    let relative = (base + if leader < 12.0 { 9u32 } else { 3u32 })%12
+    let best = 0u32
+    let cost = 100u32
+    for n in 0..13u32 {
+        let distance = if n < 6 { 6-n } else { n-6 }
+        if distance > limit.to_u32() { continue }
+        let target = (source+6+n)%12
+        let interval = (target+12-base)%12
+        let relation = if same && interval == 0 { 1u32 }
+            else if exact == 0 && !same && target == relative { 2u32 }
+            else if exact == 0 && same && (interval == 7 || interval == 5) { 3u32 }
+            else { 0u32 }
+        if relation == 0 { continue }
+        // Prefer leaving an already compatible pair alone. For the same
+        // amount of movement prefer a shared tonic, then a downward shift.
+        let penalty = distance*4+relation
+        if penalty < cost {
+            cost = penalty
+            best = 16*relation+n
+        }
+    }
+    if best == 0 { 4 } else { best }
+}
+
+// Sample the centre of each leader interval. A change of key therefore
+// lands at its nearest interval boundary. Markers and gaps bypass this.
+@export("mleko_carbon_key_probe")
+pub fn carbon_key_probe(beat: f64, quantum: f64) -> f64 {
+    if !(beat >= -10000000.0 && beat <= 10000000.0 && quantum >= 1.0 &&
+         quantum <= 64.0 && quantum == quantum.round()) { return -1e30 }
+    (((beat+1e-9)/quantum).floor()+0.5)*quantum
+}
+
+test "Carbon selects the least movement and never converts a mode" {
+    assert carbon_harmonize(0.0,0.0,0.9,0.9,0.6,3.0,0) == 22
+    assert carbon_harmonize(0.0,2.0,0.9,0.9,0.6,3.0,0) == 20
+    assert carbon_harmonize(0.0,7.0,0.9,0.9,0.6,3.0,0) == 54
+    assert carbon_harmonize(0.0,21.0,0.9,0.9,0.6,3.0,0) == 38
+    assert carbon_harmonize(21.0,0.0,0.9,0.9,0.6,3.0,0) == 38
+    assert carbon_harmonize(0.0,21.0,0.9,0.9,0.6,3.0,1) == 3
+    assert carbon_harmonize(0.0,7.0,0.9,0.9,0.6,3.0,1) == 4
+    assert carbon_harmonize(0.0,7.0,0.9,0.9,0.6,5.0,1) == 27
+    assert carbon_harmonize(0.0,-1.0,0.9,0.9,0.6,3.0,0) == 1
+    assert carbon_harmonize(0.0,2.0,0.9,0.5,0.6,3.0,0) == 2
+    assert carbon_key_probe(3.9,4.0) == 2.0
+    assert carbon_key_probe(4.1,4.0) == 6.0
+}

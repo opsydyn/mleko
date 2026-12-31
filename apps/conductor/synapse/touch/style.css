@@ -1,0 +1,9 @@
+#touch{background:#070f1b;border:1px solid #34455a;border-radius:6px;margin:2px 0 8px;padding:7px}
+#takeBar,#takeIdeas{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#reference #touch button,#takes{font:12px var(--mono);padding:6px 8px;border:1px solid #34455a;border-radius:4px;color:#aff5e8;background:#142337}
+#reference #recordTake{color:#ff98af;border-color:#a65070}
+#reference #recordTake[aria-pressed=true]{color:#170815;background:#ff81a9}
+#takeStatus,#takeIdeas{font:11px/1.5 var(--mono);color:#b7cfe0;margin-top:4px}
+#takeIdeas:empty{display:none}
+#takeIdeas span{flex:1;min-width:150px}
+#takeIdeas div{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%}

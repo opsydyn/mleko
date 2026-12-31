@@ -1,0 +1,249 @@
+namespace mleko
+
+// [originSeconds, beatsPerBar, barsPerPhrase, initialBpm, ...]
+// Each following triple is (seconds, tempo from here, section kind). A kind
+// of zero is a tempo change only. Kinds 1..3 retain their style-program IDs.
+fn valid_grid(clock: [f64]) -> bool {
+    if clock.len() < 4 || (clock.len()-4)%3 != 0 ||
+       !(clock[0] >= 0.0 && clock[0] <= 86400.0) ||
+       !signal_index(clock[1], 17) || clock[1] == 0.0 ||
+       !signal_index(clock[2], 65) || clock[2] == 0.0 ||
+       !(clock[3] >= 1.0 && clock[3] <= 1000.0) { return false }
+    let previous = -1.0
+    let i = 4u64
+    while i < clock.len() {
+        let t = clock[i]
+        let bpm = clock[i+1]
+        if !(t >= 0.0 && t <= 1e12 && t > previous && bpm >= 1.0 && bpm <= 1000.0) ||
+           !signal_index(clock[i+2], 4) { return false }
+        previous = t
+        i += 3
+    }
+    true
+}
+
+// Integrate elapsed beats, or invert the same piecewise linear function.
+// Reuse each segment's exact endpoints to preserve event boundaries on seek.
+fn grid_walk(clock: [f64], value: f64, inverse: bool) -> f64 {
+    let second = 0.0
+    let beat = 0.0
+    let bpm = clock[3]
+    let i = 4u64
+    while i < clock.len() {
+        let next_second = clock[i]
+        let next_beat = beat + (next_second-second)*bpm/60.0
+        if inverse {
+            if value < next_beat { break }
+        } else if value < next_second { break }
+        second = next_second
+        beat = next_beat
+        bpm = clock[i+1]
+        i += 3
+    }
+    if inverse { second + (value-beat)*60.0/bpm }
+    else { beat + (value-second)*bpm/60.0 }
+}
+
+// Mode 0 converts seconds to signed beats from the grid origin. Mode 1
+// inverts it. Negative values are useful when dragging before beat zero.
+@export("mleko_grid_position")
+pub fn grid_position(clock: [f64], value: f64, mode: u32) -> f64 {
+    if mode > 1 || !(value >= -1e12 && value <= 1e12) || !valid_grid(clock) { return -1e30 }
+    let zero = grid_walk(clock, clock[0], false)
+    if mode == 0 { grid_walk(clock, value, false)-zero }
+    else { grid_walk(clock, value+zero, true) }
+}
+
+// An occurrence of zero means the last matching event. Missing events stay
+// dormant rather than creating a spurious key at the start of the track.
+fn anchor_seconds(clock: [f64], kind: f64, occurrence: f64, offset: f64) -> f64 {
+    let found = -1.0
+    let seen: f64 = 0.0
+    let i = 4u64
+    while i < clock.len() {
+        if clock[i+2] == kind {
+            found = clock[i]
+            seen += 1.0
+            if seen == occurrence { break }
+        }
+        i += 3
+    }
+    if found < 0.0 || seen < occurrence { return -1.0 }
+    if offset == 0.0 { return found }
+    // Walk in global beat space so a lead-in crossing a tempo change uses
+    // both tempos, independently of the recording's downbeat correction.
+    let target = grid_walk(clock, found, false) + offset
+    if target < -1e-10 { return -2.0 }
+    grid_walk(clock, std.num.max(0.0, target), true)
+}
+
+// Shared by motion and style programs. Callers validate the row first.
+fn grid_beats(clock: [f64], kind: u64, amount: f64) -> f64 {
+    let beats = amount
+    if kind >= 5 { beats *= clock[1] }
+    if kind == 6 { beats *= clock[2] }
+    beats
+}
+
+fn valid_key(kind: u64, position: f64, offset: f64) -> bool {
+    if kind >= 7 {
+        return kind < 10 && signal_index(position, 1025) && offset >= -1024.0 && offset <= 1024.0
+    }
+    (kind == 0 || kind >= 4) && offset == 0.0 && position >= 0.0 && position <= 86400.0
+}
+
+fn key_seconds(clock: [f64], zero: f64, kind: u64, position: f64, offset: f64) -> f64 {
+    let seconds = if kind >= 7 {
+        anchor_seconds(clock, (kind-6).to_f64(), position, offset)
+    } else if kind == 0 { position }
+    else { grid_walk(clock, zero+grid_beats(clock, kind, position), true) }
+    if seconds > 86400.0+1e-10 { -3.0 } else { std.num.min(seconds, 86400.0) }
+}
+
+// Resolve once per score or recording. Output follows authored order, so
+// controls can keep a stable source mapping even if material moves. Values
+// -1/-2/-3/-4 denote missing, pre-roll, beyond 86400 s and rule respectively.
+// Commit the whole result atomically after validation of every row.
+@export("mleko_style_resolve")
+pub fn style_resolve(program: [f64], clock: [f64], mut dst: [f64]) -> u32 {
+    if !valid_style_program(program) || !valid_grid(clock) { return 0 }
+    let count = program[0].to_u64()
+    if dst.len() < count { return 0 }
+    let zero = grid_walk(clock, clock[0], false)
+    let out: [f64; 67] = [0.0; 67]
+    let previous = -1.0
+    let keys = 0u64
+    let used: [bool; 4] = [false; 4]
+    for i in 0..count {
+        let j = 1+9*i
+        if !signal_index(program[j], 10) || !valid_style_mix(program, j) { return 0 }
+        let kind = program[j].to_u64()
+        let position = program[j+1]
+        let curve = program[j+7]
+        let tail = program[j+8]
+        if kind >= 1 && kind <= 3 {
+            if used[kind] || position != 0.0 ||
+               !(curve >= 0.0 && curve <= 64.0 && tail >= 0.0 && tail <= 64.0) { return 0 }
+            used[kind] = true
+            out[i] = -4.0
+            continue
+        }
+        keys += 1
+        if keys > 64 || !signal_index(curve, 3) { return 0 }
+        if !valid_key(kind, position, tail) { return 0 }
+        if kind == 0 {
+            if position <= previous { return 0 }
+            previous = position
+        }
+        out[i] = key_seconds(clock, zero, kind, position, tail)
+    }
+    for i in 0..count { dst[i] = out[i] }
+    count.to_u32()
+}
+
+test "typed style anchors and custom grid retain their source units in a nine-slot row" {
+    let p = Parser { code: "{ grid(beats:3,bars:2,origin:0.25s,tempo:112.5bpm) at 1.5beat mix(trance:1,techno:1,metal:0,neutral:0,amount:1,curve:hold) at 1bar mix(trance:1,techno:0,metal:0,neutral:0,amount:1,curve:linear) at 1phrase mix(trance:1,techno:1,metal:0,neutral:0,amount:1,curve:smooth) before drop(last) by 1.5beat mix(trance:1,techno:1,metal:0,neutral:0,amount:1,curve:linear) at buildup(2) mix(trance:1,techno:1,metal:0,neutral:0,amount:1,curve:linear) after breakdown(1) by 0.25beat mix(trance:1,techno:1,metal:0,neutral:0,amount:1,curve:linear) }" }
+    p.next()?
+    let rows: Vec<StyleRow> = []
+    let grid = p.styles(mut rows)?
+    assert grid.beats == 3.0 && grid.bars == 2.0 && grid.origin == 0.25 && grid.tempo == 112.5
+    let plan: [f64; 775] = [0.0; 775]
+    write_styles(rows, mut plan)
+    assert plan[720] == 6.0
+    assert plan[721] == 4.0 && plan[722] == 1.5 && plan[728] == 2.0
+    assert plan[730] == 5.0 && plan[731] == 1.0 && plan[737] == 0.0
+    assert plan[739] == 6.0 && plan[740] == 1.0 && plan[746] == 1.0
+    assert plan[748] == 8.0 && plan[749] == 0.0 && plan[756] == -1.5
+    assert plan[757] == 7.0 && plan[758] == 2.0 && plan[765] == 0.0
+    assert plan[766] == 9.0 && plan[767] == 1.0 && plan[774] == 0.25
+    let clock: [f64; 13] = [grid.origin, grid.beats, grid.bars, 120.0,
+                            1.0, 60.0, 0.0, 2.0, 120.0, 2.0, 4.0, 240.0, 3.0]
+    let out: [f64; 6] = [0.0; 6]
+    assert style_resolve(plan[720..775], clock, mut out) == 6
+    assert out[0] == 1.0 && out[1] == 2.25 && out[2] == 3.75
+    assert out[3] == 0.75 && out[4] == -1.0 && out[5] == 4.0625
+}
+
+test "grid converts signed beat positions at and across tempo boundaries" {
+    let clock: [f64; 13] = [2.5, 6.0, 8.0, 135.0,
+                            0.0, 120.0, 0.0, 2.0, 60.0, 2.0, 3.0, 180.0, 1.0]
+    assert grid_position(clock, 0.0, 0) == -4.5
+    assert grid_position(clock, 2.5, 0) == 0.0
+    assert grid_position(clock, -0.5, 1) == 2.0
+    assert grid_position(clock, 4.0, 0) == 3.5
+    for i in 0..500 {
+        let t = i.to_f64()/47.0
+        let b = grid_position(clock, t, 0)
+        assert std.f64.abs(grid_position(clock, b, 1)-t) < 1e-10
+    }
+    assert grid_position(clock, 1.0, 2) == -1e30
+    assert grid_position(clock[0..12], 1.0, 0) == -1e30
+    clock[7] = 0.0
+    assert grid_position(clock, 1.0, 0) == -1e30
+}
+
+test "section ordinals follow changes and retain distinct dormant states" {
+    let clock: [f64; 13] = [1.0, 4.0, 8.0, 120.0,
+                            1.0, 60.0, 2.0, 2.0, 120.0, 2.0, 3.0, 180.0, 2.0]
+    let program: [f64; 64] = [
+        7.0,
+        8.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0,
+        8.0, 2.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0,
+        8.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0,
+        8.0, 4.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0,
+        8.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, -2.5,
+        6.0, 86400.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0,
+        2.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0
+    ]
+    let out: [f64; 7] = [0.0; 7]
+    assert style_resolve(program, clock, mut out) == 7
+    assert out[0] == 1.0 && out[1] == 2.0 && out[2] == 3.0
+    assert out[3] == -1.0 && out[4] == -2.0 && out[5] == -3.0 && out[6] == -4.0
+    clock[7] = 5.0
+    assert style_resolve(program, clock[0..10], mut out) == 7
+    assert out[0] == 1.0 && out[1] == 5.0 && out[2] == 5.0
+}
+
+test "style resolution rejects incomplete grids and invalid later rows atomically" {
+    let clock: [f64; 7] = [0.0, 4.0, 8.0, 120.0, 1.0, 90.0, 3.0]
+    let program: [f64; 19] = [
+        2.0,
+        5.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0,
+        9.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0
+    ]
+    let out: [f64; 2] = [77.0; 2]
+    assert style_resolve(program, clock[0..6], mut out) == 0
+    assert style_resolve(program, clock, mut out[0..1]) == 0
+    clock[1] = 3.5
+    assert style_resolve(program, clock, mut out) == 0
+    clock[1] = 4.0
+    program[11] = 0.5
+    assert style_resolve(program, clock, mut out) == 0
+    program[11] = 1.0
+    program[18] = -1024.01
+    assert style_resolve(program, clock, mut out) == 0
+    program[18] = 0.0
+    program[10] = 10.0
+    assert style_resolve(program, clock, mut out) == 0
+    assert out[0] == 77.0 && out[1] == 77.0
+}
+
+test "adaptive syntax rejects ambiguous anchors, misplaced grids and invalid units" {
+    for code in [
+        "{ at 1bar mix(trance:1,techno:1,metal:0,neutral:0,amount:1,curve:hold) grid(beats:4,bars:8,origin:auto) }",
+        "{ grid(beats:4,bars:2,origin:auto,tempo:19bpm) at 1beat mix(trance:1,techno:1,metal:0,neutral:0,amount:1,curve:hold) }",
+        "{ grid(beats:0,bars:2,origin:auto) at 1beat mix(trance:1,techno:1,metal:0,neutral:0,amount:1,curve:hold) }",
+        "{ at 2bars mix(trance:1,techno:1,metal:0,neutral:0,amount:1,curve:hold) }",
+        "{ at drop(0) mix(trance:1,techno:1,metal:0,neutral:0,amount:1,curve:hold) }",
+        "{ at breakdown(1.5) mix(trance:1,techno:1,metal:0,neutral:0,amount:1,curve:hold) }",
+        "{ after buildup(last) by 0beat mix(trance:1,techno:1,metal:0,neutral:0,amount:1,curve:hold) }",
+        "{ before drop(3) by 2s mix(trance:1,techno:1,metal:0,neutral:0,amount:1,curve:hold) }",
+        "{ after 2beat by 1beat mix(trance:1,techno:1,metal:0,neutral:0,amount:1,curve:hold) }"
+    ] {
+        let p = Parser { code: code.clone() }
+        p.next()?
+        let rows: Vec<StyleRow> = []
+        let bad = try p.styles(mut rows)
+        assert bad.is_err()
+    }
+}

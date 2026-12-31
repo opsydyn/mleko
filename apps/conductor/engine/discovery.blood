@@ -1,0 +1,248 @@
+namespace mleko
+
+// Per hop input: stereo power, bass, mid, treble, side, absolute peak.
+// The host supplies overlapping windows of up to 12 seconds. Output lanes:
+// attack, low-frequency attack, pulse salience, tempo, width salience,
+// side fraction before/after, span in hops. Zero denotes no evidence.
+fn discovery_limit(x: f64) -> f64 {
+    std.num.max(0.0, std.num.min(1.0, x))
+}
+
+fn discovery_rise(now: f64, earlier: f64, floor: f64) -> f64 {
+    let a = std.f64.sqrt(now)
+    let b = std.f64.sqrt(earlier)
+    discovery_limit((a - b * 1.14) / (a + b + floor))
+}
+
+// Compare each 10 ms attack with the preceding 50 ms, separately by band.
+// A shorter peak term keeps a one-sample impulse audible in the novelty curve.
+fn discovery_attacks(src: [f64], mut dst: [f64], n: u64, reference: f64) {
+    for i in 1..n {
+        let start = if i < 10 { 0u64 } else { i - 10 }
+        let length = (i-start).to_f64()
+        let next = std.num.min(n-1,i+1)
+        let at = i*6
+        let peak = src[at+5]
+        if peak < reference * 0.001 { continue }
+        let score: f64 = 0.0
+        let bass: f64 = 0.0
+        let body: f64 = 0.0
+        let loudness: f64 = 0.0
+        for c in 0..4u64 {
+            let recent: f64 = 0.0
+            for j in start..i { recent += src[j*6+c] }
+            let now = 0.65 * src[at+c] + 0.35 * src[next*6+c]
+            let floor = if c == 3 { 0.022 } else { 0.043 }
+            let rise = discovery_rise(now,recent/length,reference * floor)
+            if c == 0 {
+                body = rise
+                loudness = std.f64.sqrt(now)
+                score += rise * 0.38
+            } else if c == 1 {
+                bass = rise * std.num.min(1.0,std.f64.sqrt(now)/(0.3*reference))
+                score += rise * 0.12
+            } else if c == 2 { score += rise * 0.22 }
+            else { score += rise * 0.28 }
+        }
+        let old_peak: f64 = 0.0
+        for j in start..i { old_peak = std.num.max(old_peak,src[j*6+5]) }
+        let spike = discovery_limit((peak-old_peak*1.25)/(peak+reference*0.25))
+        let presence = discovery_limit((loudness + peak * 0.21) / (reference * 0.66))
+        let novelty = (score*0.81 + spike*0.19) * (0.32 + 0.68*std.f64.sqrt(presence))
+        dst[i*8] = novelty
+        dst[i*8+1] = (bass*0.64 + body*0.36)*presence
+    }
+}
+
+// Compare equal-energy definitions of width on both sides of each boundary.
+// Require sustained support in both windows. A cut into silence is not width.
+fn discovery_width(src: [f64], mut dst: [f64], n: u64, span: u64, reference: f64) {
+    if n < span*2 + 1 { return }
+    let left: f64 = 0.0
+    let right: f64 = 0.0
+    let ls: f64 = 0.0
+    let rs: f64 = 0.0
+    let la: f64 = 0.0
+    let ra: f64 = 0.0
+    let gate = reference*reference*0.000064
+    for i in 0..span {
+        left += src[i*6]
+        right += src[(i+span)*6]
+        ls += src[i*6+4]
+        rs += src[(i+span)*6+4]
+        if src[i*6] > gate { la += 1.0 }
+        if src[(i+span)*6] > gate { ra += 1.0 }
+    }
+    for i in span..n-span {
+        let size = span.to_f64()
+        let quiet = std.num.min(left,right)
+        let support = std.num.min(la,ra)/size
+        if quiet > size*gate && support >= 0.30 {
+            let before = discovery_limit(ls/left)
+            let after = discovery_limit(rs/right)
+            let delta = std.f64.abs(after-before)
+            let body = discovery_limit(std.f64.sqrt(quiet/size)/(reference*0.36))
+            let importance = std.f64.sqrt(delta) * (0.42+0.58*body) * std.f64.sqrt(support)
+            let score = importance * if span > 40 { 0.88 } else { 1.0 }
+            if delta >= 0.035 && score > dst[i*8+4] {
+                dst[i*8+4] = score
+                dst[i*8+5] = before
+                dst[i*8+6] = after
+                dst[i*8+7] = size
+            }
+        }
+        let a = 6*(i-span)
+        let b = 6*i
+        let c = 6*(i+span)
+        left += src[b]-src[a]
+        right += src[c]-src[b]
+        ls += src[b+4]-src[a+4]
+        rs += src[c+4]-src[b+4]
+        if src[a] > gate { la -= 1.0 }
+        if src[b] > gate { la += 1.0; ra -= 1.0 }
+        if src[c] > gate { ra += 1.0 }
+    }
+}
+
+// Find a locally supported pulse using weighted attack intervals, followed
+// by an independent phase search. Each beat slot only counts once. Fit
+// fractional hop periods to the matching attacks to reduce tempo quantisation.
+fn discovery_pulse(mut dst: [f64], n: u64, hz: f64) {
+    let times: [f64; 240] = [0.0; 240]
+    let weights: [f64; 240] = [0.0; 240]
+    let count = 0u64
+    for i in 1..n {
+        let v = dst[8*i]
+        if v < 0.115 { continue }
+        let first = if i < 12 { 0u64 } else { i-12 }
+        let top = for j in first..std.num.min(n,i+13) {
+            if dst[j*8] > v || (j<i && dst[j*8] == v) { break false }
+        } else { true }
+        if !top { continue }
+        let accent: f64 = 0.0
+        for j in i..std.num.min(n,i+4) { accent=std.num.max(accent,dst[j*8+1]) }
+        times[count] = i.to_f64()
+        weights[count] = v * 0.53 + accent * 0.47
+        count += 1
+        if count == 240 { break }
+    }
+    if count < 5 { return }
+    let histogram: [f64; 200] = [0.0; 200]
+    for i in 0..count {
+        for j in i+1..count {
+            let delta = times[j]-times[i]
+            if delta > 1140.0 { break }
+            let weight = weights[i]*weights[j]
+            for k in 1..7u64 {
+                let d = k.to_f64()
+                let p = delta/d
+                if p < 59.0 { break }
+                if p > 191.0 { continue }
+                let bin = p.round().to_u64()
+                for b in bin-4..=bin+4 {
+                    let distance = std.f64.abs(b.to_f64()-p)
+                    let vote = discovery_limit(1.0-distance*0.22)
+                    histogram[b] += weight*vote/std.f64.sqrt(d)
+                }
+            }
+        }
+    }
+    let win: f64 = 0.0
+    let period: f64 = 0.0
+    for b in 60..=190u64 {
+        let bias = if b < 68 || b > 163 { 0.88 } else { 1.0 }
+        let score = histogram[b]*bias
+        if score > win { win=score; period=b.to_f64() }
+    }
+    if period == 0.0 { return }
+    let phase: f64 = 0.0
+    let best: f64 = 0.0
+    let mass: f64 = 0.0
+    for i in 0..count {
+        mass += weights[i]*weights[i]
+        let support: f64 = 0.0
+        for j in 0..count {
+            let dt = times[j]-times[i]
+            let residual = std.f64.abs(dt-(dt/period).round()*period)
+            support += weights[j]*weights[j]*discovery_limit(1.0-residual/8.0)
+        }
+        if support > best { best=support; phase=times[i] }
+    }
+    let tolerance: f64 = 6.0
+    let confidence: f64 = 0.0
+    for pass in 0..2u64 {
+        let hits: f64 = 0.0
+        let total: f64 = 0.0
+        let x: f64 = 0.0
+        let y: f64 = 0.0
+        let xx: f64 = 0.0
+        let xy: f64 = 0.0
+        let residual: f64 = 0.0
+        let min_slot: f64 = 10000.0
+        let max_slot: f64 = -10000.0
+        for j in 0..count {
+            let slot = ((times[j]-phase)/period).round()
+            let err = std.f64.abs(times[j]-phase-period*slot)
+            if err > tolerance { continue }
+            let weight = weights[j]*weights[j]
+            min_slot=std.num.min(min_slot,slot)
+            max_slot=std.num.max(max_slot,slot)
+            hits += 1.0
+            total += weight
+            x += weight*slot
+            y += weight*times[j]
+            xx += weight*slot*slot
+            xy += weight*slot*times[j]
+            residual += weight*err
+        }
+        let det = total*xx-x*x
+        if hits < 5.0 || det <= 0.0 { return }
+        let regularity = hits/(1.0+max_slot-min_slot)
+        let share = total/mass
+        let error = residual/total
+        if pass == 1 {
+            if regularity < 0.57 || share < 0.16 || error > 2.85 { return }
+            if hits < 7.0 && (share < 0.38 || error > 1.85) { return }
+            confidence = std.f64.sqrt(regularity*discovery_limit(share*2.15))*(1.0-error/8.0)
+        }
+        period = (total*xy-x*y)/det
+        phase = (y-period*x)/total
+        tolerance = 5.0
+    }
+    if period < 58.0 || period > 193.0 { return }
+    for j in 0..count {
+        let dt = times[j]-phase
+        let err = std.f64.abs(dt-period*(dt/period).round())
+        if err > tolerance { continue }
+        let p = times[j].to_u64()*8
+        dst[p+2] = confidence*weights[j]*(1.0-err/12.0)
+        dst[p+3] = 60.0*hz/period
+    }
+}
+
+@export("mleko_moments")
+pub fn moments(src: [f64], hz: f64, reference: f64, mut dst: [f64]) -> u32 {
+    let n=src.len()/6
+    if n == 0 || n > 2600 || src.len()!=n*6 || dst.len()<8*n ||
+       hz < 180.0 || hz > 220.0 || reference <= 0.0 ||
+       !std.f64.is_finite(reference) || !std.f64.is_finite(hz) { return 0 }
+    for i in 0..8*n { dst[i]=0.0 }
+    discovery_attacks(src,mut dst,n,reference)
+    discovery_width(src,mut dst,n,36,reference)
+    discovery_width(src,mut dst,n,110,reference)
+    discovery_pulse(mut dst,n,hz)
+    n.to_u32()
+}
+
+test "equal power mid to side reversal is a width change" {
+    let data: [f64; 600] = [0.0; 600]
+    let out: [f64; 800] = [0.0; 800]
+    for i in 0..100u64 {
+        data[i*6]=1.0
+        if i >= 50 { data[i*6+4]=1.0 }
+    }
+    assert moments(data,200.0,1.0,mut out)==100
+    assert out[50*8+4]==1.0
+    assert out[50*8+5]==0.0 && out[50*8+6]==1.0
+    assert out[50*8+2]==0.0
+}

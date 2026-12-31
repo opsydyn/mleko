@@ -11,7 +11,7 @@ export type Scene = { bank: Bank, scratch: Pattern, order: readonly number[], sq
 export type Motion = Scene & { format: "acid-pal/steps-take/1", take: Take }
 type Score = { bpm: number, swing: number, drive: number, bars: readonly (Pick<Pattern, "cells"> & {values: readonly number[]})[] }
 export const motionKey = "acid-pal.pressure.motion.1"
-export const framesFor = (bars: number, bpm: number) => Math.round(bars * 240 * 48000 / bpm)
+const framesFor = (bars: number, bpm: number) => Math.round(bars * 240 * 48000 / bpm)
 
 export function motionLine(m: Motion, score: Score) {
   const patterns = m.order.length ? m.order.map(n => m.bank.slots[n-1]!) : [m.scratch]

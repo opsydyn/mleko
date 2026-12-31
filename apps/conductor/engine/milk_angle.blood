@@ -1,0 +1,35 @@
+namespace mleko
+
+// Float32 composite angle. Rotate to the upper-right quadrant and fold
+// around its diagonal so the polynomial always receives a ratio in [0,1].
+// The order of the rotations and rounding matters for fract(ang * scale).
+fn shader_angle(y: f32, x: f32) -> f32 {
+    if !std.f32.is_finite(x) || !std.f32.is_finite(y) {
+        return std.f32.atan2(y,x)
+    }
+    let half_pi = 1.5707963267948966f32
+    let below = y < 0.0
+    let axis = if below { -x } else { x }
+    let left = axis < 0.0
+    let a = if left { std.f32.abs(y) } else { axis }
+    let b = if left { -axis } else { std.f32.abs(y) }
+    let high = b >= a
+    if a == 0.0 && b == 0.0 { return 0.0 }
+    let r = if high { a/b } else { b/a }
+    // Abramowitz & Stegun 4.4.49. Keep every intermediate in f32.
+    let z = r*r
+    let p7 = -0.0161657367f32 + z*0.0028662257f32
+    let p6 =  0.0429096138f32 + z*p7
+    let p5 = -0.0752896400f32 + z*p6
+    let p4 =  0.1065626393f32 + z*p5
+    let p3 = -0.1420889944f32 + z*p4
+    let p2 =  0.1999355085f32 + z*p3
+    let p1 = -0.3333314528f32 + z*p2
+    let angle = r + r*(z*p1)
+    // In the octant immediately below +x, subtracting nearly equal
+    // quarter turns would throw away the low bits of the angle.
+    if below && left && high { return -angle }
+    let shift = if below { if left { -half_pi } else { -2.0f32*half_pi } }
+                else { if left { half_pi } else { 0.0f32 } }
+    shift + (if high { half_pi-angle } else { angle })
+}

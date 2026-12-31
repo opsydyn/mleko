@@ -1,0 +1,35 @@
+<section id="dsRack" hidden aria-label="Independent listening tests">
+  <div class="tsLine">
+    <strong>DISCERN　/　A·B·X</strong>
+    <span id="dsLimits"></span>
+  </div>
+  <div id="dsBank" role="group" aria-label="Choose a single adjustment">
+    <button id="dsTone" aria-pressed="true">
+      <svg viewBox="0 0 112 34" aria-hidden="true">
+        <path class="dsRef" d="M2 26H110M56 2V32"/>
+        <path d="M2 26H32C61 26 51 7 80 7H110"/>
+      </svg>
+      <b>EQ</b><span id="dsShelf"></span><small>High shelf · 1 kHz</small>
+    </button>
+    <button id="dsDynamics" aria-pressed="false">
+      <svg viewBox="0 0 112 34" aria-hidden="true">
+        <path class="dsRef" d="M2 30L110 2M50 2V32"/>
+        <path d="M2 30L44 19Q50 17 56 17L110 12"/>
+      </svg>
+      <b>Dynamics</b><span id="dsRatio"></span><small>Linked compressor</small>
+    </button>
+    <button id="dsWidth" aria-pressed="false">
+      <svg viewBox="0 0 112 34" aria-hidden="true">
+        <path class="dsRef" d="M2 17H110M56 2V32M56 4C77 4 77 30 56 30C35 30 35 4 56 4Z"/>
+        <ellipse cx="56" cy="17" rx="34" ry="13"/>
+      </svg>
+      <b>Stereo width</b><span id="dsSide"></span><small>Side gain</small>
+    </button>
+  </div>
+  <div id="dsControl">
+    <label>Test passage<select id="dsCue"></select></label>
+    <span id="dsGuide"></span>
+    <button id="dsStart">Start blind test</button>
+  </div>
+  <div id="dsHint" role="status"></div>
+</section>

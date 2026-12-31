@@ -1,0 +1,21 @@
+#library{width:min(1160px,96vw);max-height:94dvh;overflow:auto}
+#libraryGrid{margin-top:18px;display:grid;grid-template-columns:1.8fr 1fr;gap:24px}
+#libraryGrid section{min-width:0}
+#libraryGrid input:not([type=checkbox]){width:100%;background:#060b17;color:#fff3df;font:14px var(--mono);padding:10px;border:1px solid #314158;border-radius:6px}
+#mapBox{position:relative}
+#atlas{width:100%;height:clamp(280px,43vh,510px);display:block;border-radius:10px}
+#mapLabel{position:absolute;left:15px;top:14px;pointer-events:none}
+#matches{display:flex;gap:6px;flex-wrap:wrap;max-height:130px;overflow:auto;margin:10px 0}
+#matches button{font-size:12px;overflow-wrap:anywhere;max-width:100%}
+#contents{white-space:pre-wrap;max-height:32vh;overflow:auto;font-size:15px;line-height:1.6}
+#noteTitle,#contents{overflow-wrap:anywhere}
+#noteTitle,#newDiscovery label{display:block;margin-top:20px}
+#bodyNote{height:24vh;white-space:pre-wrap}
+#feedback,#forget{color:#ffaf95}
+#forget,#remember,#heading,#bodyNote,#browse{margin-top:10px}
+#attach,#storeNote,#browse{color:#95f3da;border-color:#31796b}
+#attach:disabled,#storeNote:disabled{opacity:.5}
+#details{max-height:55vh;overflow:auto;overflow-wrap:anywhere}
+@media(max-width:800px){#libraryGrid{display:block}#library{padding:14px}#atlas{height:270px}}
+
+#related{flex:none;margin-left:8px}#related:disabled{opacity:.5}#library input{min-width:0}

@@ -1,0 +1,42 @@
+<section id="sessionPanel" hidden>
+  <div class="studioLabel">
+    <strong>SESSION　/　FULL TRACK</strong>
+    <span id="sessionStatus" role="status"></span>
+    <span id="sessionDurable"></span>
+  </div>
+  <div id="sessionGrid">
+    <div>
+      <div class="ssRow">
+        <button id="sessionRecord">● Record</button>
+        <button id="sessionResume" title="Copy the take up to the cursor, then record the rest">Punch in</button>
+        <button id="sessionPlay">▶ Play</button>
+        <button id="sessionStop">■ Stop</button>
+        <output id="sessionClock"></output>
+      </div>
+      <div id="sessionDials"></div>
+    </div>
+    <div>
+      <div id="sessionLanes"><canvas id="sessionGraph" aria-label="Five parameter lanes. Click to position the playhead."></canvas><div id="sessionCursor"></div></div>
+      <div class="ssRow"><button id="sessionHome" title="Return to start">|◀</button>
+      <input id="sessionSeek" type="range" min="0" value="0" aria-label="Track position">
+      <output id="sessionCount"></output></div>
+    </div>
+    <div>
+      <div class="ssRow"><select id="sessionTakes" aria-label="Stored takes for this pair"></select>
+        <button id="sessionLoad">Load</button><button id="sessionRemove">Delete</button></div>
+      <div class="ssRow"><button id="sessionRestore">Restore</button><button id="sessionSave">Save copy</button>
+        <button id="sessionAsk">Ask agents</button><button id="sessionUndo">Undo</button></div>
+      <div class="ssRow"><button id="sessionApprove">Approve for master</button>
+        <button id="sessionDownload">↓ .mleko</button>
+        <button id="sessionImport">Import</button><input id="sessionFile" type="file" accept=".mleko,text/plain" hidden>
+      </div>
+      <div id="sessionHint"></div>
+    </div>
+  </div>
+  <div id="sessionIdeas"></div>
+  <details id="sessionEdit"><summary>Edit performance.mleko</summary>
+    <textarea rows="10" id="sessionCode" aria-label="Performance score" spellcheck="false" wrap="off"></textarea>
+    <div class="ssRow"><button id="sessionApply">Apply score</button><button id="sessionReset">Discard text edits</button>
+    <span>Absolute mix frames · equal timestamps keep their order</span></div>
+  </details>
+</section>

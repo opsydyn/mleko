@@ -1,0 +1,341 @@
+#genreBar:not([hidden]) {
+  --margin: clamp(22px, 4vw, 85px);
+  --line: 1px solid #ffffff20;
+  --mono: 11px/1.35 Consolas, monospace;
+  display: grid;
+  position: relative;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 12px;
+  padding: 7px var(--margin) 4px;
+  background: #080d18;
+  border-top: var(--line);
+  font-size: 13px;
+}
+#mixOpen,
+#genreChoices,
+#tagBox label,
+.mixLine,
+.mixRow {
+  display: flex;
+  align-items: center;
+}
+#genreBar button {
+  height: 30px;
+  font-size: 12px;
+}
+#mixOpen {
+  justify-self: start;
+  gap: 8px;
+  color: #faedda;
+}
+#mixOpen:hover,
+#mixOpen[aria-expanded='true'],
+#mixOpen svg {
+  color: #91e6ea;
+}
+#mixBadge:not(:empty) {
+  font: var(--mono);
+  color: #91e6ea;
+}
+#genreChoices {
+  gap: 4px;
+}
+#genreChoices button {
+  border-radius: 24px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+#genreChoices button span {
+  font: var(--mono);
+  color: var(--swatch);
+  min-width: 3.5ch;
+  text-align: right;
+}
+#genreChoices [aria-pressed='true'] {
+  color: #0a101d;
+  background: var(--swatch);
+}
+#genreChoices [aria-pressed='true'] span {
+  color: inherit;
+}
+#genreChoices button:hover:not([aria-pressed='true']) {
+  background: #ffffff0d;
+  color: var(--swatch);
+}
+#genreChoices button:not([data-genre='auto'])::before,
+.neutralDot {
+  content: '';
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--swatch);
+}
+#genreChoices button[aria-pressed='true']::before {
+  background: #080d18;
+}
+#tagBox {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  min-width: 0;
+}
+#tagBox label {
+  gap: 7px;
+  font-size: 12px;
+  cursor: pointer;
+}
+#tagBox label:has(:disabled) {
+  opacity: 0.65;
+  cursor: default;
+}
+#tagValue {
+  font: var(--mono);
+  color: #8de3e7;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+#genreBar input {
+  cursor: pointer;
+  accent-color: #87e1e4;
+  margin: 0;
+}
+#genreBar input:disabled {
+  cursor: default;
+}
+#genreBar input[type='checkbox'] {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--swatch, #87e1e4);
+}
+#mixMap {
+  grid-column: 1/-1;
+  position: relative;
+  display: grid;
+  align-items: center;
+  height: 25px;
+}
+#styleMap,
+#styleSeek {
+  grid-area: 1/1;
+  width: 100%;
+  min-width: 0;
+}
+#styleMap {
+  height: 17px;
+  border-radius: 4px;
+  opacity: 0.86;
+  background: #ffffff0a;
+}
+#styleSeek {
+  z-index: 1;
+  appearance: none;
+  background: transparent;
+  height: 25px;
+}
+#styleSeek::-webkit-slider-thumb {
+  appearance: none;
+  width: 3px;
+  height: 24px;
+  background: white;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px #000b;
+}
+#styleSeek::-moz-range-thumb {
+  width: 3px;
+  height: 24px;
+  background: white;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px #000b;
+}
+#styleMixer {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: var(--margin);
+  width: min(360px, calc(100vw - 2 * var(--margin)));
+  max-height: calc(100dvh - 151px);
+  overflow: auto;
+  z-index: 15;
+  border-radius: 16px;
+  border: 1px solid #ffffff29;
+  padding: 16px 21px;
+  background: #101725;
+  box-shadow: 0 18px 62px #020510ae;
+}
+#styleMixer h2 {
+  margin: 0;
+  font: 600 21px/1.1 Arial;
+  letter-spacing: -0.7px;
+}
+#styleMixer h3 {
+  margin: 0;
+  font: 600 13px/1.35 Arial;
+}
+#mixClose {
+  font: 22px/1 Arial;
+  width: 26px;
+  color: #cbcbd5;
+}
+.mixLine {
+  justify-content: space-between;
+}
+#styleMixer .mixLine:has(h3) {
+  padding-top: 14px;
+  border-top: var(--line);
+  margin: 14px 0 8px;
+}
+#styleMixer .mixLine:has(h2) {
+  margin-bottom: 20px;
+}
+#genreBar #mixFollow {
+  width: 100%;
+  margin: 7px 0;
+}
+#followAmount {
+  font: var(--mono);
+  color: #8de3e7;
+}
+#styleMixer .scale,
+#styleMixer p {
+  color: #adb8c8;
+  font-size: 11px;
+  line-height: 1.55;
+}
+#styleMixer p {
+  margin: 10px 0;
+}
+.mixRow {
+  gap: 10px;
+  height: 30px;
+}
+.mixRow input[type='range'] {
+  accent-color: var(--swatch) !important;
+  flex: 1;
+  min-width: 0;
+}
+.mixRow input:disabled {
+  opacity: 0.42;
+}
+.mixRow label {
+  min-width: 48px;
+  color: var(--swatch);
+}
+.mixRow output {
+  width: 3.5ch;
+  text-align: right;
+  font: var(--mono);
+}
+.neutralDot {
+  margin-inline: 3.5px;
+}
+#mixMetrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 12px 0 16px;
+}
+#mixMetrics span {
+  font: var(--mono);
+  color: #acb6c6;
+}
+#mixMetrics b {
+  display: block;
+  color: #89e1e4;
+  font:
+    15px/1.6 Consolas,
+    monospace;
+}
+#mixReset {
+  border: var(--line);
+  width: 100%;
+  border-radius: 12px;
+  margin: 6px 0;
+}
+#mixReset:hover {
+  background: #ffffff09;
+}
+@media (max-width: 1100px) {
+  #genreBar:not([hidden]) {
+    --margin: 16px;
+  }
+  #genreChoices button {
+    padding: 0 8px;
+    gap: 5px;
+  }
+}
+@media (max-width: 950px) {
+  #genreBar:not([hidden]) {
+    grid-template-columns: 1fr 1fr;
+    gap: 3px 6px;
+    padding-top: 3px;
+    --margin: 12px;
+  }
+  #genreChoices {
+    grid-column: 1/-1;
+    grid-row: 2;
+    justify-self: center;
+    width: min(100%, 575px);
+    justify-content: space-between;
+    gap: 1px;
+  }
+  #genreChoices button {
+    padding: 0 5px;
+  }
+  #styleMixer {
+    max-height: calc(100dvh - 221px);
+  }
+  #mixMap {
+    height: 20px;
+  }
+  #styleMap {
+    height: 13px;
+  }
+  #styleSeek {
+    height: 20px;
+  }
+  #styleSeek::-webkit-slider-thumb {
+    height: 19px;
+  }
+}
+@media (max-width: 565px) {
+  #genreChoices button:not([data-genre='auto'])::before {
+    display: none;
+  }
+  #genreChoices button {
+    flex-direction: column;
+    gap: 1px;
+    flex: 1;
+    height: 35px;
+    font-size: 11px;
+    padding: 0 2px;
+    border-radius: 12px;
+  }
+  #genreChoices button span {
+    font-size: 10px;
+    text-align: center;
+  }
+  #genreChoices button[data-genre='auto'] {
+    white-space: normal;
+    line-height: 1.15;
+  }
+  #genreBar:not([hidden]) {
+    --margin: 9px;
+  }
+  #styleMixer {
+    padding: 12px 16px;
+  }
+  #tagValue {
+    max-width: 38vw;
+  }
+  #mixOpen {
+    gap: 4px;
+  }
+  #mixBadge:not(:empty) {
+    font-size: 10px;
+  }
+}

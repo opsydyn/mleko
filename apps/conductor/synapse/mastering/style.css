@@ -1,0 +1,16 @@
+#masterDesk{background:#061424;padding:14px;border:1px solid #38766e;border-radius:10px;margin-bottom:10px;font:12px/1.5 var(--mono);color:#c6d6e8}
+#masterChain>div,.masterKeys{display:flex;align-items:center;gap:6px;margin:8px 0}
+#masterChain label,.masterKeys button{flex:1;min-width:0;overflow-wrap:anywhere}
+#masterDesk button{font-size:13px;padding:8px}
+#masterDesk table{width:100%;border-collapse:collapse;font-size:clamp(10px,2vw,13px)}
+#masterDesk td,#masterDesk th{padding:5px 2px;text-align:right;border-bottom:1px solid #1d384e}
+#masterDesk tr>*:first-child{text-align:left}
+#masterDesk th{font-size:11px;color:#9baec3}
+#masterDesk tbody tr:nth-child(2){color:#94f5da;background:#103237}
+#masterDesk tbody tr:last-child{color:#ff9db9}
+#masterStatus{color:#fed399;margin:6px 0}
+#masterDesk #exportMaster{width:100%;background:#8bf3d7;color:#071722;font-weight:600}
+#masterDesk:not([hidden]) ~ #pairGraph{height:225px}
+#masterDesk:not([hidden]) ~ #correctionRack #patchGuide{display:none}
+#masterDesk table{table-layout:fixed}
+#masterDesk th:first-child{width:30%}

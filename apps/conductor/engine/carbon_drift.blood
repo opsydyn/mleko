@@ -1,0 +1,207 @@
+namespace mleko
+
+// Recover a sequence of beat anchors from the shared 10 ms listener. A
+// candidate attack can continue a pulse one or several beats later. Preserve
+// the local interval across missing kicks and penalise sudden changes to
+// avoid following every subdivision on a busy track. No extrapolated click
+// is treated as evidence.
+@export("mleko_carbon_drift")
+pub fn carbon_drift(mut path: [f64], bpm: f64, origin: f64, confidence: f64, mut out: [f64]) -> u32 {
+    // path rows: hop, weight, score, interval, predecessor, ordinal, smooth time.
+    let n = path.len()/7
+    if n < 8 || n*7 != path.len() || out.len() < 4+n*2 ||
+       !(bpm >= 40.0 && bpm <= 240.0 && origin >= 0.0 && origin <= 86400.0 &&
+       confidence >= 0.0 && confidence <= 1.0) { return 0 }
+    let prev = -1.0
+    let fine = 0u64
+    for i in 0..n {
+        let at = path[i*7]
+        let weight = path[i*7+1]
+        if !(at > prev && at >= 0.0 && at <= 8640000.0 && weight >= 0.0 && weight <= 1.0) { return 0 }
+        if at != at.round() { fine += 1 }
+        prev = at
+    }
+    // A fast ramp can bias the long-window tempo vote toward the middle
+    // of the recording. Start with the first seven intervals when all
+    // seven agree and they are not a subdivision of the supplied period.
+    let seed = 6000.0/bpm
+    let opening = (path[49]-path[0])/7.0
+    if opening >= 29.0 && opening <= 99.0 &&
+       (confidence < 0.20 || (opening > seed*0.66 && opening < seed*1.48)) {
+        let worst = 0.0
+        for m in 0..7u64 {
+            worst = std.num.max(worst,std.f64.abs((path[m*7+7]-path[m*7])/opening-1.0))
+        }
+        if worst < 0.08 { seed = opening }
+    }
+    let best = 0u64
+    let subdivisions: f64 = 0.0
+    for j in 0..n {
+        let p = 7*j
+        let now = path[p]
+        let pos = (now-origin*100.0)*bpm/6000.0
+        if std.f64.abs(pos-(pos*4.0).round()*0.25) < 0.05 { subdivisions += 1.0 }
+        let strong = 0.74+0.26*path[p+1]
+        path[p+2] = strong + 0.2*unit(1.0-std.f64.abs(pos-pos.round())*10.0)
+        path[p+3] = seed
+        path[p+4] = j.to_f64()
+        let lo = if j > 64 { j-64 } else { 0u64 }
+        let i = j
+        while i > lo {
+            i -= 1
+            let q = 7*i
+            let elapsed = now-path[q]
+            if i+1 < j && elapsed > 450.0 { break }
+            if elapsed < 24.5 { continue }
+            let prior = path[q+3]
+            let count = std.num.max(1.0,(elapsed/prior).round())
+            // A large ritardando can initially resemble a skipped beat.
+            // Inspect only consecutive attacks, and demand four more
+            // matching intervals before switching to the slower pulse.
+            if count == 2.0 && i+1 == j && j+4 < n && elapsed < prior*1.86 && elapsed <= 100.0 {
+                let repeated = for m in j..j+4 {
+                    if std.f64.abs(path[m*7+7]-path[m*7]-elapsed) > elapsed*0.065 { break false }
+                } else { true }
+                if repeated { count = 1.0 }
+            }
+            let interval = elapsed/count
+            if interval < 24.5 || interval > 104.0 { continue }
+            let delta = std.f64.abs(interval/prior-1.0)
+            let cost = std.num.min(1.34,positive(delta-0.018)*7.0)+std.num.min(2.4,(count-1.0)*0.28)
+            let value = path[q+2]+strong-cost
+            if value > path[p+2] {
+                path[p+2] = value
+                path[p+3] = if count > 4.0 { prior }
+                    else if delta > 0.07 { interval } else { interval*0.68+prior*0.32 }
+                path[p+4] = i.to_f64()
+                path[p+6] = count
+            }
+        }
+        if path[p+2] > path[7*best+2] { best = j }
+    }
+    // Reverse the strongest chain into chronological order. Beat counts
+    // remain signed during traceback, then are shifted to start at zero.
+    let ordinal: f64 = 0.0
+    let k = n
+    let roughness: f64 = 0.0
+    let path_score = path[7*best+2]
+    while k > 0 {
+        k -= 1
+        let p = 7*best
+        let back = path[p+4].to_u64()
+        let time = path[p]
+        path[7*k] = time
+        path[7*k+5] = ordinal
+        if best == back { break }
+        let distance = time-path[7*back]
+        let steps = path[p+6]
+        if steps == 1.0 {
+            roughness += std.num.min(0.2,std.f64.abs(distance/path[7*back+3]-1.0))
+        }
+        ordinal -= steps
+        best = back
+    }
+    let count = (n-k).to_f64()
+    let occupancy = count/(1.0-ordinal)
+    let average = roughness/std.num.max(1.0,count-1.0)
+    let quality = unit(occupancy*unit(path_score/count)*unit(1.0-average*3.0))
+    out[0] = quality
+    out[1] = count
+    out[2] = occupancy
+    out[3] = average
+    // If the supplied clock already fits strong subdivisions in a dense
+    // arrangement, refine nothing. In particular do not chase syncopation.
+    let steady = confidence >= 0.20 && subdivisions > 0.64*n.to_f64()
+    if steady && n.to_f64() > 1.4*count { return 2 }
+    // Initial phase votes alone can overstate confidence in free time.
+    // 0 = invalid input, 1 = no pulse, 2 = retain the confirmed base grid.
+    if count < 8.0 || occupancy < 0.65 || average > 0.056 || quality < 0.42 {
+        return if steady { 2 } else { 1 }
+    }
+    // Use finer accuracy only with sample-level attacks and a continuous,
+    // regular path. Avoid following small onset fluctuations on busy tracks.
+    // A rest reduces occupancy without making the observed attacks
+    // unreliable. Allow rests if almost every detected attack is on-grid.
+    let clean = occupancy > 0.92 || (occupancy > 0.8 && count > 0.95*n.to_f64())
+    let precise = fine*2 >= n && clean && average < 0.018
+    let tolerance = if precise { 0.05 } else { 0.6 }
+    // A three-point fit suppresses jitter from the hop quantisation. Keep
+    // genuine corners in the trajectory (e.g. a sudden tempo jump).
+    for i in k..n {
+        let p = 7*i
+        let time = path[p]
+        path[p+6] = time
+        if !precise && i > k && i+1 < n {
+            let before = (time-path[p-7])/(path[p+5]-path[p-2])
+            let after = (path[p+7]-time)/(path[p+12]-path[p+5])
+            if std.f64.abs(before-after) < 0.063*before {
+                path[p+6] += 0.3*(after-before)
+            }
+        }
+    }
+    // Simplify near-linear runs, retaining enough knots to keep every
+    // anchor within 0.5 ms (6 ms with coarse observations). Limit the look-ahead for linear cost.
+    let write = 4u64
+    let left = k
+    while left < n {
+        let t = path[left*7+6]
+        let b = path[left*7+5]
+        out[write] = t/100.0
+        out[write+1] = b-ordinal
+        write += 2
+        let right = left+1
+        while right+1 < n && right-left < 32 {
+            let next = (right+1)*7
+            let slope = (path[next+6]-t)/(path[next+5]-b)
+            let pass = for j in left+1..right+1 {
+                let error = path[j*7+6]-(t+slope*(path[j*7+5]-b))
+                if std.f64.abs(error) > tolerance { break false }
+            } else { true }
+            if !pass { break }
+            right += 1
+        }
+        left = right
+    }
+    (1+(write-4)/2).to_u32()
+}
+
+// Refine only the attacks already selected by the full listener. A single
+// noisy sample often crosses its 1.4x onset floor prematurely. Look for a
+// clear crest above the previous hop's RMS in either stereo channel. If the
+// rise is too diffuse, fall back to the listener's first crossing.
+@export("mleko_carbon_attack")
+pub fn carbon_attack(left: [f32], right: [f32], previous: f64, fallback: u32) -> u32 {
+    if left.len() != right.len() || left.len() > 480 || left.len() == 0 { return 0 }
+    let floor = std.num.max(0.00001, previous*3.2)
+    for i in 0..left.len() {
+        let l = left[i].to_f64()
+        let r = right[i].to_f64()
+        if l*l+r*r > 2.0*floor*floor { return i.to_u32() }
+    }
+    if fallback.to_u64() < left.len() { fallback } else { 0 }
+}
+
+// A sustained chord can modulate the listener's broad-band onset strength.
+// Track unusually sharp transients independently of that gate. Return the
+// one-based first crest in a hop, or zero when the edge is inconclusive.
+@export("mleko_carbon_edge")
+pub fn carbon_edge(left: [f32], right: [f32], previous: f64, edge: f64, average: f64) -> u32 {
+    if left.len() != right.len() || left.len() == 0 || left.len() > 480 ||
+       !(previous >= 0.0 && average >= 0.0 && edge > 4.0*average+0.00005) { return 0 }
+    let floor = std.num.max(0.00012,4.0*previous)
+    for i in 0..left.len() {
+        let l = left[i].to_f64()
+        let r = right[i].to_f64()
+        if l*l+r*r > 2.0*floor*floor { return i.to_u32()+1 }
+    }
+    0
+}
+
+test "Carbon checks relative edge and crest strength on both channels" {
+    let l: [f32;4] = [0.01;4]
+    let r: [f32;4] = [0.01,0.01,0.01,-0.51]
+    assert carbon_edge(l,r,0.02,0.1,0.01) == 4
+    assert carbon_edge(r,l,0.02,0.1,0.01) == 4
+    assert carbon_edge(l,r,0.02,0.1,0.03) == 0
+    assert carbon_edge(l,r,0.10,0.1,0.01) == 0
+}

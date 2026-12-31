@@ -1,0 +1,175 @@
+# Encore 01  /  Night Current, bars 89–104
+score "Encore" {
+  source song : Track = local("Night Current")
+  # A dropped file replaces the demo. Capture its attacks in slots 1 to 9.
+  listen(song, sensitivity: 1.0, length: 0.55beat)
+  source arc  : Stem  = song.stem("Arc")
+  let notes : Event<Note> = song.part("Arc").notes
+  let kick  : Event<Hit>  = song.part("Kick").hits
+  let ring  : Surface = grooves(ink: cream, ground: black, lines: 108)
+
+  # Change the number of links or the bend to grow a new silhouette.
+  entity Tendril {
+    repeat 14 as j {
+      let wave : Number = time * 159 - j * 23
+      let width : Number = 0.036 - 0.0019 * j
+      let r : Number = j * 0.011
+      link(from: [r * cos(wave), -j * 0.065, r * sin(wave)],
+           to: [(r + 0.011) * cos(wave - 23), -(j+1) * 0.065, (r + 0.011) * sin(wave - 23)],
+           radius: width, finish: pearl, color: "#fb398c", glow: 0.07 + air * 0.19)
+    }
+    sphere(at: [0.154 * cos(time * 159 - 322), -0.91, 0.154 * sin(time * 159 - 322)],
+           scale: 0.057 + 0.022 * kick, finish: neon, color: gold)
+  }
+
+  # The bell is a custom profile revolved around the vertical axis.
+  entity Aurelia {
+    let breath : Number = sin(beat * 90)
+    let spread : Number = 1 - 0.078 * breath + 0.072 * kick
+    group(at: [0.12 * sin(time * 39), 0.174 + 0.084 * breath, 0],
+          turn: [10 * cos(time * 33) - 16, time * 19, 9 + 12 * sin(time * 51) + pan * 21]) {
+      group(size: [spread, 1 + 0.11 * breath, spread]) {
+        lathe(profile: [[0,-0.01],[0.46,-0.01],[0.58,0.015],[0.64,0.064],
+                        [0.65,0.115],[0.62,0.21],[0.54,0.34],[0.42,0.44],
+                        [0.27,0.51],[0.12,0.544],[0,0.55]],
+              color: ink, finish: pearl, glow: 0.15 * bass)
+        ring(at: [0,0.063,0], turn: [90,0,0], size: [1.32,1.32,0.45], finish: metal, color: gold)
+        ring(at: [0,0.104,0], turn: [90,0,0], size: [1.34,1.34,0.3], finish: neon, color: rose)
+        repeat 24 as i {
+          group(turn: [0,i * 15,0]) {
+            sphere(at: [0,0.026,0.605], size: [0.135,0.12,0.114],
+                   finish: pearl, color: cream, glow: 0.3 + touch)
+            sphere(at: [0,0.22,0.624], scale: 0.047 + 0.019 * sin(i * 45 + time * 182),
+                   finish: neon, color: ice)
+          }
+        }
+        repeat 12 as k {
+          group(turn: [0,k * 30,0]) {
+            petal(at: [0,0.377,0.487], turn: [-49,0,0], size: [0.122,0.538,0.17],
+                  color: "#9486ff", finish: pearl)
+            sphere(at: [0,0.489,0.33], scale: 0.051, color: cream, finish: neon)
+          }
+        }
+      }
+      sphere(size: [0.7,0.44,0.7], color: orange, finish: neon, glow: kick + touch)
+      repeat 9 as i {
+        group(turn: [0,i * 40,0]) {
+          let sweep : Number = sin(i * 80 + beat * 90)
+          use(Tendril, at: [0,0,0.41], turn: [-5 + 13 * sweep - 18 * touch,0,7 * sweep],
+              size: [1,1.03 + 0.14 * cos(i * 120) - 0.09 * breath,1])
+          petal(at: [0,-0.27,0.207], turn: [167 + sweep * 9,0,0], size: [0.182,0.68,0.36],
+                color: "#ea4a98", finish: pearl, glow: 0.2 * kick)
+        }
+      }
+    }
+  }
+
+  entity Meridian {
+    ring(size: [1.94,1.94,0.35], color: ink, finish: metal)
+    ring(size: [1.78,1.78,0.21], color: gold, finish: metal, glow: 0.31)
+    repeat 24 as i {
+      group(turn: [0,0,15 * i]) {
+        box(at: [0,0.816,0], size: [0.022,0.114,0.068], color: cream, finish: metal)
+        sphere(at: [0,0.94,0], scale: 0.07, finish: neon, color: "#32e6ce")
+      }
+    }
+    gem(at: [0,0.896,0], size: [0.28,0.39,0.28], turn: [0,time * 96,0], finish: pearl, color: ice)
+  }
+
+  entity Orrery {
+    group(turn: [19 * sin(beat * 45), 20 * sin(time * 38), time * 12 + pan * 36]) {
+      use(Meridian, turn: [0,0,time * 23])
+      use(Meridian, turn: [time * 44,30,0], scale: 0.9)
+      use(Meridian, turn: [26,time * 77 + 65,0], scale: 0.76)
+      group(turn: [0,0,0 - beat * 45], scale: 1 + 0.09 * bass + 0.17 * touch) {
+        sphere(scale: 0.66, color: "#15a49b", finish: pearl)
+        repeat 16 as i {
+          group(turn: [0,0,i * 22.5]) {
+            cone(at: [0,0.394,0], size: [0.104,0.358,0.096], finish: metal, glow: 0.24 + kick)
+            sphere(at: [0,0.277,0.159], scale: 0.06, finish: neon, color: cream)
+          }
+        }
+        ring(at: [0,0,0.254], scale: 0.45, finish: metal)
+        sphere(at: [0,0,0.288], size: [0.36,0.36,0.19], finish: metal, color: orange)
+        sphere(at: [0,0,0.362], scale: 0.116, finish: neon, color: cream, glow: kick)
+      }
+    }
+  }
+
+  # A pointed solid drawn from five vertices. Face indices start at zero.
+  entity Thorn {
+    mesh(vertices: [[0,0.28,0],[-0.06,0,0],[0,0,0.048],[0.06,0,0],[0,0,-0.048]],
+         faces: [[0,1,2],[0,2,3],[0,3,4],[0,4,1],[1,4,2],[4,3,2]],
+         color: gold, finish: metal, glow: 0.34 + 0.42 * bass)
+  }
+
+  entity Corolla {
+    repeat 12 as i {
+      group(turn: [0,0,i * 30]) {
+        let open : Number = 15 + 24 * sin(beat * 45 + i * 30) + 32 * touch
+        group(at: [0,0.126,0], turn: [open,0,0]) {
+          petal(at: [0,0.401,0], size: [0.414,0.86,0.93], color: ink, finish: pearl)
+          petal(at: [0,0.39,0.045], size: [0.065,0.76,0.87], color: "#ffc860", finish: metal, glow: 0.2)
+          sphere(at: [0,0.792,0.163], scale: 0.035 + 0.024 * kick, color: cream, finish: neon)
+        }
+      }
+    }
+  }
+
+  entity Iris {
+    group(turn: [18 * sin(time * 44),24 * cos(time * 29) + pan * 36,beat * 8]) {
+      use(Corolla, turn: [0,0,time * 24])
+      use(Corolla, turn: [0,0,15 - time * 33], scale: 0.76, at: [0,0,0.08])
+      use(Corolla, turn: [0,0,time * 52], scale: 0.48, at: [0,0,0.16])
+      group(turn: [0,0,0 - time * 13]) {
+        repeat 36 as i {
+          group(turn: [0,0,10 * i]) {
+            use(Thorn, at: [0,0.695,-0.21], scale: 1 + 0.28 * sin(i * 60 + time * 100))
+            sphere(at: [0,1.012,-0.21], scale: 0.038, finish: neon, color: rose)
+          }
+        }
+      }
+      sphere(at: [0,0,0.212], scale: 0.379, color: gold, finish: metal)
+      ring(at: [0,0,0.32], size: [0.34,0.34,0.6], color: gold, finish: neon)
+      sphere(at: [0,0,0.345], scale: 0.26 + 0.035 * kick, color: ice, finish: pearl)
+      sphere(at: [0,0,0.45], scale: 0.105 + 0.06 * touch, color: "#120530", finish: enamel)
+    }
+  }
+
+  let tide : Entity = Aurelia(ink: ice)
+  let clockwork : Entity = Orrery(ink: gold)
+  let jelly : Composite = solo(tide)
+  let orbit : Composite = solo(clockwork)
+  let school : Composite = assemble(torus, from: tide, count: 128)
+  let helix : Composite = assemble(helix, from: clockwork, count: 260)
+
+  let flower : Entity = Iris(ink: rose)
+  let bloom : Composite = solo(flower)
+
+  # Reorder the forms to change the set. Use every: 0beat for manual cues.
+  swarm(ring, forms: [jelly, orbit, school, helix, bloom], every: 8beat, scatter: 2beat)
+
+  on kick as k {
+    ring.press(k.velocity * 1.0)
+  }
+
+  # Each pitch keeps its most recent sound and mark together.
+  let dots : Memory<Pitch, Mark<Clip>> = remember(keys: 9, replace: oldest)
+  on notes as n {
+    let clip : Clip = arc.slice(n.onset, until: min(n.next, n.end + 52ms))
+    dots[n.pitch] = ring.pin(n.pitch, ink: orange, holding: clip)
+  }
+
+  # Each repeat drives an audible return and a visible ring.
+  on pluck(dots) as mark {
+    let taps : Event<Return> = echo(mark, every: 0.75beat,
+                                   repeats: 3, decay: 0.62, pan: alternate)
+    on taps as t {
+      send(t.clip, to: returnBus, gain: t.level, pan: t.pan)
+      ring.ripple(t.origin, energy: t.level, side: t.pan)
+    }
+  }
+
+  dance(ring, cast: 3, feedback: 0.78, phrase: 8beat)
+  show(ring, object: skull, shatter: 8beat)
+}

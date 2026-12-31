@@ -1,0 +1,51 @@
+<dialog id="portPanel" aria-labelledby="portTitle">
+  <header class="ioHead">
+    <h2 id="portTitle">Hardware I/O</h2>
+    <div id="portInput" class="ioScreen">
+      <span id="portLast">NO SIGNAL</span>
+      <span id="portBars" aria-hidden="true"></span>
+      <b id="portValue">—</b>
+    </div>
+    <button id="portClose" type="button" aria-label="Close hardware setup" autofocus>×</button>
+  </header>
+  <div class="ioBody">
+    <div class="ioDevices">
+      <section>
+        <div class="ioLine"><h3>MIDI input</h3><span data-port-key="midi"></span></div>
+        <select id="portMidi" aria-label="MIDI controller"></select>
+        <div class="ioInfo" id="portMidiInfo"></div>
+      </section>
+      <section>
+        <div class="ioLine"><h3>OSC input</h3><span data-port-key="osc"></span></div>
+        <div id="portOscAddr" class="ioScreen">127.0.0.1</div>
+        <div class="ioInfo" id="portOscInfo"></div>
+      </section>
+      <section>
+        <div class="ioLine"><h3>Audio output</h3><span data-port-key="scan"></span><span data-port-key="choose"></span></div>
+        <select id="portOutput" aria-label="Desktop audio output"></select>
+        <div class="ioInfo" id="portAudioInfo"></div>
+      </section>
+    </div>
+    <div class="ioBar">
+      <h3>Assignments <span id="portCount"></span></h3>
+      <div id="portBanks" role="group" aria-label="Destination bank"></div>
+    </div>
+    <div id="portDestinations" role="group" aria-label="Control destinations"></div>
+    <section class="ioPatch">
+      <div class="ioPatchLine">
+        <div class="ioSelected"><span>Destination</span><strong id="portTarget"></strong></div>
+        <div class="ioPatchFields">
+          <label>Source<select id="portKind"><option value="cc">MIDI CC</option><option value="note">Note</option><option value="osc">OSC</option></select></label>
+          <label>Channel<input id="portChannel" type="number" step="1" min="1" max="16" value="1"></label>
+          <label>Number<input id="portNumber" type="number" step="1" min="0" max="127" value="16"></label>
+          <label hidden>Address<input id="portPath" spellcheck="false" maxlength="64" placeholder="/port/mix"></label>
+        </div>
+        <div class="ioActions"><span data-port-key="learn"></span><span data-port-key="assign"></span><span data-port-key="clear"></span></div>
+      </div>
+      <div class="ioLine ioFooter">
+        <div id="portMessage" role="status"></div>
+        <span data-port-key="pickup"></span><span data-port-key="bypass"></span><span data-port-key="release"></span>
+      </div>
+    </section>
+  </div>
+</dialog>

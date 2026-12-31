@@ -1,0 +1,20 @@
+<fieldset id="compPanel">
+  <div class="compLine">
+    <strong>COMP　/　PASSAGE SELECT</strong>
+    <div id="compSources"></div>
+    <label title="Allow the last settings of a finished take to continue after an early stop"><input type="checkbox" id="compHold"> Hold tails</label>
+    <button id="compSuggest">Suggest comp</button>
+  </div>
+  <div id="compStatus" role="status"></div>
+  <div id="compPlan" hidden>
+    <div id="compTape" aria-label="Selected takes in mix order"></div>
+    <div id="compPassages"></div>
+    <div class="compLine">
+      <button id="compSplit">Split at cursor</button>
+      <button id="compReset">Reset picks</button>
+      <span id="compSummary"></span>
+      <button id="compPreview">▶ Preview comp</button>
+      <button id="compUse">Save master take</button>
+    </div>
+  </div>
+</fieldset>

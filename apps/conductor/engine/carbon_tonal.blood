@@ -1,0 +1,194 @@
+namespace mleko
+
+// Rows in the 20 Hz chromagram are unit-length pitch-class vectors, with
+// zero for silence. Combine three seconds around the observation with a
+// quieter eight-second context. A short chord can then borrow evidence from
+// the neighbouring harmony. All 24 candidates use the same context.
+fn carbon_tonal_evidence(x: [f32], center: u64, mut fit: [f64]) {
+    let n = x.len()/12
+    let a = if center > 80 { center-80 } else { 0u64 }
+    let b = std.num.min(n,center+80)
+    let local: [f64;12] = [0.0;12]
+    let wide: [f64;12] = [0.0;12]
+    let support: f64 = 0.0
+    let recent: f64 = 0.0
+    let seen: f64 = 0.0
+    let total: f64 = 0.0
+    let ambient: f64 = 0.0
+    for j in a..b {
+        let d = std.f64.abs(j.to_f64()-center.to_f64()+0.5)
+        let sum: f64 = 0.0
+        for k in 0..12u64 {
+            let value = x[12*j+k].to_f64()
+            wide[k] += value
+            if d < 30.0 { local[k] += value }
+            sum += value
+        }
+        ambient += sum
+        if d < 30.0 {
+            total += sum
+            if sum > 0.1 { support += 1.0 }
+        }
+        if d < 6.0 {
+            seen += 1.0
+            if sum > 0.1 { recent += 1.0 }
+        }
+    }
+    // Insufficient sustained pitch, an isolated partial or a flat spectrum
+    // should not force one of the major/minor states to win.
+    for i in 0..24 { fit[i] = -1.0 }
+    if support < 14.0 || recent < 0.5*seen || total < 0.01 { return }
+    let contrast: f64 = 0.0
+    let notes = 0u64
+    let peak: f64 = 0.0
+    for k in 0..12u64 {
+        let z = local[k]/total
+        if z > 0.0625 { notes += 1 }
+        peak = std.num.max(peak,z)
+        wide[k] = 0.75*z + 0.25*wide[k]/ambient - 1.0/12.0
+        contrast += wide[k]*wide[k]
+    }
+    if notes < 3 || peak > 0.81 || contrast < 0.0081 { return }
+    let norm = std.f64.sqrt(contrast)
+
+    // Mean-centred, unit-length major and natural minor templates.
+    // Tonic, modal third and fifth have the heaviest positive weights.
+    let weights: [f64;24] = [
+        0.5593,-0.3073, 0.0553,-0.2896, 0.3029, 0.1525,-0.2896, 0.4001,-0.2631, 0.0111,-0.2719,-0.0597,
+        0.5520,-0.3216,-0.0424, 0.3449,-0.3036, 0.1017,-0.3081, 0.3899, 0.0116,-0.2766, 0.0567,-0.2045
+    ]
+    for candidate in 0..24u64 {
+        let base = (candidate/12)*12
+        let corr: f64 = 0.0
+        for k in 0..12u64 { corr += weights[base+k]*wide[(candidate+k)%12] }
+        // A complete local triad can disambiguate relative keys, whose
+        // longer-window scale evidence is otherwise nearly identical.
+        let third = if base == 0 { 4u64 } else { 3u64 }
+        let weakest = std.num.min(local[candidate%12],
+            std.num.min(local[(candidate+third)%12],local[(candidate+7)%12]))/total
+        let chord = 0.14*unit((weakest-0.13)/0.1)
+        fit[candidate] = (corr/norm+chord)*unit((norm-0.09)/0.065)
+    }
+}
+
+// A long window can put the decision one tick to either side of a
+// harmonic change. When two internally consistent but distinct chroma
+// plateaus meet nearby, snap to the strongest edge between them.
+fn carbon_tonal_snap(x: [f32], mut out: [f64]) {
+    let frames = x.len()/12
+    let count = out.len()/2
+    let i = 1u64
+    while i < count {
+        let a = out[2*i-2]
+        let b = out[2*i]
+        if a >= 0.0 && b >= 0.0 && a != b && i > 3 && i+3 < count {
+            let edge = i
+            let best: f64 = 0.15
+            for t in i-2..i+3 {
+                if t < i && out[2*t-2] != a { continue }
+                if t > i && out[2*t] != b { continue }
+                let pos = 5*t
+                if pos+10 > frames { continue }
+                let dot: f64 = 0.0
+                let l: f64 = 0.0
+                let r: f64 = 0.0
+                for k in 0..12u64 {
+                    let u: f64 = 0.0
+                    let v: f64 = 0.0
+                    for j in pos-10..pos {
+                        u += x[12*j+k].to_f64()
+                        v += x[12*(j+10)+k].to_f64()
+                    }
+                    dot += u*v
+                    l += u*u
+                    r += v*v
+                }
+                if l > 90.0 && r > 90.0 {
+                    let distance = 1.0-dot/std.f64.sqrt(l*r)
+                    if distance > best { edge = t; best = distance }
+                }
+            }
+            if edge < i {
+                for j in edge..i { out[2*j] = b }
+            } else if edge > i {
+                for j in i..edge { out[2*j] = a }
+                i = edge
+            }
+        }
+        i += 1
+    }
+}
+
+// Viterbi decoding with an explicit unknown state. A single local maximum
+// cannot displace a stable key unless its accumulated advantage repays the
+// transition penalty. Never impose a preferred tonic or starting mode.
+@export("mleko_carbon_tonal")
+pub fn carbon_tonal(chroma: [f32], mut path: [f64], mut out: [f64]) -> u32 {
+    let frames = chroma.len()/12
+    let count = (frames+4)/5
+    if chroma.len()%12 != 0 || count < 1 || count > 320 ||
+       path.len() < count*50 || out.len() < count*2 { return 0 }
+    for i in 0..chroma.len() {
+        if !(chroma[i] >= 0.0 && chroma[i] <= 1.0001) { return 0 }
+    }
+    let prev: [f64;25] = [0.0;25]
+    let next: [f64;25] = [0.0;25]
+    let best = 24u64
+    for j in 0..count {
+        let p = j*50
+        carbon_tonal_evidence(chroma,std.num.min(frames,5*j+3),mut path[p..p+24])
+        path[p+24] = 0.51
+        let top = 0u64
+        for i in 0..24u64 {
+            if prev[i] > prev[top] { top = i }
+        }
+        for i in 0..25u64 {
+            let prior = i
+            let score = prev[i]
+            let penalty = if i == 24 { 0.86 } else { 1.08 }
+            if prev[top]-penalty > score { prior = top; score = prev[top]-penalty }
+            if prev[24]-0.86 > score { prior = 24; score = prev[24]-0.86 }
+            next[i] = score+path[p+i]
+            path[p+25+i] = prior.to_f64()
+        }
+        for i in 0..25u64 {
+            prev[i] = next[i]
+            if next[i] > next[best] { best = i }
+        }
+    }
+    let j = count
+    while j > 0 {
+        j -= 1
+        let p = j*50
+        let quality: f64 = 0.0
+        if best < 24 {
+            let rival: f64 = 0.0
+            for i in 0..24u64 {
+                if i != best { rival = std.num.max(rival,path[p+i]) }
+            }
+            let fit = path[p+best]
+            quality = unit(0.84*fit+0.22*unit((fit-rival)/0.18))
+        }
+        out[j*2] = if best == 24 { -1.0 } else { best.to_f64() }
+        out[j*2+1] = quality
+        best = path[p+25+best].to_u64()
+    }
+    carbon_tonal_snap(chroma,mut out[0..2*count])
+    count.to_u32()
+}
+
+test "Carbon identifies a minor triad and refrains on silence" {
+    let data: [f32;360] = [0.0;360]
+    let work: [f64;300] = [0.0;300]
+    let out: [f64;12] = [0.0;12]
+    assert carbon_tonal(data,mut work,mut out) == 6
+    assert out[0] == -1.0 && out[1] == 0.0
+    for j in 0..30u64 {
+        data[j*12+9] = 0.58
+        data[j*12] = 0.58
+        data[j*12+4] = 0.58
+    }
+    assert carbon_tonal(data,mut work,mut out) == 6
+    assert out[0] == 21.0 && out[1] > 0.75
+    assert carbon_tonal(data,mut work[0..299],mut out) == 0
+}

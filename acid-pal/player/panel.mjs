@@ -4,8 +4,13 @@ import { build } from 'esbuild'
 
 const read = path => readFileSync(path, 'utf8')
 const logo = 'data:image/webp;base64,' + readFileSync('acid-pal.webp').toString('base64')
-const licenses = ['@opsydyn/effect-knobs', 'effect', 'fflate', '@pleat/core', '@pleat/ui']
-  .map(name => name + '\n' + read('node_modules/' + name + '/LICENSE')).join('\n')
+// Match notices to the versions resolved by this standalone player.
+const viz = JSON.parse(read(new URL('../package.json', import.meta.resolve('@opsydyn/foldkit-viz'))))
+const licenses = [
+  ...['@opsydyn/effect-knobs', 'effect', 'fflate'].map(name => name + '\n' + read('node_modules/' + name + '/LICENSE')),
+  '@pleat/core\n' + read(new URL('../LICENSE', import.meta.resolve('@pleat/core'))),
+  '@pleat/ui\n' + read(new URL('../LICENSE', import.meta.resolve('@pleat/ui'))),
+].join('\n')
 export async function panel(entry, title, path, define, css = 'panel.css', localOnly = false) {
   const result = await build({
     entryPoints: [entry], write: false, bundle: true, format: 'iife', minify: true,
@@ -22,7 +27,7 @@ export async function panel(entry, title, path, define, css = 'panel.css', local
     '<style>', read('brand.css'), ...[css].flat().map(read), '</style></head><body><main id="app"></main>',
     '<noscript>Enable JavaScript for the live synthesizer.</noscript>',
     '<script>', result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script'), '</script>',
-    '<!--', 'Foldkit Viz 1.0.1 · MIT · Alan P Currie', licenses.replaceAll('-->', '--&gt;'), '--></body></html>',
+    '<!--', `Foldkit Viz ${viz.version} · ${viz.license} · ${viz.author}`, licenses.replaceAll('-->', '--&gt;'), '--></body></html>',
   ].join('\n')
   writeFileSync(path, html)
   console.log('%s · %d KiB', path, Math.round(Buffer.byteLength(html) / 1024))
