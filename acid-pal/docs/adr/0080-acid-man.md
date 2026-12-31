@@ -26,7 +26,7 @@ flanking traces are stylised level indicators. No PCM or FFT is collected.
 
 WebGPU draws the badge through Mleko's openCathodeRay, fully warm. WebGL 2
 uses the same composite with a simpler curve and scanlines. With neither API
-the display uses a static glyph. Reduced motion holds a still picture. The
+the display uses a static glyph. Reduced motion freezes continuous effects. The
 screen follows UI refresh, capped near 30 Hz or 10 Hz in Eco. No new audio
 callback work, device permission or network connection is required.
 
@@ -41,6 +41,23 @@ carry the expression even when a held key turns the face amber.
 The resting face borrows the yellow badge, angular waveform eyes, broken
 ring and melting grin from [the panel logo](../../player/acid-pal.webp).
 The traces inside the eyes are stylised oscillator shapes.
+
+## Surface and motion
+
+The score shades the face as curved enamel with a moving highlight, a coloured
+shadow and bright edges around the cutouts. A travelling wave groups pixels
+into cells and bends narrow rows. The drips stretch with the signal. Beyond
+the ring, displaced contours carry small fragments away from the face.
+Fine grain uses physical pixels while the larger cells scale with the face.
+
+Peak and resonance increase displacement. Cutoff moves the wave front.
+Tension intensifies the distortion and a breakdown softens it. All movement
+uses transport time. Reduced motion holds the shader clock and continuous
+controls at zero, while discrete Astra expression changes remain visible.
+The composite needs one draw before the existing CRT pass, with no history
+texture, extra audio data or host animation loop.
+
+## Controls
 
 Click the tube or focus it and press Space or Enter. The same canvas moves
 to a full-screen stage, falling back to the window if full screen is denied.

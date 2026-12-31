@@ -45,9 +45,20 @@ with sync_playwright() as pw:
         assert canvas.evaluate("el => el === document.querySelector('.acidTube canvas')")
         page.emulate_media(reduced_motion='reduce')
         page.wait_for_timeout(250)
-        still = screen.screenshot()
-        page.wait_for_timeout(250)
-        assert screen.screenshot() == still
+        # Reduced motion freezes the shader clock, but Astra can still answer.
+        # Compare two frames of the same expression, excluding transitions.
+        frames = {}
+        for _ in range(8):
+            face = screen.get_attribute('data-expression')
+            frame = screen.screenshot()
+            if face and screen.get_attribute('data-expression') == face:
+                if face in frames:
+                    assert frame == frames[face], f'{backend} animated a reduced-motion {face} face'
+                    break
+                frames[face] = frame
+            page.wait_for_timeout(250)
+        else:
+            raise AssertionError('No stable expression for reduced-motion comparison')
         page.keyboard.up('g')
         page.keyboard.press('Escape')
         expect(page.locator('.output .state')).to_have_text('READY')
