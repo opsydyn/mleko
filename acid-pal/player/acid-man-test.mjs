@@ -1,14 +1,28 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { glsl, composite, scalarComposite } from './acid-man.mjs'
+import { expression } from './acid-expression.mjs'
+import { glsl, composite, compileComposite } from './acid-man.mjs'
 
 test('Conductor compiles Acid Man with peak, cutoff, resonance, accent and keyboard input', () => {
   for (const slot of [9,10,11,12,13,14,15,16,17]) assert.ok(glsl.includes('milkInputs[' + slot + ']'))
   assert.ok(composite.includes('return vec3f('))
-  assert.throws(() => scalarComposite(glsl.replace('milkInputs[9]', 'milkInputs[18]')), /Unbound/)
+  assert.throws(() => compileComposite(glsl.replace('milkInputs[9]', 'milkInputs[20]')), /Unbound/)
 })
 
-import { expression } from './acid-expression.mjs'
+test('Conductor binds transport beats and translates only the polar angle overload', () => {
+  assert.ok(glsl.includes('milkInputs[18]'))
+  assert.ok(composite.includes('inputs[4][2]'))
+  assert.match(glsl, /atan\(s\d+,s\d+\)/)
+  assert.match(composite, /atan2\(s\d+,s\d+\)/)
+  assert.doesNotMatch(composite, /atan\([^()]+,[^()]+\)/)
+})
+
+test('only the previous frame can feed the score', () => {
+  assert.ok(glsl.includes('milkInputs[19]'))
+  assert.equal(composite.match(/textureSampleLevel/g)?.length, 1)
+  assert.throws(() => compileComposite(glsl.replace('texture(uMain,', 'texture(uBlur1,')), /Unsupported/)
+})
+
 test('live faces reflect Astra, including overlapping signals and stop', () => {
   const face = (replies, mode='record') => expression({ mode, replies })
   assert.equal(face({midi:{armed:true,role:1}}), 'listening')

@@ -18,7 +18,21 @@ with sync_playwright() as pw:
         expect(screen.locator('canvas')).to_be_visible(timeout=15000)
         backend = screen.get_attribute('data-renderer')
         assert backend in (['webgl2'] if fallback else ['mleko-crt', 'webgl2'])
-        idle = screen.screenshot()
+        # Hide only the glass overlay. Chrome dithers its CSS gradient differently
+        # when compositing otherwise identical WebGL frames.
+        page.add_style_tag(content='.acidTube::after { display: none; }')
+
+        # The keyboard focus ring touches the corners of the rounded bezel.
+        # Compare the tube interior so focus return cannot affect pixel checks.
+        def picture():
+            box = screen.bounding_box()
+            return page.screenshot(clip={
+                'x': box['x'] + 16, 'y': box['y'] + 16,
+                'width': box['width'] - 32, 'height': box['height'] - 32,
+            })
+
+        expect(screen).to_have_attribute('data-expression', 'ready')
+        idle = picture()
         jam = page.locator('.key.jamKeys button')
         if not jam.count():
             page.locator('.key.duetMix button').click()
@@ -27,11 +41,12 @@ with sync_playwright() as pw:
         page.keyboard.down('g')
         expect(page.locator('.midiNote')).to_have_text('YOU · G2')
         page.wait_for_timeout(250)
-        assert screen.screenshot() != idle, 'Display stayed still during the jam'
+        assert picture() != idle, 'Display stayed still during the jam'
         canvas = screen.locator('canvas').element_handle()
         screen.click()
         stage = page.locator('.acidStage')
         expect(stage).to_be_visible()
+        page.wait_for_function("document.querySelector('.acidStage canvas')?.width >= 1800")
         if not fallback and page.evaluate('document.fullscreenEnabled'):
             page.wait_for_function("document.fullscreenElement === document.querySelector('.acidStage')")
         assert canvas.evaluate("el => el === document.querySelector('.acidStage canvas')")
@@ -43,6 +58,7 @@ with sync_playwright() as pw:
         stage.click()
         expect(stage).to_have_count(0)
         assert canvas.evaluate("el => el === document.querySelector('.acidTube canvas')")
+        page.wait_for_function("document.querySelector('.acidTube canvas')?.width < 800")
         page.emulate_media(reduced_motion='reduce')
         page.wait_for_timeout(250)
         # Reduced motion freezes the shader clock, but Astra can still answer.
@@ -50,7 +66,7 @@ with sync_playwright() as pw:
         frames = {}
         for _ in range(8):
             face = screen.get_attribute('data-expression')
-            frame = screen.screenshot()
+            frame = picture()
             if face and screen.get_attribute('data-expression') == face:
                 if face in frames:
                     assert frame == frames[face], f'{backend} animated a reduced-motion {face} face'
@@ -62,6 +78,7 @@ with sync_playwright() as pw:
         page.keyboard.up('g')
         page.keyboard.press('Escape')
         expect(page.locator('.output .state')).to_have_text('READY')
+        page.emulate_media(reduced_motion='no-preference')
         screen.click()
         page.keyboard.press('Space')
         expect(page.locator('.output .state')).to_have_text('PLAYING')
@@ -69,6 +86,10 @@ with sync_playwright() as pw:
         page.keyboard.press('Space')
         expect(page.locator('.output .state')).to_have_text('READY')
         stage.click()
-        print(backend, 'jam and still frame verified')
+        expect(screen).to_have_attribute('data-renderer', backend)
+        expect(screen).to_have_attribute('data-expression', 'ready')
+        page.wait_for_timeout(250)
+        assert picture() == idle, 'Projection left stale trails'
+        print(backend, 'jam, resize, still frame and feedback reset verified')
         page.close()
     browser.close()
