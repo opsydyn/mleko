@@ -18,11 +18,26 @@ struct Hit {
     off: Option<u64>,
 }
 
+// Keep the performed grid for Space and the conductor. Only the answer and
+// motif learning use the phrase in chronological order.
+pub(super) struct Call {
+    pub(super) played: Row,
+    phrase: Phrase,
+}
+
+enum Phrase {
+    Pickup([Option<Hit>; 2]),
+    Complete(Row),
+}
+
 #[derive(Default)]
 pub(super) struct Exchange {
     // The extra cell catches early downbeats, including an event delivered
     // exactly at the boundary before advance() consumes the preceding bar.
     hits: [Option<Hit>; 17],
+    // Two sixteenths of look-behind, consumed on the very next downbeat.
+    pickup: [Option<Hit>; 2],
+    early_downbeat: bool,
     direct: bool,
     space: Option<Space>,
     memory: Option<Memory>,
@@ -35,13 +50,13 @@ pub(super) struct Exchange {
 }
 
 impl Exchange {
-    fn finish(&mut self, ticks: &[u64]) -> Option<Row> {
+    fn row(hits: &[Option<Hit>], ticks: &[u64]) -> Row {
         let mut row = [Step::Rest; 16];
         let mut next = 16;
         // Monophonic last-note priority. Overlapping attacks slide, released
         // notes get a gate on their final tied cell. Never leave the bar tied.
         for i in (0..16).rev() {
-            let Some(hit) = self.hits[i].take() else {
+            let Some(hit) = hits[i] else {
                 continue;
             };
             let slide = hit.off.is_none() && next < 16;
@@ -61,13 +76,40 @@ impl Exchange {
             row[i + 1..=last].fill(Step::Tie);
             next = i;
         }
-        self.hits[0] = self.hits[16].take();
+        row
+    }
+
+    fn finish(&mut self, ticks: &[u64], start: usize) -> Option<Call> {
+        let mut hits = std::mem::take(&mut self.hits);
+        self.hits[0] = hits[16].take();
         self.active = self.active.filter(|&i| i == 16).map(|_| 0);
-        if next == 16 {
-            return None;
-        }
-        self.style.learn(&row);
-        Some(row)
+        let pickup = std::mem::take(&mut self.pickup);
+        let first = hits.iter().position(Option::is_some)?;
+        let played = Self::row(&hits, &ticks[start..]);
+        let phrase = if self.space.is_none() {
+            Phrase::Complete(played)
+        } else if first >= 14 && pickup.iter().all(Option::is_none) {
+            // One late entrance buys a breath. A consecutive late stab
+            // establishes a pulse instead of silencing Astra indefinitely.
+            Phrase::Pickup([hits[14], hits[15]])
+        } else {
+            // Reuse the real swung boundaries, including a release or slide
+            // across the seam. A gap over six steps or another attack beyond
+            // the source window starts a separate idea. Never drop an attack.
+            let width = if pickup[0].is_some() { 2 } else { 1 };
+            let distance = if pickup[1].is_some() { 1 } else { 2 };
+            if pickup.iter().any(Option::is_some)
+                && distance + first <= 6
+                && hits[16 - width..16].iter().all(Option::is_none)
+            {
+                hits.copy_within(..16 - width, width);
+                hits[..width].copy_from_slice(&pickup[2 - width..]);
+                Phrase::Complete(Self::row(&hits, &ticks[start - width..]))
+            } else {
+                Phrase::Complete(played)
+            }
+        };
+        Some(Call { played, phrase })
     }
 }
 
@@ -175,6 +217,11 @@ impl Chain {
         let frame = self.position();
         if let Some(m) = &mut self.midi {
             m.dropped = m.dropped.saturating_add(1);
+            m.pickup = [None; 2];
+            // An incomplete late entrance must not re-arm at the boundary.
+            if m.space.is_some() && m.hits[..14].iter().all(Option::is_none) {
+                m.hits[14..16].fill(None);
+            }
             if let Some(i) = m.active.take()
                 && let Some(hit) = &mut m.hits[i]
             {
@@ -285,6 +332,15 @@ impl Chain {
         m.last_frame = frame;
         let channel = status & 15;
         if !attack {
+            // A release before the continuation belongs to the pickup.
+            // Once a new attack arrives the old legato decision is final.
+            if m.hits.iter().all(Option::is_none)
+                && let Some(hit) = m.pickup.iter_mut().rev().flatten().next()
+                && hit.off.is_none()
+                && (hit.channel, hit.pitch) == (channel, pitch)
+            {
+                hit.off = Some(frame);
+            }
             if let Some(i) = m.active
                 && let Some(hit) = &mut m.hits[i]
                 && (hit.channel, hit.pitch) == (channel, pitch)
@@ -296,10 +352,8 @@ impl Chain {
         }
         // Even a released pickup announces the player on the next downbeat.
         // This includes the final bar, whose notes need no answering grid.
-        if tick == start + 16
-            && let Some(memory) = &mut m.memory
-        {
-            memory.pickup = true;
+        if tick == start + 16 {
+            m.early_downbeat = true;
         }
         // The player can keep performing through the last bar in Direct.
         if m.direct && tick / 16 + 1 >= self.base.len() {
@@ -320,7 +374,7 @@ impl Chain {
     }
 
     /// Armed, captured attacks, sounding role (1 call, 2 reply, 3 skipped),
-    /// learned bars, signature step, accent %, legato %, dropped inputs.
+    /// learned calls, signature step, accent %, legato %, dropped inputs.
     pub fn midi_status(&self) -> [usize; 8] {
         let Some(m) = &self.midi else { return [0; 8] };
         let [bars, pulse, accent, legato] = m.style.stats();
@@ -336,17 +390,20 @@ impl Chain {
         ]
     }
 
-    pub(super) fn close_call(&mut self) -> Option<Row> {
+    pub(super) fn close_call(&mut self) -> Option<Call> {
         let m = self.midi.as_mut()?;
         let start = self.bar * 16;
-        let call = m.finish(&self.panel.boundaries[start..=start + 16]);
-        if let (Some(memory), Some(row)) = (&mut m.memory, &call) {
-            memory.learn(self.bar + 1, row);
+        let call = m.finish(&self.panel.boundaries, start)?;
+        if let Phrase::Complete(row) = &call.phrase {
+            m.style.learn(row);
+            if let Some(memory) = &mut m.memory {
+                memory.learn(self.bar + 1, row);
+            }
         }
-        call
+        Some(call)
     }
 
-    pub(super) fn exchange_bar(&mut self, call: Option<Row>, legato: bool) {
+    pub(super) fn exchange_bar(&mut self, call: Option<Call>, legato: bool) {
         let Some(voice) = self.live_personality() else {
             return;
         };
@@ -355,31 +412,44 @@ impl Chain {
         m.role = 0;
         let held = self.output.duet.key() != 0;
         let sustained = m.space.as_mut().is_some_and(|s| s.downbeat(held));
-        let pickup = m.memory.as_mut().is_some_and(Memory::downbeat);
+        if let Some(memory) = &mut m.memory {
+            memory.downbeat();
+        }
+        let early = std::mem::take(&mut m.early_downbeat);
         let mut recalled = None;
         let mut partner = None;
         let mut saved = 0;
         let pending = m.pending.take();
-        let (steps, role) = if let Some(row) = call {
-            if m.direct {
-                let mut reply = m.style.response(&row, voice);
-                if let Some(space) = &mut m.space {
-                    saved = space.shape(&row, &mut reply);
+        // Commit a breath through the usual safety checks. Merely skipping
+        // a reply would let Live Evolve fill the bar underneath the player.
+        let mut waiting = [None; 2];
+        let mut listen = || {
+            let written = &self.score.patterns()[self.order[self.bar] - 1].steps;
+            saved = space::occupied(written).count_ones() as usize;
+            ([Step::Rest; 16], 0)
+        };
+        let (steps, role) = if let Some(call) = call {
+            match call.phrase {
+                Phrase::Pickup(hits) => {
+                    waiting = hits;
+                    listen()
                 }
-                (reply, 2)
-            } else {
-                (row, 1)
+                Phrase::Complete(row) if !m.direct => (row, 1),
+                Phrase::Complete(_) if early && m.space.is_some() => listen(),
+                Phrase::Complete(row) => {
+                    let mut reply = m.style.response_over(&row, &call.played, voice);
+                    if let Some(space) = &mut m.space {
+                        saved = space.shape(&call.played, &mut reply);
+                    }
+                    (reply, 2)
+                }
             }
         } else if let Some(row) = pending {
             (m.style.response(&row, voice), 2)
         } else if sustained {
-            // No fresh call or vote. Give the held player the next bar
-            // without bypassing the usual cue, slide or recording checks.
-            let written = &self.score.patterns()[self.order[self.bar] - 1].steps;
-            saved = space::occupied(written).count_ones() as usize;
-            ([Step::Rest; 16], 0)
+            listen()
         } else if !held
-            && !pickup
+            && !early
             && let Some(memory) = &m.memory
             && let Some((source, steps)) = memory.due(self.bar + 1, reason, voice)
             && matches!(
@@ -427,6 +497,7 @@ impl Chain {
         }
         let m = self.midi.as_mut().expect("armed above");
         m.role = role;
+        m.pickup = waiting;
         if let Some(recalled) = recalled
             && let Some(memory) = &mut m.memory
         {

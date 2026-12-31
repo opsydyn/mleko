@@ -38,7 +38,6 @@ pub(super) struct Memory {
     // is a label only, never a timestamp or a key in the live collection.
     imported: Option<Motif>,
     repertoire: Option<Repertoire>,
-    pub(super) pickup: bool,
     playing: usize,
     last_return: usize,
     returns: usize,
@@ -178,13 +177,12 @@ impl Memory {
         ]
     }
 
-    pub(super) fn downbeat(&mut self) -> bool {
+    pub(super) fn downbeat(&mut self) {
         self.playing = 0;
         self.variation = Kind::Literal;
         if let Some(set) = &mut self.repertoire {
             set.downbeat();
         }
-        std::mem::take(&mut self.pickup)
     }
 
     pub(super) fn due(&self, bar: usize, reason: usize, voice: Personality) -> Option<(Pick, Row)> {

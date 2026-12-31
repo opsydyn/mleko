@@ -619,3 +619,37 @@ fn repertoire_validation_pairing_and_every_role_use_no_heap() {
     assert_eq!(c.repertoire_status(), [0; 4]);
     assert_eq!(CALLS.get(), before);
 }
+
+#[cfg(feature = "arrangement")]
+#[test]
+fn jam_joins_a_pickup_and_answers_without_allocating() {
+    use acid_pal::{
+        score::proposal::Personality::*,
+        studio::{EVOLUTION, chain::Chain},
+    };
+    let score = Score::parse(EVOLUTION)
+        .unwrap()
+        .arrange(0, &[7; 3])
+        .unwrap();
+    let mut c = Chain::new(score.clone(), score.wave(), 48000, true).unwrap();
+    let mut block = [0.; 256];
+    let before = CALLS.get();
+    c.evolve([Hypnotic, Psychedelic, PeakTime]).unwrap();
+    c.midi_mode(8).unwrap();
+    for (tick, pitch) in [(15, 36), (19, 38), (23, 39), (27, 41)] {
+        let frame = tick * 5000;
+        while c.position() < frame {
+            c.fill(&mut block);
+        }
+        c.midi_event(frame, 0x90, pitch, 100).unwrap();
+        for _ in 0..8 {
+            c.fill(&mut block);
+        }
+        c.midi_event(frame + 2000, 0x80, pitch, 0).unwrap();
+    }
+    while c.position() <= 160000 {
+        c.fill(&mut block);
+    }
+    assert_eq!(&c.midi_status()[2..4], &[2, 1]);
+    assert_eq!(CALLS.get(), before);
+}

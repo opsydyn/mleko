@@ -70,6 +70,12 @@ impl Style {
     }
 
     pub(super) fn response(&self, call: &Row, voice: Personality) -> Row {
+        self.response_over(call, call, voice)
+    }
+
+    // Pitch and articulation follow the whole phrase. Placement still
+    // seeks gaps on the grid the player actually occupied this bar.
+    pub(super) fn response_over(&self, call: &Row, played: &Row, voice: Personality) -> Row {
         use Personality::*;
         let mut row = [Step::Rest; 16];
         let pulse = Pulse::read(call);
@@ -94,7 +100,13 @@ impl Style {
             PeakTime => (3 | if busy { 3 << 8 } else { 3 << gap | 3 << 8 }, 5, 2),
         };
         let [bars, anchor, accents, legato] = self.stats();
-        let start = self.placement(call, shape, phase, voice, if bars > 1 { anchor } else { 0 });
+        let start = self.placement(
+            played,
+            shape,
+            phase,
+            voice,
+            if bars > 1 { anchor } else { 0 },
+        );
         let attacks = shape.rotate_left(start);
         // Follow the attack in phrase order, even when placement wraps the grid.
         let mut notes = call

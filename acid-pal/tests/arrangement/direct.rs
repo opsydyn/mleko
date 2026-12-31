@@ -318,3 +318,192 @@ fn punching_a_lane_keeps_the_performer_and_resampling_preserves_onset_time() {
         assert!(audio.as_chunks::<2>().0.iter().all(|s| s[0] == s[1]));
     }
 }
+
+// The Mac fixture starts A just before the bar line and S D F after it.
+#[test]
+fn jam_hears_one_phrase_either_side_of_the_downbeat() {
+    for first in [16, 15, 14] {
+        let mut c = start();
+        c.midi_mode(8).unwrap();
+        let mut live = vec![0.; 3 * BAR];
+        for (n, pitch) in [36, 38, 39, 41].into_iter().enumerate() {
+            let at = (first + 4 * n) * BAR / 16;
+            if n == 1 && first < 16 {
+                play(&mut c, &mut live, BAR + 1);
+                assert_eq!(&c.midi_status()[2..4], &[0, 0], "listen before learning");
+            }
+            play(&mut c, &mut live, at);
+            c.midi_event(c.position(), 0x90, pitch, if n == 1 { 116 } else { 78 })
+                .unwrap();
+            assert_eq!(c.monitor_key(), pitch);
+            play(&mut c, &mut live, at + 2100);
+            c.midi_event(c.position(), 0x80, pitch, 0).unwrap();
+        }
+        play(&mut c, &mut live, 2 * BAR + 1);
+        assert_eq!(&c.midi_status()[2..4], &[2, 1]);
+        play(&mut c, &mut live, 3 * BAR);
+        let take = check_replay(&mut c, &live);
+        assert_eq!(take.monitor_count(), 8);
+        let score = take.score();
+        let row = |bar: usize| score.patterns()[score.order()[bar - 1] - 1].steps;
+        if first < 16 {
+            assert_eq!(row(2), [Step::Rest; 16], "no premature solo on the pickup");
+        }
+        let notes: Vec<_> = row(3)
+            .into_iter()
+            .filter_map(|step| match step {
+                Step::Note { pitch, accent, .. } => Some((pitch, accent)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            notes,
+            [(36, false), (38, true), (39, false), (41, false)],
+            "first {first}"
+        );
+    }
+}
+
+#[test]
+fn jam_yields_to_a_new_downbeat_instead_of_answering_over_it() {
+    let mut c = start();
+    c.midi_mode(8).unwrap();
+    let mut live = vec![0.; 3 * BAR];
+    for (at, pitch) in [(0, 36), (20000, 38), (40000, 41), (BAR - 800, 55)] {
+        play(&mut c, &mut live, at);
+        c.midi_event(c.position(), 0x90, pitch, 100).unwrap();
+        play(&mut c, &mut live, at + 500);
+        c.midi_event(c.position(), 0x80, pitch, 0).unwrap();
+    }
+    play(&mut c, &mut live, BAR + 1);
+    assert_eq!(&c.midi_status()[1..4], &[1, 0, 1]);
+    play(&mut c, &mut live, 3 * BAR);
+    let take = check_replay(&mut c, &live);
+    let score = take.score();
+    let row = |i: usize| score.patterns()[score.order()[i] - 1].steps;
+    assert_eq!(row(1), [Step::Rest; 16]);
+    assert!(
+        row(2)
+            .iter()
+            .any(|s| matches!(s, Step::Note { pitch: 55, .. }))
+    );
+    assert!(
+        row(2)
+            .iter()
+            .all(|s| !matches!(s, Step::Note{pitch,..} if *pitch != 55))
+    );
+}
+
+fn tap(c: &mut Chain, audio: &mut [f32], at: usize, pitch: u8) {
+    play(c, audio, at);
+    c.midi_event(c.position(), 0x90, pitch, 78).unwrap();
+    play(c, audio, at + 500);
+    c.midi_event(c.position(), 0x80, pitch, 0).unwrap();
+}
+
+#[test]
+fn jam_yields_even_on_the_last_playable_downbeat() {
+    for mode in [4, 8] {
+        let mut c = start();
+        c.midi_mode(mode).unwrap();
+        let mut live = vec![0.; 3 * BAR];
+        tap(&mut c, &mut live, BAR + 12000, 36);
+        tap(&mut c, &mut live, 2 * BAR - 800, 55);
+        play(&mut c, &mut live, 2 * BAR + 1);
+        assert_eq!(&c.midi_status()[1..4], &[0, 0, 1]);
+        play(&mut c, &mut live, 3 * BAR);
+        let take = check_replay(&mut c, &live);
+        let score = take.score();
+        assert_eq!(
+            score.patterns()[score.order()[2] - 1].steps,
+            [Step::Rest; 16]
+        );
+    }
+}
+
+#[test]
+fn jam_never_attaches_a_stale_pickup_to_a_new_idea() {
+    use acid_pal::studio::chain::Cue;
+    for case in [
+        "gap",
+        "overflow before",
+        "overflow after",
+        "forget",
+        "fill",
+        "repeat",
+        "long",
+    ] {
+        let mut c = start();
+        c.midi_mode(8).unwrap();
+        let mut live = vec![0.; 3 * BAR];
+        tap(&mut c, &mut live, BAR - 5000, 36);
+        match case {
+            "overflow before" => c.midi_overflow(),
+            "fill" => c.queue(Cue::Fill(3)).unwrap(),
+            _ => {}
+        }
+        play(&mut c, &mut live, BAR + 1);
+        match case {
+            "overflow after" => c.midi_overflow(),
+            "forget" => c.midi_mode(2).unwrap(),
+            _ => {}
+        }
+        let offset = match case {
+            "gap" => 6,
+            "repeat" => 15,
+            _ => 3,
+        };
+        tap(&mut c, &mut live, BAR + offset * 5000, 48);
+        if case == "long" {
+            tap(&mut c, &mut live, 2 * BAR - 5000, 50);
+        }
+        play(&mut c, &mut live, 2 * BAR + 1);
+        assert_eq!(c.midi_status()[2], 2, "{case}");
+        play(&mut c, &mut live, 3 * BAR);
+        let take = c.take().unwrap();
+        let score = take.score();
+        if case == "fill" {
+            assert_eq!(score.order()[1], 3);
+        }
+        let answer = &score.patterns()[score.order()[2] - 1].steps;
+        assert!(
+            answer
+                .iter()
+                .any(|s| matches!(s, Step::Note { pitch: 48, .. })),
+            "{case}"
+        );
+        assert!(
+            answer
+                .iter()
+                .all(|s| !matches!(s, Step::Note { pitch: 36, .. })),
+            "{case}"
+        );
+    }
+}
+
+#[test]
+fn jam_distinguishes_a_released_pickup_from_a_slide_into_the_downbeat() {
+    for overlap in [false, true] {
+        let mut c = start();
+        c.midi_mode(8).unwrap();
+        let mut live = vec![0.; 3 * BAR];
+        play(&mut c, &mut live, BAR - 5000);
+        c.midi_event(c.position(), 0x90, 36, 105).unwrap();
+        play(&mut c, &mut live, BAR);
+        if !overlap {
+            c.midi_event(c.position(), 0x80, 36, 0).unwrap();
+        }
+        play(&mut c, &mut live, BAR + 200);
+        c.midi_event(c.position(), 0x90, 38, 78).unwrap();
+        if overlap {
+            c.midi_event(c.position(), 0x80, 36, 0).unwrap();
+        }
+        play(&mut c, &mut live, BAR + 2200);
+        c.midi_event(c.position(), 0x80, 38, 0).unwrap();
+        play(&mut c, &mut live, 2 * BAR + 1);
+        assert_eq!(&c.midi_status()[2..4], &[2, 1]);
+        assert_eq!(c.midi_status()[6], if overlap { 50 } else { 0 });
+        play(&mut c, &mut live, 3 * BAR);
+        check_replay(&mut c, &live);
+    }
+}

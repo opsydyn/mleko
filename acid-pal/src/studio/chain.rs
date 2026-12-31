@@ -385,7 +385,7 @@ impl Chain {
     fn advance(&mut self) {
         let legato = self.outgoing();
         let call = self.close_call();
-        self.recover_silence(call.as_ref());
+        self.recover_silence(call.as_ref().map(|c| &c.played));
         self.playing = self.answers[0];
         if self.answers.iter().any(Option::is_some) {
             self.answers.copy_within(1.., 0);
