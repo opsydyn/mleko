@@ -56,7 +56,7 @@ await panel(
     __CHAIN_WASM__: JSON.stringify(wasm.toString('base64')),
     __CHAIN_WORKLET__: JSON.stringify(await bundle('chain-worklet.js')),
     __CHAIN_WORKER__: JSON.stringify(await bundle('chain-worker.js')),
-    __CHAIN_LIVE_NAME__: JSON.stringify(countercurrent ? 'Countercurrent · Astra 6.3' : afterimage ? 'Afterimage · Astra 6.3' : develop ? 'Second Nature · Astra 6.3' : recall ? 'Long Memory · Astra 6.3' : room ? 'Room to Play · Astra 6.3' : duet ? 'Direct Duet · Astra 6.3' : exchange ? 'MIDI Exchange · Astra 6.3' : 'Live Evolution · Astra 6.3'),
+    __CHAIN_LIVE_NAME__: JSON.stringify((countercurrent ? 'Countercurrent' : afterimage ? 'Afterimage' : develop ? 'Second Nature' : recall ? 'Long Memory' : room ? 'Room to Play' : duet ? 'Direct Duet' : exchange ? 'MIDI Exchange' : 'Live Evolution') + ' · Astra 6.4'),
     __CHAIN_LIVE_DEMO__: JSON.stringify(liveDemo ? readFileSync(liveDemo === true ? '../compositions/ap-001/countercurrent.json' : join(liveDemo, 'Starter.json'), 'utf8') : ''),
     __CHAIN_EVOLUTION__: JSON.stringify(evolution ? readFileSync(join(evolution, 'Evolution.json'), 'utf8') : ''),
     __CHAIN_DEMO__: JSON.stringify(readFileSync('../compositions/ap-001/pressure-evolution.json', 'utf8')),

@@ -23,6 +23,11 @@ test('only the previous frame can feed the score', () => {
   assert.throws(() => compileComposite(glsl.replace('texture(uMain,', 'texture(uBlur1,')), /Unsupported/)
 })
 
+test('Acid Man listens through a pickup, answers once and yields to the player again', () => {
+  const face = role => expression({ mode: 'record', replies: { midi: { armed: true, role } } })
+  assert.deepEqual([0, 2, 0].map(face), ['listening', 'answering', 'listening'])
+})
+
 test('live faces reflect Astra, including overlapping signals and stop', () => {
   const face = (replies, mode='record') => expression({ mode, replies })
   assert.equal(face({midi:{armed:true,role:1}}), 'listening')

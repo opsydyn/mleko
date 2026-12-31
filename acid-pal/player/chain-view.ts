@@ -1166,10 +1166,10 @@ export const Studio = Html.component({
             ),
             div('structure personalityRow')
               .attr('role', 'group')
-              .attr('aria-label', 'Astra 6.3 musical personalities')
+              .attr('aria-label', 'Astra 6.4 musical personalities')
               .children(
                 div('stripTitle').children(
-                  span('personalityName', 'ASTRA 6.3'),
+                  span('personalityName', 'ASTRA 6.4'),
                   span('personalityRange', draftSpan),
                 ),
                 ...personalities.map(({ id, label, hint }) =>
@@ -1184,7 +1184,7 @@ export const Studio = Html.component({
               ),
             div('structure evolutionRow')
               .attr('role', 'group')
-              .attr('aria-label', 'Astra 6.3 personality evolution')
+              .attr('aria-label', 'Astra 6.4 personality evolution')
               .children(
                 div('stripTitle').children(
                   span('personalityName', routing ? 'LIVE ROUTE' : '8 SCENES'),
