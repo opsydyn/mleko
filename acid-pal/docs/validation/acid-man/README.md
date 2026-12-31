@@ -1,10 +1,58 @@
 # Acid Man on Mac · 31 December 2026
 
+## Prism with animated eyes
+
+**Both full-screen Countercurrent passes completed all 72 bars with zero
+reported xruns, underruns, over-budget fills or gaps over twice the preceding
+period.** The earlier xrun and WebKit presentation issue did not recur.
+Their causes remain open. These are two captured plays, with no human
+listening verdict or continuous frame-rate measurement.
+
+- Tested application source `28d861b7bfcec137a2b1761faf56222440168e82` on a Mac mini
+  (Mac16,11, M4 Pro, arm64), macOS 26.6.2 (25G83). Strict signature
+  verification passed on the separate test copy. Embedded Chain HTML SHA-256
+  `851676584ba951439c0d173e586a8a036452683521053b6feddf0667138a7bc3`.
+- Built-in Mac mini Speakers, stereo, 44,100 Hz. Core Audio Play in ⌘J,
+  142 BPM, Eco off. Both passes reached bar 72 and rendered 5,366,535
+  frames each. Timing comes from the [cumulative ⌘T export](prism-timing.json).
+  Actual sizes measure delivery to the app. Neither run reported denied
+  real-time scheduling or rejected MIDI events.
+- Entered 1920 × 1080 projection before Space, took a single window screenshot
+  about five seconds into each pass and waited for natural completion. The
+  same full-screen window was present at start and finish. All 11 intermediate
+  checks per pass found it on screen with the app frontmost.
+
+| Request | Actual | Callbacks | Xruns | Underruns | Late | Gaps | Max fill ms | Max gap ms | Reduced refresh reads |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 512 | 512–512 | 10,482 | 0 | 0 | 0 | 0 | 1.304 | 11.686 | 41 |
+| 256 | 256–256 | 20,964 | 0 | 0 | 0 | 0 | 0.670 | 5.965 | 41 |
+
+| 512 frames · 11:12 GMT | 256 frames · 11:14 GMT |
+|---|---|
+| ![Prism playing Countercurrent at 512](prism-512.png) | ![Prism playing Countercurrent at 256](prism-256.png) |
+
+### Graphics and regression checks
+
+The [Mleko score](../../../player/AcidMan.mleko) feeds the previous frame
+back into the wings before the CRT pass. See [ADR 0080](../../adr/0080-acid-man.md)
+for the feedback and eye clocks. An isolated WebGL check froze head motion,
+lighting and history, and advanced only q10. Both eye crops changed after
+half a beat. Only the right pulse differed at one beat. Both returned to
+their starting pixels by beat two. The grin stayed unchanged.
+
+The signed build passed the five dial, transport, sequencer, recorder,
+WASM and native bridge checks. Offline comparisons matched all 2,880,000
+reference frames at both periods. All 47 Node tests passed. Chrome passed
+WebGPU and forced WebGL 2 checks for jam input, projection, resize, focus,
+reduced motion and feedback reset. These checks are separate from Core Audio.
+
+## Earlier Acid Man build · before Prism
+
 **One reported xrun in nine complete audio passes.** It occurred on the first
 512-frame run. The next eight passes had no reported xruns. Two of those
 eight lost full-screen presentation and are excluded from the visual comparison.
 
-## Test identity
+### Test identity
 
 - Tested source `6444a342811065c8e1845a41d3bbaa122940ed4f` on a Mac mini
   (Mac16,11, M4 Pro, 24 GiB, arm64) running macOS 26.6.2 (25G83).
@@ -13,10 +61,8 @@ eight lost full-screen presentation and are excluded from the visual comparison.
 - Mac mini Speakers, built-in stereo, 44,100 Hz. Core Audio Play in ⌘J,
   1920 × 1080 projection, Eco off. Countercurrent at 142 BPM, 72 bars,
   5,366,535 rendered frames per pass. No volume changes.
-- The [compiled score](../../../player/AcidMan.mleko) uses the existing UI
-  snapshots. See [ADR 0080](../../adr/0080-acid-man.md) for graphics and controls.
 
-## Core Audio results
+### Core Audio results
 
 Rows follow the [unaltered cumulative ⌘T export](chain-timing.json) in order.
 The first three are the original session. Rows 4–9 are the reproduction session.
@@ -81,7 +127,7 @@ continuous frame-rate measurement.
    Record any audible problem with its time and bar. Track loss of projection
    separately from the audio counters.
 
-## Build and functional checks
+### Build and functional checks before Prism
 
 - The signed bundle passed signature verification, all five dials, native
   transport, sequencer, recorder, WASM, Effect Knobs and three bridge checks.
