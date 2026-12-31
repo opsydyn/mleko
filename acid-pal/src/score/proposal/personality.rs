@@ -75,7 +75,16 @@ impl Personality {
                 // Silence only independent hits. Tied notes and the two
                 // ends of a slide must survive as a unit.
                 let can_thin = row.iter().filter(|s| pitch(**s).is_some()).count() > 1;
-                for i in [if bar % 2 == 0 { 4 } else { 9 }, 10, 5, 14, 1, 7, 3, 12] {
+                for i in [
+                    if bar.is_multiple_of(2) { 4 } else { 9 },
+                    10,
+                    5,
+                    14,
+                    1,
+                    7,
+                    3,
+                    12,
+                ] {
                     let incoming = row[..i].iter().rev().find(|s| **s != Step::Tie);
                     if can_thin
                         && matches!(
@@ -108,7 +117,7 @@ impl Personality {
                 }
             }
             Self::Industrial => {
-                let stamps = if bar % 2 == 0 {
+                let stamps = if bar.is_multiple_of(2) {
                     [3, 6, 11, 14]
                 } else {
                     [11, 14, 3, 6]
@@ -130,7 +139,7 @@ impl Personality {
                     }
                     if let Some(dest) = pitch(row[i + 1]) {
                         paired = true;
-                        let from = if bar % 2 == 0 && dest != high {
+                        let from = if bar.is_multiple_of(2) && dest != high {
                             high
                         } else if dest == low {
                             octave(dest)

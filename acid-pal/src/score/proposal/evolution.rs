@@ -184,7 +184,7 @@ impl Personality {
         // the handover. Never detach the destination of an incoming slide.
         if let Step::Note { gate, accent, .. } = &mut row[0] {
             (*gate, *accent) = match self {
-                Self::Hypnotic => (10, offset % 4 == 0),
+                Self::Hypnotic => (10, offset.is_multiple_of(4)),
                 Self::Industrial => (2, true),
                 Self::Psychedelic => (11, offset % 2 == 1),
                 Self::PeakTime => (6, true),

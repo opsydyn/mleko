@@ -82,7 +82,7 @@ const forward = (action: Action) => action
 function buttons(h: Html.H<Action>) {
   const button = voiceButton(h)
   const icons = { play: 'play', stop: 'stop', record: 'record', replay: 'return' } as const
-  const shortcuts: Record<string, string> = { stop: 'Escape', record: 'R', replay: 'T', punch: 'P' }
+  const shortcuts: Record<string, string> = { stop: 'Escape', record: 'R', jamKeys: 'Shift+R', replay: 'T', punch: 'P' }
   return (id: string, text: string, flags: Button, title = text, color = green) => {
     const icon = icons[id as keyof typeof icons]
     const shortcut = shortcuts[id]
@@ -1075,7 +1075,7 @@ export const Studio = Html.component({
                 key('stop', 'STOP', keys.stop, 'Stop playback or cancel export', amber),
                 key('record', 'REC', keys.record, 'Record a take', red),
                 key('jamKeys', 'JAM WITH ASTRA', keys.jamKeys,
-                  'Record with computer keys. A S D F G H J K, Shift for accents, overlap for slides.', amber),
+                  'Shift+R starts Jam, including in full screen. A S D F G H J K, Shift for accents, overlap for slides.', amber),
                 key('momentMark', 'KEEP BAR', button(!m.moments.canMark, m.moments.queued > 0),
                   'Mark the current bar during Record or Replay', amber),
                 key('replay', 'REPLAY', keys.replay, 'Synthesize the take live with manual override'),

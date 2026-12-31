@@ -85,8 +85,12 @@ at 1920 × 1080 use about 15.8 MiB. The history stays on the GPU.
 
 Click the tube or focus it and press Space or Enter. The same canvas moves
 to a full-screen stage, falling back to the window if full screen is denied.
-Once projected, Space starts or stops playback. This lets a complete score
-run in full screen from its first frame. Click again or press Escape to
+Once projected, Space starts or stops playback. Shift+R dispatches the
+existing Jam with Astra command, including its transport and score checks.
+R retains ordinary Record and T replays a loaded take. This allows the
+display to settle before the first audio frame. It does not change how
+Core Audio starts or guarantee uninterrupted delivery.
+Click again or press Escape to
 return to the instrument without stopping.
 Escape in the instrument still stops playback. The render surface is capped
 at 1920 pixels on its longest side and the face scales to the shorter side.
