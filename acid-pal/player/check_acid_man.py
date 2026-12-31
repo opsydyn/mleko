@@ -18,6 +18,22 @@ with sync_playwright() as pw:
         expect(screen.locator('canvas')).to_be_visible(timeout=15000)
         backend = screen.get_attribute('data-renderer')
         assert backend in (['webgl2'] if fallback else ['mleko-crt', 'webgl2'])
+        # Allow for the outline and its offset even before keyboard focus.
+        for width, height in [(390, 850), (820, 850), (1280, 860), (1680, 960), (1854, 998)]:
+            page.set_viewport_size({'width': width, 'height': height})
+            clearance = screen.evaluate("""tube => {
+                const t = tube.getBoundingClientRect()
+                const box = selector => document.querySelector(selector).getBoundingClientRect()
+                const clock = box('.head .screen'), output = box('.head .output'), logo = box('.identity .brand')
+                return Math.min(t.top - box('#plate').top, box('.topline').top - t.bottom,
+                    logo.width ? t.left - logo.right : t.top - box('.bolt0').bottom, clock.left - t.right,
+                    output.left < t.right ? output.top - t.bottom : output.left - t.right) - 7
+            }""")
+            assert clearance >= 12, f'{width}px viewport leaves {clearance}px around the focus ring'
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            if width >= 1680:
+                assert page.evaluate('document.documentElement.scrollHeight <= innerHeight')
+
         # Hide only the glass overlay. Chrome dithers its CSS gradient differently
         # when compositing otherwise identical WebGL frames.
         page.add_style_tag(content='.acidTube::after { display: none; }')
