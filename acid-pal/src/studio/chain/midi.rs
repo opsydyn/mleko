@@ -1,6 +1,7 @@
 //! Capture calls on the swung grid. Direct plays live on a separate voice,
 //! Exchange plays the captured row on the following downbeat.
 mod recall;
+mod shared;
 mod space;
 mod style;
 use super::{Chain, Error, Step};
@@ -41,6 +42,7 @@ pub(super) struct Exchange {
     direct: bool,
     space: Option<Space>,
     memory: Option<Memory>,
+    shared: Option<shared::Shared>,
     active: Option<usize>,
     last_frame: u64,
     style: Style,
@@ -189,6 +191,15 @@ impl Chain {
             .map_or(0, |s| s.saved)
     }
 
+    /// Latest player edit and the edit used by the current reply.
+    /// Both are one-based performance bars. Zero means none.
+    pub fn shared_status(&self) -> [usize; 2] {
+        self.midi
+            .as_ref()
+            .and_then(|m| m.shared.as_ref())
+            .map_or([0; 2], shared::Shared::status)
+    }
+
     pub fn monitor_key(&self) -> u8 {
         if self.finished() {
             0
@@ -218,6 +229,9 @@ impl Chain {
         if let Some(m) = &mut self.midi {
             m.dropped = m.dropped.saturating_add(1);
             m.pickup = [None; 2];
+            if let Some(shared) = &mut m.shared {
+                shared.interrupt();
+            }
             // An incomplete late entrance must not re-arm at the boundary.
             if m.space.is_some() && m.hits[..14].iter().all(Option::is_none) {
                 m.hits[14..16].fill(None);
@@ -262,6 +276,7 @@ impl Chain {
             direct,
             space: space.then(Space::default),
             memory: memory.then(|| Memory::new(develop)),
+            shared: (space && develop).then(shared::Shared::default),
             ..Default::default()
         });
         Ok(())
@@ -393,7 +408,11 @@ impl Chain {
     pub(super) fn close_call(&mut self) -> Option<Call> {
         let m = self.midi.as_mut()?;
         let start = self.bar * 16;
-        let call = m.finish(&self.panel.boundaries, start)?;
+        let call = m.finish(&self.panel.boundaries, start);
+        if let (Some(shared), Some(memory)) = (&mut m.shared, &m.memory) {
+            shared.listen(self.bar + 1, call.as_ref(), memory);
+        }
+        let call = call?;
         if let Phrase::Complete(row) = &call.phrase {
             m.style.learn(row);
             if let Some(memory) = &mut m.memory {
@@ -423,6 +442,7 @@ impl Chain {
         // Commit a breath through the usual safety checks. Merely skipping
         // a reply would let Live Evolve fill the bar underneath the player.
         let mut waiting = [None; 2];
+        let mut turn = None;
         let mut listen = || {
             let written = &self.score.patterns()[self.order[self.bar] - 1].steps;
             saved = space::occupied(written).count_ones() as usize;
@@ -437,9 +457,12 @@ impl Chain {
                 Phrase::Complete(row) if !m.direct => (row, 1),
                 Phrase::Complete(_) if early && m.space.is_some() => listen(),
                 Phrase::Complete(row) => {
-                    let mut reply = m.style.response_over(&row, &call.played, voice);
+                    let (mut reply, sources) = m.style.response_over(&row, &call.played, voice);
                     if let Some(space) = &mut m.space {
                         saved = space.shape(&call.played, &mut reply);
+                    }
+                    if let Some(shared) = &m.shared {
+                        turn = Some(shared.propose(self.bar + 1, &row, &mut reply, &sources));
                     }
                     (reply, 2)
                 }
@@ -498,6 +521,9 @@ impl Chain {
         let m = self.midi.as_mut().expect("armed above");
         m.role = role;
         m.pickup = waiting;
+        if let (Some(shared), Some(turn)) = (&mut m.shared, turn) {
+            shared.commit(turn);
+        }
         if let Some(recalled) = recalled
             && let Some(memory) = &mut m.memory
         {

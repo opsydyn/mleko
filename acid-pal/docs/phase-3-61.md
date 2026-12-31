@@ -13,6 +13,25 @@ returns to the instrument while the take keeps running. Press **Esc**
 again to stop. A loaded take disables both record shortcuts until you
 clear it. Save it first if you want a separate file.
 
+## Share an ending
+
+Start **Jam with Astra** with Hypnotic first. On a fresh Countercurrent
+take, use four short taps a beat apart and accent **S** with Shift.
+
+| Bar | Player | Listen for |
+|---|---|---|
+| 1 | A S D F | Your opening figure |
+| 2 | Leave space | Astra's answer |
+| 3 | A S D G | Keep her opening and change the landing |
+| 4 | Leave space | The memory display shows **SHARED · BAR 03** |
+| 5 | A S D F | Bring back the original figure |
+| 6 | Leave space | **REPLY FROM 03** and the G you introduced |
+
+The new personality may add a note or move the G by an octave. Try a
+different figure, then bring the first one back. Use **Forget** to clear
+these associations while staying armed. Use **Keep Bar** or save the take
+to keep a performance you like. [How shared motifs work](adr/0084-astra-shared-motifs.md).
+
 ## Try a pickup
 
 In Astra 6.4, start **Jam with Astra** with Hypnotic first. Play **A**

@@ -70,17 +70,23 @@ impl Style {
     }
 
     pub(super) fn response(&self, call: &Row, voice: Personality) -> Row {
-        self.response_over(call, call, voice)
+        self.response_over(call, call, voice).0
     }
 
     // Pitch and articulation follow the whole phrase. Placement still
     // seeks gaps on the grid the player actually occupied this bar.
-    pub(super) fn response_over(&self, call: &Row, played: &Row, voice: Personality) -> Row {
+    pub(super) fn response_over(
+        &self,
+        call: &Row,
+        played: &Row,
+        voice: Personality,
+    ) -> (Row, [u8; 16]) {
         use Personality::*;
+        let mut origins = [0; 16];
         let mut row = [Step::Rest; 16];
         let pulse = Pulse::read(call);
         if pulse.attacks == 0 {
-            return row;
+            return (row, origins);
         }
         // Follow the player's attack spacing, keeping each style's gesture
         // intact. Shorten replies to a crowded call. All offsets are cyclic.
@@ -142,6 +148,7 @@ impl Style {
                 continue;
             }
             let i = (start as usize + offset) % 16;
+            origins[i] = (n % pulse.attacks.count_ones() as usize) as u8;
             let (source, mut pitch, played_gate, overlap) =
                 notes.next().expect("there is a sounding call");
             let octave = |p| if p <= 84 { p + 12 } else { p - 12 };
@@ -193,7 +200,7 @@ impl Style {
         {
             *accent = !*accent;
         }
-        row
+        (row, origins)
     }
 
     fn placement(

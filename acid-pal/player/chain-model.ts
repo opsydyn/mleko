@@ -23,6 +23,7 @@ export const sectionFields = {
 }
 export const midiStats = Schema.Struct({
   armed: bool, direct: bool, space: bool, saved: num, key: num, notes: num, role: num,
+  shared: num, sharedReply: num,
   memory: bool, motif: num, votes: num, recall: num, returns: num, imported: bool,
   setSize: num, slot: num, part: num, partner: num,
   develop: bool, kind: num, variations: num,

@@ -120,6 +120,12 @@ impl Memory {
         self.repertoire.as_ref().map_or([0; 4], Repertoire::status)
     }
 
+    // Only live statements count when deciding whether the musician is
+    // returning to a familiar idea. Imported picks never vote here.
+    pub(super) fn live_rows(&self) -> impl Iterator<Item = &Row> {
+        self.motifs.iter().flatten().map(|m| &m.row)
+    }
+
     pub(super) fn learn(&mut self, bar: usize, row: &Row) {
         if !distinctive(row) {
             return;

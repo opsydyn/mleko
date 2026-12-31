@@ -653,3 +653,41 @@ fn jam_joins_a_pickup_and_answers_without_allocating() {
     assert_eq!(&c.midi_status()[2..4], &[2, 1]);
     assert_eq!(CALLS.get(), before);
 }
+
+#[cfg(feature = "arrangement")]
+#[test]
+fn shared_motif_capture_and_return_never_allocate_on_the_render_thread() {
+    use acid_pal::{
+        score::proposal::Personality::*,
+        studio::{EVOLUTION, chain::Chain},
+    };
+    let score = Score::parse(EVOLUTION)
+        .unwrap()
+        .arrange(0, &[7; 7])
+        .unwrap();
+    let mut c = Chain::new(score.clone(), score.wave(), 48000, true).unwrap();
+    let mut block = [0.; 256];
+    let before = CALLS.get();
+    c.evolve([Hypnotic, Psychedelic, PeakTime]).unwrap();
+    c.midi_mode(8).unwrap();
+    for (start, tail) in [(0, 41), (160000, 43), (320000, 41)] {
+        for (i, pitch) in [36, 38, 39, tail].into_iter().enumerate() {
+            let frame = start + i as u64 * 20000;
+            while c.position() < frame {
+                c.fill(&mut block);
+            }
+            c.midi_event(frame, 0x90, pitch, 78).unwrap();
+            for _ in 0..8 {
+                c.fill(&mut block);
+            }
+            c.midi_event(frame + 2000, 0x80, pitch, 0).unwrap();
+        }
+    }
+    while c.position() <= 400000 {
+        c.fill(&mut block);
+    }
+    assert_eq!(c.shared_status(), [3, 3]);
+    c.midi_mode(2).unwrap();
+    assert_eq!(c.shared_status(), [0; 2]);
+    assert_eq!(CALLS.get(), before);
+}
