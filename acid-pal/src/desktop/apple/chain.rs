@@ -293,9 +293,11 @@ impl Window {
 }
 
 const CHECK: &str = r#"
-const controls = ['play', 'record', 'duetMix', 'large', 'small', 'timing']
+const controls = ['perform', 'edit', 'review', 'play', 'stop', 'record', 'jamKeys', 'momentMark',
+                  'large', 'small', 'timing']
 while (!controls.every(id => document.querySelector('.' + id + ' button')) ||
-       document.querySelectorAll('[role=slider]').length < 5) {
+       !['astraStrip', 'playerStrip'].every(strip =>
+           document.querySelectorAll('.' + strip + ' [role=slider]').length === 6)) {
     if (document.getElementById('app')?.textContent.includes('WebAssembly enabled'))
         return 'WebAssembly failed to initialize'
     await new Promise(resolve => setTimeout(resolve, 100))

@@ -111,8 +111,8 @@ export function chainPress(m: ChainState, id: string): ChainCommand | undefined 
         kind: 'confirm',
         id,
         message: m.compare
-          ? 'Remove both takes from memory? Press Clear again to confirm.'
-          : 'Clear the take from memory? Press Clear again to confirm.',
+          ? 'Clear A+B from the transport? Both stay in History. Press Clear A+B to confirm.'
+          : 'Clear A from the transport? It stays in History. Press Clear A to confirm.',
       }
     if (
       journal?.unsaved &&

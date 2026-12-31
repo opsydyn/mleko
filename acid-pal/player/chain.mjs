@@ -75,6 +75,6 @@ await panel(
     __CHAIN_EP__: JSON.stringify(readFileSync('../compositions/ap-001/the-harmonica.json', 'utf8')),
     __CHAIN_SECTIONS__: JSON.stringify(readFileSync(join(dir, 'Pressure-Sections.json'), 'utf8')),
   },
-  ['panel.css', 'studio.css', 'chain.css'],
+  ['panel.css', 'studio.css', 'chain.css', 'workspace.css'],
   mac && 'chain',
 )

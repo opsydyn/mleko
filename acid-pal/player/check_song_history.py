@@ -33,6 +33,7 @@ def studio_page():
     fresh.route('**/*', local)
     fresh.on('pageerror', lambda e: errors.append(str(e)))
     fresh.goto(url)
+    fresh.locator('.key.edit button').click(timeout=45000)
     return fresh
 
 
@@ -61,6 +62,7 @@ def load(key, path):
 def reload():
     expect(label).to_have_text('AUTO SAVED', timeout=20000)
     page.reload()
+    page.locator('.key.edit button').click(timeout=45000)
     expect(button('recover')).to_be_enabled(timeout=40000)
     tap('recover')
 
@@ -1166,6 +1168,7 @@ def check_live_evolution():
     assert labels == [label_for(s) for s in score['patterns'][slot - 1]['steps']]
     if demo:
         page.reload()
+        page.locator('.key.edit button').click(timeout=45000)
         expect(button('open')).to_be_enabled(timeout=45000)
         tap('arc-from')
         expect(button('arc-from')).to_have_text('FROM INDUSTRIAL')
@@ -1316,6 +1319,7 @@ def check_personalities():
         expect(button('approve')).to_be_disabled()
         tap('closePlan')
         page.reload()
+        page.locator('.key.edit button').click(timeout=45000)
         expect(button('harmonica')).to_be_enabled(timeout=45000)
     tap('harmonica')
     tap('span49')
@@ -1552,6 +1556,7 @@ def check_passage():
     expect(button('approve')).to_have_count(0)
     tap('closePlan')
     page.reload()
+    page.locator('.key.edit button').click(timeout=45000)
     expect(button('harmonica')).to_be_enabled(timeout=45000)
 
 
@@ -1564,6 +1569,7 @@ def check_follow(base):
         # The source session has an attached take. Keep the file unchanged
         # and free the deck for a live launch on this disposable copy.
         tap('clear')
+        expect(button('clear')).to_have_text('CLEAR A?')
         tap('clear')
     else:
         before = save('saveHistory', 'before.history.json').read_bytes()
@@ -1662,6 +1668,7 @@ def check_jam():
     assert json.loads(save('score','undo-jam.json').read_bytes())==original
     print('Jam 01 heard both complete phrases, verified a descendant and restored every original bar.',flush=True)
     page.reload()
+    page.locator('.key.edit button').click(timeout=45000)
     expect(button('jam')).to_be_enabled(timeout=45000)
 
 
@@ -1735,6 +1742,7 @@ def check_song_plans():
     save('saveHistory','restored-local.history.json')
     print('All ten uses, lead-in, A/B gate, one-slot edit, staleness and exact undo passed.',flush=True)
     page.reload()
+    page.locator('.key.edit button').click(timeout=45000)
     expect(button('harmonica')).to_be_enabled(timeout=45000)
 
 

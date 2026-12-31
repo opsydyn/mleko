@@ -64,6 +64,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as work:
         page.route('**/*', local)
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.goto(url)
+        page.locator('.key.edit button').click(timeout=45000)
         status = page.locator('[role=status]').last
         expect(button('song')).to_be_enabled(timeout=45000)
         tap('harmonica')
@@ -91,6 +92,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as work:
         from check_chain_projects import check_review, check_projects
         check_projects(page, button, tap, save, load, tmp, dist, expect)
         page.reload()
+        page.locator('.key.edit button').click(timeout=45000)
         expect(button("song")).to_be_enabled(timeout=45000)
         check_review(page, button, tap, save, load, tmp, dist, expect)
         tap('song')

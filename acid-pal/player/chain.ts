@@ -1,3 +1,4 @@
+import { archivedTakes, controlOwnsSpace } from './workspace.ts'
 import { screen } from './acid-screen.js'
 import { bridge } from './chain-native.ts'
 import { nativeFiles } from './chain-files.ts'
@@ -336,6 +337,7 @@ function controller(module: WebAssembly.Module, show: (s: State) => void) {
     ...patternView(pattern, step),
   })
   let state: State = {
+    desk: 'perform',
     nativeAudio: !!bridge('acidJam'),
     rate: 0,
     input: inputOff,
@@ -1784,6 +1786,18 @@ function controller(module: WebAssembly.Module, show: (s: State) => void) {
   }
   let confirmTimer = 0
   function key(request: string) {
+    if (request === 'perform' || request === 'edit' || request === 'review') {
+      if (preview || review || state.journal?.merge) return
+      clearTimeout(confirmTimer)
+      return update({
+        desk: request, confirm: '',
+        ...(state.confirm ? { message: '', warning: false } : {}),
+      })
+    }
+    if (request === 'cancelClear' || (request === 'stop' && state.confirm === 'clear')) {
+      clearTimeout(confirmTimer)
+      return update({ confirm: '', message: 'Take kept.', warning: false })
+    }
     if (preview || request.startsWith('moment')) return momentCommand(request)
     if (request.startsWith('merge')) return mergeCommand(request)
     if (state.journal?.merge && !['sideA','sideB','reviewPlay','stop'].includes(request)) return
@@ -2069,14 +2083,21 @@ function controller(module: WebAssembly.Module, show: (s: State) => void) {
       })
     }
     if (id === 'clear' && take) {
+      // Persist the complete pair in the journal before releasing either side.
+      // A failed validation or full journal throws while the originals are intact.
+      const current = book.version().chain
+      const capture = !samePerformance() && !archivedTakes(current, decode(take.data), alternate ? decode(alternate.data) : null)
+        ? pendingCapture() : undefined
+      if (capture) book.change(book.state, capture)
+      const journal = capture ? historyView(book, !!state.journal?.visible, false) : state.journal
       take = undefined
       alternate = undefined
       checkpoint()
       return update({
         ...takeState(),
         ...selected(state.bar),
-        sideB: false,
-        message: 'Take cleared. The score is still loaded.',
+        ...(journal ? { journal } : {}), sideB: false,
+        message: 'Take kept in History. Ready for a new pass. Export History to keep a file.',
       })
     }
     if (id === 'eco')
@@ -2152,9 +2173,15 @@ function controller(module: WebAssembly.Module, show: (s: State) => void) {
         e.stopPropagation()
         return
       }
-      // In projection Space remains transport so a whole performance can run on stage.
-      if (e.key === ' ' && e.target instanceof HTMLButtonElement && !e.target.matches('.acidStage') &&
-          (state.journal?.merge || e.target.closest('.acidTube, .personalityRow, .evolutionRow, .answerDeck, .midiDeck, .mixPanel, .momentDeck'))) return
+      // Leave focused controls to Effect Knobs. The projector is itself a
+      // button, but its Space shortcut always runs the current transport.
+      if (e.key === ' ' && e.target instanceof HTMLElement) {
+        const role = e.target instanceof HTMLButtonElement ? 'button' : e.target.getAttribute('role') ?? ''
+        if (controlOwnsSpace(role, e.target.matches('.acidStage'))) {
+          if (role === 'slider') e.preventDefault()
+          return
+        }
+      }
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
       const k = e.key.toLowerCase()
       let id = k === 'escape' ? 'stop' : k === 'r' ? 'record' : k === 't' ? 'replay' : k === ' ' ? 'play' : ''
@@ -2199,6 +2226,14 @@ function controller(module: WebAssembly.Module, show: (s: State) => void) {
 }
 
 const mount = document.querySelector<HTMLElement>('#app')!
+// Effect Knobs uses the lower end of a unipolar arc as its reset detent.
+// Suppress that gesture only for gain. Endpoints, fine control and Reset Mix remain available.
+window.addEventListener('dblclick', event => {
+  if (event.target instanceof Element && event.target.closest('.mixLevel .dial')) {
+    event.preventDefault()
+    event.stopPropagation()
+  }
+}, true)
 WebAssembly.compile(Uint8Array.from(atob(__CHAIN_WASM__), (c) => c.charCodeAt(0)))
   .then((module) => {
     Effect.gen(function* () {

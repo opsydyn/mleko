@@ -57,6 +57,7 @@ def check_projects(page, button, tap, save, load, tmp, dist, expect):
     expect(button('span13')).to_have_text('13 BUILD')
     expect(label).to_have_text('AUTO SAVED')
     page.reload()
+    page.locator('.key.edit button').click(timeout=45000)
     expect(button('recover')).to_be_enabled(timeout=40000)
     tap('recover')
     expect(button('span13')).to_have_text('13 BUILD')
@@ -72,6 +73,7 @@ def check_projects(page, button, tap, save, load, tmp, dist, expect):
       }
     })""")
     page.reload()
+    page.locator('.key.edit button').click(timeout=45000)
     expect(button('recover')).to_be_enabled(timeout=40000)
     tap('recover')
     expect(status).to_contain_text('previous session')

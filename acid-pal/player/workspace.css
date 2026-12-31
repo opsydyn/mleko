@@ -1,0 +1,295 @@
+/* Shared transport. Keep its buttons in the same order through every take. */
+.chainStudio .topline {
+  grid-template-columns: minmax(0,1fr) minmax(285px,34%) minmax(135px,18%);
+  gap: 14px;
+  margin-bottom: 8px;
+}
+.fileTools, .deskKeys, .confirmTake {
+  display: grid;
+  grid-auto-columns: minmax(0,1fr);
+  grid-auto-flow: column;
+  gap: 5px;
+  align-items: center;
+}
+.fileTools { margin-block: 8px; }
+.chainStudio .deskKeys .key { height: 35px; }
+.chainStudio .deskKeys .key button > span:last-child { font: bold 12px var(--mono); }
+.fileState, .voiceLabel {
+  font: bold 11px var(--mono);
+  letter-spacing: .065em;
+  color: var(--sub);
+  text-align: center;
+}
+.fileState {
+  background: #111714;
+  border-radius: 4px;
+  padding: 8px 3px;
+  box-shadow: inset 0 2px 4px #0008, 0 1px 0 #ffffff24;
+}
+.chainStudio .playback {
+  grid-template-columns: 1fr 1fr .92fr 1.85fr 1.13fr 1.25fr 1.28fr 1.39fr;
+}
+.playback .clear { margin-left: 8px; }
+.playback .key.jamKeys button { color: var(--amber); }
+.chainStudio .deckRow { grid-template-columns: minmax(0,1fr) 24%; gap: 10px; }
+.chainStudio .deckRow :is(.key, .passInfo, .confirmTake) { height: 42px; }
+.chainStudio .deckRow .key button > span:last-child {
+  font-size: clamp(10px, .89vw, 13px);
+  letter-spacing: .025em;
+}
+.confirmTake {
+  grid-template-columns: minmax(0,1fr) 33%;
+  font: bold 12px var(--mono);
+  color: var(--amber);
+  text-align: center;
+}
+.chainStudio .passInfo { padding-inline: 10px; gap: 4px; font-size: 11px; }
+.chainStudio .mixBank .channel.manual { --live: var(--acid); --knob-accent: var(--acid); }
+.chainStudio .mixBank .channel.manual .value { color: var(--acid); }
+.chainStudio .mixBank .channel.manual .mode { box-shadow: 0 2px var(--amber); border-radius: 6px; }
+.chainStudio .momentMark { grid-area: auto; }
+.chainStudio .momentDeck {
+  grid-template-columns: 115px 1.2fr repeat(2,minmax(124px,1.55fr)) 1fr .9fr;
+  grid-template-areas: "count save a b listen swap" "line line line line line line";
+}
+.chainStudio.desk-review :is(.editTools, .personalityRow, .evolutionRow, .sectionRow, .sectionEdit, .answerDeck, .midiDeck),
+.desk-review .rails > :is(.padRail, .railTitle:first-child) { display: none; }
+.desk-review .mixPanel:not(.expanded) { margin-bottom: 8px; }
+@media (max-width: 1050px) {
+  .chainStudio .deckRow { grid-template-columns: minmax(0,1fr); gap: 6px; }
+  .chainStudio .passInfo { justify-content: center; gap: 22px; }
+  .chainStudio .deckRow :is(.passInfo, .confirmTake, .cancelClear) { height: 30px; }
+  .chainStudio .topline { gap: 7px; }
+}
+@media (max-width: 860px) {
+  .chainStudio .topline { grid-template-columns: 1fr 36%; }
+  .chainStudio .topline .track { grid-column: 1/-1; }
+  .chainStudio .fileTools { grid-template-columns: repeat(3, minmax(0,1fr)); grid-auto-flow: row; }
+  .chainStudio .playback { grid-template-columns: repeat(3,1fr) 1.55fr; }
+  .chainStudio .momentDeck {
+    grid-template-columns: repeat(4, minmax(0,1fr));
+    grid-template-areas: "count save listen swap" "a a b b" "line line line line";
+  }
+}
+@media (max-width: 530px) {
+  .chainStudio .topline { grid-template-columns: minmax(0,1fr); }
+  .chainStudio .deskKeys .key button > span:last-child { font-size: 10px; }
+  .chainStudio .deckRow .key button > span:last-child { font-size: 9px; }
+  .chainStudio .playback { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .chainStudio .momentDeck {
+    grid-template-columns: repeat(2, minmax(0,1fr));
+    grid-template-areas: "count save" "a b" "listen swap" "line line";
+  }
+}
+
+/* The performance surface has fixed landmarks. Only the space below the
+   mixer and pads changes between route setup, live response and favourites. */
+body:has(.desk-perform) { padding: 10px; align-items: start; }
+main:has(.desk-perform) { width: min(100%, 1960px); margin: 0 auto; }
+.desk-perform :is(.fileTools, .projectRow, .journalPanel, .personalityRow, .takeTools, .editTools, .rangeTools),
+.desk-perform .arrangementBank > .structure,
+.desk-perform .railTitle.second .arrange,
+.desk-perform .railTitle.second .pages,
+.desk-perform .settings > :is(.saw, .square, .slower, .faster, .less, .more),
+.desk-perform .evolutionRow .arcDraft,
+.desk-perform .evolutionRow .useRoute,
+.desk-perform:has(.answerDeck, .momentDeck) .evolutionRow,
+.desk-perform:has(.answerDeck) .momentDeck > :not(.momentLine),
+.desk-perform .momentDeck :is(.preferenceRow, .repertoireRow),
+.desk-perform .momentDeck .momentSave { display: none; }
+.desk-perform .structure .key button > span:last-child { font-size: 11px; }
+.desk-perform .evolutionRow { grid-template-columns: repeat(4, minmax(0,1fr)); }
+.desk-perform .settings { grid-template-columns: 1.3fr repeat(3,1fr) 1.25fr; }
+.desk-perform .railTitle.second { grid-template-columns: auto 1fr; }
+.desk-perform .momentDeck {
+  grid-template-columns: 115px repeat(2,minmax(124px,1.55fr)) 1fr .9fr;
+  grid-template-areas: "count a b listen swap" "line line line line line";
+}
+.desk-perform:has(.answerDeck) .momentDeck { display: block; border: none; box-shadow: none; padding-block: 2px; }
+@media (min-width: 781px) {
+  .chainStudio.desk-perform #plate {
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    grid-template-areas: "head" "title" "transport" "mix" "bank" "response" "input" "moments" "plot" "bottom";
+    grid-template-rows: auto;
+    padding: 20px clamp(42px, 2.5vw, 46px) 16px;
+    column-gap: 24px;
+  }
+  .desk-perform :is(.transportBank, .performanceBank, .arrangementBank, .editorBank) { display: contents; }
+  .desk-perform .head {
+    grid-area: head;
+    grid-template-columns: 45% 24% 1fr;
+    grid-template-rows: auto;
+    margin-bottom: 22px;
+    gap: 3%;
+  }
+  .desk-perform .identity { grid-area: auto; grid-template-columns: 41% 1fr; gap: 8%; }
+  .desk-perform .head .acidTube { max-width: clamp(182px, 23vh, 305px); }
+  .desk-perform .head :is(.screen, .output) { align-self: center; }
+  .desk-perform .topline { grid-area: title; grid-template-columns: minmax(0,1fr) 32% 18%; }
+  .desk-perform .deckRow { grid-area: transport; margin: 0 0 9px; }
+  .desk-perform .mixPanel { grid-area: mix; margin-top: 0; }
+  .desk-perform .voiceLabel { align-self: center; }
+  .desk-perform .mixPanel .key:not(.mode),
+  .desk-perform .mixTitle .stripTitle { height: 33px; }
+  .desk-perform .mixTitle { grid-template-columns: minmax(0,1fr) repeat(2, minmax(60px, 16%)); }
+  .desk-perform .mixTitle .stripTitle { font-size: 13px; }
+  .desk-perform .mixBank .name { font-size: clamp(10px, .91vw, 12px); }
+  .desk-perform .mixBank .value { font-size: 16px; }
+  .desk-perform .mixBank .mode { height: 29px; width: min(88%, 75px); }
+  .desk-perform .mixBank .dial { width: min(100%, clamp(83px, 11vh, 123px)); margin-block: 4px -5px; }
+  .desk-perform .mixHint { font-size: 12px; }
+  .desk-perform .rails { grid-area: bank; min-width: 0; }
+  .desk-perform .railTitle { border-top: 0; box-shadow: none; }
+  .desk-perform .railTitle .key { height: 31px; }
+  .desk-perform .railTitle .key button > span:last-child { font-size: 11px; }
+  .desk-perform .padRail .key { height: 45px; }
+  .desk-perform :is(.evolutionRow, .answerDeck) { grid-area: response; }
+  .desk-perform .midiDeck { grid-area: input; }
+  .desk-perform .momentDeck { grid-area: moments; }
+  .desk-perform .pattern { grid-area: plot; }
+  .desk-perform .editorBank .settings { grid-area: bottom; width: 39%; justify-self: end; margin: 9px 0 0; }
+  .desk-perform .editorBank .hint { grid-area: bottom; width: 59%; align-self: center; }
+  .desk-perform .hint .trim { display: none; }
+  .desk-perform .answerDeck { margin: 6px 0 0; padding: 5px 0; }
+  .desk-perform .midiDeck { padding: 4px 0; grid-template-columns: minmax(300px, 4fr) 1fr 1.2fr repeat(9,minmax(0,1fr)); }
+  .desk-perform .midiStatus { align-items: center; }
+  .desk-perform .memoryReadout { padding: 5px 8px; }
+  .desk-perform .midiSource { white-space: normal; overflow-wrap: anywhere; }
+  .desk-perform .evolutionRow { margin-top: 8px; }
+  .desk-perform .mixPanel { grid-template-columns: 99px repeat(2,minmax(0,1fr)) 99px; }
+}
+@media (min-width: 781px) and (max-width: 1619px) {
+  .desk-perform .rails > :is(.railTitle.second, .barRail),
+  .desk-perform:has(.answerDeck, .momentDeck) .pattern { display: none; }
+  .desk-perform .pattern { margin: 6px 0 0; }
+  .desk-perform .scoreRoll { height: 77px; }
+}
+@media (min-width: 1620px) {
+  .chainStudio.desk-perform #plate {
+    grid-template-columns: minmax(0,1.22fr) minmax(0,1fr);
+    grid-template-areas:
+      "head head" "title title" "transport transport"
+      "mix bank" "mix plot" "response response" "input input" "moments moments" "bottom bottom";
+    grid-template-rows: auto auto auto auto auto;
+  }
+  .desk-perform .head .acidTube { max-width: clamp(202px, 32vh, 350px); }
+  .desk-perform .head .brand { max-width: 275px; }
+  .desk-perform .head .output { gap: 12px; }
+  .desk-perform .structure .key button > span:last-child { font-size: 12px; }
+  .desk-perform .midiStatus, .desk-perform .replyStatus, .desk-perform .memoryReadout { font-size: 13px; }
+  .desk-perform .answerDeck, .desk-perform .midiDeck { padding-block: 8px; }
+  .desk-perform .mixBank .name { font-size: 10px; }
+  .desk-perform .mixPanel { align-self: stretch; grid-template-rows: auto 1fr; }
+  .desk-perform .mixBank { align-content: center; }
+  .desk-perform .rails { border-top: 1px solid #141816; }
+  .desk-perform .railTitle.second { display: flex; justify-content: space-between; padding-block: 5px; margin-top: 1px; }
+  .desk-perform .pattern { margin: 6px 0; }
+  .desk-perform .scoreRoll { height: clamp(65px, 8vh, 92px); }
+}
+@media (max-width: 780px) {
+  .desk-perform .pattern, .desk-perform .barRail { display: none; }
+  .desk-perform .deckRow { position: sticky; top: 0; z-index: 4; background: #2e3133; padding: 4px; }
+  .desk-perform .momentDeck { grid-template-columns: repeat(4,minmax(0,1fr)); grid-template-areas: "count count listen swap" "a a b b" "line line line line"; }
+}
+@media (max-width: 640px) {
+  .desk-perform .momentDeck { grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-areas: "count count" "a b" "listen swap" "line line"; }
+  .desk-perform .evolutionRow { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .desk-perform .evolutionRow .stripTitle { grid-column: 1 / -1; }
+}
+/* Keep the keyboard, mixer, pads and downbeat visible on short displays. */
+@media (min-width: 781px) and (max-height: 850px) {
+  .desk-perform .head .acidTube { max-width: clamp(130px, 18vh, 153px); }
+  .desk-perform .head .brand { max-width: 192px; }
+  .desk-perform .head { margin-bottom: 20px; }
+  .desk-perform .mixBank { padding-block: 5px; }
+  .desk-perform .mixBank .dial { width: min(100%, 10vh); }
+  .desk-perform .railTitle { padding-block: 4px; }
+  .desk-perform .editorBank .settings, .desk-perform .editorBank .hint { margin-top: 4px; }
+  .desk-perform .midiDeck, .desk-perform .answerDeck { padding-block: 3px; }
+  .desk-perform .scoreRoll { height: 64px; }
+}
+@media (min-width: 781px) and (max-height: 790px) {
+  .desk-perform .mixPanel { padding-block: 4px; gap: 6px 12px; }
+  .desk-perform .padRail .key { height: 37px; }
+  .desk-perform .deckRow :is(.key, .passInfo, .confirmTake) { height: 37px; }
+  .desk-perform .momentDetail, .desk-perform .mixHint { font-size: 11px; }
+  .desk-perform .answerDeck { margin-top: 2px; }
+  .desk-perform .midiDeck { gap: 3px; }
+  .desk-perform .mixBank .mode { height: 25px; }
+  .desk-perform .deckRow, .desk-perform .topline { margin-bottom: 4px; }
+}
+@media (min-width: 1680px) {
+  .chainStudio:not(.desk-perform) .deckRow .key button > span:last-child { font-size: 10px; }
+  .chainStudio:not(.desk-perform) .deckRow .passInfo { flex-wrap: wrap; align-content: center; }
+}
+@media (min-width: 1021px) and (max-width: 1160px) {
+  .desk-perform .structure .key button > span:last-child { font-size: 9px; }
+  .desk-perform .midiDeck { grid-template-columns: minmax(246px, 4fr) 1fr 1.2fr repeat(9, minmax(0,1fr)); }
+}
+
+/* Compact Mac windows retain both voices. Routing details and export controls
+   remain in Edit. Keep notes, input status and the emergency Stop on the face. */
+@media (min-width: 781px) and (max-width: 1020px) {
+  .chainStudio.desk-perform #plate { padding-inline: 30px; }
+  .desk-perform .head { grid-template-columns: 43% 26% 1fr; }
+  .desk-perform .identity { gap: 22px; grid-template-columns: 42% 1fr; }
+  .desk-perform .head .acidTube { max-width: 165px; }
+  .desk-perform .topline { grid-template-columns: minmax(0,1fr) 38% 19%; gap: 6px; }
+  .desk-perform .topline .track { grid-column: auto; flex-direction: row; align-items: baseline; gap: 8px; }
+  .desk-perform .track strong { font-size: 14px; }
+  .desk-perform .fileState, .desk-perform .track .meta { font-size: 9px; }
+  .desk-perform .deskKeys .key button > span:last-child { font-size: 10px; }
+  .desk-perform .deckRow { grid-template-columns: minmax(0,1fr); gap: 4px; }
+  .desk-perform .deckRow .playback { grid-template-columns: 1fr 1fr .92fr 1.85fr 1.13fr 1.25fr 1.28fr 1.39fr; }
+  .desk-perform .deckRow :is(.passInfo, .confirmTake, .cancelClear) { height: 25px; }
+  .desk-perform .mixPanel { grid-template-columns: 65px repeat(2,minmax(0,1fr)) 78px; gap: 5px 7px; }
+  .desk-perform .mixPanel .mixReset { grid-column: 4; }
+  .desk-perform .mixStrip { display: contents; }
+  .desk-perform .astraStrip .mixBank { grid-column: 1 / 3; }
+  .desk-perform .playerStrip .mixBank { grid-column: 3 / 5; }
+  .desk-perform .mixTitle { grid-template-columns: minmax(0,1fr) repeat(2,46px); gap: 3px; }
+  .desk-perform .mixTitle .stripTitle, .desk-perform .voiceLabel { font-size: 10px; }
+  .desk-perform .mixBank .name { font-size: 9px; letter-spacing: 0; }
+  .desk-perform .mixBank .value { font-size: 13px; }
+  .desk-perform .mixBank .mode { margin-top: 4px; }
+  .desk-perform .mixHint { font-size: 10px; padding: 5px 0; }
+  .desk-perform .railTitle { gap: 6px; }
+  .desk-perform .railTitle .key button > span:last-child, .desk-perform .structure .key button > span:last-child { font-size: 9px; }
+  .desk-perform .answerDeck { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .desk-perform .answerDeck :is(.reply0, .reply1, .reply2, .loadReplies) { display: none; }
+  .desk-perform .answerDeck .journalTag { grid-column: auto; }
+  .desk-perform .midiDeck { grid-template-columns: repeat(11, minmax(0, 1fr)); }
+  .desk-perform .midiDeck .key { grid-column: auto; }
+  .desk-perform .editorBank .settings { width: 46%; }
+  .desk-perform .editorBank .hint { width: 52%; font-size: 11px; }
+  .desk-perform .settings .key button > span:last-child { font-size: 9px; }
+}
+@media (min-width: 781px) and (max-height: 715px) {
+  body:has(.desk-perform) { padding-block: 3px; }
+  .chainStudio.desk-perform #plate { padding-block: 19px 9px; }
+  .desk-perform .head .acidTube { max-width: 107px; }
+  .desk-perform .head .brand { max-width: 138px; }
+  .desk-perform .output { gap: 4px; }
+  .desk-perform .head .screen { max-height: 68px; }
+  .desk-perform .deckRow :is(.key, .passInfo, .confirmTake) { height: 31px; }
+  .desk-perform .deckRow { grid-template-columns: minmax(0,1fr); margin-bottom: 3px; }
+  .desk-perform .deckRow .passInfo { display: none; }
+  .desk-perform .deckRow .confirmTake { position: absolute; z-index: 2; top: 22px; right: 44px; background: #101413; width: 245px; }
+  .desk-perform .mixPanel :is(.key:not(.mode), .stripTitle), .desk-perform .railTitle .key,
+  .desk-perform .deskKeys .key, .desk-perform .mixBank .mode { height: 25px; }
+  .desk-perform .mixBank { padding-block: 3px; }
+  .desk-perform .mixBank .dial { width: min(100%,56px); margin-block: 0 -3px; }
+  .desk-perform .railTitle { padding-block: 4px; }
+  .desk-perform .padRail .key { height: 30px; }
+  .desk-perform .pattern, .desk-perform .barRail, .desk-perform .railTitle.second,
+  .desk-perform .midiDeck > :not(.midiStatus), .desk-perform .momentLine .momentDetail,
+  .desk-perform .answerDeck > :not(.replyStatus) { display: none; }
+  .desk-perform .midiDeck, .desk-perform .answerDeck { display: block; font-size: 11px; }
+  .desk-perform .momentDeck, .desk-perform .evolutionRow { padding-block: 4px; margin: 0; }
+  .desk-perform .momentDeck { grid-template-columns: 95px 1fr 1fr 92px 80px; }
+  .desk-perform .momentDeck .momentLine { display: none; }
+  .desk-perform:has(.answerDeck) .momentDeck .momentLine { display: flex; }
+  .desk-perform .editorBank .hint, .desk-perform .editorBank .settings { margin-top: 4px; }
+  .desk-perform .editorBank .settings .key { height: 26px; }
+}

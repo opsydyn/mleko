@@ -211,6 +211,7 @@ with sync_playwright() as pw:
         page.route("**/*", lambda route: route.fulfill(path=dist / "ACID-PAL-Chain.html", content_type="text/html")
                    if route.request.url == origin else route.abort())
         page.goto(origin)
+        page.locator(".key.edit button").click()
         expect(page.locator(".copy button")).to_be_enabled(timeout=20000)
         comparisons = 0
         for item in trace["steps"]:
@@ -218,7 +219,8 @@ with sync_playwright() as pw:
             if not item["keys"]["recover"]["disabled"]:
                 expect(page.locator(".recover button")).to_be_enabled()
             settle()
-            actual = page.evaluate("""() => [...document.querySelectorAll('.key:not(.mode)')].map(k => {
+            # Browser navigation and moment controls have no headless score command.
+            actual = page.evaluate("""() => [...document.querySelectorAll('.key:not(.mode,.momentMark,.deskKeys .key)')].map(k => {
               const b=k.querySelector('button')
               return [k.classList[1],b.disabled,b.getAttribute('aria-pressed')==='true']
             })""")

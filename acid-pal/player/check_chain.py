@@ -89,6 +89,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as work:
         local = browser.new_page(accept_downloads=True)
         local.on('pageerror', lambda e: errors.append(str(e)))
         local.goto((dist/'ACID-PAL-Chain.html').as_uri())
+        local.locator('.key.edit button').click(timeout=45000)
         local.locator('.key.play button').click()
         expect(local.locator('.output .state')).to_have_text('PLAYING', timeout=15000)
         expect(local.locator('.output')).to_contain_text('FR  /  XR')
@@ -102,6 +103,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as work:
         print('Local file played through the worklet and exported timing.', flush=True)
 
         page.goto(origin)
+        page.locator('.key.edit button').click(timeout=45000)
         expect(button('play')).to_be_enabled(timeout=30000)
         expect(button('timing')).to_be_disabled()
         expect(page.get_by_role('slider')).to_have_count(5)
@@ -201,9 +203,13 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as work:
         assert any(m['index']==1 and m['value'] is not None for m in doc['moves'])
         check(save('pack',dist/f'{engine}-take.zip'))
         tap('clear')
-        expect(button('clear')).to_contain_text('SURE?')
+        expect(button('clear')).to_have_text('CLEAR A?')
+        expect(button('cancelClear')).to_be_visible()
         tap('clear')
         expect(button('replay')).to_be_disabled()
+        # The take is now in local History. Replacing that archive needs confirmation.
+        tap('open')
+        expect(button('open')).to_have_text('SURE?')
         load(path)
         expect(button('replay')).to_be_enabled()
         tap('large')
@@ -236,6 +242,9 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as work:
         restored = json.loads(save('score',work/'restored.json').read_text())
         assert restored['performance']==doc['score']['performance']
         assert len(restored['patterns'])==len(doc['score']['patterns'])+1
+        # Save Score above does not export the archived performance.
+        tap('example')
+        expect(button('example')).to_have_text('SURE?')
         tap('example')
         expect(page.locator('.track strong')).to_have_text('Pressure Chain')
         expect(button('replay')).to_be_enabled()

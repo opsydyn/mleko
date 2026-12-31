@@ -16,6 +16,7 @@ def open_page(context):
     page.route('**/*', lambda route: route.fulfill(path=dist/'ACID-PAL-Chain.html', content_type='text/html')
                if route.request.url == url else route.abort())
     page.goto(url)
+    page.locator('.key.edit button').click(timeout=45000)
     expect(page.locator('.song button')).to_be_enabled(timeout=45000)
     return page
 
