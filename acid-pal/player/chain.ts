@@ -2184,7 +2184,8 @@ function controller(module: WebAssembly.Module, show: (s: State) => void) {
       }
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
       const k = e.key.toLowerCase()
-      let id = k === 'escape' ? 'stop' : k === 'r' ? 'record' : k === 't' ? 'replay' : k === ' ' ? 'play' : ''
+      let id = k === 'escape' ? 'stop' : k === 't' ? 'replay' : k === ' ' ? 'play' : ''
+      if (k === 'r') id = e.shiftKey ? 'jamKeys' : 'record'
       if (k === 'i') id = 'inPoint'
       if (k === 'o') id = 'outPoint'
       if (k === '[') id = 'prevSection'

@@ -14,6 +14,17 @@ bash acid-pal/tools/build-studio.sh --open
 
 The app builds for your local architecture. Keep the adjacent monorepo folders for Effect Knobs and the two Pleat archives. The initial build downloads locked dependencies and adds the wasm32-unknown-unknown target via rustup when needed. Build from a logged-in desktop session. Each successful build prints a new path under `acid-pal/target/studio/`. Omit `--open` to leave the app closed. The build signs locally, verifies the signature, checks JavaScriptCore controls, compares audio offline at 512 and 256 frames and opens a temporary Chain window to test the actual WebKit bridge without audio. A storage warning means you should rely on explicit file saves.
 
+## Check a full-screen Jam
+
+In ⌘J select the buffer while stopped. Click Acid Man, wait until the
+projection fills the display, then press **Shift+R**. Play short calls with
+Shift accents and overlaps. Leave alternate bars open. At the natural end
+press **Esc** to return, then **⌘T**. Save the take and inspect its player
+events and the following reply rows. Clear the saved take from the transport
+before repeating at the other buffer size. Record the launch order with each
+timing report. Starting a Jam while the display changes and starting one in
+an established projection exercise different conditions.
+
 ## Jam in the Mac app
 
 1. Press **⌘J** for **Jam with Astra 6.3 — Open Chain Studio**. A fresh session opens Countercurrent in **Perform**. The **⌘K Performance Panel** controls the separate Performance window. Hide it with ⌘K and check that focus returns to Chain Studio.

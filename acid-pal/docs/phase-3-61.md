@@ -4,6 +4,15 @@ Press **⌘J** in the desktop app. The **Chain Studio** window starts on Counter
 
 Astra's live conductor runs locally. The shortcut records with Direct, Space, Memory and Develop. Memory learns from this pass. Using saved preferences still requires **Use Memory**. **Off** disarms input, **Cut Queue** stops live direction and **Stop** ends the take. To select a MIDI controller instead, follow [the Mac guide](mac-testing.md). No agent, credentials or remote model are required for the duet.
 
+## Jam with Acid Man full-screen
+
+Choose **512** or **256** before starting. Click Acid Man and let the
+display expand. Press **Shift+R** to start **Jam with Astra** without
+leaving projection. **R** alone starts an ordinary recording. **Esc**
+returns to the instrument while the take keeps running. Press **Esc**
+again to stop. A loaded take disables both record shortcuts until you
+clear it. Save it first if you want a separate file.
+
 ## Try two calls
 
 Start **Jam with Astra** with Hypnotic first. On four even beats of a
