@@ -1,5 +1,7 @@
 # Mleko experimental lab
 
+[PR #72](https://github.com/opsydyn/mleko/pull/72) · [Mac verification and open release gates](VERIFICATION.md)
+
 [Mac setup and local agent instructions](MAC-HANDOFF.md) · [Compiler and DSL](COMPILER.md) · [Prototype history](MILESTONES.md) · [Synapse Spectrum](synapse/spectrum/README.md)
 
 From this folder with Node 24, npm and Python 3, run `npm run setup`, `npm run build:lab` and `npm start`. Open [Instruments](http://127.0.0.1:8765/Mleko.html) or [Conductor Live](http://127.0.0.1:8765/Carbon-Live.html). Start Spectrum separately with `npm run synapse:spectrum`. The default `npm run build` packs only the live desk.

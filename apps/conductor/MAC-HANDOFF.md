@@ -1,5 +1,7 @@
 # Mleko laboratory on Mac
 
+[PR #72](https://github.com/opsydyn/mleko/pull/72) · [Mac verification and open release gates](VERIFICATION.md)
+
 Review branch `codex/synapse-spectrum` of opsydyn/mleko. This is a standalone browser lab under apps/conductor. Leave the desktop app, root dependencies and other worktrees alone. Use the sibling packages/effect-knobs and vendor/pleat from the same checkout.
 
 ## Start from the monorepo root
