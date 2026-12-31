@@ -45,14 +45,17 @@ score "Acid Man" {
         float brow = abs(eye + 0.042 - side*0.053) * 1.01 - 0.158 - side*0.059;
         float lower = 0.112 - 1.84*eye*eye - eye*0.13;
         float socket = max(max(brow - blink,blink - lower),abs(eye)-0.162);
-        float saw = abs(abs(abs(eye-0.027)-0.076)-0.038)*2.19 - 0.042;
-        float pulse = sin(48.0*eye);
-        float height = 0.048*(0.88+0.26*q3+0.21*q1);
+        // Scroll outwards in mirrored eye coordinates. The zigzag travels
+        // one cycle per beat and the pulse answers at half speed.
+        float saw = abs(frac((eye-0.027)/0.076-q10)-0.5)*0.16644-0.042;
+        float pulse = sin(48.0*eye-0.5*beat);
+        float gain = (0.88+0.26*q3+0.21*q1+0.12*kick)*(1.0-0.54*smoothstep(0.065,0.14,abs(eye)));
+        float height = 0.048*gain;
         float horizontal = max(abs(abs(blink)-height)-0.012,-pulse*blink);
         float vertical = max(abs(blink)-height,abs(pulse)*0.021-0.011);
         float square = min(horizontal,vertical);
-        float signal = saw*(0.88+0.26*q3+0.21*q1);
-        float traceEye = max((abs(blink-signal)-0.022)*(1.0-side)+square*side,abs(eye)-0.14);
+        float signal = saw*gain+0.045*smoothstep(0.025,0.14,eye);
+        float traceEye = max((abs(blink-signal)-0.022)*(1.0-side)+square*side,max(abs(eye)-0.14,socket+0.012));
         float joy = abs(blink-3.8*eye*eye+0.044)-0.048;
         float squint = blink + 0.55*eye + 0.002;
         float rest = abs(blink+2.6*eye*eye)-0.016;

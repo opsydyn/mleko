@@ -41,7 +41,11 @@ carry the expression even when a held key turns the face amber.
 
 The resting face borrows the yellow badge, angular waveform eyes, broken
 ring and melting grin from [the panel logo](../../player/acid-pal.webp).
-The traces inside the eyes are stylised oscillator shapes.
+The eyes carry stylised oscillator shapes. The left zigzag scrolls outward
+one cycle per beat, the right pulse one cycle every two beats. Both traces
+taper inside the sockets and rise with peak level, resonance and the beat.
+Answering and breakdown expressions replace the waves with arched and
+closed lids. Stop and reduced motion hold the traces still.
 
 ## Surface and motion
 
