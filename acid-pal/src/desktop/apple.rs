@@ -494,7 +494,7 @@ impl Delegate {
             #[cfg(feature = "arrangement")]
             {
                 let chain = commands.addItemWithTitle_action_keyEquivalent(
-                    ns_string!("Jam with Astra 6.3 — Open Chain Studio"),
+                    ns_string!("Jam with Astra 6.4 — Open Chain Studio"),
                     Some(sel!(acidShowChain:)),
                     ns_string!("j"),
                 );

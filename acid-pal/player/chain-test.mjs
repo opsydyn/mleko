@@ -1058,6 +1058,46 @@ test('Direct monitors the next quantum and answers without needing a status poll
   }
 })
 
+test('Jam in WebAssembly listens across the downbeat and answers the whole phrase once', () => {
+  const h = host()
+  h.edit('0', { op: 'order', order: [7, 7, 7] })
+  h.start(48000, true)
+  assert.ok(h.cue(6, 134))
+  assert.ok(h.midiMode(8))
+  const bar = 80000 // Pressure Evolution at 144 BPM
+  let frame = 0
+  const through = end => {
+    while (frame < end) {
+      const n = Math.min(509, end - frame)
+      h.render(n)
+      frame += n
+    }
+  }
+  const tap = (tick, pitch, velocity) => {
+    through(tick * bar / 16)
+    assert.ok(h.midiEvent(frame, 144, pitch, velocity))
+    through(frame + 2100)
+    assert.ok(h.midiEvent(frame, 128, pitch, 0))
+  }
+  tap(15, 36, 78)
+  through(bar + 1)
+  const listening = h.status().midi
+  assert.deepEqual([listening.role, listening.bars], [0, 0])
+  tap(19, 38, 116)
+  tap(23, 39, 78)
+  tap(27, 41, 78)
+  through(2 * bar + 1)
+  const reply = h.status().midi
+  assert.deepEqual([reply.role, reply.bars, reply.dropped], [2, 1, 0])
+  through(3 * bar)
+  const { score, monitor } = json(h.take())
+  assert.equal(monitor.length, 8)
+  const row = number => score.patterns[score.performance[number - 1].pattern - 1].steps
+  assert.deepEqual(row(2), Array(16).fill('rest'))
+  assert.deepEqual(row(3).filter(s => s.note).map(({ note }) => [note.pitch, note.accent]),
+    [[36, false], [38, true], [39, false], [41, false]])
+})
+
 test('a transposed figure survives a clock jump and returns in the recorded row across block sizes', async () => {
   const arrangement = host()
   arrangement.edit('0', { op: 'order', order: Array(12).fill(7) })

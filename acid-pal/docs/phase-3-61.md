@@ -13,6 +13,21 @@ returns to the instrument while the take keeps running. Press **Esc**
 again to stop. A loaded take disables both record shortcuts until you
 clear it. Save it first if you want a separate file.
 
+## Try a pickup
+
+In Astra 6.4, start **Jam with Astra** with Hypnotic first. Play **A**
+one sixteenth before the bar line. Continue with **Shift+S**, **D**, **F**
+a beat apart. Leave a bar free. Listen for Astra to give you the whole
+continuation bar, then bring the A back with your accent on S. Repeat
+starting on the downbeat. Both should sound like a single exchange.
+Try overlapping A into S, then releasing it early. For an A/B comparison,
+switch Space off on a separately armed Direct pass.
+
+With a longer pause after the pickup, the next line should stand on its
+own. If you jump back in just before the reply downbeat, Astra yields
+when the new attack reaches the conductor in time. A reply already playing
+finishes its bar. See [the timing rules](adr/0083-astra-phrase-awareness.md).
+
 ## Try two calls
 
 Start **Jam with Astra** with Hypnotic first. On four even beats of a

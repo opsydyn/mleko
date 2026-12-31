@@ -59,7 +59,7 @@ impl Window {
             window
         };
         frame.setDelegate(Some(ProtocolObject::from_ref(owner)));
-        frame.setTitle(ns_string!("ACID PAL — Chain Studio · Astra 6.3"));
+        frame.setTitle(ns_string!("ACID PAL — Chain Studio · Astra 6.4"));
         frame.setContentMinSize(NSSize::new(800., 560.));
         frame.center();
         Ok(Self {
