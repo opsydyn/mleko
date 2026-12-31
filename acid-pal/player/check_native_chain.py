@@ -81,6 +81,9 @@ def check():
         if (part === 'CALL' || part === 'ANSWER') {
           if (part === 'ANSWER' && document.querySelector('.acidTube')?.dataset.expression === 'answering') {
             signal('answering')
+            if (document.querySelector('.head .screen [aria-label*="Astra replying"]')) {
+              signal('replylit')
+            }
           }
           const source = document.querySelector('.memorySource')?.textContent
           if (source) document.documentElement.dataset[part.toLowerCase()] = source
@@ -149,6 +152,7 @@ def check():
         assert (5, 1, 9) in changes and (6, 2, 49) in changes
         if page.locator('.acidTube canvas').count():
             expect(page.locator('html')).to_have_attribute('data-answering', '1')
+            expect(page.locator('html')).to_have_attribute('data-replylit', '1')
         # The full repertoire, live inputs and mixer must fit beside the sequencer.
         original = page.viewport_size
         page.set_viewport_size({'width': 1854, 'height': 998})

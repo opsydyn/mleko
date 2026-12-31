@@ -1041,7 +1041,9 @@ export const Studio = Html.component({
                   time: Math.floor(m.time), bar: m.bar, bpm: m.bpm, swing: m.swing,
                   recording: m.mode === 'record' || punching,
                   keys: inputReady && m.input.mode === 'keys', midi: inputReady && m.input.mode === 'port',
-                  held: m.held.some(value => value !== null), reply: !!r?.answer || r?.midi?.role === 2,
+                  held: m.held.some(value => value !== null),
+                  // A saved answer uses the repertoire part, independently of the live MIDI role.
+                  reply: !!r?.answer || r?.midi?.role === 2 || (!!r?.midi?.recall && r.midi.part === 2),
                 },
                 onEmit: forward,
               }),
