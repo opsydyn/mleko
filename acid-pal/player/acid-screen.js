@@ -1,3 +1,4 @@
+import { expression } from './acid-expression.mjs'
 import { Effect } from 'effect'
 import { openSurface } from '../../packages/webgpu/src/surface.ts'
 import { openCathodeRay } from '../../packages/webgpu/src/cathode-ray.ts'
@@ -84,6 +85,53 @@ function webgl(canvas) {
   }}
 }
 
+// Move one surface between the instrument and a clean projection view.
+// Keep the viewport overlay when an embedded viewer denies fullscreen.
+function projection(host, canvas, refresh) {
+  const stage = document.createElement('button')
+  stage.className = 'acidStage'
+  stage.type = 'button'
+  stage.setAttribute('aria-label', 'Exit Acid Man full screen')
+  const app = document.getElementById('app')
+  const close = () => {
+    if (!stage.isConnected) return
+    if (document.fullscreenElement === stage) document.exitFullscreen().catch(() => {})
+    document.body.classList.remove('acidProjecting')
+    app.inert = false
+    host.append(canvas)
+    stage.remove()
+    host.focus({preventScroll:true})
+    refresh()
+  }
+  const open = () => {
+    if (stage.isConnected) return
+    document.body.append(stage)
+    stage.append(canvas)
+    app.inert = true
+    document.body.classList.add('acidProjecting')
+    stage.focus({preventScroll:true})
+    stage.requestFullscreen?.().catch(() => {})
+    refresh()
+  }
+  const changed = () => { if (!document.fullscreenElement) close() }
+  const escape = event => {
+    if (event.key === 'Escape' && stage.isConnected) {
+      event.preventDefault()
+      close()
+    }
+  }
+  host.addEventListener('click',open)
+  stage.addEventListener('click',close)
+  document.addEventListener('fullscreenchange',changed)
+  document.addEventListener('keydown',escape)
+  return () => {
+    close()
+    host.removeEventListener('click',open)
+    document.removeEventListener('fullscreenchange',changed)
+    document.removeEventListener('keydown',escape)
+  }
+}
+
 export function screen() {
   const data = new Float32Array(88)
   let state, refresh = () => {}
@@ -99,11 +147,14 @@ export function screen() {
         pending = 0
         if (!state || document.hidden) return
         const playing = !!state.mode && !reduced.matches
-        if (active && playing && now-last < (state.eco ? 100 : 33)) return
+        if (active && playing && now-last < (state.eco ? 100 : 33)) { refresh(); return }
         active = playing
         last = now
-        const scale = Math.min(2, devicePixelRatio)
-        const w = Math.round(host.clientWidth*scale), h = Math.round(host.clientHeight*scale)
+        const surface = canvas.parentElement
+        if (!surface) return
+        // Bound CRT fill cost on Retina and external displays.
+        const scale = Math.min(2, devicePixelRatio, 1920 / Math.max(surface.clientWidth, surface.clientHeight))
+        const w = Math.round(surface.clientWidth*scale), h = Math.round(surface.clientHeight*scale)
         if (!w || !h) return
         if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h }
         data[0] = playing ? state.time : 0
@@ -112,16 +163,27 @@ export function screen() {
         data[11] = playing ? state.values[1] : 0
         data[12] = playing ? state.values[4] : 0
         data[13] = playing && state.replies?.midi?.key ? 1 : 0
+        const face = expression(state)
+        if (host.dataset.expression !== face) {
+          host.dataset.expression = face
+          host.setAttribute('aria-label', 'Show Acid Man full screen, ' + face)
+        }
+        data[14] = Number(face === 'listening')
+        data[15] = Number(face === 'answering')
+        data[16] = Number(face === 'building')
+        data[17] = Number(face === 'breakdown')
         data[77] = w
         data[78] = h
         renderer.draw(data,{time:data[0],warm:1,still:!playing})
       }
       refresh = () => { if (!pending) pending = requestAnimationFrame(draw) }
       const observer = new ResizeObserver(refresh)
-      observer.observe(host)
+      observer.observe(canvas)
+      const detach = projection(host, canvas, refresh)
       reduced.addEventListener('change',refresh)
       document.addEventListener('visibilitychange',refresh)
       yield* Effect.addFinalizer(() => Effect.sync(() => {
+        detach()
         observer.disconnect()
         cancelAnimationFrame(pending)
         reduced.removeEventListener('change',refresh)

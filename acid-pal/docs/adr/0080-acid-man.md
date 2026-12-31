@@ -3,7 +3,7 @@
 ## Context
 
 Chain Studio runs from a single HTML file in the browser and inside the Mac app.
-A small picture should respond to the same audio and controls in both hosts and
+Acid Man is the permanent Chain mascot. His expression should respond to the same audio and controls in both hosts and
 leave the real-time thread alone.
 
 ## Decision
@@ -29,6 +29,20 @@ uses the same composite with a simpler curve and scanlines. With neither API
 the display uses a static glyph. Reduced motion holds a still picture. The
 screen follows UI refresh, capped near 30 Hz or 10 Hz in Eco. No new audio
 callback work, device permission or network connection is required.
+
+## Live expressions and projection
+
+[The expression selector](../../player/acid-expression.mjs) sets one of q6–q9
+from Astra’s listening, answering, tension and breakdown signals during Play
+and Record. Breakdowns take precedence over replies, then builds, then
+listening. The resting grin returns on Stop or Replay. The eyes and mouth
+carry the expression even when a held key turns the face amber.
+
+Click the tube or focus it and press Space or Enter. The same canvas moves
+to a full-screen stage, falling back to the window if full screen is denied.
+Click again or press Escape to return to the instrument without stopping.
+Escape in the instrument still stops playback. The render surface is capped
+at 1920 pixels on its longest side and the face scales to the shorter side.
 
 ## Verification
 

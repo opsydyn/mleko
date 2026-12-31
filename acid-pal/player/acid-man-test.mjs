@@ -3,7 +3,22 @@ import assert from 'node:assert/strict'
 import { glsl, composite, scalarComposite } from './acid-man.mjs'
 
 test('Conductor compiles Acid Man with peak, cutoff, resonance, accent and keyboard input', () => {
-  for (const slot of [9,10,11,12,13]) assert.ok(glsl.includes('milkInputs[' + slot + ']'))
+  for (const slot of [9,10,11,12,13,14,15,16,17]) assert.ok(glsl.includes('milkInputs[' + slot + ']'))
   assert.ok(composite.includes('return vec3f('))
-  assert.throws(() => scalarComposite(glsl.replace('milkInputs[9]', 'milkInputs[14]')), /Unbound/)
+  assert.throws(() => scalarComposite(glsl.replace('milkInputs[9]', 'milkInputs[18]')), /Unbound/)
+})
+
+import { expression } from './acid-expression.mjs'
+test('live faces reflect Astra, including overlapping signals and stop', () => {
+  const face = (replies, mode='record') => expression({ mode, replies })
+  assert.equal(face({midi:{armed:true,role:1}}), 'listening')
+  assert.equal(face({midi:{armed:true,role:2},conductor:2}), 'answering')
+  assert.equal(face({midi:{recall:49,part:2}}), 'answering')
+  assert.equal(face({answer:1}), 'answering')
+  assert.equal(face({evolution:{reason:2},midi:{armed:true}}), 'building')
+  assert.equal(face({conductor:2},'play'), 'building')
+  assert.equal(face({evolution:{reason:4},answer:1}), 'breakdown')
+  assert.equal(face({midi:{recall:21,part:3}}), 'breakdown')
+  assert.equal(face({conductor:3},''), 'ready')
+  assert.equal(face({conductor:3},'replay'), 'ready')
 })

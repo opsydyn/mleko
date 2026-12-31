@@ -996,7 +996,8 @@ export const Studio = Html.component({
             div('head').children(
               div('identity').children(
                 Brand(h, 'CHAIN', 'STUDIO'),
-                div('acidTube').attr('aria-hidden', 'true').children(),
+                h.button.attr('class', 'acidTube').attr('type', 'button')
+                  .attr('aria-label', 'Show Acid Man full screen').attr('title', 'Show Acid Man full screen').children(),
               ),
               Clock(h, {
                 key: 'clock',

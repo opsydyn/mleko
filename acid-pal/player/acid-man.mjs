@@ -18,7 +18,7 @@ export function scalarComposite(source) {
     if (!/^  (float s\d+ = |return vec3\()/.test(line)) throw Error('Unsupported instruction: ' + line)
     return line.replace('float ', 'let ').replace('vec3(', 'vec3f(')
       .replace(/milkInputs\[(\d+)\]/g, (_, slot) => {
-        if (![0,9,10,11,12,13,77,78].includes(+slot)) throw Error('Unbound Milk input ' + slot)
+        if (![0,9,10,11,12,13,14,15,16,17,77,78].includes(+slot)) throw Error('Unbound Milk input ' + slot)
         return 'inputs[' + Math.floor(slot/4) + '][' + slot%4 + ']'
       })
   }).join('\n')

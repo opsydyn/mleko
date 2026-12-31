@@ -80,6 +80,8 @@ impl Window {
             // readable is the bundled page itself, including inline JS/WASM.
             unsafe {
                 let config = WKWebViewConfiguration::new(mtm);
+                // Permit user-initiated projection of the local Acid Man display.
+                config.preferences().setElementFullscreenEnabled(true);
                 config.setWebsiteDataStore(&WKWebsiteDataStore::defaultDataStore(mtm));
                 config
                     .setMediaTypesRequiringUserActionForPlayback(WKAudiovisualMediaTypes::empty());

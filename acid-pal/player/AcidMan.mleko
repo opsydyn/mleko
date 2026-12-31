@@ -1,4 +1,5 @@
 # ACID PAL supplies q1 peak, q2 cutoff, q3 resonance, q4 accent and q5 player activity.
+# q6 listening, q7 answering, q8 building tension, q9 breakdown.
 # The shader draws a single luminous badge. No feedback texture or audio synthesis.
 score "Acid Man" {
   source backdrop : Milk.Preset = milk("AcidMan.milk") {
@@ -10,20 +11,32 @@ score "Acid Man" {
     composite.shader : Milk.CompositeShader = """
       shader_body
       {
-        float x = (uv.x - 0.5) * texsize.x / texsize.y;
-        float y = uv.y - 0.5;
-        float tilt = -0.12 + q2 * 0.29;
+        float x = (uv.x - 0.5) * texsize.x / min(texsize.x,texsize.y);
+        float y = (uv.y - 0.5) * texsize.y / min(texsize.x,texsize.y);
+        float tilt = -0.12 + q2 * 0.29 - 0.19*q6 + 0.14*q7;
         float u = (x + y * tilt) / (0.84 + q1 * 0.13);
         float v = (y - x * tilt) / (0.84 + q1 * 0.13);
         float d = sqrt(u*u + v*v);
         float eye = abs(u) - 0.14;
-        float lid = (v + 0.13) * (0.41 + 0.2*q3);
+        float blink = v + 0.102 - 0.16*q6*u;
+        float arch = abs(blink - 3.8*eye*eye + 0.037) - 0.023;
+        float joy = max(arch,abs(eye)-0.087);
+        float squint = max(abs(blink + 0.52*eye)-0.037,abs(eye)-0.085);
+        float rest = max(abs(blink + 3.4*eye*eye)-0.017,abs(eye)-0.079);
+        float lid = blink * (0.41 + 0.2*q3);
         float eyes = sqrt(eye*eye + lid*lid);
+        float eyeMask = (eyes - 0.048)*(1.0-q7-q8-q9) + joy*q7 + squint*q8 + rest*q9;
         float grin = 0.216 + 0.058*q1 - (2.2 + q1*0.65)*u*u;
         float lip = max(abs(v - grin) - 0.03, abs(u) - 0.286);
         float cheek = abs(v - 0.041 - 0.44*(abs(u)-0.28));
         float dimples = max(cheek - 0.018, abs(abs(u)-0.28)-0.047);
-        float teeth = min(min(lip,dimples),eyes-0.048);
+        float smile = min(lip,dimples);
+        float hush = max(abs(v - 0.168 + 0.83*u*u + 0.21*u)-0.021,abs(u)-0.175);
+        float sing = max(v-0.247+2.9*u*u-0.046*q1,0.089-0.43*u*u-v);
+        float grit = max(abs(v-0.18+1.02*u*u+0.037*cos(48.0*u))-0.028,abs(u)-0.237);
+        float calm = max(abs(v-0.147+1.12*u*u)-0.019,abs(u)-0.123);
+        float mouth = smile*(1.0-q6-q7-q8-q9)+hush*q6+sing*q7+grit*q8+calm*q9;
+        float teeth = min(mouth,eyeMask);
         float face = (1.0-smoothstep(0.405,0.42,d))*smoothstep(-0.006,0.006,teeth);
         float ring = 1.0-smoothstep(0.005,0.017,abs(d-0.45));
         float wing = max(0.0,abs(x)-0.39);
@@ -31,7 +44,8 @@ score "Acid Man" {
         float trace = smoothstep(0.4,0.49,abs(x))*exp(-100.0*abs(y-wave));
         float3 lime = float3(0.72+0.24*q4,1.0,0.13);
         float3 amber = float3(1.0,0.49,0.04);
-        float3 badge = lime*(1.0-q5) + amber*q5;
+        float3 mood = lime*(1.0-q7-q8-q9)+float3(0.16,1.0,0.78)*q7+float3(1.0,0.35,0.04)*q8+float3(0.37,0.65,1.0)*q9;
+        float3 badge = mood*(1.0-q5) + amber*q5;
         ret = saturate(badge*(face*(0.77+0.22*q1)+ring*0.69)+lime*trace*0.92);
       }
     """

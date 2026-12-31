@@ -2146,13 +2146,14 @@ function controller(module: WebAssembly.Module, show: (s: State) => void) {
     (e) => {
       if (e.target instanceof HTMLElement &&
           (e.target.isContentEditable || e.target.matches('input,textarea,select'))) return
+      if (e.key === 'Escape' && document.body.classList.contains('acidProjecting')) return
       if (midi.keyboard(e)) {
         e.preventDefault()
         e.stopPropagation()
         return
       }
       if (e.key === ' ' && e.target instanceof HTMLButtonElement &&
-          (state.journal?.merge || e.target.closest('.personalityRow, .evolutionRow, .answerDeck, .midiDeck, .mixPanel, .momentDeck'))) return
+          (state.journal?.merge || e.target.closest('.acidTube, .acidStage, .personalityRow, .evolutionRow, .answerDeck, .midiDeck, .mixPanel, .momentDeck'))) return
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
       const k = e.key.toLowerCase()
       let id = k === 'escape' ? 'stop' : k === 'r' ? 'record' : k === 't' ? 'replay' : k === ' ' ? 'play' : ''
