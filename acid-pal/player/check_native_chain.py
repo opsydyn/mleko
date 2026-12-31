@@ -61,10 +61,13 @@ def check():
       new MutationObserver(() => {
         const part = document.querySelector('.memoryPart')?.textContent
         if (part === 'CALL' || part === 'ANSWER') {
+          if (part === 'ANSWER' && document.querySelector('.acidTube')?.dataset.expression === 'answering') {
+            signal('answering')
+          }
           const source = document.querySelector('.memorySource')?.textContent
           if (source) document.documentElement.dataset[part.toLowerCase()] = source
         }
-      }).observe(document, {subtree:true, childList:true, characterData:true})
+      }).observe(document, {subtree:true, childList:true, characterData:true, attributeFilter:["data-expression"]})
       window.cancelOnce = true
       let parts = [], bytes = 0, at = 0, target
       window.webkit = {messageHandlers:{
@@ -123,7 +126,23 @@ def check():
             expect(page.locator('html')).to_have_attribute(
                 'data-' + part.lower(), f'SAVED · BAR {bar:02}', timeout=35000)
         assert (5, 1, 9) in changes and (6, 2, 49) in changes
+        if page.locator('.acidTube canvas').count():
+            expect(page.locator('html')).to_have_attribute('data-answering', '1')
+        # The full repertoire, live inputs and mixer must fit beside the sequencer.
+        original = page.viewport_size
+        page.set_viewport_size({'width': 1854, 'height': 998})
+        expect(button('stop')).to_be_in_viewport(ratio=1)
+        expect(button('timing')).to_be_in_viewport(ratio=1)
+        expect(button('playerSolo')).to_be_in_viewport(ratio=1)
+        assert page.evaluate('''() => {
+            const root = document.documentElement
+            const mix = document.querySelector('.mixPanel').getBoundingClientRect()
+            const rails = document.querySelector('.rails').getBoundingClientRect()
+            return root.scrollWidth <= innerWidth && root.scrollHeight <= innerHeight &&
+                mix.right <= rails.left
+        }'''), 'Wide jam should fit in one viewport'
         page.screenshot(path=dist / 'native-repertoire.png', timeout=8000)
+        page.set_viewport_size(original)
     page.locator('.mixTitle .stripTitle').last.click()
     page.keyboard.down('g')
     expect(page.locator('.midiNote')).to_have_text('YOU · G2')

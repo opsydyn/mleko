@@ -289,7 +289,9 @@ main {
   }
   .chainStudio .head {
     grid-template-columns: 36% 1fr;
-    gap: 10px;
+    /* The tube sits below the top-left screw when the logo is hidden. */
+    padding-top: 21px;
+    gap: 20px;
   }
   .chainStudio .output {
     grid-column: 1 / -1;
@@ -1249,3 +1251,117 @@ main {
 @media (max-width: 540px) {
   .chainStudio :is(.personalityRow, .evolutionRow) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Keep one set of controls and the same keyboard order at every size. */
+.chainStudio :is(.transportBank, .performanceBank, .arrangementBank, .editorBank) {
+  display: contents;
+}
+
+@media (min-width: 1680px) {
+  body { padding: 10px; }
+  main { width: min(100%, 1980px); margin-block: clamp(0px, 5vh - 36px, 32px); align-self: start; }
+  .chainStudio #plate {
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    grid-template-areas:
+      "transport arrangement"
+      "performance moments"
+      "performance editor";
+    grid-template-rows: auto auto 1fr;
+    align-items: start;
+    column-gap: 28px;
+    padding: 20px 38px;
+  }
+  .chainStudio :is(.transportBank, .performanceBank, .arrangementBank, .editorBank) {
+    display: block;
+    min-width: 0;
+  }
+  .transportBank { grid-area: transport; }
+  .performanceBank { grid-area: performance; }
+  .arrangementBank { grid-area: arrangement; }
+  .editorBank { grid-area: editor; }
+  .momentDeck { grid-area: moments; }
+  .chainStudio .railTitle { gap: 6px; }
+  .chainStudio .railTitle.second { grid-template-columns: auto 1fr 11% 53%; }
+  .chainStudio .deckRow { margin-block: 6px; }
+}
+
+.chainStudio .identity {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.acidTube {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #050803;
+  color: var(--acid);
+  font-size: 48px;
+  border-radius: 14% / 19%;
+  box-shadow: 0 0 0 3px #141613, 0 0 0 4px #050705, 0 2px 0 4px #ffffff36;
+  aspect-ratio: 1.55;
+  width: 100%;
+  max-height: 100%;
+  padding: 0;
+  border: none;
+  cursor: zoom-in;
+  appearance: none;
+  position: relative;
+}
+.acidTube canvas {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+.acidTube::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(155deg,#ffffff20,transparent 40%);
+  box-shadow: inset 0 0 10px #000;
+  border-radius: inherit;
+}
+@media (max-width: 780px) {
+  .chainStudio .identity { grid-template-columns: 1fr; }
+  .identity .brand { display: none; }
+}
+
+.acidTube:focus-visible { outline: 2px solid var(--acid); outline-offset: 5px; }
+@media (min-width: 781px) {
+  .chainStudio .head {
+    grid-template-columns: 1fr 39%;
+    grid-template-rows: auto auto;
+    /* Leave a clear band beyond the CRT bezel and its 7px keyboard outline. */
+    gap: 8px max(22px, 3%);
+    padding-top: 3px;
+    margin-bottom: 24px;
+  }
+  .chainStudio .identity {
+    grid-area: 1 / 1 / 3 / 2;
+    grid-template-columns: 38% 1fr;
+    gap: 6%;
+  }
+  .chainStudio .head .screen { align-self: end; }
+  .chainStudio .head .output { align-self: start; }
+  .chainStudio .acidTube {
+    aspect-ratio: 1.65;
+    max-width: clamp(212px, 30vh, 300px);
+    justify-self: center;
+  }
+}
+body.acidProjecting { overflow: hidden; }
+.acidStage {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: black;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  cursor: zoom-out;
+}
+.acidStage canvas { display: block; width: 100%; height: 100%; }

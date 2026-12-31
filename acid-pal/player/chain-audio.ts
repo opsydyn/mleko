@@ -85,7 +85,12 @@ export function perform(
   const { audio, outputHint } = playbackContext(requested, eco)
   let monitor: ReturnType<typeof observePlayback>
   let reads = 0
-  const url = URL.createObjectURL(new Blob([__CHAIN_WORKLET__], { type: 'text/javascript' }))
+  // Chromium rejects blob:null worklet modules when the standalone HTML
+  // is opened from disk. Keep the bundled module local on either origin.
+  const fromFile = location.protocol === 'file:'
+  const url = fromFile
+    ? 'data:text/javascript;charset=utf-8,' + encodeURIComponent(__CHAIN_WORKLET__)
+    : URL.createObjectURL(new Blob([__CHAIN_WORKLET__], { type: 'text/javascript' }))
   let node: AudioWorkletNode | undefined
   let closed = false,
     timer = 0,
@@ -188,7 +193,7 @@ export function perform(
     } catch {
       fault()
     } finally {
-      URL.revokeObjectURL(url)
+      if (!fromFile) URL.revokeObjectURL(url)
     }
   })()
   return {

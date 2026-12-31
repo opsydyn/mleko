@@ -1,3 +1,4 @@
+import { screen } from './acid-screen.js'
 import { bridge } from './chain-native.ts'
 import { nativeFiles } from './chain-files.ts'
 import { chooseProject, connect } from './live-link.ts'
@@ -2145,13 +2146,15 @@ function controller(module: WebAssembly.Module, show: (s: State) => void) {
     (e) => {
       if (e.target instanceof HTMLElement &&
           (e.target.isContentEditable || e.target.matches('input,textarea,select'))) return
+      if (e.key === 'Escape' && document.body.classList.contains('acidProjecting')) return
       if (midi.keyboard(e)) {
         e.preventDefault()
         e.stopPropagation()
         return
       }
-      if (e.key === ' ' && e.target instanceof HTMLButtonElement &&
-          (state.journal?.merge || e.target.closest('.personalityRow, .evolutionRow, .answerDeck, .midiDeck, .mixPanel, .momentDeck'))) return
+      // In projection Space remains transport so a whole performance can run on stage.
+      if (e.key === ' ' && e.target instanceof HTMLButtonElement && !e.target.matches('.acidStage') &&
+          (state.journal?.merge || e.target.closest('.acidTube, .personalityRow, .evolutionRow, .answerDeck, .midiDeck, .mixPanel, .momentDeck'))) return
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
       const k = e.key.toLowerCase()
       let id = k === 'escape' ? 'stop' : k === 'r' ? 'record' : k === 't' ? 'replay' : k === ' ' ? 'play' : ''
@@ -2199,8 +2202,15 @@ const mount = document.querySelector<HTMLElement>('#app')!
 WebAssembly.compile(Uint8Array.from(atob(__CHAIN_WASM__), (c) => c.charCodeAt(0)))
   .then((module) => {
     Effect.gen(function* () {
-      const { send, initial } = controller(module, (s) => root.setProps(s))
+      const tube = screen()
+      const { send, initial } = controller(module, (s) => {
+        root.setProps(s)
+        tube.update(s)
+      })
       const root = yield* BrowserHost.mountEffect(Studio, initial, mount, { onEmit: send })
+      tube.update(initial)
+      const display = mount.querySelector<HTMLElement>('.acidTube')
+      if (display) yield* tube.run(display)
       yield* Effect.never
     }).pipe(Effect.scoped, Effect.runFork)
   })

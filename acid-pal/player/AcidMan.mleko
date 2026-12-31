@@ -1,0 +1,173 @@
+# ACID PAL supplies q1 peak, q2 cutoff, q3 resonance, q4 accent and q5 player activity.
+# q6 listening, q7 answering, q8 building tension, q9 breakdown, q10 transport beats.
+# q11 advances visual feedback in transport seconds. Zero starts a fresh frame.
+score "Acid Man" {
+  source backdrop : Milk.Preset = milk("AcidMan.milk") {
+    version.preset : Milk.PresetVersion = 201
+    version.warp : Milk.ShaderVersion = 0
+    version.composite : Milk.ShaderVersion = 4
+    display.gamma : Milk.Gamma = 1.0
+    wave.opacity : Milk.WaveOpacity = 0
+    composite.shader : Milk.CompositeShader = """
+      shader_body
+      {
+        float span = min(texsize.x,texsize.y);
+        float x = (uv.x - 0.5) * texsize.x / span;
+        float y = (uv.y - 0.5) * texsize.y / span;
+        // A travelling front snaps tiny groups of pixels onto a coarser lattice.
+        // Gate the displacement with the transport so the resting logo stays sharp.
+        float radius = sqrt(x*x+y*y);
+        float live = smoothstep(0.0,0.4,time);
+        float drive = live*(0.23+0.48*q1+0.21*q3+0.34*q8)*(1.0-0.57*q9);
+        float beat = 6.2831853*q10;
+        float kick = live*pow(0.5+0.5*cos(beat),4.0);
+        float phrase = 0.5-0.5*cos(beat/32.0);
+        float grid = 94.0;
+        float ax = x*grid;
+        float ay = y*grid;
+        float cell = frac(sin(floor(ax)*13.71+floor(ay)*47.21)*415.37);
+        float phase = radius*23.0-time*3.7+2.8*q2+1.4*sin(8.0*x+time);
+        float front = smoothstep(0.45,1.0,cos(phase+cell*0.8));
+        float pixels = drive*front*(0.48+cell);
+        float row = floor(ay*0.74);
+        float shear = sin(row*3.17+time*5.0)*smoothstep(0.87,1.0,sin(row*0.35-time*2.9));
+        float px = x+pixels*(0.5-frac(ax))/grid+drive*shear*0.012+drive*0.008*sin(18.0*y+time*3.0);
+        float py = y+pixels*(0.5-frac(ay))/grid+drive*0.006*cos(21.0*x-time*2.0);
+        float tilt = -0.12 + q2 * 0.29 - 0.19*q6 + 0.14*q7;
+        float scale = 0.78+0.048*q1+0.021*kick-0.12*live*phrase;
+        float u = (px + py * tilt) / scale;
+        float v = (py + 0.034 - px * tilt) / scale;
+        float d = sqrt(u*u + v*v);
+        // Asymmetric black sockets frame the logo's saw and pulse traces.
+        float side = smoothstep(-0.003,0.003,u);
+        float eye = abs(u) - 0.174;
+        float blink = v + 0.091 + side*0.028 - 0.17*q6*u;
+        float brow = abs(eye + 0.042 - side*0.053) * 1.01 - 0.158 - side*0.059;
+        float lower = 0.112 - 1.84*eye*eye - eye*0.13;
+        float socket = max(max(brow - blink,blink - lower),abs(eye)-0.162);
+        // Scroll outwards in mirrored eye coordinates. The zigzag travels
+        // one cycle per beat and the pulse answers at half speed.
+        float saw = abs(frac((eye-0.027)/0.076-q10)-0.5)*0.16644-0.042;
+        float pulse = sin(48.0*eye-0.5*beat);
+        float gain = (0.88+0.26*q3+0.21*q1+0.12*kick)*(1.0-0.54*smoothstep(0.065,0.14,abs(eye)));
+        float height = 0.048*gain;
+        float horizontal = max(abs(abs(blink)-height)-0.012,-pulse*blink);
+        float vertical = max(abs(blink)-height,abs(pulse)*0.021-0.011);
+        float square = min(horizontal,vertical);
+        float signal = saw*gain+0.045*smoothstep(0.025,0.14,eye);
+        float traceEye = max((abs(blink-signal)-0.022)*(1.0-side)+square*side,max(abs(eye)-0.14,socket+0.012));
+        float joy = abs(blink-3.8*eye*eye+0.044)-0.048;
+        float squint = blink + 0.55*eye + 0.002;
+        float rest = abs(blink+2.6*eye*eye)-0.016;
+        float shape = socket*(1.0-q7-q8-q9)+max(socket,joy)*q7+max(socket,-squint)*q8+max(socket,rest)*q9;
+        float eyeMask = max(shape,-traceEye*(1.0-q7-q9)-q7-q9);
+        // Taper the teeth into uneven drips along the arc of the smile.
+        float arcY = v + 0.92*u*u;
+        float fang = max(0.0,cos(64.0*u+0.77));
+        float edge = 0.096+0.013*q1+0.035*q6*u+0.049*q8*cos(41.0*u);
+        float depth = 0.097+0.054*cos(29.0*u);
+        float topLip = edge+fang*fang*depth;
+        float bottomLip = 0.349+0.029*q1-1.18*u*u-0.59*q6*(u+0.16)*(u+0.16);
+        float grin = max(topLip-arcY,arcY-bottomLip);
+        float calm = max(abs(arcY-0.165)-0.018,abs(u)-0.159);
+        float mouth = grin*(1.0-q9)+calm*q9;
+        float ink = smoothstep(-0.004,0.004,min(mouth,eyeMask));
+        float melt = max(0.0,cos(76.0*u)+0.24*cos(21.0*u));
+        float drip = max(0.0,v)*(0.17+drive*0.047*sin(31.0*u+time*4.0))*melt*melt + max(0.0,0.146-10.0*abs(u+0.071))*smoothstep(0.3,0.4,v);
+        float face = (1.0-smoothstep(0.404,0.412,d-drip))*ink;
+        float ring = (1.0-smoothstep(0.009,0.016,abs(d-0.452)))*smoothstep(-0.09,0.025,-v+u*0.19);
+        float3 lime = float3(1.0,0.93+0.07*q4,0.012);
+        float3 amber = float3(1.0,0.49,0.04);
+        float3 mood = lime*(1.0-q7-q8-q9)+float3(0.16,1.0,0.78)*q7+float3(1.0,0.35,0.04)*q8+float3(0.37,0.65,1.0)*q9;
+        float3 badge = mood*(1.0-q5) + amber*q5;
+        // Rounded enamel, a moving reflection and bevelled edges around the ink.
+        float dome = sqrt(max(0.0,1.0-5.91*d*d));
+        float gleam = max(0.0,0.78*dome-1.12*u-1.02*v+0.08*sin(time+u*8.0));
+        float spec = pow(min(1.0,gleam),17.0);
+        float bevel = exp(-87.0*abs(min(min(mouth,eyeMask),0.409+drip-d)-0.009));
+        float rim = smoothstep(0.34,0.414,d-drip);
+        float light = 0.26+0.54*dome-0.55*v-0.42*u+0.23*rim+0.11*q1;
+        float shadow = smoothstep(0.0,0.44,v+0.64*u);
+        float3 tint = badge*(1.0-shadow*0.77)+shadow*float3(0.81,0.18,0.035)*(1.0-q7-q9)+shadow*float3(0.08,0.12,0.71)*(q7+q9);
+        float3 enamel = tint*light+float3(0.56,0.83,1.0)*(0.72*spec+0.35*bevel+0.23*rim);
+        // Fold a log-polar tunnel into mirrored wings. Change the number of
+        // petals across eight bars while the centre stays clear of the logo.
+        float angle = atan2(y,abs(x)+0.00001);
+        float zoom = log(0.04+radius*2.54);
+        float turn = 0.64*sin(beat/32.0)+0.22*sin(beat/16.0-zoom*3.2);
+        float twist = angle+turn+zoom*(0.75+0.55*q3)+0.25*sin(3.0*angle+beat/16.0);
+        float petals = cos(4.0*twist)*(1.0-phrase)+sin(7.0*twist)*phrase;
+        float curl = 0.12*sin(10.0*zoom-2.0*petals-beat/4.0);
+        float bend = 0.21*petals+curl*(0.46+0.65*q3);
+        float tunnel = zoom+bend;
+        float drift = q10*0.16;
+        float ripple = tunnel*(4.8+q8*1.5)-drift+0.1*sin(beat/4.0+twist*8.0);
+        float ridge = abs(frac(ripple)-0.5);
+        float thread = exp(-42.0*ridge);
+        float velvet = exp(-8.0*ridge);
+        // The panel's checker stripe spirals through the liquid contours.
+        float stripe = frac(zoom*1.56-0.5*drift+0.12*petals);
+        float tiles = sin(26.0*(angle+0.52*zoom)+beat/4.0)*sin(25.13274*stripe);
+        float checks = smoothstep(0.0,0.2,tiles)*(1.0-smoothstep(0.22,0.245,abs(stripe-0.5)));
+        float hue = 4.3*zoom+1.6*petals+beat/16.0+2.4*q2;
+        float3 dye = float3(0.57+0.48*cos(hue),0.51-0.42*cos(hue),0.79+0.22*sin(hue));
+        float3 liquid = dye*dye*(0.026+0.46*velvet+0.75*thread+0.55*checks);
+        // Two oscilloscope ribbons echo the eyes, saw on the left, pulse on the right.
+        float wing = max(0.0,abs(x)/scale-0.415);
+        float path = 25.0*wing-0.5*beat+1.4*sin(14.0*wing+beat/4.0);
+        float sawWing = 4.0*abs(frac(path/6.2831853)-0.5)-1.0;
+        float pulseWing = 2.0*smoothstep(-0.37,0.37,sin(path))-1.0;
+        float amplitude = (0.038+0.13*q1)*smoothstep(0.0,0.21,wing);
+        float curve = 0.16*sin(6.1*wing+beat/8.0)*sin(6.5*wing);
+        float wave = curve+amplitude*(sawWing*(1.0-side)+pulseWing*side);
+        float beams = exp(-82.0*abs(y-wave));
+        float3 laser = badge*(beams*smoothstep(0.0,0.14,wing));
+        float outside = smoothstep(0.42,0.56,d);
+        float haze = exp(-14.0*abs(d-0.431));
+        float3 wake = (liquid*(0.22+0.82*live)+laser)*(outside*(1.0-0.57*q9));
+        // Fine phosphor grain follows the physical surface, independent of the cell lattice.
+        float seed = floor(uv.x*texsize.x)*17.13+floor(uv.y*texsize.y)*53.97+floor(time*18.0)*7.31;
+        float grain = frac(sin(seed)*2371.21)-0.5;
+        float patina = 0.93+0.17*grain+0.12*(cell-0.5)+pixels*(cell-0.45)*0.5;
+        float3 glass = badge*(0.26*haze+ring*0.88)+wake;
+        float3 fresh = (glass*(1.0-face)+enamel*face)*patina+float3(0.037,0.059,0.092)*(grain+0.5);
+
+        // Pull light from the previous frame, before the CRT bends the picture.
+        // The wings inhale during listening and throw the answer back out.
+        float sink = 1.0-q11*(0.58+0.38*q7-1.0*q6+0.26*q8);
+        float spin = q11*(0.61*sin(beat/16.0+zoom*3.0)+0.39*petals);
+        float shift = q11*0.14*sin(8.0*zoom+3.0*angle-beat/8.0);
+        float fx = 0.5+(x*sink+y*spin+shift)*span/texsize.x;
+        float fy = 0.5+(y*sink-x*spin)*span/texsize.y;
+        float3 past = tex2D(sampler_main,float2(fx,fy)).rgb;
+        float fade = smoothstep(0.0,0.003,q11)*exp(-q11*(5.6+2.3*q9));
+        float edgeFade = 1.0-smoothstep(0.47,0.5,max(abs(fx-0.5),abs(fy-0.5)));
+        float3 echo = past*(fade*edgeFade*smoothstep(0.458,0.58,d));
+        ret = saturate(max(fresh,echo));
+      }
+    """
+  }
+  source song : Track = local("Night Current")
+  source arc : Stem = song.stem("Arc")
+  let notes : Event<Note> = song.part("Arc").notes
+  let kick : Event<Hit> = song.part("Kick").hits
+  let ring : Surface = grooves(ink: cream, ground: black, lines: 108)
+  conduct(backdrop) {
+    q1 : Number = kick
+  }
+  on kick as k { ring.press(k.velocity * 1.0) }
+  # Standalone Conductor event bindings. Chain compiles only the composite.
+  let dots : Memory<Pitch, Mark<Clip>> = remember(keys: 9, replace: oldest)
+  on notes as n {
+    let clip : Clip = arc.slice(n.onset, until: min(n.next, n.end + 36ms))
+    dots[n.pitch] = ring.pin(n.pitch, ink: gold, holding: clip)
+  }
+  on pluck(dots) as mark {
+    let taps : Event<Return> = echo(mark, every: 0.5beat, repeats: 2, decay: 0.5, pan: alternate)
+    on taps as t {
+      send(t.clip, to: returnBus, gain: t.level, pan: t.pan)
+      ring.ripple(t.origin, energy: t.level, side: t.pan)
+    }
+  }
+  show(ring)
+}

@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { build } from 'esbuild'
+import { glsl, composite } from './acid-man.mjs'
 import { panel } from './panel.mjs'
 const dir = process.env.ACID_PAL_DIST || 'dist'
 mkdirSync(dir, { recursive: true })
@@ -50,6 +51,8 @@ await panel(
   'Chain Studio',
   join(dir, 'ACID-PAL-Chain.html'),
   {
+    __ACID_GLSL__: JSON.stringify(glsl),
+    __ACID_WGSL__: JSON.stringify(composite),
     __CHAIN_WASM__: JSON.stringify(wasm.toString('base64')),
     __CHAIN_WORKLET__: JSON.stringify(await bundle('chain-worklet.js')),
     __CHAIN_WORKER__: JSON.stringify(await bundle('chain-worker.js')),

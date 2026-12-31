@@ -84,6 +84,23 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as work:
         }
     """)
     try:
+        # A simulated HTTPS origin can load a blob worklet even when the
+        # downloaded file cannot. Exercise the unmodified file in a fresh tab.
+        local = browser.new_page(accept_downloads=True)
+        local.on('pageerror', lambda e: errors.append(str(e)))
+        local.goto((dist/'ACID-PAL-Chain.html').as_uri())
+        local.locator('.key.play button').click()
+        expect(local.locator('.output .state')).to_have_text('PLAYING', timeout=15000)
+        expect(local.locator('.output')).to_contain_text('FR  /  XR')
+        local.locator('.key.stop button').click()
+        with local.expect_download() as job:
+            local.locator('.key.timing button').click()
+        job.value.save_as(dist/f'{engine}-file-timing.json')
+        entry, = json.loads((dist/f'{engine}-file-timing.json').read_bytes())['passes']
+        assert entry['mode'] == 'play' and entry['blocks'] > 0 and entry['rendered_frames'] > 0, entry
+        local.close()
+        print('Local file played through the worklet and exported timing.', flush=True)
+
         page.goto(origin)
         expect(button('play')).to_be_enabled(timeout=30000)
         expect(button('timing')).to_be_disabled()

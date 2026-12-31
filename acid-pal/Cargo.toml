@@ -58,7 +58,7 @@ objc2-app-kit = { version = "0.3.2", optional = true, default-features = false, 
 objc2-web-kit = { version = "0.3.2", optional = true, default-features = false, features = [
     "std", "block2", "objc2-app-kit", "objc2-core-foundation", "WKContentWorld", "WKFrameInfo", "WKScriptMessage",
     "WKScriptMessageHandlerWithReply", "WKUserContentController", "WKWebView",
-    "WKWebViewConfiguration", "WKNavigation", "WKNavigationDelegate", "WKNavigationAction", "WKWebsiteDataStore",
+    "WKPreferences", "WKWebViewConfiguration", "WKNavigation", "WKNavigationDelegate", "WKNavigationAction", "WKWebsiteDataStore",
 ] }
 
 [[bin]]
