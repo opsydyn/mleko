@@ -994,7 +994,10 @@ export const Studio = Html.component({
           ),
           div('transportBank').children(
             div('head').children(
-              Brand(h, 'CHAIN', 'STUDIO'),
+              div('identity').children(
+                Brand(h, 'CHAIN', 'STUDIO'),
+                div('acidTube').attr('aria-hidden', 'true').children(),
+              ),
               Clock(h, {
                 key: 'clock',
                 props: { time: Math.floor(m.time), bar: m.bar, bpm: m.bpm, swing: m.swing },

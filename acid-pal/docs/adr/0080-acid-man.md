@@ -1,0 +1,39 @@
+# ADR 0080 · Acid Man on Chain Studio
+
+## Context
+
+Chain Studio runs from a single HTML file in the browser and inside the Mac app.
+A small picture should respond to the same audio and controls in both hosts and
+leave the real-time thread alone.
+
+## Decision
+
+Build [AcidMan.mleko](../../player/AcidMan.mleko) with Conductor's checked-in
+Blood/WASM compiler during the Chain build. Keep the adjacent apps/conductor
+and packages/webgpu sources available. The score includes the standalone lab's
+required Night Current track declaration and event handlers. Only the compiled
+Milk.Preset composite enters Chain. The instrument continues to own all sound.
+
+[The build adapter](../../player/acid-man.mjs) accepts the scalar, texture-free
+operations used by this score. It packages Conductor's GLSL and adapts the
+straight-line arithmetic to WGSL. New register bindings need explicit review.
+There is no user-provided shader loading or Conductor audio runtime in the app.
+
+[The screen](../../player/acid-screen.js) consumes the existing UI snapshot.
+Time follows transport seconds. q1 receives the output peak, q2 logarithmic
+cutoff, q3 resonance, q4 the accent dial and q5 active player key state. The
+flanking traces are stylised level indicators. No PCM or FFT is collected.
+
+WebGPU draws the badge through Mleko's openCathodeRay, fully warm. WebGL 2
+uses the same composite with a simpler curve and scanlines. With neither API
+the display uses a static glyph. Reduced motion holds a still picture. The
+screen follows UI refresh, capped near 30 Hz or 10 Hz in Eco. No new audio
+callback work, device permission or network connection is required.
+
+## Verification
+
+From acid-pal/player run `node --test acid-man-test.mjs` and `npm run chain`.
+Open dist/ACID-PAL-Chain.html. Expand Duet Mix on the Pressure starter, choose
+Jam with Astra and hold G. The green grin turns amber. Release and stop to
+restore the resting face. Inspect the acidTube element's data-renderer for
+mleko-crt or webgl2. On the Mac use ⌘J and check ⌘T separately for audio timing.

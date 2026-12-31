@@ -1,5 +1,6 @@
 // The live editor, device check and matched comparison all ship as local HTML.
 import { readFileSync, writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 
 const read = path => readFileSync(path, 'utf8')
@@ -14,6 +15,7 @@ const licenses = [
 export async function panel(entry, title, path, define, css = 'panel.css', localOnly = false) {
   const result = await build({
     entryPoints: [entry], write: false, bundle: true, format: 'iife', minify: true,
+    nodePaths: [fileURLToPath(new URL('./node_modules', import.meta.url))],
     platform: 'browser', target: 'es2022', preserveSymlinks: true,
     conditions: ['@pleat/source', '@effect-knobs/source'],
     define: { ...define, __ACID_PAL_LOGO__: JSON.stringify(logo) },

@@ -1,0 +1,40 @@
+"""Check the offline Chain display in Chrome with normal and fallback graphics."""
+import os
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+dist = Path(os.getenv('ACID_PAL_DIST', Path(__file__).parent / 'dist')).resolve()
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(channel='chrome', args=['--mute-audio', '--disable-audio-output'])
+    for fallback in (False, True):
+        page = browser.new_page(viewport={'width': 1854, 'height': 998})
+        if fallback:
+            page.add_init_script("Object.defineProperty(navigator, 'gpu', {value: undefined})")
+        page.goto((dist / 'ACID-PAL-Chain.html').as_uri())
+        screen = page.locator('.acidTube')
+        expect(screen.locator('canvas')).to_be_visible(timeout=15000)
+        backend = screen.get_attribute('data-renderer')
+        assert backend in (['webgl2'] if fallback else ['mleko-crt', 'webgl2'])
+        idle = screen.screenshot()
+        jam = page.locator('.key.jamKeys button')
+        if not jam.count():
+            page.locator('.key.duetMix button').click()
+        jam.click()
+        expect(page.locator('.key.midiKeys button')).to_have_attribute('aria-pressed', 'true')
+        page.keyboard.down('g')
+        expect(page.locator('.midiNote')).to_have_text('YOU · G2')
+        page.wait_for_timeout(250)
+        assert screen.screenshot() != idle, 'Display stayed still during the jam'
+        page.emulate_media(reduced_motion='reduce')
+        page.wait_for_timeout(250)
+        still = screen.screenshot()
+        page.wait_for_timeout(250)
+        assert screen.screenshot() == still
+        page.keyboard.up('g')
+        page.keyboard.press('Escape')
+        expect(page.locator('.output .state')).to_have_text('READY')
+        print(backend, 'jam and still frame verified')
+        page.close()
+    browser.close()
