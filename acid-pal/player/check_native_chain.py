@@ -51,6 +51,24 @@ def tap(*keys):
         button(key).click(timeout=18000)
 
 
+def landmarks():
+    # Default native content area. Avoid assumptions about browser chrome.
+    return page.evaluate("""() => {
+        const root = document.documentElement
+        if (root.scrollWidth > innerWidth || root.scrollHeight > innerHeight || scrollY || scrollX)
+            throw Error('Perform exceeds the WebKit viewport')
+        const boxes = [...document.querySelectorAll(
+            '.key.stop button, .padRail button, .mixPanel [role=slider]'
+        )].map(control => {
+            const {x, y, width, height} = control.getBoundingClientRect()
+            if (!width || !height) throw Error('Missing performance control')
+            return [x, y, width, height]
+        })
+        if (boxes.length !== 29) throw Error('Expected Stop, 16 pads and 12 dials')
+        return boxes
+    }""")
+
+
 def check():
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('console', lambda m: print(m.text[:225], flush=True) if m.type == 'error' else None)
@@ -111,9 +129,10 @@ def check():
     if fixture:
         data = (Path(fixture) / 'Repertoire.history.json').read_bytes()
         page.evaluate('s => {window.input=s}', data.decode('latin1'))
-        tap('history', 'momentImport')
+        tap('review', 'history', 'momentImport')
         expect(button('momentSet')).to_have_text('REPERTOIRE · 4')
-        tap('momentRecall', 'history')
+        tap('momentRecall', 'history', 'perform')
+    at_rest = landmarks()
     if os.environ.get('ACID_PAL_STEPWISE'):
         tap('small', 'record', 'liveEvolve', 'midiDirect', 'midiSpace', 'midiMemory',
             'midiDevelop', 'midiKeys')
@@ -121,6 +140,8 @@ def check():
         tap('small', 'jamKeys')
         expect(button('midiKeys')).to_have_attribute('aria-pressed', 'true', timeout=20000)
     expect(page.locator('.output .state')).to_have_text('RECORDING')
+    expect(page.locator('.head .screen [aria-label*="Keys ready"]')).to_be_visible(timeout=15000)
+    assert landmarks() == at_rest, 'The native controls moved when starting a jam'
     if fixture:
         for part, bar in [('CALL', 9), ('ANSWER', 49)]:
             expect(page.locator('html')).to_have_attribute(
@@ -148,11 +169,15 @@ def check():
     expect(page.locator('.midiNote')).to_have_text('YOU · G2')
     page.keyboard.up('g')
     expect(page.locator('.midiNote')).to_have_text('YOU · —')
-    tap('playerSolo', 'playerSolo')
+    button('playerSolo').evaluate('el => el.click()')
+    expect(button('playerSolo')).to_have_attribute('aria-pressed', 'true')
+    tap('playerSolo')
+    expect(button('playerSolo')).to_have_attribute('aria-pressed', 'false')
     if not fixture:
         expect(page.locator('.railTitle.second .signal')).to_contain_text('BAR 03 /', timeout=15000)
     tap('stop')
     expect(button('save')).to_be_enabled(timeout=15000)
+    assert landmarks() == at_rest, 'The native controls moved on stop'
     tap('save')
     expect(page.locator('html')).to_have_attribute('data-cancelled', '1')
     assert page.evaluate('dirty && !saved.length')
@@ -164,6 +189,7 @@ def check():
     assert take['rate'] == 44100
     tap('large', 'replay')
     expect(page.locator('.output .state')).to_have_text('REPLAY')
+    assert landmarks() == at_rest, 'The native controls moved on replay'
     tap('stop')
     expect(button('replay')).to_be_enabled(timeout=15000)
     page.evaluate("window.dispatchEvent(new Event('acid-copy-timing'))")
@@ -174,6 +200,7 @@ def check():
     assert sent.count('close') == 2 and 'midiMode' in sent and 'mix' in sent, sent
     print('WebKit and offline Rust at 44.1 kHz, record 256, keys, mix, cancel, save, replay 512, timing verified.',
           'Four-slot CALL and ANSWER verified.' if fixture else '', flush=True)
+    tap('edit')
     while not button('bar1').count():
         tap('back')
     tap('bar1', 'inPoint', 'outPoint', 'momentSave', 'momentListen')
